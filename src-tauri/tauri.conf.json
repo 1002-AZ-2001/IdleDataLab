@@ -28,8 +28,8 @@
     "active": true,
     "targets": ["deb"],
     "category": "Game",
-    "shortDescription": "Jeu idle de gestion de datacenter",
-    "longDescription": "IdleDataLab : héberge des clients dans une baie 12U, planifie le réseau et le calcul, et laisse tourner ton datacenter pendant ton absence.",
+    "shortDescription": "Jeu incrémental de gestion de datacenter",
+    "longDescription": "IdleDataLab : pars d'un garage, clique pour traiter des requêtes, achète du matériel et agrandis ton datacenter en 3D jusqu'au campus. Le jeu continue de produire pendant ton absence.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"]
   }
 }

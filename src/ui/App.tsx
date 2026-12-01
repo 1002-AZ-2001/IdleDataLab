@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CONTRACTS, SCENARIO, type DayIndex } from '../content/scenario';
 import { applyDraft, buyDevice, canStartClock, installDevice, startClock, type Draft } from '../game/commands';
 import { computeRates, objectives } from '../game/engine';
@@ -13,10 +13,21 @@ import { DeviceDetail, Rack, type InstallMode } from './Rack';
 import { Shop } from './Shop';
 import { useGameSession } from './useGameSession';
 
-export function App() {
+export interface MissionProps {
+  /** Retour à la carrière. */
+  onExit?(): void;
+  /** Appelé quand la mission est terminée, avec le nombre d'objectifs atteints. */
+  onFinished?(objectivesMet: number): void;
+}
+
+export function App({ onExit, onFinished }: MissionProps = {}) {
   const session = useGameSession();
   const { world, role } = session;
   const readOnly = role !== 'writer';
+
+  useEffect(() => {
+    if (world.finished && role === 'writer') onFinished?.(objectives(world).filter((o) => o.met).length);
+  }, [world.finished, role]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [install, setInstall] = useState<InstallMode | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -72,12 +83,17 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
+          {onExit && (
+            <button type="button" className="btn btn-ghost" onClick={onExit}>
+              ← Carrière
+            </button>
+          )}
           <span className="logo" aria-hidden="true">
             ▦
           </span>
           <div>
             <h1>IdleDataLab</h1>
-            <p className="muted">{SCENARIO.title}</p>
+            <p className="muted">Mission · {SCENARIO.title}</p>
           </div>
         </div>
         <div className="clock" aria-live="off">

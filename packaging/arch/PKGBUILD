@@ -5,10 +5,10 @@
 pkgname=idledatalab
 pkgver=0.0.0
 pkgrel=1
-pkgdesc="Jeu idle de gestion de datacenter, solo, en français"
+pkgdesc="Jeu incrémental de gestion de datacenter, solo, en français"
 arch=('x86_64')
 url="https://github.com/1002-AZ-2001/IdleDataLab"
-license=('LicenseRef-unspecified')
+license=('AGPL-3.0-only')
 depends=('webkit2gtk-4.1' 'gtk3' 'hicolor-icon-theme')
 options=('!strip' '!debug')
 source=("IdleDataLab_${pkgver}_amd64.deb")

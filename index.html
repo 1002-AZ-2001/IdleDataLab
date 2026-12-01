@@ -1,57 +1,17 @@
 <!doctype html>
 <html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101014">
-  <title>IdleDataLab</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="game.js" defer></script>
-</head>
-<body>
-  <header class="masthead">
-    <div class="brand"><span aria-hidden="true">◈</span> IdleDataLab</div>
-    <div class="status"><i></i> <span id="save-status">Sauvegarde locale</span></div>
-  </header>
-  <main>
-    <div class="intro">
-      <div>
-        <p class="eyebrow">Laboratoire de données</p>
-        <h1>Le réacteur</h1>
-      </div>
-      <p class="intro-copy">Produis des données, puis investis-les dans ton labo pour automatiser la production.</p>
-    </div>
-    <div class="stats">
-      <div><span>Réserve de données</span><strong id="balance">0</strong><small> unités</small></div>
-      <div><span>Production passive</span><strong id="rate">0</strong><small> / s</small></div>
-      <div><span>Puissance de collecte</span><strong id="power">1</strong><small> / clic</small></div>
-    </div>
-    <div class="layout">
-      <section class="reactor" aria-labelledby="collector-heading">
-        <h2 id="collector-heading">Collecte manuelle</h2>
-        <div class="chamber">
-          <div class="ring ring-outer"></div><div class="ring ring-inner"></div>
-          <button id="collect" class="core" type="button" aria-label="Collecter des données"><span aria-hidden="true">◈</span></button>
-          <span id="gain" aria-hidden="true"></span>
-        </div>
-        <p class="collect-label">Clique sur le noyau</p>
-        <div class="milestone">
-          <div><span id="goal-label">Objectif</span><strong id="goal-value"></strong></div>
-          <progress id="goal-progress" value="0" max="1" aria-labelledby="goal-label"></progress>
-        </div>
-      </section>
-      <section class="shop" aria-labelledby="shop-heading">
-        <h2 id="shop-heading">Atelier</h2>
-        <div class="tabs" role="group" aria-label="Catégorie de l’atelier">
-          <button id="machines" type="button" aria-pressed="true" aria-controls="catalog">Machines</button>
-          <button id="upgrades" type="button" aria-pressed="false" aria-controls="catalog">Améliorations</button>
-        </div>
-        <p id="shop-description"></p>
-        <div id="catalog"></div>
-      </section>
-    </div>
-    <footer><span id="total"></span><button id="reset" type="button">Réinitialiser la partie</button></footer>
-    <p id="announcement" class="sr-only" role="status"></p>
-  </main>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0f1318" />
+    <meta name="description" content="IdleDataLab — jeu incrémental de gestion de datacenter, en solo et en français." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>IdleDataLab</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>IdleDataLab a besoin de JavaScript pour fonctionner.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

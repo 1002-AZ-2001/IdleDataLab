@@ -170,7 +170,7 @@ export function prestige(state: CareerState): CareerResult {
     nextLogId: state.nextLogId,
     spikes: { ...fresh.spikes, clicked: state.spikes.clicked, missed: state.spikes.missed, nextAt: state.time + fresh.spikes.nextAt },
   };
-  careerLog(s, `Levée de fonds : ${gained} investisseur(s) rejoignent l'aventure (+${gained * CAREER.investorBonus * 100} % de production).`);
+  careerLog(s, `Levée de fonds : ${gained} investisseur(s) rejoignent l'aventure (+${Math.round(gained * CAREER.investorBonus * 100)} % de production).`);
   checkAchievements(s);
   return { ok: true, state: s };
 }
@@ -184,7 +184,7 @@ export function recordMission(state: CareerState, missionId: string, objectivesM
   if (met <= best) return { ok: true, state, message: `Meilleur résultat conservé : ${best} / 3.` };
   const s = cloneCareer(state);
   s.missionBest[missionId] = met;
-  careerLog(s, `Mission « ${m.name} » : ${met} / 3 objectifs. Bonus permanent +${(met - best) * CAREER.missionObjectiveBonus * 100} % de production.`);
+  careerLog(s, `Mission « ${m.name} » : ${met} / 3 objectifs. Bonus permanent +${Math.round((met - best) * CAREER.missionObjectiveBonus * 100)} % de production.`);
   checkAchievements(s);
   return { ok: true, state: s, message: `Nouveau record : ${met} / 3.` };
 }

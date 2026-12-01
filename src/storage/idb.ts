@@ -53,6 +53,22 @@ export async function writeSave(db: IDBDatabase, save: SaveFile): Promise<void> 
   });
 }
 
+/** Lecture brute d'une clé (validation faite par l'appelant). */
+export async function readKey(db: IDBDatabase, key: string): Promise<unknown> {
+  const tx = db.transaction(STORE, 'readonly');
+  return req(tx.objectStore(STORE).get(key));
+}
+
+export async function writeKey(db: IDBDatabase, key: string, value: unknown): Promise<void> {
+  const tx = db.transaction(STORE, 'readwrite');
+  tx.objectStore(STORE).put(structuredClone(value), key);
+  await new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
 export async function clearSave(db: IDBDatabase): Promise<void> {
   const tx = db.transaction(STORE, 'readwrite');
   tx.objectStore(STORE).delete(KEY);
