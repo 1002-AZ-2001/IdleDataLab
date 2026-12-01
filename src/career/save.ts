@@ -1,0 +1,120 @@
+/**
+ * Sauvegarde du mode Carrière : format versionné, validation, reprise hors ligne plafonnée.
+ */
+import { CAREER, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES } from '../content/career';
+import { ACHIEVEMENTS, advanceCareer, CAREER_VERSION, type CareerState } from './engine';
+
+export const CAREER_FORMAT = 'idledatalab-career';
+
+export interface CareerSave {
+  format: typeof CAREER_FORMAT;
+  version: number;
+  /** Instant réel (ms epoch) auquel l'état a été sauvegardé. */
+  savedAt: number;
+  world: CareerState;
+}
+
+export function makeCareerSave(world: CareerState, savedAt: number): CareerSave {
+  return { format: CAREER_FORMAT, version: CAREER_VERSION, savedAt, world };
+}
+
+class E extends Error {}
+type O = Record<string, unknown>;
+const obj = (x: unknown, p: string): O => {
+  if (typeof x !== 'object' || x === null || Array.isArray(x)) throw new E(`${p} doit être un objet`);
+  return x as O;
+};
+const num = (x: unknown, p: string, min = 0): number => {
+  if (typeof x !== 'number' || !Number.isFinite(x) || x < min) throw new E(`${p} invalide`);
+  return x;
+};
+const int = (x: unknown, p: string, min = 0, max = Number.MAX_SAFE_INTEGER): number => {
+  const n = num(x, p, min);
+  if (!Number.isInteger(n) || n > max) throw new E(`${p} doit être un entier`);
+  return n;
+};
+const strList = (x: unknown, p: string, allowed: Set<string>): string[] => {
+  if (!Array.isArray(x)) throw new E(`${p} doit être une liste`);
+  for (const v of x) if (typeof v !== 'string' || !allowed.has(v)) throw new E(`${p} contient une valeur inconnue`);
+  if (new Set(x).size !== x.length) throw new E(`${p} contient des doublons`);
+  return x as string[];
+};
+
+export type CareerValidation = { ok: true; save: CareerSave } | { ok: false; error: string };
+
+export function validateCareerSave(input: unknown): CareerValidation {
+  try {
+    const raw = obj(input, 'sauvegarde');
+    if (raw.format !== CAREER_FORMAT) throw new E("Ce fichier n'est pas une sauvegarde de carrière IdleDataLab.");
+    if (raw.version !== CAREER_VERSION) {
+      throw new E(typeof raw.version === 'number' && raw.version > CAREER_VERSION ? 'Sauvegarde créée par une version plus récente du jeu.' : 'Version de sauvegarde inconnue.');
+    }
+    num(raw.savedAt, 'savedAt');
+    const w = obj(raw.world, 'world');
+    int(w.version, 'world.version', CAREER_VERSION, CAREER_VERSION);
+    num(w.time, 'time');
+    num(w.money, 'money');
+    num(w.runEarned, 'runEarned');
+    num(w.allTimeEarned, 'allTimeEarned');
+    int(w.clicks, 'clicks');
+    num(w.clickEarned, 'clickEarned');
+    int(w.stage, 'stage', 0, STAGES.length - 1);
+    const m = obj(w.machines, 'machines');
+    for (const d of MACHINES) int(m[d.id], `machines.${d.id}`, 0, 1e7);
+    if (Object.keys(m).length !== MACHINES.length) throw new E('machines contient une entrée inconnue');
+    const inf = obj(w.infra, 'infra');
+    for (const k of Object.keys(INFRA)) int(inf[k], `infra.${k}`, 0, 1000);
+    if (Object.keys(inf).length !== Object.keys(INFRA).length) throw new E('infra contient une entrée inconnue');
+    strList(w.upgrades, 'upgrades', new Set(UPGRADES.map((u) => u.id)));
+    strList(w.achievements, 'achievements', new Set(ACHIEVEMENTS.map((a) => a.id)));
+    int(w.investors, 'investors');
+    int(w.prestiges, 'prestiges');
+    const mb = obj(w.missionBest, 'missionBest');
+    for (const [k, v] of Object.entries(mb)) {
+      if (!MISSIONS.some((x) => x.id === k)) throw new E('missionBest contient une mission inconnue');
+      int(v, `missionBest.${k}`, 0, 3);
+    }
+    const sp = obj(w.spikes, 'spikes');
+    int(sp.rng, 'spikes.rng', 0, 0xffffffff);
+    num(sp.nextAt, 'spikes.nextAt');
+    if (sp.active !== null) {
+      const a = obj(sp.active, 'spikes.active');
+      num(a.spawnedAt, 'spikes.active.spawnedAt');
+      num(a.expiresAt, 'spikes.active.expiresAt');
+    }
+    int(sp.clicked, 'spikes.clicked');
+    int(sp.missed, 'spikes.missed');
+    num(sp.rushUntil, 'spikes.rushUntil');
+    if (!Array.isArray(w.log)) throw new E('log doit être une liste');
+    for (const e of w.log) {
+      const o = obj(e, 'log[]');
+      int(o.id, 'log.id', 1);
+      num(o.t, 'log.t');
+      if (typeof o.text !== 'string') throw new E('log.text doit être une chaîne');
+    }
+    int(w.nextLogId, 'nextLogId', 1);
+    return { ok: true, save: structuredClone(raw) as unknown as CareerSave };
+  } catch (e) {
+    if (e instanceof E) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+export function parseCareerImport(text: string): CareerValidation {
+  try {
+    return validateCareerSave(JSON.parse(text));
+  } catch {
+    return { ok: false, error: "Le fichier n'est pas du JSON valide." };
+  }
+}
+
+/** Secondes d'absence à simuler : jamais négatives, plafonnées à 8 h. */
+export function offlineSeconds(savedAt: number, now: number): number {
+  return Math.min(CAREER.offlineCapSeconds, Math.max(0, (now - savedAt) / 1000));
+}
+
+export function resumeCareer(save: CareerSave, now: number): { world: CareerState; elapsed: number; capped: boolean } {
+  const raw = Math.max(0, (now - save.savedAt) / 1000);
+  const elapsed = offlineSeconds(save.savedAt, now);
+  return { world: advanceCareer(save.world, elapsed), elapsed, capped: raw > elapsed };
+}
