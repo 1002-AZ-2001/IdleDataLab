@@ -1,7 +1,9 @@
 [package]
 name = "idledatalab"
-version = "0.1.0"
-description = "IdleDataLab — jeu idle de gestion de datacenter, solo, en français"
+version = "0.2.0"
+description = "IdleDataLab — jeu incrémental de gestion de datacenter, solo, en français"
+license = "AGPL-3.0-only"
+repository = "https://github.com/1002-AZ-2001/IdleDataLab"
 edition = "2021"
 publish = false
 

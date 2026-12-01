@@ -5,8 +5,7 @@
  * Web Locks API si disponible (contexte sécurisé : HTTPS ou localhost),
  * sinon bail renouvelé dans localStorage.
  */
-const LOCK_NAME = 'idledatalab-writer';
-const LEASE_KEY = 'idledatalab-writer-lease';
+const DEFAULT_LOCK = 'idledatalab-writer';
 const LEASE_MS = 6000;
 const HEARTBEAT_MS = 2000;
 
@@ -21,9 +20,9 @@ interface Lease {
   until: number;
 }
 
-function readLease(store: KeyValueStore): Lease | null {
+function readLease(store: KeyValueStore, key = `${DEFAULT_LOCK}-lease`): Lease | null {
   try {
-    const raw = store.getItem(LEASE_KEY);
+    const raw = store.getItem(key);
     if (!raw) return null;
     const l = JSON.parse(raw) as Lease;
     return typeof l.id === 'string' && typeof l.until === 'number' ? l : null;
@@ -33,16 +32,16 @@ function readLease(store: KeyValueStore): Lease | null {
 }
 
 /** Tente de prendre ou de renouveler le bail. Pur hors du stockage passé en paramètre. */
-export function tryLease(store: KeyValueStore, id: string, now: number): boolean {
-  const current = readLease(store);
+export function tryLease(store: KeyValueStore, id: string, now: number, key = `${DEFAULT_LOCK}-lease`): boolean {
+  const current = readLease(store, key);
   if (current && current.id !== id && current.until > now) return false;
-  store.setItem(LEASE_KEY, JSON.stringify({ id, until: now + LEASE_MS }));
+  store.setItem(key, JSON.stringify({ id, until: now + LEASE_MS }));
   // Relire pour départager deux onglets qui écrivent presque en même temps.
-  return readLease(store)?.id === id;
+  return readLease(store, key)?.id === id;
 }
 
-export function releaseLease(store: KeyValueStore, id: string): void {
-  if (readLease(store)?.id === id) store.removeItem(LEASE_KEY);
+export function releaseLease(store: KeyValueStore, id: string, key = `${DEFAULT_LOCK}-lease`): void {
+  if (readLease(store, key)?.id === id) store.removeItem(key);
 }
 
 export interface WriterElection {
@@ -53,7 +52,8 @@ export interface WriterElection {
  * Lance l'élection. onWriter est appelé quand cet onglet devient rédacteur
  * (immédiatement ou plus tard), onReader quand un autre onglet l'est déjà.
  */
-export function electWriter(onWriter: () => void, onReader: () => void): WriterElection {
+export function electWriter(onWriter: () => void, onReader: () => void, lockName: string = DEFAULT_LOCK): WriterElection {
+  const leaseKey = `${lockName}-lease`;
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   if (locks) {
     let release: () => void = () => {};
@@ -65,11 +65,11 @@ export function electWriter(onWriter: () => void, onReader: () => void): WriterE
       return hold;
     };
     locks
-      .request(LOCK_NAME, { ifAvailable: true }, (lock) => {
+      .request(lockName, { ifAvailable: true }, (lock) => {
         if (lock) return holdLock();
         onReader();
         // Attendre que le rédacteur actuel se ferme.
-        void locks.request(LOCK_NAME, holdLock);
+        void locks.request(lockName, holdLock);
         return undefined;
       })
       .catch(() => onWriter());
@@ -96,7 +96,7 @@ export function electWriter(onWriter: () => void, onReader: () => void): WriterE
   const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   let role: 'writer' | 'reader' | null = null;
   const tick = () => {
-    const got = tryLease(s, id, Date.now());
+    const got = tryLease(s, id, Date.now(), leaseKey);
     if (got && role !== 'writer') {
       role = 'writer';
       onWriter();
@@ -109,7 +109,7 @@ export function electWriter(onWriter: () => void, onReader: () => void): WriterE
   const timer = window.setInterval(tick, HEARTBEAT_MS);
   const release = () => {
     window.clearInterval(timer);
-    releaseLease(s, id);
+    releaseLease(s, id, leaseKey);
   };
   window.addEventListener('pagehide', release);
   return { release };

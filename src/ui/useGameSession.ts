@@ -155,6 +155,8 @@ export function useGameSession(): Session {
 
     return () => {
       disposed = true;
+      // Sauvegarde au départ (retour à la carrière) : la transaction part avant la fermeture.
+      void persist();
       election?.release();
       channel?.close();
       dbRef.current?.close();
