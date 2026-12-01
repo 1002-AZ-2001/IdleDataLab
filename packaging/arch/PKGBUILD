@@ -1,0 +1,23 @@
+# Paquet Arch Linux d'IdleDataLab.
+# Reconditionne le binaire du paquet .deb construit par Tauri (même binaire, mêmes fichiers).
+# Construction : placer IdleDataLab_<version>_amd64.deb à côté de ce fichier, puis `makepkg`.
+# Le script packaging/arch/build.sh renseigne pkgver et la somme SHA-256 automatiquement.
+pkgname=idledatalab
+pkgver=0.0.0
+pkgrel=1
+pkgdesc="Jeu idle de gestion de datacenter, solo, en français"
+arch=('x86_64')
+url="https://github.com/1002-AZ-2001/IdleDataLab"
+license=('LicenseRef-unspecified')
+depends=('webkit2gtk-4.1' 'gtk3' 'hicolor-icon-theme')
+options=('!strip' '!debug')
+source=("IdleDataLab_${pkgver}_amd64.deb")
+noextract=("IdleDataLab_${pkgver}_amd64.deb")
+sha256sums=('SKIP')
+
+package() {
+  cd "$srcdir"
+  bsdtar -xf "IdleDataLab_${pkgver}_amd64.deb" data.tar.gz
+  bsdtar -xf data.tar.gz -C "$pkgdir"
+  chmod 755 "$pkgdir/usr/bin/idledatalab"
+}

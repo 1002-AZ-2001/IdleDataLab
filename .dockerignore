@@ -1,0 +1,8 @@
+node_modules
+dist
+.git
+*.tsbuildinfo
+HANDOFF.md
+coverage
+src-tauri/target
+src-tauri/gen
