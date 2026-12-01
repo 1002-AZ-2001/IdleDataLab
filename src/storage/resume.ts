@@ -12,7 +12,7 @@ export interface Anchor {
 }
 
 /** Instant de jeu visé à l'instant réel nowMs. Une durée réelle négative vaut zéro. */
-export function targetGameTime(world: GameState, anchor: Anchor, nowMs: number, msPerGameMinute = SCENARIO.realMsPerGameMinute): number {
+export function targetGameTime(world: GameState, anchor: Anchor, nowMs: number, msPerGameMinute: number = SCENARIO.realMsPerGameMinute): number {
   if (!world.started || world.finished) return world.time;
   const elapsed = Math.max(0, nowMs - anchor.real);
   const t = anchor.game + elapsed / msPerGameMinute;
@@ -25,7 +25,7 @@ export interface Resumed {
 }
 
 /** Avance l'état sauvegardé jusqu'à l'instant réel nowMs, puis recale l'ancrage. */
-export function resumeSave(save: SaveFile, nowMs: number, msPerGameMinute = SCENARIO.realMsPerGameMinute): Resumed {
+export function resumeSave(save: SaveFile, nowMs: number, msPerGameMinute: number = SCENARIO.realMsPerGameMinute): Resumed {
   const target = targetGameTime(save.world, save.anchor, nowMs, msPerGameMinute);
   const world = advanceTo(save.world, target);
   return { world, anchor: { real: nowMs, game: world.time } };
