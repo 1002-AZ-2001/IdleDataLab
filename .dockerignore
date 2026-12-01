@@ -4,3 +4,5 @@ dist
 *.tsbuildinfo
 HANDOFF.md
 coverage
+src-tauri/target
+src-tauri/gen

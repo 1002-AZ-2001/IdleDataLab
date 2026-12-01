@@ -1,0 +1,129 @@
+# Publie une release quand la version de package.json n'a pas encore de tag vX.Y.Z.
+# Construit et teste, puis crée le tag sur le commit testé et la release avec ses fichiers.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      exists: ${{ steps.v.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          version="$(node scripts/check-version.mjs)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Le tag v$version existe déjà : rien à publier."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Publication de v$version."
+          fi
+
+  build:
+    needs: version
+    if: needs.version.outputs.exists == 'false'
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Dépendances système de Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf file
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Paquet Debian/Ubuntu
+        run: npx tauri build --bundles deb
+      - name: Rassembler les fichiers
+        run: |
+          mkdir -p out
+          cp "src-tauri/target/release/bundle/deb/IdleDataLab_${VERSION}_amd64.deb" out/
+          tar -czf "out/idledatalab-web-${VERSION}.tar.gz" -C dist .
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deb-web
+          path: out/
+          if-no-files-found: error
+
+  arch:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: deb-web
+          path: in
+      - name: Paquet Arch Linux (construction et installation de test)
+        run: bash packaging/arch/build.sh "in/IdleDataLab_${VERSION}_amd64.deb" out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch
+          path: out/
+          if-no-files-found: error
+
+  release:
+    needs: [version, build, arch]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Sommes SHA-256
+        working-directory: files
+        run: |
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Créer le tag sur le commit testé et la release
+        run: |
+          cat > notes.md <<NOTES
+          ## IdleDataLab v${VERSION}
+
+          | Fichier | Usage |
+          | --- | --- |
+          | \`IdleDataLab_${VERSION}_amd64.deb\` | Debian 13+, Ubuntu 24.04+ : \`sudo apt install ./IdleDataLab_${VERSION}_amd64.deb\` |
+          | \`idledatalab-${VERSION}-1-x86_64.pkg.tar.zst\` | Arch Linux : \`sudo pacman -U idledatalab-${VERSION}-1-x86_64.pkg.tar.zst\` |
+          | \`idledatalab-web-${VERSION}.tar.gz\` | Site statique à servir derrière n'importe quel serveur web |
+          | \`SHA256SUMS\` | Vérification : \`sha256sum -c SHA256SUMS --ignore-missing\` |
+
+          Commit : ${GITHUB_SHA}
+          NOTES
+          gh release create "v${VERSION}" files/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "IdleDataLab v${VERSION}" \
+            --notes-file notes.md

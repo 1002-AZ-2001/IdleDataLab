@@ -200,7 +200,7 @@ export function Planning({ segments, journal, baseline, now, started, day, onDay
         {base && <path d={basePath} className="baseline" />}
         <path d={capPath} className="cap-line" />
         {segs.length > 0 && (
-          <text x={ML + 6} y={y(segs[0].capMbps) - 6} textAnchor="start" className="cap-label">
+          <text x={x(segs[0].from) + 6} y={y(segs[0].capMbps) - 6} textAnchor="start" className="cap-label">
             Plafond {formatMbps(segs[0].capMbps)}
           </text>
         )}
