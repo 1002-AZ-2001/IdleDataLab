@@ -92,6 +92,58 @@ jeu.example.org {
 
 Sers le jeu en **HTTPS** si possible : la coordination entre onglets utilise alors la Web Locks API, réservée aux contextes sécurisés. En HTTP simple (hors `localhost`), le jeu bascule sur un verrou de secours dans `localStorage`.
 
+## Version Linux de bureau (Debian/Ubuntu, Arch)
+
+Chaque release fournit une application de bureau native construite avec [Tauri](https://tauri.app) : une fenêtre légère qui utilise le moteur WebKitGTK du système. La partie est conservée dans `~/.local/share/io.idledatalab.game`.
+
+Télécharge les fichiers depuis la page **Releases** du dépôt, puis vérifie-les :
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Debian 13+ ou Ubuntu 24.04+ (paquet `idle-data-lab`) :
+
+```bash
+sudo apt install ./IdleDataLab_0.1.0_amd64.deb
+```
+
+Arch Linux (paquet `idledatalab`) :
+
+```bash
+sudo pacman -U idledatalab-0.1.0-1-x86_64.pkg.tar.zst
+```
+
+Le jeu apparaît ensuite dans le menu des applications (catégorie Jeux) ou se lance avec `idledatalab`.
+
+### Construire les paquets soi-même
+
+Prérequis Debian/Ubuntu : Rust stable, Node.js 22 et les bibliothèques de développement WebKitGTK.
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev patchelf file
+```
+
+```bash
+npm ci
+```
+
+```bash
+npm run desktop:build
+```
+
+Le paquet est créé dans `src-tauri/target/release/bundle/deb/`. Le paquet Arch se construit à partir de ce `.deb` dans un conteneur Arch (voir `packaging/arch/build.sh`) :
+
+```bash
+docker run --rm -v "$PWD:/src" -w /src archlinux:base-devel bash packaging/arch/build.sh src-tauri/target/release/bundle/deb/IdleDataLab_0.1.0_amd64.deb out
+```
+
+## Publier une version
+
+Le workflow `.github/workflows/release.yml` tourne à chaque push sur `main`. Si la version de `package.json` n'a pas encore de tag `vX.Y.Z`, il teste, construit le `.deb`, le paquet Arch et l'archive du site, crée le tag sur le commit testé puis la release avec ses fichiers et `SHA256SUMS`.
+
+Pour publier : augmente la version dans `package.json` **et** `src-tauri/Cargo.toml` (le workflow vérifie qu'elles sont identiques), puis fusionne sur `main`.
+
 ## Où est ma partie ?
 
 L'hébergement du site et la sauvegarde du joueur sont indépendants : la partie est conservée **dans ton navigateur** (IndexedDB), pas sur le serveur.
@@ -113,6 +165,9 @@ Pour changer de navigateur ou d'appareil, exporte puis importe la sauvegarde.
 | `src/ui/` | Interface React : baie, planning SVG, contrats, boutique, journal, bilan. |
 | `tests/` | Tests Vitest du moteur, des commandes, de la reprise et de l'import. |
 | `docker/` | Configuration nginx de l'image. |
+| `src-tauri/` | Application de bureau Tauri (fenêtre native). |
+| `packaging/` | Icône source et paquet Arch Linux. |
+| `.github/workflows/` | CI sur les PR et publication des releases. |
 
 Le même moteur sert à la partie visible, au retour après absence et à la prévision (qui travaille sur une copie de l'état). La simulation avance par intervalles bornés par les changements de demande, les débuts et fins de tâches, les échéances et la fin du scénario.
 

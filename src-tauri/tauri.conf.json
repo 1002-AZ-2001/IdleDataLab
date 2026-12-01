@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "IdleDataLab",
+  "mainBinaryName": "idledatalab",
+  "version": "../package.json",
+  "identifier": "io.idledatalab.game",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "IdleDataLab",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 380,
+        "minHeight": 600
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb"],
+    "category": "Game",
+    "shortDescription": "Jeu idle de gestion de datacenter",
+    "longDescription": "IdleDataLab : héberge des clients dans une baie 12U, planifie le réseau et le calcul, et laisse tourner ton datacenter pendant ton absence.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"]
+  }
+}
