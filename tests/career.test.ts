@@ -19,6 +19,9 @@ import {
   createCareer,
   infraCost,
   maxAffordable,
+  packRacks,
+  rackSizes,
+  roomFor,
   upgradeUnlocked,
   type CareerState,
 } from '../src/career/engine';
@@ -165,6 +168,44 @@ describe('Clic et améliorations', () => {
     s = ok(buyMachine(s, 'server1u', 1));
     const n = s.achievements.length;
     expect(careerRates(s).multiplier).toBeCloseTo(1 + 0.01 * n, 9);
+  });
+});
+
+describe('Rangement dans les baies', () => {
+  it('cas mixte 2U + 4U : les 11 nœuds GPU tiennent et sont tous rangés', () => {
+    let s = rich(1e12, 2);
+    s = ok(buyInfra(s, 'rack'));
+    s = ok(buyMachine(s, 'occasion', 5));
+    expect(roomFor(s, 'gpu')).toBe(11);
+    s = ok(buyMachine(s, 'gpu', 11));
+    const packed = packRacks(s.machines, rackSizes(s.stage, s.infra.rack));
+    expect(packed.fits).toBe(true);
+    expect(packed.racks.flat().filter((p) => p.id === 'gpu')).toHaveLength(11);
+    expect(packed.racks.flat().filter((p) => p.id === 'occasion')).toHaveLength(5);
+  });
+
+  it('aucun achat accepté ne laisse une machine sans place (séquences aléatoires)', () => {
+    let x = 12345;
+    const rand = () => ((x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const rackIds: MachineId[] = ['occasion', 'server1u', 'storage', 'gpu', 'blade', 'grid'];
+    for (let run = 0; run < 40; run++) {
+      let s = rich(1e30, 2 + (run % 4));
+      const maxExtra = STAGES[s.stage].maxRacks - 1;
+      s.infra.rack = Math.floor(rand() * (maxExtra + 1));
+      for (let k = 0; k < 60; k++) {
+        const id = rackIds[Math.floor(rand() * rackIds.length)];
+        const qty = ([1, 10, 100, 'max'] as const)[Math.floor(rand() * 4)];
+        const r = buyMachine(s, id, qty);
+        if (r.ok) s = r.state;
+        const packed = packRacks(s.machines, rackSizes(s.stage, s.infra.rack));
+        expect(packed.fits).toBe(true);
+        // Aucune baie ne déborde.
+        packed.racks.forEach((items, i) => {
+          const used = items.reduce((a, p) => a + p.units, 0);
+          expect(used).toBeLessThanOrEqual(rackSizes(s.stage, s.infra.rack)[i]);
+        });
+      }
+    }
   });
 });
 
@@ -400,5 +441,5 @@ describe('Équilibrage', () => {
     expect(minutes[2]).toBeLessThan(45);
     expect(minutes[3]).toBeLessThan(240);
     expect(state.stage).toBeGreaterThanOrEqual(4);
-  });
+  }, 30_000); // 24 h simulées : plus long que la limite par défaut de 5 s
 });

@@ -411,11 +411,59 @@ export function maxAffordable(base: number, owned: number, money: number, r: num
   return n;
 }
 
+/** Tailles des baies dans l'ordre d'affichage : la 12U du palier 1, puis les 42U. */
+export function rackSizes(stage: number, extraRacks: number): number[] {
+  return [...(stage >= 1 ? [FIRST_RACK_UNITS] : []), ...Array.from({ length: extraRacks }, () => INFRA.rack.perLevel)];
+}
+
+export interface RackPlacement {
+  id: MachineId;
+  /** Première unité occupée dans la baie (0 = bas). */
+  startU: number;
+  units: number;
+}
+
+/**
+ * Range les machines de baie : les plus grandes d'abord, chacune dans la première baie qui a la place
+ * (first-fit décroissant). Le même rangement sert à l'achat et à l'affichage : une machine payée a
+ * toujours une place visible.
+ */
+export function packRacks(counts: Record<MachineId, number>, sizes: number[]): { racks: RackPlacement[][]; fits: boolean } {
+  const free = [...sizes];
+  const racks: RackPlacement[][] = sizes.map(() => []);
+  const ordered = MACHINES.filter((m) => m.placement === 'rack').sort((a, b) => b.units - a.units);
+  let fits = true;
+  for (const m of ordered) {
+    let left = counts[m.id];
+    for (let r = 0; r < free.length && left > 0; r++) {
+      const n = Math.min(left, Math.floor(free[r] / m.units));
+      for (let k = 0; k < n; k++) racks[r].push({ id: m.id, startU: sizes[r] - free[r] + k * m.units, units: m.units });
+      free[r] -= n * m.units;
+      left -= n;
+    }
+    if (left > 0) fits = false;
+  }
+  return { racks, fits };
+}
+
+function fitsWith(s: CareerState, id: MachineId, n: number, sizes: number[]): boolean {
+  return packRacks({ ...s.machines, [id]: s.machines[id] + n }, sizes).fits;
+}
+
 /** Place restante pour une machine (en nombre d'unités de cette machine). */
 export function roomFor(s: CareerState, id: MachineId): number {
   const m = machineDef(id);
   if (m.placement === 'floor') return Math.max(0, STAGES[s.stage].floorSlots - usedFloorSlots(s));
-  return Math.max(0, Math.floor((rackUnits(s) - usedRackUnits(s)) / m.units));
+  const sizes = rackSizes(s.stage, s.infra.rack);
+  // Borne haute : l'espace libre total. Recherche du plus grand n qui se range réellement.
+  let lo = 0;
+  let hi = Math.max(0, Math.floor((rackUnits(s) - usedRackUnits(s)) / m.units));
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fitsWith(s, id, mid, sizes)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 
 export function infraCost(s: CareerState, id: InfraId): number {

@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { FIRST_RACK_UNITS, MACHINES, STAGES, type MachineId } from '../content/career';
+import { packRacks, rackSizes } from '../career/engine';
 
 export interface SceneView {
   stage: number;
@@ -392,12 +393,15 @@ export class DatacenterScene {
     for (const child of [...this.root.children]) {
       if (child.userData.machines) {
         this.root.remove(child);
+        // Retirer aussi les meshes descendants des cibles de clic (sinon ils s'accumulent).
+        const gone = new Set<THREE.Object3D>();
+        child.traverse((o) => gone.add(o));
+        this.clickable = this.clickable.filter((c) => !gone.has(c));
         child.traverse((o) => {
           const m = o as THREE.Mesh;
           m.geometry?.dispose?.();
           (m.material as THREE.Material | undefined)?.dispose?.();
         });
-        this.clickable = this.clickable.filter((c) => c !== child);
       }
     }
     const { w, d } = this.room();
@@ -422,30 +426,23 @@ export class DatacenterScene {
       }
       slabs.push({ pos: new THREE.Vector3(x, y, z), h: 0.12, color: MACHINE_COLORS.micro, led: new THREE.Vector3(x + 0.1, y + 0.06, z + 0.16) });
     }
-    // Machines de baie : remplissage baie par baie
+    // Machines de baie : même rangement que le moteur (une machine payée est toujours visible)
     const slots = this.rackSlots(view);
-    let rack = 0;
-    let used = 0;
-    for (const m of MACHINES) {
-      if (m.placement !== 'rack') continue;
-      for (let i = 0; i < view.machines[m.id]; i++) {
-        while (rack < slots.length && used + m.units > slots[rack].units) {
-          rack++;
-          used = 0;
-        }
-        if (rack >= slots.length) break;
-        const s = slots[rack];
-        const h = m.units * U - 0.006;
-        const y = 0.14 + used * U;
+    const packed = packRacks(view.machines, rackSizes(view.stage, view.extraRacks));
+    packed.racks.forEach((items, r) => {
+      const s = slots[r];
+      if (!s) return;
+      for (const it of items) {
+        const h = it.units * U - 0.006;
+        const y = 0.14 + it.startU * U;
         slabs.push({
           pos: new THREE.Vector3(s.x, y, s.z + 0.02),
           h,
-          color: MACHINE_COLORS[m.id],
+          color: MACHINE_COLORS[it.id],
           led: new THREE.Vector3(s.x - RACK_W / 2 + 0.1, y + h / 2, s.z + RACK_D / 2 + 0.03),
         });
-        used += m.units;
       }
-    }
+    });
     const group = new THREE.Group();
     group.userData.machines = true;
     if (slabs.length) {
