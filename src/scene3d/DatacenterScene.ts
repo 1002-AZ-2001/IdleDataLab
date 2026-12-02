@@ -619,7 +619,8 @@ export class DatacenterScene {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
     if (Math.abs(this.targetAngle - this.angle) > 1e-3) {
-      this.angle += (this.targetAngle - this.angle) * 0.15;
+      // Mouvement réduit : rotation instantanée.
+      this.angle = this.opts.reducedMotion ? this.targetAngle : this.angle + (this.targetAngle - this.angle) * 0.15;
       if (Math.abs(this.targetAngle - this.angle) < 1e-3) this.angle = this.targetAngle;
       this.updateCamera();
       this.updateWalls();

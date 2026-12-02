@@ -31,7 +31,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
 }
 
 h1,
@@ -49,22 +49,32 @@ h2 {
   font-size: 1.05rem;
 }
 h3 {
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 h4 {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--muted);
-  margin-top: 0.75rem;
+  margin-top: 1rem;
+}
+/* Une seule graisse forte dans toute l'interface (≤ 600). */
+h1,
+h2,
+h3,
+h4,
+strong,
+b,
+th {
+  font-weight: 600;
 }
 p {
-  margin: 0.3rem 0;
+  margin: 0.25rem 0;
 }
 
 .muted {
   color: var(--muted);
 }
 .small {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .sr-only {
   position: absolute;
@@ -89,15 +99,15 @@ p {
   background: var(--panel-2);
   color: var(--text);
   border-radius: var(--radius);
-  padding: 0.45rem 0.8rem;
+  padding: 0.5rem 1rem;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   cursor: pointer;
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.1rem;
-  min-height: 2.25rem;
+  gap: 0.25rem;
+  min-height: 2.75rem;
   justify-content: center;
 }
 .btn small {
@@ -135,13 +145,13 @@ p {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-  margin-top: 0.6rem;
+  margin-top: 0.5rem;
 }
 .req {
   flex-basis: 100%;
   color: var(--warn);
-  font-size: 0.85rem;
-  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+  margin: 0.25rem 0 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -153,15 +163,15 @@ p {
   z-index: 10;
   background: linear-gradient(#171d25, #131820);
   border-bottom: 1px solid var(--line);
-  padding: 0.6rem 1rem;
+  padding: 0.5rem 1rem;
   display: grid;
   grid-template-columns: auto auto auto 1fr auto;
-  gap: 0.5rem 1.25rem;
+  gap: 0.5rem 1rem;
   align-items: center;
 }
 .brand {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
   align-items: center;
 }
 .brand h1 {
@@ -169,7 +179,7 @@ p {
 }
 .brand p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .logo {
   font-size: 1.6rem;
@@ -207,7 +217,7 @@ p {
   flex-direction: column;
 }
 .label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -218,7 +228,7 @@ p {
   font-variant-numeric: tabular-nums;
 }
 .goal span:last-child {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .controls {
   display: flex;
@@ -246,7 +256,7 @@ p {
   padding: 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
   min-width: 240px;
   z-index: 20;
 }
@@ -255,10 +265,10 @@ p {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1rem;
+  gap: 0.5rem 1rem;
   margin: 0;
   padding: 0;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .objective-strip li {
   color: var(--muted);
@@ -272,8 +282,8 @@ p {
 
 .banner,
 .notice {
-  margin: 0.6rem 1rem 0;
-  padding: 0.6rem 0.9rem;
+  margin: 0.5rem 1rem 0;
+  padding: 0.5rem 1rem;
   border-radius: var(--radius);
   background: #2a2412;
   border: 1px solid #6b5315;
@@ -316,7 +326,7 @@ p {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 0.9rem 1rem;
+  padding: 1rem 1rem;
   min-width: 0;
 }
 .panel-head {
@@ -325,7 +335,7 @@ p {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
 }
 .panel-head h2 {
   margin: 0;
@@ -339,12 +349,12 @@ p {
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  margin-right: 0.35rem;
+  margin-right: 0.25rem;
   vertical-align: baseline;
   flex: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 767.98px) {
   .topbar {
     position: static;
     grid-template-columns: 1fr 1fr;
@@ -358,7 +368,7 @@ p {
   }
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    padding: 0.75rem 16px;
+    padding: 1rem 16px;
   }
 }
 
@@ -382,7 +392,7 @@ p {
 }
 .rack-label {
   grid-column: 1;
-  font: 11px/1 var(--mono);
+  font: 12px/1 var(--mono);
   color: #6f7d8c;
   display: flex;
   align-items: center;
@@ -438,7 +448,7 @@ p {
   color: #ffb3b3;
 }
 .rack-help {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--muted);
   margin-top: 0.5rem;
 }
@@ -490,7 +500,7 @@ p {
   position: absolute;
   left: 18px;
   bottom: 2px;
-  font: 10px var(--mono);
+  font: 12px var(--mono);
   color: #c9d3de;
   text-shadow: 0 1px 0 #000;
   letter-spacing: 0.03em;
@@ -512,7 +522,7 @@ p {
   display: none;
 }
 .badge {
-  font: 10px var(--mono);
+  font: 12px var(--mono);
   color: #b8c4d2;
   background: #11161c;
   padding: 1px 4px;
@@ -606,16 +616,16 @@ p {
 }
 
 .device-detail {
-  margin-top: 0.8rem;
+  margin-top: 1rem;
   border-top: 1px solid var(--line);
-  padding-top: 0.6rem;
+  padding-top: 0.5rem;
 }
 .specs {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.2rem 0.8rem;
-  margin: 0.4rem 0;
-  font-size: 0.88rem;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
 }
 .specs dt {
   color: var(--muted);
@@ -627,7 +637,7 @@ p {
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 /* ------------------------------------------------------------------ */
@@ -636,7 +646,7 @@ p {
 .inventory {
   list-style: none;
   padding: 0;
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.5rem;
 }
 .inventory li {
   display: flex;
@@ -644,14 +654,14 @@ p {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.4rem 0;
+  padding: 0.5rem 0;
   border-bottom: 1px solid var(--line);
 }
 .offer-card {
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 0.6rem 0.75rem;
-  margin-top: 0.6rem;
+  padding: 0.5rem 1rem;
+  margin-top: 0.5rem;
   background: var(--bg-2);
 }
 .offer-card h3 {
@@ -673,13 +683,14 @@ p {
 }
 .tab {
   appearance: none;
+  min-height: 2.75rem;
   border: 1px solid var(--line-2);
   background: var(--bg-2);
   color: var(--muted);
-  padding: 0.3rem 0.7rem;
+  padding: 0.25rem 0.5rem;
   border-radius: var(--radius);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .tab.active {
@@ -691,8 +702,8 @@ p {
   background: #1d3047;
   border: 1px dashed var(--accent);
   border-radius: var(--radius);
-  padding: 0.4rem 0.7rem;
-  font-size: 0.88rem;
+  padding: 0.5rem 0.5rem;
+  font-size: 0.875rem;
 }
 .chart {
   width: 100%;
@@ -700,7 +711,7 @@ p {
   display: block;
   background: var(--bg-2);
   border-radius: var(--radius);
-  margin-top: 0.4rem;
+  margin-top: 0.5rem;
   touch-action: pan-y;
 }
 .chart .grid {
@@ -709,7 +720,7 @@ p {
 }
 .chart .axis {
   fill: var(--muted);
-  font: 11px var(--mono);
+  font: 12px var(--mono);
 }
 .chart .muted-label {
   fill: #5d6875;
@@ -748,7 +759,7 @@ p {
 }
 .chart .peak-label {
   fill: #fff;
-  font: bold 12px var(--mono);
+  font: 600 12px var(--mono);
   paint-order: stroke;
   stroke: var(--bg-2);
   stroke-width: 4px;
@@ -759,7 +770,7 @@ p {
 }
 .chart .now-label {
   fill: var(--ok);
-  font: 11px var(--mono);
+  font: 12px var(--mono);
 }
 .chart .cursor-line {
   stroke: #fff;
@@ -768,21 +779,21 @@ p {
 }
 .chart-readout {
   min-height: 2.6em;
-  font-size: 0.85rem;
-  margin: 0.3rem 0;
+  font-size: 0.875rem;
+  margin: 0.25rem 0;
 }
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1rem;
-  font-size: 0.82rem;
+  gap: 0.25rem 1rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .legend i {
   display: inline-block;
   width: 12px;
   height: 12px;
-  margin-right: 0.3rem;
+  margin-right: 0.25rem;
   vertical-align: -1px;
 }
 .legend-hatch {
@@ -795,21 +806,21 @@ p {
 }
 .rule {
   margin: 0.5rem 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .rule summary {
   cursor: pointer;
   color: var(--accent);
 }
 .sub {
-  margin-top: 0.8rem;
-  font-size: 0.88rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .day-summary ul {
-  margin: 0.3rem 0;
-  padding-left: 1.1rem;
-  font-size: 0.88rem;
+  margin: 0.25rem 0;
+  padding-left: 1rem;
+  font-size: 0.875rem;
 }
 .forecast-item {
   color: #c2ccd6;
@@ -818,12 +829,12 @@ p {
   border-collapse: collapse;
   width: 100%;
   font: 12px var(--mono);
-  margin-top: 0.4rem;
+  margin-top: 0.5rem;
 }
 .hour-table th,
 .hour-table td {
   border-bottom: 1px solid var(--line);
-  padding: 0.2rem 0.4rem;
+  padding: 0.25rem 0.5rem;
   text-align: right;
 }
 .hour-table th:first-child,
@@ -844,20 +855,20 @@ p {
 .ledger {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .draft-compare th,
 .draft-compare td,
 .ledger th,
 .ledger td {
   text-align: left;
-  padding: 0.3rem 0.5rem;
+  padding: 0.25rem 0.5rem;
   border-bottom: 1px solid var(--line);
   font-weight: normal;
 }
 .draft-compare thead th {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .ledger td {
   text-align: right;
@@ -866,7 +877,7 @@ p {
 }
 .ledger .total th,
 .ledger .total td {
-  font-weight: 700;
+  font-weight: 600;
   border-top: 1px solid var(--line-2);
 }
 .better {
@@ -879,7 +890,7 @@ p {
 
 .contracts {
   display: grid;
-  gap: 0.8rem;
+  gap: 1rem;
 }
 .contracts h2 {
   margin-bottom: 0;
@@ -888,13 +899,13 @@ p {
   border: 1px solid var(--line);
   border-left: 4px solid var(--accent);
   border-radius: var(--radius);
-  padding: 0.7rem 0.9rem;
+  padding: 0.5rem 1rem;
   background: var(--bg-2);
 }
 .contract header {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 .contract header h3 {
   margin: 0;
@@ -902,7 +913,7 @@ p {
 }
 .status {
   font-size: 0.75rem;
-  padding: 0.1rem 0.5rem;
+  padding: 0.25rem 0.5rem;
   border-radius: 999px;
   border: 1px solid var(--line-2);
   color: var(--muted);
@@ -928,9 +939,9 @@ p {
 .terms {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.15rem 0.8rem;
-  font-size: 0.86rem;
-  margin: 0.3rem 0;
+  gap: 0.25rem 1rem;
+  font-size: 0.875rem;
+  margin: 0.25rem 0;
 }
 .terms dt {
   color: var(--muted);
@@ -942,14 +953,14 @@ p {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   margin: 0.5rem 0 0;
-  padding: 0.4rem 0.7rem;
+  padding: 0.5rem 0.5rem;
   display: grid;
   gap: 0.25rem;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 .slots label {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.5rem;
   align-items: center;
   cursor: pointer;
 }
@@ -958,14 +969,14 @@ p {
   text-decoration: line-through;
 }
 .live {
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   margin-top: 0.5rem;
 }
 .progress {
   height: 10px;
   background: #0b0e12;
   box-shadow: 0 0 0 1px var(--line-2);
-  margin: 0.3rem 0;
+  margin: 0.25rem 0;
 }
 .progress span {
   display: block;
@@ -978,13 +989,13 @@ p {
   padding: 0;
   max-height: 360px;
   overflow: auto;
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 .journal li {
   display: grid;
   grid-template-columns: 9.5rem 10rem 1fr;
-  gap: 0.6rem;
-  padding: 0.35rem 0;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
   border-bottom: 1px solid var(--line);
 }
 .journal time {
@@ -1000,10 +1011,10 @@ p {
 .minus {
   color: var(--warn);
 }
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .journal li {
     grid-template-columns: 1fr;
-    gap: 0.1rem;
+    gap: 0.25rem;
   }
 }
 
@@ -1013,13 +1024,13 @@ p {
 .objectives {
   list-style: none;
   padding: 0;
-  margin: 0 0 0.8rem;
+  margin: 0 0 1rem;
   display: grid;
   gap: 0.5rem;
 }
 .objectives li {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
   align-items: flex-start;
 }
 .objectives .mark {
@@ -1039,7 +1050,7 @@ p {
   border: 1px solid var(--line-2);
   border-radius: 10px;
   max-width: min(560px, calc(100vw - 32px));
-  padding: 1.2rem 1.4rem;
+  padding: 1rem 1.5rem;
 }
 .dialog::backdrop {
   background: rgba(0, 0, 0, 0.6);
@@ -1056,7 +1067,7 @@ p {
   overflow-x: auto;
   max-width: 100%;
 }
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .chart-scroll .chart {
     min-width: 600px;
   }

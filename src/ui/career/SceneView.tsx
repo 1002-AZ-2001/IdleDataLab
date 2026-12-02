@@ -69,19 +69,19 @@ export function SceneView({ view, lowQuality, onWork, onSpike, onIncident }: Pro
       )}
       {state === 'ready' && (
         <div className="scene-controls" role="group" aria-label="Caméra">
-          <button type="button" className="icon-btn" aria-label="Zoomer" onClick={() => scene.current?.zoomBy(1.25)}>
+          <button type="button" className="icon-btn" aria-label="Zoomer" data-tip="Zoomer" onClick={() => scene.current?.zoomBy(1.25)}>
             +
           </button>
-          <button type="button" className="icon-btn" aria-label="Dézoomer" onClick={() => scene.current?.zoomBy(0.8)}>
+          <button type="button" className="icon-btn" aria-label="Dézoomer" data-tip="Dézoomer" onClick={() => scene.current?.zoomBy(0.8)}>
             −
           </button>
-          <button type="button" className="icon-btn" aria-label="Tourner à gauche" onClick={() => scene.current?.rotate(-1)}>
+          <button type="button" className="icon-btn" aria-label="Tourner à gauche" data-tip="Tourner à gauche" onClick={() => scene.current?.rotate(-1)}>
             ⟲
           </button>
-          <button type="button" className="icon-btn" aria-label="Tourner à droite" onClick={() => scene.current?.rotate(1)}>
+          <button type="button" className="icon-btn" aria-label="Tourner à droite" data-tip="Tourner à droite" onClick={() => scene.current?.rotate(1)}>
             ⟳
           </button>
-          <button type="button" className="icon-btn" aria-label="Recentrer la vue" onClick={() => scene.current?.resetView()}>
+          <button type="button" className="icon-btn" aria-label="Recentrer la vue" data-tip="Recentrer la vue" onClick={() => scene.current?.resetView()}>
             ⌂
           </button>
         </div>

@@ -47,6 +47,16 @@ const SOURCE_URL = 'https://github.com/1002-AZ-2001/IdleDataLab';
 
 type Tab = 'hardware' | 'upgrades' | 'infra' | 'stats' | 'missions' | 'awards' | 'system';
 
+const TABS: [Tab, string][] = [
+  ['hardware', 'Matériel'],
+  ['upgrades', 'Améliorations'],
+  ['infra', 'Infrastructure'],
+  ['missions', 'Missions'],
+  ['awards', 'Succès'],
+  ['stats', 'Statistiques'],
+  ['system', 'Système'],
+];
+
 interface Float {
   id: number;
   x: number;
@@ -116,7 +126,7 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
   const addFloat = useCallback((x: number, y: number, text: string) => {
     const id = ++floatId.current;
     setFloats((f) => [...f.slice(-12), { id, x, y, text }]);
-    window.setTimeout(() => setFloats((f) => f.filter((v) => v.id !== id)), 900);
+    window.setTimeout(() => setFloats((f) => f.filter((v) => v.id !== id)), 400);
   }, []);
 
   const doClick = useCallback(
@@ -210,11 +220,11 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
           <span className="muted small">{rate(rates.net)} net</span>
         </div>
         <div className="c-top-actions">
-          <span className={`pill pill-tariff tariff-${rates.tariff}`} title="Une heure de jeu dure une minute réelle.">
+          <span className={`status-text pill-tariff tariff-${rates.tariff}`}>
             {rates.hour >= 7 && rates.hour < 19 ? '☀' : '☾'} {gameClock(world.time)} · {ENERGY.tariffs[rates.tariff].name}
           </span>
           {mission.status !== 'none' && (
-            <span className="pill" title="La mission continue de tourner pendant que tu gères ta carrière.">
+            <span className="status-text muted">
               Mission : {mission.label}
             </span>
           )}
@@ -223,13 +233,12 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
           <button
             type="button"
             className="btn btn-ghost"
-            aria-pressed={!soundOn}
             onClick={() => {
               setSoundEnabled(!soundOn);
               setSoundOn(!soundOn);
             }}
           >
-            {soundOn ? '🔊 Son' : '🔇 Muet'}
+            {soundOn ? 'Couper le son' : 'Activer le son'}
           </button>
         </div>
       </header>
@@ -247,10 +256,30 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
       {session.notice && (
         <div className={`notice notice-${session.notice.kind}`} role={session.notice.kind === 'error' ? 'alert' : 'status'}>
           <span>{session.notice.text}</span>
-          <button type="button" className="btn btn-ghost" aria-label="Fermer le message" onClick={session.dismissNotice}>
+          <button type="button" className="icon-btn" aria-label="Fermer le message" data-tip="Fermer le message" onClick={session.dismissNotice}>
             ✕
           </button>
         </div>
+      )}
+
+      {session.absence && (
+        <section className="absence" role="status" aria-labelledby="absence-title">
+          <div>
+            <h2 id="absence-title">Bon retour !</h2>
+            <p>
+              Pendant ton absence ({duration(session.absence.seconds)}), ton datacenter a rapporté <strong>{money(session.absence.earned)}</strong>.
+            </p>
+            {session.absence.capped && <p className="muted">Le gain hors ligne est plafonné à 8 h : reviens plus souvent pour ne rien perdre.</p>}
+            {session.absence.achievements.length > 0 && <p>Nouveaux succès : {session.absence.achievements.join(', ')}.</p>}
+            {session.absence.spikesMissed > 0 && <p className="muted">{session.absence.spikesMissed} pic(s) de trafic sont passés sans toi.</p>}
+            {session.absence.incidents > 0 && (
+              <p className="muted">{session.absence.incidents} panne(s) réparée(s) par le technicien d'astreinte, avec une baisse de production le temps de la réparation.</p>
+            )}
+          </div>
+          <button type="button" className="btn" onClick={session.dismissAbsence}>
+            Fermer le récapitulatif
+          </button>
+        </section>
       )}
 
       <section className="c-cards" aria-label="Indicateurs">
@@ -357,7 +386,7 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
                   catchSpike(b.left - host.left + b.width / 2, b.top - host.top);
                 }}
               >
-                Pic de trafic ! Saisir ({Math.max(0, Math.ceil(world.spikes.active.expiresAt - world.time))} s)
+                Saisir le pic de trafic ({Math.max(0, Math.ceil(world.spikes.active.expiresAt - world.time))} s)
               </button>
             )}
           </div>
@@ -370,31 +399,45 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
         </section>
 
         <aside className="c-side panel" aria-label="Gestion">
-          <div className="c-tabs" role="tablist" aria-label="Catégories">
-            {(
-              [
-                ['hardware', 'Matériel'],
-                ['upgrades', 'Améliorations'],
-                ['infra', 'Infrastructure'],
-                ['missions', 'Missions'],
-                ['awards', 'Succès'],
-                ['stats', 'Statistiques'],
-                ['system', 'Système'],
-              ] as [Tab, string][]
-            ).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'c-tab active' : 'c-tab'} onClick={() => setTab(id)}>
+          <div
+            className="c-tabs"
+            role="tablist"
+            aria-label="Catégories"
+            onKeyDown={(e) => {
+              // Onglets au clavier : flèches, Début, Fin (focus et sélection suivent).
+              const ids = TABS.map(([id]) => id);
+              const i = ids.indexOf(tab);
+              const next = e.key === 'ArrowRight' ? (i + 1) % ids.length : e.key === 'ArrowLeft' ? (i - 1 + ids.length) % ids.length : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : -1;
+              if (next < 0) return;
+              e.preventDefault();
+              setTab(ids[next]);
+              (e.currentTarget.querySelector(`#tab-${ids[next]}`) as HTMLElement | null)?.focus();
+            }}
+          >
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                id={`tab-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                aria-controls="career-tabpanel"
+                tabIndex={tab === id ? 0 : -1}
+                className={tab === id ? 'c-tab active' : 'c-tab'}
+                onClick={() => setTab(id)}
+              >
                 {label}
                 {id === 'upgrades' && availableUpgrades(world).length > 0 && <span className="badge-dot">{availableUpgrades(world).length}</span>}
               </button>
             ))}
           </div>
-          <div className="c-tabpanel" role="tabpanel">
+          <div className="c-tabpanel" role="tabpanel" id="career-tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
             {tab === 'hardware' && <Hardware world={world} qty={qty} setQty={setQty} sell={sell} setSell={setSell} readOnly={readOnly} session={session} />}
-            {tab === 'upgrades' && <Upgrades world={world} readOnly={readOnly} session={session} />}
+            {tab === 'upgrades' && <Upgrades world={world} readOnly={readOnly} session={session} onShowHardware={() => setTab('hardware')} />}
             {tab === 'infra' && <Infra world={world} readOnly={readOnly} session={session} />}
             {tab === 'missions' && <Missions world={world} mission={mission} onOpen={onOpenMission} />}
             {tab === 'awards' && <Awards world={world} />}
-            {tab === 'stats' && <Stats world={world} />}
+            {tab === 'stats' && <Stats world={world} onShowHardware={() => setTab('hardware')} />}
             {tab === 'system' && (
               <SystemTab
                 world={world}
@@ -484,17 +527,19 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
 
       <ConfirmDialog
         open={confirm === 'reset'}
-        title="Recommencer la carrière ?"
+        title="Effacer la carrière en cours ?"
         text="Toute la carrière (argent, matériel, succès, investisseurs) sera effacée. Exporte-la d'abord si tu veux la garder."
-        confirmLabel="Tout effacer"
+        confirmLabel="Effacer la carrière"
+        destructive
         onConfirm={session.newCareer}
         onClose={() => setConfirm(null)}
       />
       <ConfirmDialog
         open={confirm === 'prestige'}
-        title="Lever des fonds ?"
+        title="Lever des fonds et repartir du garage ?"
         text={`Tu repars du garage avec ${potentialInvestors(world) - world.investors} investisseur(s) de plus (+${Math.round((potentialInvestors(world) - world.investors) * CAREER.investorBonus * 100)} % de production). Succès, records de mission et investisseurs sont conservés.`}
         confirmLabel="Lever des fonds"
+        destructive
         onConfirm={() => session.run(prestige)}
         onClose={() => setConfirm(null)}
       />
@@ -577,7 +622,7 @@ function Hardware({
                   disabled={readOnly || sale.n === 0}
                   onClick={() => session.run((s) => sellMachine(s, m.id as MachineId, qty)) && sfx.sell()}
                 >
-                  {sale.n > 0 ? `−${sale.n} · +${money(sale.refund)}` : 'Rien à revendre'}
+                  {sale.n > 0 ? `Revendre ${sale.n} · +${money(sale.refund)}` : 'Rien à revendre'}
                 </button>
               ) : (
                 <button
@@ -587,7 +632,7 @@ function Hardware({
                   title={q.reason ?? undefined}
                   onClick={() => session.run((s) => buyMachine(s, m.id as MachineId, qty)) && sfx.buy()}
                 >
-                  {q.n > 1 ? `×${q.n} · ` : ''}
+                  Acheter {q.n > 1 ? `${q.n} · ` : ''}
                   {money(q.cost)}
                   {q.reason && <small>{q.reason}</small>}
                 </button>
@@ -600,13 +645,21 @@ function Hardware({
   );
 }
 
-function Upgrades({ world, readOnly, session }: { world: CareerState; readOnly: boolean; session: CareerSession }) {
+function Upgrades({ world, readOnly, session, onShowHardware }: { world: CareerState; readOnly: boolean; session: CareerSession; onShowHardware(): void }) {
   const avail = availableUpgrades(world).sort((a, b) => a.cost - b.cost);
   const owned = UPGRADES.filter((u) => world.upgrades.includes(u.id));
   const locked = UPGRADES.length - avail.length - owned.length;
   return (
     <div>
-      {avail.length === 0 && <p className="muted">Aucune amélioration disponible pour l'instant. Continue à cliquer et à installer du matériel.</p>}
+      {avail.length === 0 && (
+        <div className="empty">
+          <h4>Aucune amélioration à acheter</h4>
+          <p className="muted">Les améliorations se débloquent en cliquant, en installant du matériel et en atteignant de nouveaux paliers.</p>
+          <button type="button" className="btn" onClick={onShowHardware}>
+            Voir le matériel
+          </button>
+        </div>
+      )}
       <ul className="shop-list">
         {avail.map((u) => (
           <li key={u.id} className="shop-item">
@@ -615,7 +668,7 @@ function Upgrades({ world, readOnly, session }: { world: CareerState; readOnly: 
               <p className="muted small">{u.description}</p>
             </div>
             <button type="button" className="btn btn-buy" disabled={readOnly || world.money < u.cost} onClick={() => session.run((s) => buyUpgrade(s, u.id)) && sfx.buy()}>
-              {money(u.cost)}
+              Acheter · {money(u.cost)}
             </button>
           </li>
         ))}
@@ -662,7 +715,7 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
               </p>
             </div>
             <button type="button" className="btn btn-buy" disabled={readOnly || world.money < infraCost(world, r.id)} onClick={() => session.run((s) => buyInfra(s, r.id)) && sfx.buy()}>
-              {money(infraCost(world, r.id))}
+              Améliorer · {money(infraCost(world, r.id))}
             </button>
           </li>
         ))}
@@ -691,7 +744,7 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
                 disabled={readOnly || locked || world.money < infraCost(world, id)}
                 onClick={() => session.run((s) => buyInfra(s, id)) && sfx.buy()}
               >
-                {money(infraCost(world, id))}
+                {lvl > 0 ? 'Améliorer' : 'Installer'} · {money(infraCost(world, id))}
               </button>
             </li>
           );
@@ -707,7 +760,7 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
             </p>
           </div>
           <button type="button" className="btn btn-buy" disabled={readOnly || !rackRoom || world.money < infraCost(world, 'rack')} onClick={() => session.run((s) => buyInfra(s, 'rack')) && sfx.buy()}>
-            {rackRoom ? money(infraCost(world, 'rack')) : 'Complet'}
+            {rackRoom ? `Ajouter · ${money(infraCost(world, 'rack'))}` : 'Baies au complet'}
           </button>
         </li>
       </ul>
@@ -733,7 +786,7 @@ function Missions({ world, mission, onOpen }: { world: CareerState; mission: Mis
               {mission.status === 'running' && <p className="small">En cours : {mission.label}. Elle continue de tourner pendant ton absence.</p>}
             </div>
             <button type="button" className="btn btn-primary" disabled={!unlocked} onClick={onOpen}>
-              {!unlocked ? `Palier « ${STAGES[m.minStage].name} »` : mission.status === 'running' ? 'Reprendre' : mission.status === 'finished' ? 'Voir le bilan' : 'Lancer'}
+              {!unlocked ? `Débloquer au palier « ${STAGES[m.minStage].name} »` : mission.status === 'running' ? 'Reprendre' : mission.status === 'finished' ? 'Voir le bilan' : 'Lancer'}
             </button>
           </li>
         );

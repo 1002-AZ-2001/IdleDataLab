@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ENERGY } from '../../content/career';
 import { batteryCapacity, careerRates, type CareerState } from '../../career/engine';
 import { duration, money, percent, rate } from '../../career/format';
@@ -6,17 +6,26 @@ import { gameClock } from './clock';
 
 type Window = 60 | 360 | 1440;
 
-const W = 640;
-const H = 160;
-const PAD = { l: 52, r: 10, t: 12, b: 22 };
+const H = 170;
+const PAD = { l: 64, r: 12, t: 12, b: 24 };
 
 function path(points: [number, number][]): string {
   return points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 }
 
 /** Graphiques des dernières heures : production, facture, facteur de service et pannes. */
-export function Stats({ world }: { world: CareerState }) {
+export function Stats({ world, onShowHardware }: { world: CareerState; onShowHardware(): void }) {
   const [span, setSpan] = useState<Window>(60);
+  // Le viewBox suit la largeur réelle : le texte des axes reste à 12 px à l'écran.
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(360);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(280, Math.round(el.clientWidth))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const samples = world.stats.samples.slice(-span);
   const r = careerRates(world);
   const cap = batteryCapacity(world);
@@ -33,7 +42,7 @@ export function Stats({ world }: { world: CareerState }) {
   const saturatedMinutes = samples.filter((s) => s[3] < 0.999).length;
 
   return (
-    <div className="stats">
+    <div className="stats" ref={box}>
       <div className="qty" role="group" aria-label="Période">
         {(
           [
@@ -72,7 +81,13 @@ export function Stats({ world }: { world: CareerState }) {
       </dl>
 
       {samples.length < 2 ? (
-        <p className="muted">Les statistiques se remplissent au fil des minutes (un point par minute réelle).</p>
+        <div className="empty">
+          <h4>Pas encore d'historique</h4>
+          <p className="muted">Un point est enregistré chaque minute : tu verras ici ta production, ta facture et tes pannes.</p>
+          <button type="button" className="btn" onClick={onShowHardware}>
+            Voir le matériel
+          </button>
+        </div>
       ) : (
         <>
           <h4>Production et facture</h4>

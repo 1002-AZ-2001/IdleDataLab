@@ -32,7 +32,7 @@ export function Guide({ world, onClose }: { world: CareerState; onClose(): void 
         ?
       </span>
       <p>{step.text}</p>
-      <button type="button" className="icon-btn" aria-label="Masquer le guide" onClick={onClose}>
+      <button type="button" className="icon-btn" aria-label="Masquer le guide" data-tip="Masquer le guide" onClick={onClose}>
         ✕
       </button>
     </div>
