@@ -6,6 +6,7 @@ interface Props {
   lowQuality: boolean;
   onWork(x: number, y: number): void;
   onSpike(x: number, y: number): void;
+  onIncident(x: number, y: number): void;
 }
 
 function hasWebGL(): boolean {
@@ -18,11 +19,11 @@ function hasWebGL(): boolean {
 }
 
 /** Vue 3D isométrique chargée à la demande. Sans WebGL, affiche une vue de repli. */
-export function SceneView({ view, lowQuality, onWork, onSpike }: Props) {
+export function SceneView({ view, lowQuality, onWork, onSpike, onIncident }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<DatacenterScene | null>(null);
-  const handlers = useRef({ onWork, onSpike });
-  handlers.current = { onWork, onSpike };
+  const handlers = useRef({ onWork, onSpike, onIncident });
+  handlers.current = { onWork, onSpike, onIncident };
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export function SceneView({ view, lowQuality, onWork, onSpike }: Props) {
           reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
           onWorkClick: (x, y) => handlers.current.onWork(x, y),
           onSpikeClick: (x, y) => handlers.current.onSpike(x, y),
+          onIncidentClick: (x, y) => handlers.current.onIncident(x, y),
         });
         scene.current = instance;
         setState('ready');

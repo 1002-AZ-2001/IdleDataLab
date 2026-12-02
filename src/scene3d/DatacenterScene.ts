@@ -3,7 +3,7 @@
  * Module chargé à la demande : il n'entre pas dans le bundle principal.
  */
 import * as THREE from 'three';
-import { FIRST_RACK_UNITS, MACHINES, STAGES, type MachineId } from '../content/career';
+import { FIRST_RACK_UNITS, MACHINES, STAGES, type IncidentKind, type MachineId } from '../content/career';
 import { packRacks, rackSizes } from '../career/engine';
 
 export interface SceneView {
@@ -13,6 +13,8 @@ export interface SceneView {
   extraRacks: number;
   coolingLevel: number;
   spike: boolean;
+  /** Panne en cours : un gyrophare rouge clignote près de l'équipement touché. */
+  incident: IncidentKind | null;
   rush: boolean;
   /** Fraction de la production réellement servie (activité des voyants). */
   activity: number;
@@ -21,6 +23,7 @@ export interface SceneView {
 export interface SceneOptions {
   onWorkClick(x: number, y: number): void;
   onSpikeClick(x: number, y: number): void;
+  onIncidentClick(x: number, y: number): void;
   lowQuality: boolean;
   reducedMotion: boolean;
 }
@@ -71,6 +74,8 @@ export class DatacenterScene {
   private walls: { mesh: THREE.Object3D; side: 'xneg' | 'zneg' | 'xpos' | 'zpos' }[] = [];
   private spikeMesh: THREE.Mesh;
   private spikeLight: THREE.PointLight;
+  private beacon: THREE.Group;
+  private beaconLight: THREE.PointLight;
   private leds: THREE.InstancedMesh | null = null;
   private ledCount = 0;
   private builtKey = '';
@@ -123,6 +128,19 @@ export class DatacenterScene {
     this.spikeLight = new THREE.PointLight(0xffb74d, 0, 6);
     this.scene.add(this.spikeMesh, this.spikeLight);
 
+    // Gyrophare de panne : socle, dôme rouge et lumière tournante.
+    this.beacon = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0x222831 }));
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff1a10, emissiveIntensity: 1.6, roughness: 0.3 }),
+    );
+    dome.position.y = 0.06;
+    this.beacon.add(base, dome);
+    this.beacon.visible = false;
+    this.beaconLight = new THREE.PointLight(0xff3020, 0, 7);
+    this.scene.add(this.beacon, this.beaconLight);
+
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onPointerDown);
     el.addEventListener('pointermove', this.onPointerMove);
@@ -155,6 +173,20 @@ export class DatacenterScene {
     }
     this.spikeMesh.visible = view.spike;
     this.spikeLight.intensity = view.spike ? 3 : 0;
+    this.beacon.visible = view.incident !== null;
+    if (view.incident) this.placeBeacon(view.incident);
+    else this.beaconLight.intensity = 0;
+  }
+
+  private placeBeacon(kind: IncidentKind): void {
+    const { w, d } = this.room();
+    const scale = Math.max(1, this.viewSize / 7);
+    this.beacon.scale.setScalar(scale);
+    // Climatisation : mur du fond à droite ; électricité : tableau au fond ; réseau : mur gauche.
+    const pos =
+      kind === 'cooling' ? new THREE.Vector3(w / 2 - 1.0, WALL_H, -d / 2 + 0.4) : kind === 'power' ? new THREE.Vector3(w / 2 - 2.2, WALL_H, -d / 2 + 0.4) : new THREE.Vector3(-w / 2 + 0.4, WALL_H, -d / 4);
+    this.beacon.position.copy(pos);
+    this.beaconLight.position.set(pos.x, pos.y + 0.3 * scale, pos.z + 0.4);
   }
 
   zoomBy(factor: number): void {
@@ -542,6 +574,11 @@ export class DatacenterScene {
       if (!this.opts.reducedMotion) this.spikeMesh.rotation.y = t / 500;
       this.spikeLight.position.copy(this.spikeMesh.position);
     }
+    if (v?.incident) {
+      // Gyrophare : la lumière pulse ; sans animation, elle reste allumée.
+      this.beaconLight.intensity = this.opts.reducedMotion ? 2.5 : 1.5 + Math.abs(Math.sin(t / 180)) * 3.5;
+      if (!this.opts.reducedMotion) this.beacon.rotation.y = t / 200;
+    }
     // Voyants : activité proportionnelle à la production servie
     if (this.leds && v && t - this.lastLed > (this.opts.lowQuality ? 300 : 150)) {
       this.lastLed = t;
@@ -561,11 +598,12 @@ export class DatacenterScene {
   // Pointeur : clic, glisser pour déplacer, molette pour zoomer
   // -------------------------------------------------------------------------
 
-  private pick(ev: PointerEvent): 'spike' | 'work' | null {
+  private pick(ev: PointerEvent): 'spike' | 'incident' | 'work' | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     if (this.spikeMesh.visible && this.raycaster.intersectObject(this.spikeMesh).length) return 'spike';
+    if (this.beacon.visible && this.raycaster.intersectObject(this.beacon, true).length) return 'incident';
     return this.raycaster.intersectObjects(this.clickable, false).length ? 'work' : null;
   }
 
@@ -601,6 +639,7 @@ export class DatacenterScene {
     const hit = this.pick(ev);
     const rect = this.container.getBoundingClientRect();
     if (hit === 'spike') this.opts.onSpikeClick(ev.clientX - rect.left, ev.clientY - rect.top);
+    else if (hit === 'incident') this.opts.onIncidentClick(ev.clientX - rect.left, ev.clientY - rect.top);
     else if (hit === 'work') this.opts.onWorkClick(ev.clientX - rect.left, ev.clientY - rect.top);
   };
 

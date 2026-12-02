@@ -16,9 +16,12 @@ Une partie infinie inspirée des jeux incrémentaux :
 - **Infrastructure** : électricité, liaison opérateur et refroidissement. Quand une ressource sature, toute la production est multipliée par le même facteur `min(1, capacité / demande)`. Des baies 42U ajoutent de la place.
 - **Paliers** : Garage, Première baie, Local loué, Salle serveur, Immeuble technique, Campus. Chaque palier agrandit la pièce en 3D et débloque du matériel.
 - **Pics de trafic** : un paquet orange apparaît de temps en temps. Saisis-le pour un rush (production ×5 pendant 30 s) ou un contrat éclair.
+- **Pannes** : à partir de la première baie, la climatisation, le disjoncteur ou la fibre lâchent parfois. La capacité touchée chute : clique 15 fois sur le gyrophare rouge (ou sur « Réparer »), sinon le technicien d'astreinte répare en 5 minutes, ce qui limite la perte pendant ton absence.
+- **Revente** : le mode « Revendre » rend 50 % du prix des dernières unités achetées, pour faire de la place à du matériel plus rentable.
 - **Succès** : chacun ajoute 1 % de production.
 - **Levée de fonds** : après 1 milliard d'euros gagnés, repars de zéro avec des investisseurs (+2 % de production chacun).
 - **Hors ligne** : la production continue pendant ton absence, plafonnée à 8 heures.
+- **Guide et sons** : un guide de démarrage propose la prochaine étape (il se masque et se réactive dans l'onglet Système). Les sons sont synthétisés dans le navigateur ; le bouton « Son / Muet » les coupe.
 
 ### Missions
 

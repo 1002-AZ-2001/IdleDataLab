@@ -85,6 +85,11 @@ function CareerAbsenceDialog({ absence, onClose }: { absence: CareerAbsence | nu
           {absence.capped && <p className="muted">Le gain hors ligne est plafonné à 8 h : reviens plus souvent pour ne rien perdre.</p>}
           {absence.achievements.length > 0 && <p>Nouveaux succès : {absence.achievements.join(', ')}.</p>}
           {absence.spikesMissed > 0 && <p className="muted">{absence.spikesMissed} pic(s) de trafic sont passés sans toi.</p>}
+          {absence.incidents > 0 && (
+            <p className="muted">
+              {absence.incidents} panne(s) sont survenues : le technicien d'astreinte s'en est occupé, mais la production a baissé le temps de la réparation.
+            </p>
+          )}
           <form method="dialog">
             <button className="btn btn-primary" autoFocus>
               Reprendre
