@@ -172,3 +172,62 @@ describe('Migration v2 → v3', () => {
     }
   });
 });
+
+describe('Régressions de la revue (v0.5.0)', () => {
+  it('batterie : le plein n’est appliqué que si le segment l’atteint (rush qui coupe avant)', () => {
+    let s = plant(7);
+    s = ok(buyInfra(s, 'battery')); // 40 000 Wh, 10 000 W
+    s = goToHour(s, 22); // heures creuses : charge sur le réseau
+    s.energy.battery = 35_000; // plein dans 30 s
+    s.spikes.rushUntil = s.time + 10;
+    const once = advanceCareer(s, 40);
+    const split = advanceCareer(advanceCareer(s, 10), 30);
+    expect(split.energy.battery).toBeCloseTo(once.energy.battery, 6);
+    expect(split.energy.billPaid).toBeCloseTo(once.energy.billPaid, 6);
+    expect(split.money).toBeCloseTo(once.money, 6);
+    // 10 s après : 35 000 + 10 000 × 10/60 Wh, pas encore plein.
+    expect(advanceCareer(s, 10).energy.battery).toBeCloseTo(35_000 + 10_000 * (10 / 60), 6);
+  });
+
+  it('une sauvegarde pendant la charge en heures creuses (économies négatives) reste valide', () => {
+    let s = plant(8);
+    s = ok(buyInfra(s, 'battery'));
+    s = goToHour(s, 22);
+    s = advanceCareer(s, 1);
+    expect(s.energy.saved).toBeLessThan(0);
+    expect(validateCareerSave(JSON.parse(JSON.stringify(makeCareerSave(s, 1)))).ok).toBe(true);
+  });
+
+  it('en pointe, un surplus solaire continue de charger la batterie', () => {
+    let s = createCareer(9);
+    s.money = 1e12;
+    s.stage = 3;
+    s.infra.power = 12;
+    s.infra.network = 12;
+    s.infra.cooling = 12;
+    s = ok(buyMachine(s, 'server1u', 10)); // 1 500 W
+    s.spikes.nextAt = 1e12;
+    s.incidents.nextAt = 1e12;
+    for (let i = 0; i < 4; i++) s = ok(buyInfra(s, 'solar')); // 24 kW crête
+    s = ok(buyInfra(s, 'battery'));
+    s = goToHour(s, 17);
+    s.energy.battery = 10_000;
+    const r = careerRates(s);
+    expect(r.solarW).toBeGreaterThan(r.consumedW);
+    expect(r.batteryW).toBeGreaterThan(0);
+    expect(advanceCareer(s, 30).energy.battery).toBeGreaterThan(10_000);
+  });
+
+  it('toute sauvegarde produite pendant deux journées d’énergie est valide', () => {
+    let s = plant(10);
+    s = ok(buyInfra(s, 'solar'));
+    s = ok(buyInfra(s, 'solar'));
+    s = ok(buyInfra(s, 'battery'));
+    s.incidents.nextAt = s.time + 120;
+    for (let i = 0; i < 2 * 24 * 4; i++) {
+      s = advanceCareer(s, 15);
+      const v = validateCareerSave(JSON.parse(JSON.stringify(makeCareerSave(s, 1))));
+      if (!v.ok) throw new Error(`Sauvegarde invalide à t=${s.time} : ${v.error}`);
+    }
+  });
+});

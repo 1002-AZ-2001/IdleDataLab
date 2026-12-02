@@ -124,7 +124,8 @@ export function validateCareerSave(input: unknown): CareerValidation {
     const en = obj(w.energy, 'energy');
     num(en.battery, 'energy.battery');
     num(en.billPaid, 'energy.billPaid');
-    num(en.saved, 'energy.saved');
+    // Négatif tant que la charge en heures creuses n'est pas encore rentabilisée en pointe.
+    num(en.saved, 'energy.saved', -Infinity);
     const st = obj(w.stats, 'stats');
     num(st.nextSampleAt, 'stats.nextSampleAt');
     if (!Array.isArray(st.samples) || st.samples.length > STATS.keep) throw new E('stats.samples invalide');

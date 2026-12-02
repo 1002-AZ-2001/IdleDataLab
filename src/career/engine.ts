@@ -342,7 +342,7 @@ export function careerRates(s: CareerState): CareerRates {
       const fromGrid = tariff === 'off' && consumedW > 0 ? Math.min(rateW - fromSun, consumedW) : 0;
       batteryW = fromSun + fromGrid;
     }
-    if (tariff === 'peak' && stored > EPS) batteryW = -Math.min(rateW, consumedW - solarUseW);
+    if (tariff === 'peak' && stored > EPS && consumedW - solarUseW > EPS) batteryW = -Math.min(rateW, consumedW - solarUseW);
   }
   const fromSunCharge = batteryW > 0 ? Math.min(solarW - solarUseW, batteryW) : 0;
   const gridW = Math.max(0, consumedW - solarUseW + (batteryW > 0 ? batteryW - fromSunCharge : batteryW));
@@ -557,22 +557,19 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
     const r = careerRates(s);
     let next = end;
     let milestone: number | null = null;
-    let batteryLimit: 'full' | 'empty' | null = null;
     // Changement d'heure (tarif, soleil) et échantillon de statistiques : toutes les 60 s.
     next = Math.min(next, (Math.floor(s.time / ENERGY.secondsPerHour + EPS) + 1) * ENERGY.secondsPerHour, s.stats.nextSampleAt);
+    // Batterie pleine ou vide : borne candidate, appliquée seulement si c'est elle qui termine le segment.
+    let batteryAt = Infinity;
+    let batteryLimit: 'full' | 'empty' | null = null;
     if (r.batteryW > EPS) {
-      const tf = s.time + ((batteryCapacity(s) - s.energy.battery) * ENERGY.secondsPerHour) / r.batteryW;
-      if (tf < next) {
-        next = tf;
-        batteryLimit = 'full';
-      }
+      batteryAt = s.time + ((batteryCapacity(s) - s.energy.battery) * ENERGY.secondsPerHour) / r.batteryW;
+      batteryLimit = 'full';
     } else if (r.batteryW < -EPS) {
-      const te = s.time + (s.energy.battery * ENERGY.secondsPerHour) / -r.batteryW;
-      if (te < next) {
-        next = te;
-        batteryLimit = 'empty';
-      }
+      batteryAt = s.time + (s.energy.battery * ENERGY.secondsPerHour) / -r.batteryW;
+      batteryLimit = 'empty';
     }
+    next = Math.min(next, batteryAt);
     if (s.spikes.rushUntil > s.time + EPS) next = Math.min(next, s.spikes.rushUntil);
     if (s.spikes.active) next = Math.min(next, s.spikes.active.expiresAt);
     else next = Math.min(next, s.spikes.nextAt);
@@ -584,9 +581,9 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
       if (tm < next) {
         next = tm;
         milestone = ms;
-        batteryLimit = null;
       }
     }
+    if (next !== batteryAt) batteryLimit = null;
     next = Math.max(next, s.time);
     const dtSeg = next - s.time;
     earn(s, r.net * dtSeg);
