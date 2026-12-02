@@ -26,6 +26,7 @@ export interface CareerAbsence {
   earned: number;
   achievements: string[];
   spikesMissed: number;
+  incidents: number;
 }
 
 export interface CareerSession {
@@ -53,6 +54,7 @@ function absenceOf(before: CareerState, after: CareerState, seconds: number, cap
     earned: after.allTimeEarned - before.allTimeEarned,
     achievements: after.achievements.filter((a) => !before.achievements.includes(a)).map((a) => names.get(a) ?? a),
     spikesMissed: after.spikes.missed - before.spikes.missed,
+    incidents: after.incidents.count - before.incidents.count,
   };
 }
 

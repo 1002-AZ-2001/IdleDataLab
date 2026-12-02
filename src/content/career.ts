@@ -111,14 +111,17 @@ export type UpgradeEffect =
   | { kind: 'coolingMult'; factor: number }
   | { kind: 'networkMult'; factor: number }
   | { kind: 'spikeInterval'; factor: number }
-  | { kind: 'rushDuration'; factor: number };
+  | { kind: 'rushDuration'; factor: number }
+  | { kind: 'repairTime'; factor: number }
+  | { kind: 'incidentSeverity'; factor: number };
 
 export type Unlock =
   | { kind: 'clicks'; n: number }
   | { kind: 'earned'; n: number }
   | { kind: 'owned'; machine: MachineId; n: number }
   | { kind: 'stage'; n: number }
-  | { kind: 'spikes'; n: number };
+  | { kind: 'spikes'; n: number }
+  | { kind: 'incidents'; n: number };
 
 export interface UpgradeDef {
   id: string;
@@ -171,6 +174,8 @@ export const UPGRADES: readonly UpgradeDef[] = [
   { id: 'dc48v', name: 'Distribution 48 V', description: 'Consommation électrique −20 %.', cost: 50_000_000, effect: { kind: 'wattsMult', factor: 0.8 }, unlock: { kind: 'stage', n: 4 } },
   { id: 'oncall', name: 'Supervision 24/7', description: 'Les pics de trafic arrivent 25 % plus souvent.', cost: 100_000, effect: { kind: 'spikeInterval', factor: 0.75 }, unlock: { kind: 'spikes', n: 3 } },
   { id: 'autoscale', name: 'Autoscaling', description: 'Les rushs durent deux fois plus longtemps.', cost: 10_000_000, effect: { kind: 'rushDuration', factor: 2 }, unlock: { kind: 'spikes', n: 10 } },
+  { id: 'standby', name: 'Astreinte technique', description: 'Les pannes se réparent seules deux fois plus vite.', cost: 15_000, effect: { kind: 'repairTime', factor: 0.5 }, unlock: { kind: 'incidents', n: 2 } },
+  { id: 'redundancy', name: 'Redondance N+1', description: 'Une panne ne coûte plus que la moitié de la capacité perdue.', cost: 3_000_000, effect: { kind: 'incidentSeverity', factor: 0.5 }, unlock: { kind: 'stage', n: 3 } },
   ...machineTierUpgrades(),
 ];
 
@@ -195,6 +200,28 @@ export interface AchievementDef {
 export const EARNED_MILESTONES = [1e3, 1e5, 1e7, 1e9, 1e11, 1e13];
 export const CLICK_MILESTONES = [100, 1_000, 10_000];
 export const SPIKE_MILESTONES = [1, 10, 50];
+
+export type IncidentKind = 'cooling' | 'power' | 'network';
+
+/**
+ * Pannes : une capacité chute jusqu'à la réparation (clics) ou l'intervention d'un technicien.
+ * L'auto-réparation borne la perte quand le joueur est absent.
+ */
+export const INCIDENTS = {
+  minStage: 1,
+  firstDelay: [600, 1200] as const,
+  interval: [900, 2100] as const,
+  autoRepairSeconds: 300,
+  repairClicks: 15,
+  kinds: {
+    cooling: { name: 'Panne de climatisation', short: 'Climatisation', loss: 0.5, infra: 'cooling' as const },
+    power: { name: 'Disjoncteur déclenché', short: 'Électricité', loss: 0.4, infra: 'power' as const },
+    network: { name: 'Fibre endommagée', short: 'Réseau', loss: 0.6, infra: 'network' as const },
+  } satisfies Record<IncidentKind, { name: string; short: string; loss: number; infra: 'cooling' | 'power' | 'network' }>,
+};
+
+/** Part du prix de la dernière unité récupérée à la revente. */
+export const RESALE_SHARE = 0.5;
 
 /** Missions disponibles depuis la carrière. */
 export const MISSIONS = [

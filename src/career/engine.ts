@@ -10,6 +10,7 @@ import {
   CLICK_MILESTONES,
   EARNED_MILESTONES,
   FIRST_RACK_UNITS,
+  INCIDENTS,
   INFRA,
   MACHINES,
   MISSIONS,
@@ -18,17 +19,26 @@ import {
   STAGES,
   UPGRADES,
   type AchievementDef,
+  type IncidentKind,
   type InfraId,
   type MachineDef,
   type MachineId,
   type UpgradeDef,
 } from '../content/career';
 
-export const CAREER_VERSION = 1;
+export const CAREER_VERSION = 2;
 
 export interface Spike {
   spawnedAt: number;
   expiresAt: number;
+}
+
+export interface Incident {
+  kind: IncidentKind;
+  startedAt: number;
+  /** Instant de l'auto-réparation par un technicien. */
+  repairAt: number;
+  clicksLeft: number;
 }
 
 export interface CareerLogEntry {
@@ -63,6 +73,12 @@ export interface CareerState {
     clicked: number;
     missed: number;
     rushUntil: number;
+  };
+  incidents: {
+    nextAt: number;
+    active: Incident | null;
+    count: number;
+    repairedByHand: number;
   };
   log: CareerLogEntry[];
   nextLogId: number;
@@ -112,10 +128,12 @@ export function createCareer(seed = 20261201): CareerState {
     prestiges: 0,
     missionBest: {},
     spikes: { rng: seed >>> 0, nextAt: 0, active: null, clicked: 0, missed: 0, rushUntil: 0 },
+    incidents: { nextAt: 0, active: null, count: 0, repairedByHand: 0 },
     log: [],
     nextLogId: 1,
   };
   s.spikes.nextAt = between(s, SPIKES.firstDelay);
+  s.incidents.nextAt = between(s, INCIDENTS.firstDelay);
   return s;
 }
 
@@ -223,9 +241,9 @@ export function careerRates(s: CareerState): CareerRates {
   }
   watts *= wattsMultiplier(s);
   const heat = watts;
-  const powerCap = infraCapacity(s, 'power');
-  const networkCap = infraCapacity(s, 'network');
-  const coolingCap = infraCapacity(s, 'cooling');
+  const powerCap = infraCapacity(s, 'power') * incidentFactor(s, 'power');
+  const networkCap = infraCapacity(s, 'network') * incidentFactor(s, 'network');
+  const coolingCap = infraCapacity(s, 'cooling') * incidentFactor(s, 'cooling');
   const ratios: [CareerRates['limitedBy'], number][] = [
     ['power', watts > 0 ? powerCap / watts : Infinity],
     ['network', mbps > 0 ? networkCap / mbps : Infinity],
@@ -294,6 +312,12 @@ export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) =
     test: (s: CareerState) => s.spikes.clicked >= n,
   })),
   {
+    id: 'repair-1',
+    name: 'Dépanneur',
+    description: 'Réparer une panne à la main.',
+    test: (s: CareerState) => s.incidents.repairedByHand >= 1,
+  },
+  {
     id: 'mission-weekend',
     name: 'Week-end parfait',
     description: 'Réussir les trois objectifs de la mission « Le week-end du tournoi ».',
@@ -335,6 +359,44 @@ export function spikeInterval(s: CareerState): number {
   return between(s, SPIKES.interval) * f;
 }
 
+/** Capacité restante (0–1) d'une infrastructure touchée par une panne. */
+export function incidentFactor(s: CareerState, infra: 'power' | 'network' | 'cooling'): number {
+  const a = s.incidents.active;
+  if (!a || INCIDENTS.kinds[a.kind].infra !== infra) return 1;
+  const severity = product(s, (u) => (u.effect.kind === 'incidentSeverity' ? u.effect.factor : 1));
+  return 1 - INCIDENTS.kinds[a.kind].loss * severity;
+}
+
+export function repairSeconds(s: CareerState): number {
+  return INCIDENTS.autoRepairSeconds * product(s, (u) => (u.effect.kind === 'repairTime' ? u.effect.factor : 1));
+}
+
+export function incidentInterval(s: CareerState): number {
+  return between(s, INCIDENTS.interval);
+}
+
+const INCIDENT_KINDS: IncidentKind[] = ['cooling', 'power', 'network'];
+
+function processIncidents(s: CareerState): void {
+  const inc = s.incidents;
+  if (inc.active && s.time >= inc.active.repairAt - EPS) {
+    careerLog(s, `${INCIDENTS.kinds[inc.active.kind].name} : réparation terminée par le technicien d'astreinte.`);
+    inc.active = null;
+    inc.nextAt = s.time + incidentInterval(s);
+  }
+  if (!inc.active && s.time >= inc.nextAt - EPS) {
+    if (s.stage < INCIDENTS.minStage) {
+      // Pas de panne au garage : on repousse.
+      inc.nextAt = s.time + incidentInterval(s);
+      return;
+    }
+    const kind = INCIDENT_KINDS[Math.floor(nextRandom(s) * INCIDENT_KINDS.length)];
+    inc.active = { kind, startedAt: s.time, repairAt: s.time + repairSeconds(s), clicksLeft: INCIDENTS.repairClicks };
+    inc.count++;
+    careerLog(s, `${INCIDENTS.kinds[kind].name} ! Capacité réduite jusqu'à la réparation.`);
+  }
+}
+
 function processSpikes(s: CareerState): void {
   const sp = s.spikes;
   if (sp.active && s.time >= sp.active.expiresAt - EPS) {
@@ -358,6 +420,7 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
   if (!(dt > 0)) return s;
   const end = s.time + dt;
   processSpikes(s);
+  processIncidents(s);
   let guard = 0;
   while (s.time < end - EPS) {
     if (++guard > 100_000) throw new Error('advanceCareer : boucle infinie');
@@ -367,6 +430,8 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
     if (s.spikes.rushUntil > s.time + EPS) next = Math.min(next, s.spikes.rushUntil);
     if (s.spikes.active) next = Math.min(next, s.spikes.active.expiresAt);
     else next = Math.min(next, s.spikes.nextAt);
+    if (s.incidents.active) next = Math.min(next, s.incidents.active.repairAt);
+    else next = Math.min(next, s.incidents.nextAt);
     const ms = nextEarnedMilestone(s);
     if (ms !== null && r.production > 0) {
       const tm = s.time + (ms - s.allTimeEarned) / r.production;
@@ -380,6 +445,7 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
     if (milestone !== null) s.allTimeEarned = Math.max(s.allTimeEarned, milestone);
     s.time = next;
     processSpikes(s);
+    processIncidents(s);
     checkAchievements(s);
   }
   s.time = end;
@@ -484,6 +550,8 @@ export function upgradeUnlocked(s: CareerState, u: UpgradeDef): boolean {
       return s.stage >= k.n;
     case 'spikes':
       return s.spikes.clicked >= k.n;
+    case 'incidents':
+      return s.incidents.count >= k.n;
   }
 }
 

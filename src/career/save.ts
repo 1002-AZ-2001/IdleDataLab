@@ -1,7 +1,7 @@
 /**
  * Sauvegarde du mode Carrière : format versionné, validation, reprise hors ligne plafonnée.
  */
-import { CAREER, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES } from '../content/career';
+import { CAREER, INCIDENTS, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES } from '../content/career';
 import { ACHIEVEMENTS, advanceCareer, CAREER_VERSION, type CareerState } from './engine';
 
 export const CAREER_FORMAT = 'idledatalab-career';
@@ -40,12 +40,27 @@ const strList = (x: unknown, p: string, allowed: Set<string>): string[] => {
   return x as string[];
 };
 
+/**
+ * Migrations successives, appliquées sur une copie avant validation.
+ * v1 → v2 : ajout des pannes. La première panne arrive 15 min après la reprise.
+ */
+function migrate(raw: O): void {
+  if (raw.version === 1 && typeof raw.world === 'object' && raw.world !== null) {
+    const w = raw.world as O;
+    const t = typeof w.time === 'number' ? w.time : 0;
+    w.incidents = { nextAt: t + 900, active: null, count: 0, repairedByHand: 0 };
+    w.version = 2;
+    raw.version = 2;
+  }
+}
+
 export type CareerValidation = { ok: true; save: CareerSave } | { ok: false; error: string };
 
 export function validateCareerSave(input: unknown): CareerValidation {
   try {
-    const raw = obj(input, 'sauvegarde');
+    const raw = structuredClone(obj(input, 'sauvegarde'));
     if (raw.format !== CAREER_FORMAT) throw new E("Ce fichier n'est pas une sauvegarde de carrière IdleDataLab.");
+    migrate(raw);
     if (raw.version !== CAREER_VERSION) {
       throw new E(typeof raw.version === 'number' && raw.version > CAREER_VERSION ? 'Sauvegarde créée par une version plus récente du jeu.' : 'Version de sauvegarde inconnue.');
     }
@@ -85,6 +100,17 @@ export function validateCareerSave(input: unknown): CareerValidation {
     int(sp.clicked, 'spikes.clicked');
     int(sp.missed, 'spikes.missed');
     num(sp.rushUntil, 'spikes.rushUntil');
+    const inc = obj(w.incidents, 'incidents');
+    num(inc.nextAt, 'incidents.nextAt');
+    if (inc.active !== null) {
+      const a = obj(inc.active, 'incidents.active');
+      if (typeof a.kind !== 'string' || !(a.kind in INCIDENTS.kinds)) throw new E('incidents.active.kind inconnu');
+      num(a.startedAt, 'incidents.active.startedAt');
+      num(a.repairAt, 'incidents.active.repairAt');
+      int(a.clicksLeft, 'incidents.active.clicksLeft', 1, INCIDENTS.repairClicks);
+    }
+    int(inc.count, 'incidents.count');
+    int(inc.repairedByHand, 'incidents.repairedByHand');
     if (!Array.isArray(w.log)) throw new E('log doit être une liste');
     for (const e of w.log) {
       const o = obj(e, 'log[]');

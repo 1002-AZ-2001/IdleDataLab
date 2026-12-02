@@ -1,7 +1,7 @@
 /**
  * Commandes du joueur en Carrière. Pures : nouvel état si accepté, état d'origine intact sinon.
  */
-import { CAREER, INFRA, MISSIONS, SPIKES, STAGES, UPGRADES, type InfraId, type MachineId } from '../content/career';
+import { CAREER, INCIDENTS, INFRA, MISSIONS, RESALE_SHARE, SPIKES, STAGES, UPGRADES, type InfraId, type MachineId } from '../content/career';
 import { formatEur } from '../game/format';
 import {
   bulkCost,
@@ -18,6 +18,7 @@ import {
   potentialInvestors,
   roomFor,
   spikeInterval,
+  incidentInterval,
   upgradeUnlocked,
   type CareerState,
 } from './engine';
@@ -187,4 +188,43 @@ export function recordMission(state: CareerState, missionId: string, objectivesM
   careerLog(s, `Mission « ${m.name} » : ${met} / 3 objectifs. Bonus permanent +${Math.round((met - best) * CAREER.missionObjectiveBonus * 100)} % de production.`);
   checkAchievements(s);
   return { ok: true, state: s, message: `Nouveau record : ${met} / 3.` };
+}
+
+/** Un clic de réparation sur la panne en cours. La panne disparaît au dernier clic. */
+export function repairClick(state: CareerState): CareerResult & { repaired?: boolean } {
+  const a = state.incidents.active;
+  if (!a) return fail(state, 'Aucune panne en cours.');
+  const s = cloneCareer(state);
+  const inc = s.incidents.active!;
+  inc.clicksLeft--;
+  if (inc.clicksLeft > 0) return { ok: true, state: s, repaired: false };
+  careerLog(s, `${INCIDENTS.kinds[inc.kind].name} : réparation faite à la main.`);
+  s.incidents.active = null;
+  s.incidents.repairedByHand++;
+  s.incidents.nextAt = s.time + incidentInterval(s);
+  checkAchievements(s);
+  return { ok: true, state: s, repaired: true };
+}
+
+export interface SaleQuote {
+  n: number;
+  refund: number;
+}
+
+/** Revente : rend une part du prix des dernières unités achetées. */
+export function quoteSale(s: CareerState, id: MachineId, qty: Quantity): SaleQuote {
+  const owned = s.machines[id];
+  const n = qty === 'max' ? owned : Math.min(owned, Math.max(0, Math.floor(qty)));
+  const m = machineDef(id);
+  return { n, refund: bulkCost(m.baseCost, owned - n, n) * RESALE_SHARE };
+}
+
+export function sellMachine(state: CareerState, id: MachineId, qty: Quantity): CareerResult {
+  const q = quoteSale(state, id, qty);
+  if (q.n === 0) return fail(state, 'Rien à revendre.');
+  const s = cloneCareer(state);
+  s.machines[id] -= q.n;
+  s.money += q.refund;
+  careerLog(s, `Revente : ${q.n} × ${machineDef(id).name} pour ${formatEur(q.refund)}.`);
+  return { ok: true, state: s };
 }

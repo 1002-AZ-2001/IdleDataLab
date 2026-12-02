@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { CAREER, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES, type InfraId, type MachineId } from '../../content/career';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CAREER, INCIDENTS, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES, type InfraId, type MachineId } from '../../content/career';
 import {
   advanceStage,
   buyInfra,
@@ -9,6 +9,9 @@ import {
   clickSpike,
   prestige,
   quoteMachine,
+  quoteSale,
+  repairClick,
+  sellMachine,
   type Quantity,
 } from '../../career/commands';
 import {
@@ -30,6 +33,8 @@ import {
 import { bandwidth, count, duration, money, percent, rate, watts } from '../../career/format';
 import { ConfirmDialog } from '../Panels';
 import { SceneView } from './SceneView';
+import { Guide } from './Guide';
+import { sfx, setSoundEnabled, soundEnabled } from './sound';
 import type { CareerSession } from './useCareerSession';
 
 const SOURCE_URL = 'https://github.com/1002-AZ-2001/IdleDataLab';
@@ -71,6 +76,31 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
   const floatId = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const [announce, setAnnounce] = useState('');
+  const [sell, setSell] = useState(false);
+  const [guideOn, setGuideOn] = useState(() => {
+    try {
+      return localStorage.getItem('idledatalab-guide') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const toggleGuide = (on: boolean) => {
+    setGuideOn(on);
+    try {
+      localStorage.setItem('idledatalab-guide', on ? 'on' : 'off');
+    } catch {
+      /* préférence non conservée */
+    }
+  };
+  const [soundOn, setSoundOn] = useState(soundEnabled);
+
+  // Alertes sonores : nouvelle panne, nouveau pic de trafic.
+  const seen = useRef({ incidents: world.incidents.count, spike: !!world.spikes.active });
+  useEffect(() => {
+    if (world.incidents.count > seen.current.incidents) sfx.alarm();
+    if (world.spikes.active && !seen.current.spike) sfx.spike();
+    seen.current = { incidents: world.incidents.count, spike: !!world.spikes.active };
+  }, [world.incidents.count, world.spikes.active]);
 
   const rates = useMemo(() => careerRates(world), [world]);
   const stage = STAGES[world.stage];
@@ -90,6 +120,7 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
         gain = r.gain ?? 0;
         return r;
       });
+      if (gain > 0) sfx.click();
       if (gain > 0 && x !== undefined && y !== undefined) addFloat(x, y, `+${money(gain)}`);
     },
     [addFloat, session],
@@ -104,11 +135,31 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
         return r;
       });
       if (text) {
+        sfx.spike();
         setAnnounce(text);
         if (x !== undefined && y !== undefined) addFloat(x, y, text);
       }
     },
     [addFloat, session],
+  );
+
+  const repair = useCallback(
+    (x?: number, y?: number) => {
+      let done: boolean | undefined;
+      const left = world.incidents.active?.clicksLeft ?? 0;
+      session.run((s) => {
+        const r = repairClick(s);
+        done = r.repaired;
+        return r;
+      });
+      if (done === undefined) return;
+      if (done) {
+        sfx.repaired();
+        setAnnounce('Panne réparée.');
+      } else sfx.click();
+      if (x !== undefined && y !== undefined) addFloat(x, y, done ? 'Réparé !' : `🔧 ${left - 1}`);
+    },
+    [addFloat, session, world.incidents.active?.clicksLeft],
   );
 
   const view = useMemo(
@@ -118,6 +169,7 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
       extraRacks: world.infra.rack,
       coolingLevel: world.infra.cooling,
       spike: !!world.spikes.active,
+      incident: world.incidents.active?.kind ?? null,
       rush: rushActive(world),
       activity: rates.factor,
     }),
@@ -154,6 +206,18 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
             </span>
           )}
           {rushActive(world) && <span className="pill pill-rush">Rush ×5 · {Math.ceil(world.spikes.rushUntil - world.time)} s</span>}
+          {world.incidents.active && <span className="pill pill-alert">{INCIDENTS.kinds[world.incidents.active.kind].name}</span>}
+          <button
+            type="button"
+            className="btn btn-ghost"
+            aria-pressed={!soundOn}
+            onClick={() => {
+              setSoundEnabled(!soundOn);
+              setSoundOn(!soundOn);
+            }}
+          >
+            {soundOn ? '🔊 Son' : '🔇 Muet'}
+          </button>
         </div>
       </header>
 
@@ -187,9 +251,13 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
         {gauges.map((g) => {
           const load = g.cap > 0 ? g.demand / g.cap : 0;
           const limiting = rates.limitedBy === g.id;
+          const broken = world.incidents.active && INCIDENTS.kinds[world.incidents.active.kind].infra === g.id;
           return (
-            <div key={g.id} className={`c-card ${limiting ? 'c-card-limit' : ''}`}>
-              <span className="label">{g.label}</span>
+            <div key={g.id} className={`c-card ${limiting ? 'c-card-limit' : ''} ${broken ? 'c-card-broken' : ''}`}>
+              <span className="label">
+                {g.label}
+                {broken && ' · panne'}
+              </span>
               <strong>{percent(load)}</strong>
               <span className="muted small">
                 {g.fmt(g.demand)} / {g.fmt(g.cap)}
@@ -219,7 +287,9 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
             lowQuality={lowQuality}
             onWork={(x, y) => !readOnly && doClick(x, y)}
             onSpike={(x, y) => !readOnly && catchSpike(x, y)}
+            onIncident={(x, y) => !readOnly && repair(x, y)}
           />
+          {guideOn && <Guide world={world} onClose={() => toggleGuide(false)} />}
           {floats.map((f) => (
             <span key={f.id} className="float" style={{ left: f.x, top: f.y }} aria-hidden="true">
               {f.text}
@@ -238,6 +308,21 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
             >
               Traiter une requête <small>+{money(rates.click)}</small>
             </button>
+            {world.incidents.active && (
+              <button
+                type="button"
+                className="btn btn-repair"
+                disabled={readOnly}
+                onClick={(e) => {
+                  const host = (e.currentTarget.closest('.c-scene') as HTMLElement).getBoundingClientRect();
+                  const b = e.currentTarget.getBoundingClientRect();
+                  repair(b.left - host.left + b.width / 2, b.top - host.top);
+                }}
+              >
+                Réparer : {INCIDENTS.kinds[world.incidents.active.kind].short} ({world.incidents.active.clicksLeft} clics)
+                <small>technicien dans {duration(Math.max(0, world.incidents.active.repairAt - world.time))}</small>
+              </button>
+            )}
             {world.spikes.active && (
               <button
                 type="button"
@@ -280,7 +365,7 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
             ))}
           </div>
           <div className="c-tabpanel" role="tabpanel">
-            {tab === 'hardware' && <Hardware world={world} qty={qty} setQty={setQty} readOnly={readOnly} session={session} />}
+            {tab === 'hardware' && <Hardware world={world} qty={qty} setQty={setQty} sell={sell} setSell={setSell} readOnly={readOnly} session={session} />}
             {tab === 'upgrades' && <Upgrades world={world} readOnly={readOnly} session={session} />}
             {tab === 'infra' && <Infra world={world} readOnly={readOnly} session={session} />}
             {tab === 'missions' && <Missions world={world} mission={mission} onOpen={onOpenMission} />}
@@ -290,6 +375,8 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
                 world={world}
                 readOnly={readOnly}
                 lowQuality={lowQuality}
+                guideOn={guideOn}
+                setGuideOn={toggleGuide}
                 setLowQuality={(v) => {
                   setLowQuality(v);
                   try {
@@ -339,7 +426,7 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
               <span className="meter" aria-hidden="true">
                 <span style={{ width: `${Math.min(100, (world.money / next.cost) * 100)}%` }} />
               </span>
-              <button type="button" className="btn btn-primary" disabled={readOnly || world.money < next.cost} onClick={() => session.run(advanceStage)}>
+              <button type="button" className="btn btn-primary" disabled={readOnly || world.money < next.cost} onClick={() => session.run(advanceStage) && sfx.stage()}>
                 Passer au palier · {money(next.cost)}
               </button>
               {world.money < next.cost && rates.production > 0 && (
@@ -387,7 +474,23 @@ function availableUpgrades(s: CareerState) {
   return UPGRADES.filter((u) => !s.upgrades.includes(u.id) && upgradeUnlocked(s, u));
 }
 
-function Hardware({ world, qty, setQty, readOnly, session }: { world: CareerState; qty: Quantity; setQty(q: Quantity): void; readOnly: boolean; session: CareerSession }) {
+function Hardware({
+  world,
+  qty,
+  setQty,
+  sell,
+  setSell,
+  readOnly,
+  session,
+}: {
+  world: CareerState;
+  qty: Quantity;
+  setQty(q: Quantity): void;
+  sell: boolean;
+  setSell(v: boolean): void;
+  readOnly: boolean;
+  session: CareerSession;
+}) {
   const firstLocked = MACHINES.findIndex((m) => world.stage < m.minStage);
   return (
     <div>
@@ -400,7 +503,11 @@ function Hardware({ world, qty, setQty, readOnly, session }: { world: CareerStat
             {q === 'max' ? 'Max' : `×${q}`}
           </button>
         ))}
+        <button type="button" aria-pressed={sell} className={sell ? 'qty-btn active sell' : 'qty-btn'} onClick={() => setSell(!sell)}>
+          Revendre
+        </button>
       </div>
+      {sell && <p className="warn small">Mode revente : tu récupères 50 % du prix des dernières unités achetées.</p>}
       <ul className="shop-list">
         {MACHINES.map((m, i) => {
           if (firstLocked !== -1 && i > firstLocked) return null;
@@ -415,6 +522,7 @@ function Hardware({ world, qty, setQty, readOnly, session }: { world: CareerStat
             );
           }
           const q = quoteMachine(world, m.id, qty);
+          const sale = quoteSale(world, m.id, qty);
           const each = m.production * machineMultiplier(world, m.id) * careerRates(world).multiplier;
           return (
             <li key={m.id} className="shop-item">
@@ -428,17 +536,28 @@ function Hardware({ world, qty, setQty, readOnly, session }: { world: CareerStat
                   <span>{m.placement === 'floor' ? 'étagère' : `${m.units} U`}</span>
                 </p>
               </div>
-              <button
-                type="button"
-                className="btn btn-buy"
-                disabled={readOnly || q.n === 0 || world.money < q.cost}
-                title={q.reason ?? undefined}
-                onClick={() => session.run((s) => buyMachine(s, m.id as MachineId, qty))}
-              >
-                {q.n > 1 ? `×${q.n} · ` : ''}
-                {money(q.cost)}
-                {q.reason && <small>{q.reason}</small>}
-              </button>
+              {sell ? (
+                <button
+                  type="button"
+                  className="btn btn-buy btn-sell"
+                  disabled={readOnly || sale.n === 0}
+                  onClick={() => session.run((s) => sellMachine(s, m.id as MachineId, qty)) && sfx.sell()}
+                >
+                  {sale.n > 0 ? `−${sale.n} · +${money(sale.refund)}` : 'Rien à revendre'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-buy"
+                  disabled={readOnly || q.n === 0 || world.money < q.cost}
+                  title={q.reason ?? undefined}
+                  onClick={() => session.run((s) => buyMachine(s, m.id as MachineId, qty)) && sfx.buy()}
+                >
+                  {q.n > 1 ? `×${q.n} · ` : ''}
+                  {money(q.cost)}
+                  {q.reason && <small>{q.reason}</small>}
+                </button>
+              )}
             </li>
           );
         })}
@@ -461,7 +580,7 @@ function Upgrades({ world, readOnly, session }: { world: CareerState; readOnly: 
               <strong>{u.name}</strong>
               <p className="muted small">{u.description}</p>
             </div>
-            <button type="button" className="btn btn-buy" disabled={readOnly || world.money < u.cost} onClick={() => session.run((s) => buyUpgrade(s, u.id))}>
+            <button type="button" className="btn btn-buy" disabled={readOnly || world.money < u.cost} onClick={() => session.run((s) => buyUpgrade(s, u.id)) && sfx.buy()}>
               {money(u.cost)}
             </button>
           </li>
@@ -508,7 +627,7 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
                 <span>→ {r.next}</span>
               </p>
             </div>
-            <button type="button" className="btn btn-buy" disabled={readOnly || world.money < infraCost(world, r.id)} onClick={() => session.run((s) => buyInfra(s, r.id))}>
+            <button type="button" className="btn btn-buy" disabled={readOnly || world.money < infraCost(world, r.id)} onClick={() => session.run((s) => buyInfra(s, r.id)) && sfx.buy()}>
               {money(infraCost(world, r.id))}
             </button>
           </li>
@@ -523,7 +642,7 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
               {world.stage < INFRA.rack.minStage ? `Disponible au palier « ${STAGES[INFRA.rack.minStage].name} ».` : INFRA.rack.description}
             </p>
           </div>
-          <button type="button" className="btn btn-buy" disabled={readOnly || !rackRoom || world.money < infraCost(world, 'rack')} onClick={() => session.run((s) => buyInfra(s, 'rack'))}>
+          <button type="button" className="btn btn-buy" disabled={readOnly || !rackRoom || world.money < infraCost(world, 'rack')} onClick={() => session.run((s) => buyInfra(s, 'rack')) && sfx.buy()}>
             {rackRoom ? money(infraCost(world, 'rack')) : 'Complet'}
           </button>
         </li>
@@ -588,6 +707,8 @@ function SystemTab(props: {
   readOnly: boolean;
   lowQuality: boolean;
   setLowQuality(v: boolean): void;
+  guideOn: boolean;
+  setGuideOn(v: boolean): void;
   onExport(): void;
   onImport(): void;
   onReset(): void;
@@ -614,6 +735,10 @@ function SystemTab(props: {
         <dd>
           {count(world.clicks)} ({money(world.clickEarned)})
         </dd>
+        <dt>Pannes</dt>
+        <dd>
+          {world.incidents.count} · {world.incidents.repairedByHand} réparée(s) à la main
+        </dd>
         <dt>Pics de trafic</dt>
         <dd>
           {world.spikes.clicked} saisis · {world.spikes.missed} manqués
@@ -624,6 +749,9 @@ function SystemTab(props: {
       <h3>Affichage</h3>
       <label className="check">
         <input type="checkbox" checked={props.lowQuality} onChange={(e) => props.setLowQuality(e.target.checked)} /> Qualité 3D réduite (sans ombres, moins de calculs)
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={props.guideOn} onChange={(e) => props.setGuideOn(e.target.checked)} /> Afficher le guide de démarrage
       </label>
       <h3>Sauvegarde</h3>
       <p className="muted small">La carrière est enregistrée dans ce navigateur. Le gain hors ligne est plafonné à 8 h.</p>

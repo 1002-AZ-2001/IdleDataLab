@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAREER, INFRA, MACHINES, SPIKES, STAGES, UPGRADES, type InfraId, type MachineId } from '../src/content/career';
+import { CAREER, INCIDENTS, INFRA, MACHINES, SPIKES, STAGES, UPGRADES, type InfraId, type MachineId } from '../src/content/career';
 import {
   advanceStage,
   buyInfra,
@@ -9,6 +9,9 @@ import {
   clickSpike,
   prestige,
   quoteMachine,
+  quoteSale,
+  repairClick,
+  sellMachine,
   recordMission,
   type CareerResult,
 } from '../src/career/commands';
@@ -16,6 +19,8 @@ import {
   advanceCareer,
   bulkCost,
   careerRates,
+  checkAchievements,
+  incidentFactor,
   createCareer,
   infraCost,
   maxAffordable,
@@ -331,6 +336,8 @@ describe('Hors ligne et sauvegarde', () => {
     s = ok(buyMachine(s, 'server1u', 3));
     s.spikes.nextAt = 1e12;
     s.allTimeEarned = 1e8; // aucun palier de succès franchi pendant l'absence
+    checkAchievements(s); // succès de gains déjà acquis avant l'absence
+    s.incidents.nextAt = 1e12; // pas de panne : ce test isole le plafond hors ligne
     const r = resumeCareer(makeCareerSave(s, 0), 48 * 3600 * 1000);
     expect(r.capped).toBe(true);
     expect(r.world.money - s.money).toBeCloseTo(careerRates(s).production * CAREER.offlineCapSeconds, 3);
@@ -353,6 +360,107 @@ describe('Hors ligne et sauvegarde', () => {
     ];
     for (const b of bad) expect(validateCareerSave(b).ok).toBe(false);
     expect(parseCareerImport('{oops').ok).toBe(false);
+  });
+});
+
+describe('Pannes', () => {
+  function stage1(seed = 5): CareerState {
+    let s = createCareer(seed);
+    s.stage = 1;
+    s.money = 1e4;
+    s = ok(buyMachine(s, 'occasion', 5)); // 450 W pour 500 W disponibles
+    s.spikes.nextAt = 1e12;
+    return s;
+  }
+
+  it('aucune panne au garage, puis une panne au palier 1', () => {
+    const garage = advanceCareer(createCareer(3), 5_000);
+    expect(garage.incidents.count).toBe(0);
+    const s = stage1();
+    const t = s.incidents.nextAt;
+    expect(t).toBeGreaterThanOrEqual(INCIDENTS.firstDelay[0]);
+    const after = advanceCareer(s, t + 1);
+    expect(after.incidents.active).not.toBeNull();
+    expect(after.incidents.count).toBe(1);
+  });
+
+  it('une panne réduit la capacité touchée, puis le technicien répare en 5 min', () => {
+    let s = advanceCareer(stage1(), stage1().incidents.nextAt + 1);
+    const a = s.incidents.active!;
+    const infra = INCIDENTS.kinds[a.kind].infra;
+    expect(incidentFactor(s, infra)).toBeCloseTo(1 - INCIDENTS.kinds[a.kind].loss, 12);
+    expect(a.repairAt - a.startedAt).toBe(INCIDENTS.autoRepairSeconds);
+    s = advanceCareer(s, INCIDENTS.autoRepairSeconds);
+    expect(s.incidents.active).toBeNull();
+    expect(s.incidents.nextAt).toBeGreaterThan(s.time);
+  });
+
+  it('15 clics réparent tout de suite ; la redondance divise la perte par deux', () => {
+    let s = advanceCareer(stage1(), stage1().incidents.nextAt + 1);
+    for (let i = 0; i < INCIDENTS.repairClicks - 1; i++) {
+      const r = repairClick(s);
+      expect(r.repaired).toBe(false);
+      s = ok(r);
+    }
+    const last = repairClick(s);
+    expect(last.repaired).toBe(true);
+    s = ok(last);
+    expect(s.incidents.active).toBeNull();
+    expect(s.achievements).toContain('repair-1');
+    expect(repairClick(s).ok).toBe(false);
+
+    let r = advanceCareer(stage1(9), stage1(9).incidents.nextAt + 1);
+    r.stage = 3;
+    r.money = 1e9;
+    const kind = r.incidents.active!.kind;
+    const before = incidentFactor(r, INCIDENTS.kinds[kind].infra);
+    r = ok(buyUpgrade(r, 'redundancy'));
+    expect(1 - incidentFactor(r, INCIDENTS.kinds[kind].infra)).toBeCloseTo((1 - before) / 2, 12);
+  });
+});
+
+describe('Revente', () => {
+  it('rend 50 % du prix des dernières unités, Max vend tout', () => {
+    let s = rich(1e6);
+    s = ok(buyMachine(s, 'micro', 10));
+    const q = quoteSale(s, 'micro', 3);
+    expect(q.n).toBe(3);
+    expect(q.refund).toBeCloseTo(bulkCost(12, 7, 3) * 0.5, 9);
+    const money = s.money;
+    s = ok(sellMachine(s, 'micro', 3));
+    expect(s.machines.micro).toBe(7);
+    expect(s.money).toBeCloseTo(money + q.refund, 9);
+    s = ok(sellMachine(s, 'micro', 'max'));
+    expect(s.machines.micro).toBe(0);
+    expect(sellMachine(s, 'micro', 1).ok).toBe(false);
+  });
+
+  it('racheter après revente coûte le même prix (pas de profit gratuit)', () => {
+    let s = rich(1e6);
+    s = ok(buyMachine(s, 'occasion', 4));
+    const m0 = s.money;
+    s = ok(sellMachine(s, 'occasion', 2));
+    s = ok(buyMachine(s, 'occasion', 2));
+    expect(s.money).toBeLessThan(m0);
+    expect(s.machines.occasion).toBe(4);
+  });
+});
+
+describe('Migration de sauvegarde', () => {
+  it('une sauvegarde v1 (v0.2.0) se charge et reçoit les pannes', () => {
+    const s = advanceCareer(rich(1e5), 100);
+    const v1 = JSON.parse(JSON.stringify(makeCareerSave(s, 1)));
+    v1.version = 1;
+    v1.world.version = 1;
+    delete v1.world.incidents;
+    const r = validateCareerSave(v1);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.save.version).toBe(2);
+      expect(r.save.world.incidents).toEqual({ nextAt: s.time + 900, active: null, count: 0, repairedByHand: 0 });
+      expect(r.save.world.money).toBe(s.money);
+    }
+    expect(v1.version).toBe(1); // l'entrée n'est pas modifiée
   });
 });
 
