@@ -9,12 +9,12 @@ Règles communes à toutes les fonctionnalités :
 - Les valeurs d'équilibrage vont dans `src/content/`, et le bot d'équilibrage des tests surveille le rythme des paliers.
 - Une sauvegarde d'une version précédente doit toujours se charger, grâce à une migration testée.
 
-## 0.5.0 — Énergie, jour/nuit et statistiques
+## 0.5.0 — Énergie, jour/nuit et statistiques (livrée)
 
 - **Cycle jour/nuit** : une journée de jeu dure 24 minutes réelles. La lumière de la scène 3D suit l'heure.
 - **Prix de l'électricité variable** : il est cher en journée et moins cher la nuit. La facture devient une dépense de la carrière.
 - **Panneaux solaires et batteries** : les panneaux produisent le jour, les batteries stockent pour la nuit et réduisent la facture.
-- **Statistiques** : historique sur 24 heures (production, facture, pannes, saturations) en graphiques dans l'onglet Système.
+- **Statistiques** : historique sur 24 heures (production, facture, pannes, saturations) dans un onglet Statistiques dédié.
 
 Impact sur le moteur : nouvelles bornes d'intégration à chaque changement d'heure de jeu et à chaque changement d'état de charge des batteries.
 

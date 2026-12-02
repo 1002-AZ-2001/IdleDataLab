@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CAREER, INCIDENTS, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES, type InfraId, type MachineId } from '../../content/career';
+import { CAREER, ENERGY, INCIDENTS, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES, type InfraId, type MachineId } from '../../content/career';
 import {
   advanceStage,
   buyInfra,
@@ -16,6 +16,8 @@ import {
 } from '../../career/commands';
 import {
   ACHIEVEMENTS,
+  batteryCapacity,
+  solarPeak,
   careerRates,
   infraCapacity,
   infraCost,
@@ -34,6 +36,8 @@ import { bandwidth, count, duration, money, percent, rate, watts } from '../../c
 import { ConfirmDialog } from '../Panels';
 import { SceneView } from './SceneView';
 import { Guide } from './Guide';
+import { Stats } from './Stats';
+import { dayHours, gameClock } from './clock';
 import { sfx, setSoundEnabled, soundEnabled } from './sound';
 import { UpdateSettings, type Updates } from '../updates';
 import { openExternal } from '../../update/platform';
@@ -41,7 +45,7 @@ import type { CareerSession } from './useCareerSession';
 
 const SOURCE_URL = 'https://github.com/1002-AZ-2001/IdleDataLab';
 
-type Tab = 'hardware' | 'upgrades' | 'infra' | 'missions' | 'awards' | 'system';
+type Tab = 'hardware' | 'upgrades' | 'infra' | 'stats' | 'missions' | 'awards' | 'system';
 
 interface Float {
   id: number;
@@ -175,6 +179,9 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
       incident: world.incidents.active?.kind ?? null,
       rush: rushActive(world),
       activity: rates.factor,
+      dayHours: dayHours(world.time),
+      solarLevel: world.infra.solar,
+      batteryLevel: world.infra.battery,
     }),
     [world, rates.factor],
   );
@@ -200,9 +207,12 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
         <div className="c-balance">
           <span className="label">Solde</span>
           <strong className="value">{money(world.money)}</strong>
-          <span className="muted small">{rate(rates.production)}</span>
+          <span className="muted small">{rate(rates.net)} net</span>
         </div>
         <div className="c-top-actions">
+          <span className={`pill pill-tariff tariff-${rates.tariff}`} title="Une heure de jeu dure une minute réelle.">
+            {rates.hour >= 7 && rates.hour < 19 ? '☀' : '☾'} {gameClock(world.time)} · {ENERGY.tariffs[rates.tariff].name}
+          </span>
           {mission.status !== 'none' && (
             <span className="pill" title="La mission continue de tourner pendant que tu gères ta carrière.">
               Mission : {mission.label}
@@ -245,8 +255,11 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
 
       <section className="c-cards" aria-label="Indicateurs">
         <div className="c-card">
-          <span className="label">Production</span>
-          <strong>{rate(rates.production)}</strong>
+          <span className="label">Gain net</span>
+          <strong>{rate(rates.net)}</strong>
+          <span className="muted small">
+            Brut {rate(rates.production)} · facture {rate(rates.bill)}
+          </span>
           <span className="muted small">
             Clic +{money(rates.click)} · ×{rates.multiplier.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
           </span>
@@ -269,6 +282,13 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
                 <span style={{ width: `${Math.min(100, load * 100)}%` }} />
               </span>
               {limiting && <span className="warn small">Limite la production à {percent(rates.factor)}</span>}
+              {g.id === 'power' && (solarPeak(world) > 0 || batteryCapacity(world) > 0) && (
+                <span className="muted small">
+                  {solarPeak(world) > 0 && `Solaire ${watts(rates.solarW)}`}
+                  {solarPeak(world) > 0 && batteryCapacity(world) > 0 && ' · '}
+                  {batteryCapacity(world) > 0 && `Batteries ${percent(world.energy.battery / batteryCapacity(world))}`}
+                </span>
+              )}
             </div>
           );
         })}
@@ -358,6 +378,7 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
                 ['infra', 'Infrastructure'],
                 ['missions', 'Missions'],
                 ['awards', 'Succès'],
+                ['stats', 'Statistiques'],
                 ['system', 'Système'],
               ] as [Tab, string][]
             ).map(([id, label]) => (
@@ -373,6 +394,7 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
             {tab === 'infra' && <Infra world={world} readOnly={readOnly} session={session} />}
             {tab === 'missions' && <Missions world={world} mission={mission} onOpen={onOpenMission} />}
             {tab === 'awards' && <Awards world={world} />}
+            {tab === 'stats' && <Stats world={world} />}
             {tab === 'system' && (
               <SystemTab
                 world={world}
@@ -433,8 +455,8 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
               <button type="button" className="btn btn-primary" disabled={readOnly || world.money < next.cost} onClick={() => session.run(advanceStage) && sfx.stage()}>
                 Passer au palier · {money(next.cost)}
               </button>
-              {world.money < next.cost && rates.production > 0 && (
-                <span className="muted small">Encore {duration((next.cost - world.money) / rates.production)} au rythme actuel</span>
+              {world.money < next.cost && rates.net > 0 && (
+                <span className="muted small">Encore {duration((next.cost - world.money) / rates.net)} au rythme actuel</span>
               )}
             </>
           ) : (
@@ -644,6 +666,36 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
             </button>
           </li>
         ))}
+        {(['solar', 'battery'] as const).map((id) => {
+          const d = INFRA[id];
+          const lvl = world.infra[id];
+          const unit = id === 'solar' ? (x: number) => `${watts(x)} crête` : (x: number) => `${watts(x).replace('W', 'Wh')}`;
+          const now = lvl > 0 ? d.base * d.perLevel ** (lvl - 1) : 0;
+          const after = d.base * d.perLevel ** lvl;
+          const locked = world.stage < d.minStage;
+          return (
+            <li key={id} className={`shop-item ${locked ? 'locked' : ''}`}>
+              <div>
+                <strong>{d.name}</strong> <span className="muted small">niv. {lvl}</span>
+                <p className="muted small">{locked ? `Disponible au palier « ${STAGES[d.minStage].name} ».` : d.description}</p>
+                {!locked && (
+                  <p className="stats-line small">
+                    <span>{lvl > 0 ? unit(now) : 'aucun'}</span>
+                    <span>→ {unit(lvl > 0 ? after : d.base)}</span>
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn btn-buy"
+                disabled={readOnly || locked || world.money < infraCost(world, id)}
+                onClick={() => session.run((s) => buyInfra(s, id)) && sfx.buy()}
+              >
+                {money(infraCost(world, id))}
+              </button>
+            </li>
+          );
+        })}
         <li className="shop-item">
           <div>
             <strong>{INFRA.rack.name}</strong>{' '}

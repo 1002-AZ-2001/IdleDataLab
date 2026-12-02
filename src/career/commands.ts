@@ -169,6 +169,8 @@ export function prestige(state: CareerState): CareerResult {
     missionBest: { ...state.missionBest },
     log: [...state.log],
     nextLogId: state.nextLogId,
+    // L'historique des statistiques continue après la levée de fonds.
+    stats: structuredClone(state.stats),
     spikes: { ...fresh.spikes, clicked: state.spikes.clicked, missed: state.spikes.missed, nextAt: state.time + fresh.spikes.nextAt },
   };
   careerLog(s, `Levée de fonds : ${gained} investisseur(s) rejoignent l'aventure (+${Math.round(gained * CAREER.investorBonus * 100)} % de production).`);

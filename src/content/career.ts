@@ -56,7 +56,7 @@ export const MACHINES: readonly MachineDef[] = [
   { id: 'grid', name: 'Grille neuronale', description: 'Le grand calculateur qui fait la réputation du labo.', baseCost: 21_000_000, production: 7_500, watts: 9_000, mbps: 1_500, placement: 'rack', units: 20, minStage: 4 },
 ];
 
-export type InfraId = 'power' | 'network' | 'cooling' | 'rack';
+export type InfraId = 'power' | 'network' | 'cooling' | 'rack' | 'solar' | 'battery';
 
 export interface InfraDef {
   id: InfraId;
@@ -76,6 +76,9 @@ export const INFRA: Record<InfraId, InfraDef> = {
   network: { id: 'network', name: 'Liaison opérateur', description: 'Le débit vers les clients.', unit: 'Mbit/s', baseCost: 60, costGrowth: 3, base: 100, perLevel: 2, minStage: 0 },
   cooling: { id: 'cooling', name: 'Refroidissement', description: 'Ventilateurs, climatisation, puis allées froides.', unit: 'W', baseCost: 70, costGrowth: 3, base: 600, perLevel: 2, minStage: 0 },
   rack: { id: 'rack', name: 'Baie 42U', description: 'Une baie supplémentaire pour les serveurs.', unit: 'U', baseCost: 5_000, costGrowth: 1.3, base: 0, perLevel: 42, minStage: 2 },
+  // Solaire et batteries : niveau 0 = rien ; niveau n = base × perLevel^(n−1).
+  solar: { id: 'solar', name: 'Panneaux solaires', description: 'Produisent le jour et réduisent la facture ; le surplus charge les batteries.', unit: 'W crête', baseCost: 20_000, costGrowth: 3, base: 3_000, perLevel: 2, minStage: 2 },
+  battery: { id: 'battery', name: 'Batteries', description: 'Se chargent en heures creuses ou au soleil, se déchargent en heure de pointe.', unit: 'Wh', baseCost: 400_000, costGrowth: 3, base: 40_000, perLevel: 2, minStage: 3 },
 };
 
 export interface StageDef {
@@ -113,7 +116,8 @@ export type UpgradeEffect =
   | { kind: 'spikeInterval'; factor: number }
   | { kind: 'rushDuration'; factor: number }
   | { kind: 'repairTime'; factor: number }
-  | { kind: 'incidentSeverity'; factor: number };
+  | { kind: 'incidentSeverity'; factor: number }
+  | { kind: 'solarMult'; factor: number };
 
 export type Unlock =
   | { kind: 'clicks'; n: number }
@@ -175,6 +179,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
   { id: 'oncall', name: 'Supervision 24/7', description: 'Les pics de trafic arrivent 25 % plus souvent.', cost: 100_000, effect: { kind: 'spikeInterval', factor: 0.75 }, unlock: { kind: 'spikes', n: 3 } },
   { id: 'autoscale', name: 'Autoscaling', description: 'Les rushs durent deux fois plus longtemps.', cost: 10_000_000, effect: { kind: 'rushDuration', factor: 2 }, unlock: { kind: 'spikes', n: 10 } },
   { id: 'standby', name: 'Astreinte technique', description: 'Les pannes se réparent seules deux fois plus vite.', cost: 15_000, effect: { kind: 'repairTime', factor: 0.5 }, unlock: { kind: 'incidents', n: 2 } },
+  { id: 'bifacial', name: 'Panneaux bifaciaux', description: 'Production solaire ×1,5.', cost: 5_000_000, effect: { kind: 'solarMult', factor: 1.5 }, unlock: { kind: 'stage', n: 3 } },
   { id: 'redundancy', name: 'Redondance N+1', description: 'Une panne ne coûte plus que la moitié de la capacité perdue.', cost: 3_000_000, effect: { kind: 'incidentSeverity', factor: 0.5 }, unlock: { kind: 'stage', n: 3 } },
   ...machineTierUpgrades(),
 ];
@@ -219,6 +224,39 @@ export const INCIDENTS = {
     network: { name: 'Fibre endommagée', short: 'Réseau', loss: 0.6, infra: 'network' as const },
   } satisfies Record<IncidentKind, { name: string; short: string; loss: number; infra: 'cooling' | 'power' | 'network' }>,
 };
+
+export type TariffId = 'off' | 'normal' | 'peak';
+
+/**
+ * Énergie et cycle jour/nuit.
+ * Une heure de jeu dure 60 s réelles : une journée complète en 24 minutes. La carrière commence à 8 h.
+ * La facture vaut billShare × la production de base des machines (sans améliorations), modulée par
+ * le tarif de l'heure, l'efficacité électrique et le facteur de service. Le gain net reste positif.
+ */
+export const ENERGY = {
+  secondsPerHour: 60,
+  startHour: 8,
+  billShare: 0.15,
+  tariffs: {
+    off: { name: 'Heures creuses', factor: 0.5 },
+    normal: { name: 'Heures pleines', factor: 1 },
+    peak: { name: 'Heure de pointe', factor: 1.6 },
+  } satisfies Record<TariffId, { name: string; factor: number }>,
+  /** Tarif de chaque heure, de 0 h à 23 h. */
+  schedule: [
+    'off', 'off', 'off', 'off', 'off', 'off',
+    'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal',
+    'peak', 'peak', 'peak', 'peak',
+    'normal', 'off', 'off',
+  ] as readonly TariffId[],
+  /** Part de la puissance crête solaire produite à chaque heure (lever 7 h, coucher 19 h). */
+  solarCurve: Array.from({ length: 24 }, (_, h) => (h >= 7 && h < 19 ? Math.round(Math.sin((Math.PI * (h + 0.5 - 7)) / 12) * 1000) / 1000 : 0)) as readonly number[],
+  /** La batterie se vide ou se remplit en 4 heures de jeu. */
+  batteryHours: 4,
+};
+
+/** Statistiques : un point par minute réelle, 24 heures conservées. */
+export const STATS = { sampleEvery: 60, keep: 1440 } as const;
 
 /** Part du prix de la dernière unité récupérée à la revente. */
 export const RESALE_SHARE = 0.5;

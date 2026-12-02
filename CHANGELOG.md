@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.5.0]
+
+- **Jour et nuit** : une journée de jeu dure 24 minutes. Le soleil, le ciel et l'éclairage de la scène 3D suivent l'heure ; la salle s'éclaire la nuit.
+- **Facture d'électricité** : elle est déduite en continu de la production, selon le tarif de l'heure (heures creuses ×0,5, pleines ×1, pointe ×1,6). Le gain net reste toujours positif.
+- **Panneaux solaires et batteries** : les panneaux couvrent une part de la consommation le jour ; les batteries se chargent au soleil ou en heures creuses et se vident en heure de pointe.
+- **Statistiques** : production, facture, pannes et saturation sur 1 h, 6 h ou 24 h, avec le total payé et les économies réalisées.
+- Les sauvegardes de la version 0.4.0 sont converties automatiquement.
+
 ## [0.4.0]
 
 - **Mises à jour** : le jeu vérifie s'il existe une nouvelle version (au plus une fois toutes les 6 heures, désactivable dans Système) et affiche ses nouveautés avec le lien de téléchargement et la commande d'installation.
