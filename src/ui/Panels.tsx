@@ -239,7 +239,11 @@ function useModal(open: boolean) {
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal?.();
+    if (open && !d.open) {
+      d.showModal?.();
+      // Focus par défaut sur l'action sûre (React ne transmet pas autofocus au DOM).
+      d.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
     if (!open && d.open) d.close();
   }, [open]);
   return ref;
@@ -275,7 +279,7 @@ export function AbsenceDialog({ report, onClose }: { report: AbsenceReport | nul
             </tbody>
           </table>
           <form method="dialog">
-            <button className="btn btn-primary" autoFocus>
+            <button className="btn btn-primary" data-autofocus>
               Reprendre
             </button>
           </form>
@@ -285,11 +289,13 @@ export function AbsenceDialog({ report, onClose }: { report: AbsenceReport | nul
   );
 }
 
-export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onClose }: {
+export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onClose, destructive = false }: {
   open: boolean;
   title: string;
   text: string;
   confirmLabel: string;
+  /** Action irréversible : bouton en couleur de danger. */
+  destructive?: boolean;
   onConfirm(): void;
   onClose(): void;
 }) {
@@ -301,7 +307,7 @@ export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onCl
       <div className="actions">
         <button
           type="button"
-          className="btn btn-primary"
+          className={destructive ? 'btn btn-danger' : 'btn btn-primary'}
           onClick={() => {
             onConfirm();
             onClose();
@@ -309,7 +315,7 @@ export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onCl
         >
           {confirmLabel}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={onClose} autoFocus>
+        <button type="button" className="btn btn-ghost" onClick={onClose} data-autofocus>
           Annuler
         </button>
       </div>

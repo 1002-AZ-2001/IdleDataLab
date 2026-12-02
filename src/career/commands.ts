@@ -57,7 +57,7 @@ export function quoteMachine(s: CareerState, id: MachineId, qty: Quantity): BuyQ
     return {
       n: 0,
       cost: bulkCost(m.baseCost, owned, 1),
-      reason: m.placement === 'floor' ? 'Plus de place sur les étagères.' : `Plus de place : il faut ${m.units} U libres dans une baie.`,
+      reason: m.placement === 'floor' ? 'Étagères pleines : passe au palier suivant ou revends des microserveurs.' : `Il faut ${m.units} U libres : ajoute une baie ou revends du matériel.`,
     };
   }
   if (qty === 'max') {

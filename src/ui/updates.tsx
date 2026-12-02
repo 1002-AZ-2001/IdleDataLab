@@ -183,7 +183,7 @@ export function UpdateBanner({
           Télécharger
         </button>
         <button type="button" className="btn btn-ghost" onClick={() => updates.dismiss(r.release.version)}>
-          Plus tard
+          Ignorer cette version
         </button>
       </div>
       {open && (
@@ -219,7 +219,7 @@ export function UpdateSettings({ updates }: { updates: Updates }) {
           {updates.checking ? 'Vérification…' : 'Vérifier maintenant'}
         </button>
         <button type="button" className="btn btn-ghost" onClick={() => void openExternal(RELEASES_URL)}>
-          Toutes les versions
+          Voir toutes les versions
         </button>
       </div>
       {r && (
