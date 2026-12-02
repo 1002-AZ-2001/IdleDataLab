@@ -1,7 +1,7 @@
 {
   "name": "idledatalab",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "IdleDataLab — jeu incrémental de gestion de datacenter, solo, en français.",
   "scripts": {

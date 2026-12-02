@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.5.1]
+
+- **Lisibilité** : textes de 12 px minimum, tailles et graisses harmonisées, légendes des graphiques lisibles sur mobile.
+- **Accessibilité** : boutons de 44 px minimum, info-bulles sur les boutons icône, onglets au clavier (flèches, Début, Fin), focus sur « Annuler » dans les confirmations.
+- **Clarté** : boutons qui disent ce qu'ils font (Acheter, Améliorer, Installer…), confirmations destructives en rouge et nommées, récapitulatif d'absence qui ne bloque plus l'écran, messages d'erreur avec une solution.
+- **Mobile** : l'en-tête ne masque plus le jeu sur les petits écrans.
+
 ## [0.5.0]
 
 - **Jour et nuit** : une journée de jeu dure 24 minutes. Le soleil, le ciel et l'éclairage de la scène 3D suivent l'heure ; la salle s'éclaire la nuit.
