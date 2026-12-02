@@ -18,6 +18,10 @@ export interface SceneView {
   rush: boolean;
   /** Fraction de la production réellement servie (activité des voyants). */
   activity: number;
+  /** Heure de la journée (0–24, décimale) : pilote le soleil et l'éclairage. */
+  dayHours: number;
+  solarLevel: number;
+  batteryLevel: number;
 }
 
 export interface SceneOptions {
@@ -76,6 +80,11 @@ export class DatacenterScene {
   private spikeLight: THREE.PointLight;
   private beacon: THREE.Group;
   private beaconLight: THREE.PointLight;
+  private hemi!: THREE.HemisphereLight;
+  private sun!: THREE.DirectionalLight;
+  private indoor!: THREE.PointLight;
+  private groundMat: THREE.MeshStandardMaterial | null = null;
+  private lastDayKey = -1;
   private leds: THREE.InstancedMesh | null = null;
   private ledCount = 0;
   private builtKey = '';
@@ -107,8 +116,14 @@ export class DatacenterScene {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
 
     const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x2a2f38, 1.1);
+    this.hemi = hemi;
     this.scene.add(hemi);
+    // Éclairage intérieur : s'allume à la tombée de la nuit.
+    this.indoor = new THREE.PointLight(0xffd9a0, 0, 30, 1.2);
+    this.indoor.position.set(0, 2.4, 0);
+    this.scene.add(this.indoor);
     const sun = new THREE.DirectionalLight(0xfff2dd, 1.6);
+    this.sun = sun;
     sun.position.set(8, 14, 6);
     sun.castShadow = !opts.lowQuality;
     sun.shadow.mapSize.set(2048, 2048);
@@ -160,7 +175,7 @@ export class DatacenterScene {
 
   update(view: SceneView): void {
     this.view = view;
-    const key = `${view.stage}|${view.extraRacks}|${Math.min(view.coolingLevel, 8)}`;
+    const key = `${view.stage}|${view.extraRacks}|${Math.min(view.coolingLevel, 8)}|${Math.min(view.solarLevel, 8)}|${Math.min(view.batteryLevel, 6)}`;
     if (key !== this.builtKey) {
       this.builtKey = key;
       this.machinesKey = '';
@@ -171,11 +186,31 @@ export class DatacenterScene {
       this.machinesKey = mk;
       this.buildMachines(view);
     }
+    this.applyDaylight(view.dayHours);
     this.spikeMesh.visible = view.spike;
     this.spikeLight.intensity = view.spike ? 3 : 0;
     this.beacon.visible = view.incident !== null;
     if (view.incident) this.placeBeacon(view.incident);
     else this.beaconLight.intensity = 0;
+  }
+
+  /** Soleil, ciel et lumière intérieure selon l'heure (mis à jour au plus 60 fois par heure de jeu). */
+  private applyDaylight(hours: number): void {
+    const key = Math.floor(hours * 60);
+    if (key === this.lastDayKey) return;
+    this.lastDayKey = key;
+    const angle = (Math.PI * (hours - 6)) / 12; // lever 6 h, coucher 18 h
+    const day = Math.max(0, Math.sin(angle));
+    const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 3) * (hours > 4 && hours < 20 ? 1 : 0);
+    const lerp = (a: number, b: number, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+    this.sun.intensity = 0.15 + 1.5 * day;
+    this.sun.color.copy(lerp(0xffa060, 0xfff2dd, Math.min(1, day * 2)));
+    this.sun.position.set(Math.cos(angle) * 14, 2 + Math.max(0, Math.sin(angle)) * 12, 6);
+    this.hemi.intensity = 0.35 + 0.8 * day;
+    this.hemi.color.copy(lerp(0x5a6a9a, 0xdfe8ff, day));
+    (this.scene.background as THREE.Color).copy(lerp(0x070b14, 0x2a3a52, day).lerp(new THREE.Color(0x5a3a3a), dusk * 0.4));
+    this.groundMat?.color.copy(lerp(0x161f1c, 0x3d4a3a, day));
+    this.indoor.intensity = (1 - day) * 3;
   }
 
   private placeBeacon(kind: IncidentKind): void {
@@ -277,7 +312,9 @@ export class DatacenterScene {
     const stage = view.stage;
 
     // Terrain extérieur
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(w + 30, d + 30), mat(0x3d4a3a));
+    this.groundMat = mat(0x3d4a3a);
+    this.lastDayKey = -1;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(w + 30, d + 30), this.groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     ground.receiveShadow = true;
@@ -342,6 +379,29 @@ export class DatacenterScene {
       frames.userData.kind = 'work';
       this.root.add(frames, tops);
       this.clickable.push(frames);
+    }
+
+    // Énergie : champ de panneaux solaires et armoires de batteries devant le bâtiment.
+    if (view.solarLevel > 0) {
+      const n = Math.min(32, 4 * view.solarLevel);
+      const panels = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.05, 0.7), mat(0x1d3a6e, { metalness: 0.5, roughness: 0.3 }), n);
+      const m4 = new THREE.Matrix4();
+      const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0, 0));
+      for (let i = 0; i < n; i++) {
+        const col = i % 8;
+        const row = Math.floor(i / 8);
+        m4.compose(new THREE.Vector3(-w / 2 + 0.8 + col * 1.25, 0.45, d / 2 + 1.6 + row * 1.1), tilt, new THREE.Vector3(1, 1, 1));
+        panels.setMatrixAt(i, m4);
+      }
+      panels.castShadow = true;
+      this.root.add(panels);
+    }
+    if (view.batteryLevel > 0) {
+      const n = Math.min(12, 2 * view.batteryLevel);
+      for (let i = 0; i < n; i++) {
+        this.root.add(box(0.6, 1.2, 0.6, mat(0xe8efe9), w / 2 + 1.2, 0, -d / 2 + 0.6 + i * 0.75));
+        this.root.add(box(0.08, 0.08, 0.02, mat(0x7ee787, { emissive: 0x7ee787, emissiveIntensity: 1 }), w / 2 + 1.2, 1.0, -d / 2 + 0.92 + i * 0.75));
+      }
     }
 
     // Extérieur selon le palier

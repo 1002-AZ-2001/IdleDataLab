@@ -595,3 +595,49 @@
   user-select: all;
   overflow-x: auto;
 }
+
+/* Énergie et statistiques (v0.5.0) */
+.pill-tariff.tariff-off {
+  color: #9ad1ff;
+  border-color: #1f4a7a;
+}
+.pill-tariff.tariff-normal {
+  color: var(--text);
+}
+.pill-tariff.tariff-peak {
+  color: #ffd08a;
+  border-color: #6b5315;
+}
+.c-tabs {
+  grid-template-columns: repeat(4, 1fr);
+}
+.stats-chart {
+  margin: 0.3rem 0;
+}
+.stat-prod {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.stat-bill {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2;
+}
+.stat-factor {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2;
+}
+.stat-incident {
+  fill: rgba(255, 107, 107, 0.25);
+}
+.legend-prod {
+  background: var(--accent);
+}
+.legend-bill {
+  background: var(--warn);
+}
+.legend-incident {
+  background: rgba(255, 107, 107, 0.5);
+}
