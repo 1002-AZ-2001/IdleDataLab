@@ -35,6 +35,8 @@ import { ConfirmDialog } from '../Panels';
 import { SceneView } from './SceneView';
 import { Guide } from './Guide';
 import { sfx, setSoundEnabled, soundEnabled } from './sound';
+import { UpdateSettings, type Updates } from '../updates';
+import { openExternal } from '../../update/platform';
 import type { CareerSession } from './useCareerSession';
 
 const SOURCE_URL = 'https://github.com/1002-AZ-2001/IdleDataLab';
@@ -56,10 +58,11 @@ export interface MissionInfo {
 interface Props {
   session: CareerSession;
   mission: MissionInfo;
+  updates: Updates;
   onOpenMission(): void;
 }
 
-export function CareerApp({ session, mission, onOpenMission }: Props) {
+export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
   const { world } = session;
   const readOnly = session.role !== 'writer';
   const [tab, setTab] = useState<Tab>('hardware');
@@ -376,6 +379,7 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
                 readOnly={readOnly}
                 lowQuality={lowQuality}
                 guideOn={guideOn}
+                updates={updates}
                 setGuideOn={toggleGuide}
                 setLowQuality={(v) => {
                   setLowQuality(v);
@@ -442,7 +446,15 @@ export function CareerApp({ session, mission, onOpenMission }: Props) {
         </div>
         <p className="muted small source">
           IdleDataLab · logiciel libre sous licence AGPL-3.0 ·{' '}
-          <a href={SOURCE_URL} target="_blank" rel="noreferrer">
+          <a
+            href={SOURCE_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => {
+              e.preventDefault();
+              void openExternal(SOURCE_URL);
+            }}
+          >
             code source
           </a>
         </p>
@@ -709,6 +721,7 @@ function SystemTab(props: {
   setLowQuality(v: boolean): void;
   guideOn: boolean;
   setGuideOn(v: boolean): void;
+  updates: Updates;
   onExport(): void;
   onImport(): void;
   onReset(): void;
@@ -753,6 +766,8 @@ function SystemTab(props: {
       <label className="check">
         <input type="checkbox" checked={props.guideOn} onChange={(e) => props.setGuideOn(e.target.checked)} /> Afficher le guide de démarrage
       </label>
+      <h3>Mises à jour</h3>
+      <UpdateSettings updates={props.updates} />
       <h3>Sauvegarde</h3>
       <p className="muted small">La carrière est enregistrée dans ce navigateur. Le gain hors ligne est plafonné à 8 h.</p>
       <div className="actions">

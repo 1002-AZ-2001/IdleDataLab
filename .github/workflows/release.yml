@@ -99,6 +99,7 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: files
@@ -110,8 +111,16 @@ jobs:
           cat SHA256SUMS
       - name: Créer le tag sur le commit testé et la release
         run: |
+          # Nouveautés : section de CHANGELOG.md correspondant à la version (affichée aussi dans le jeu).
+          awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { f = 1; next } /^## / { if (f) exit } f' CHANGELOG.md > changes.md
           cat > notes.md <<NOTES
           ## IdleDataLab v${VERSION}
+
+          ### Nouveautés
+
+          $(cat changes.md)
+
+          ### Fichiers
 
           | Fichier | Usage |
           | --- | --- |

@@ -44,6 +44,11 @@ export interface CareerSession {
   importSave(file: File): Promise<void>;
   dismissAbsence(): void;
   dismissNotice(): void;
+  /**
+   * Sauvegarde immédiate avant un rechargement. Renvoie false si la carrière n'a pas pu être
+   * enregistrée (stockage indisponible ou plein) : il ne faut alors pas recharger.
+   */
+  flush(): Promise<boolean>;
 }
 
 function absenceOf(before: CareerState, after: CareerState, seconds: number, capped: boolean): CareerAbsence {
@@ -215,6 +220,21 @@ export function useCareerSession(): CareerSession {
     [guard, persist, setBoth],
   );
 
+  const flush = useCallback(async (): Promise<boolean> => {
+    // Onglet en lecture seule : l'autre onglet garde la partie, rien à perdre ici.
+    if (roleRef.current === 'reader') return true;
+    if (!dbRef.current) return false;
+    catchUp();
+    try {
+      await writeKey(dbRef.current, KEY, makeCareerSave(worldRef.current, syncedAt.current));
+      channelRef.current?.postMessage({ type: 'saved' });
+      return true;
+    } catch {
+      setPersistence('unavailable');
+      return false;
+    }
+  }, [catchUp]);
+
   const run = useCallback((cmd: (s: CareerState) => CareerResult) => dispatch(cmd(worldRef.current)), [dispatch]);
 
   return {
@@ -261,5 +281,6 @@ export function useCareerSession(): CareerSession {
     },
     dismissAbsence: () => setAbsence(null),
     dismissNotice: () => setNotice(null),
+    flush,
   };
 }

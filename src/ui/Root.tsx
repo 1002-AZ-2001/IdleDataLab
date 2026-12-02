@@ -8,6 +8,7 @@ import { resumeSave } from '../storage/resume';
 import { App as MissionApp } from './App';
 import { CareerApp, type MissionInfo } from './career/CareerApp';
 import { useCareerSession, type CareerAbsence } from './career/useCareerSession';
+import { UpdateBanner, useUpdates } from './updates';
 
 const MISSION_POLL_MS = 15_000;
 
@@ -31,6 +32,7 @@ async function readMission(): Promise<{ info: MissionInfo; met: number | null }>
 
 export function Root() {
   const session = useCareerSession();
+  const updates = useUpdates();
   const [mode, setMode] = useState<'career' | 'mission'>('career');
   const [mission, setMission] = useState<MissionInfo>({ status: 'none', label: '' });
   const runRef = useRef(session.run);
@@ -55,12 +57,19 @@ export function Root() {
     return () => window.clearInterval(t);
   }, [mode, refreshMission, session.role]);
 
+  const banner = <UpdateBanner updates={updates} onBeforeReload={session.flush} onExport={session.exportSave} />;
   if (mode === 'mission') {
-    return <MissionApp onExit={() => setMode('career')} onFinished={report} />;
+    return (
+      <>
+        {banner}
+        <MissionApp onExit={() => setMode('career')} onFinished={report} />
+      </>
+    );
   }
   return (
     <>
-      <CareerApp session={session} mission={mission} onOpenMission={() => setMode('mission')} />
+      {banner}
+      <CareerApp session={session} mission={mission} updates={updates} onOpenMission={() => setMode('mission')} />
       <CareerAbsenceDialog absence={session.absence} onClose={session.dismissAbsence} />
     </>
   );
