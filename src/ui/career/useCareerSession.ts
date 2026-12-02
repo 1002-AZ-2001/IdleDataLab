@@ -44,6 +44,8 @@ export interface CareerSession {
   importSave(file: File): Promise<void>;
   dismissAbsence(): void;
   dismissNotice(): void;
+  /** Sauvegarde immédiate (avant un rechargement). */
+  flush(): Promise<void>;
 }
 
 function absenceOf(before: CareerState, after: CareerState, seconds: number, capped: boolean): CareerAbsence {
@@ -261,5 +263,6 @@ export function useCareerSession(): CareerSession {
     },
     dismissAbsence: () => setAbsence(null),
     dismissNotice: () => setNotice(null),
+    flush: persist,
   };
 }

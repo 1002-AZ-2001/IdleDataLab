@@ -4,6 +4,8 @@
 
 fn main() {
     tauri::Builder::default()
+        // Ouvre les liens (page des releases, code source) dans le navigateur du système.
+        .plugin(tauri_plugin_opener::init())
         .run(tauri::generate_context!())
         .expect("erreur au lancement d'IdleDataLab");
 }

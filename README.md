@@ -140,11 +140,30 @@ Les parties sont conservées **dans le navigateur** (IndexedDB), ou dans le prof
 - Un seul onglet écrit à la fois ; les autres sont en lecture seule et prennent le relais quand le premier se ferme.
 - Export et import JSON : onglet **Système** pour la carrière, menu **Partie** pour la mission. Un fichier invalide est refusé sans toucher à la partie en cours.
 
+## Mises à jour
+
+Le jeu vérifie s'il existe une nouvelle version : il interroge l'API des releases GitHub au plus une fois toutes les 6 heures, sans envoyer de données de partie. Quand une version plus récente existe, une bannière affiche ses nouveautés, le lien de téléchargement et la commande d'installation. La vérification automatique se désactive dans l'onglet **Système**, qui propose aussi « Vérifier maintenant ».
+
+- **Application Linux** : télécharge le nouveau paquet depuis la bannière, puis installe-le avec `apt` ou `pacman`. Les parties sont conservées.
+- **Site hébergé** : le build publie `version.json`. Quand une nouvelle version est déployée, les joueurs voient un bouton « Recharger » ; la partie est sauvegardée avant. Pour mettre à jour une installation Docker construite depuis le dépôt :
+
+```bash
+git pull
+```
+
+```bash
+docker compose up -d --build
+```
+
+Les nouveautés de chaque version viennent de `CHANGELOG.md`.
+
 ## Publier une version
 
 Le workflow `.github/workflows/release.yml` tourne à chaque push sur `main`. Si la version de `package.json` n'a pas encore de tag `vX.Y.Z`, il teste, construit le `.deb`, le paquet Arch et l'archive du site, crée le tag sur le commit testé puis la release avec ses fichiers et `SHA256SUMS`.
 
-Pour publier : augmente la version dans `package.json` **et** `src-tauri/Cargo.toml` (le workflow vérifie qu'elles sont identiques), puis fusionne sur `main`.
+Pour publier : augmente la version dans `package.json` **et** `src-tauri/Cargo.toml` (le workflow vérifie qu'elles sont identiques), ajoute une section `## [X.Y.Z]` dans `CHANGELOG.md`, puis fusionne sur `main`.
+
+Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-route.md`](docs/feuille-de-route.md).
 
 ## Architecture
 
