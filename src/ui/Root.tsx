@@ -57,7 +57,7 @@ export function Root() {
     return () => window.clearInterval(t);
   }, [mode, refreshMission, session.role]);
 
-  const banner = <UpdateBanner updates={updates} onBeforeReload={session.flush} />;
+  const banner = <UpdateBanner updates={updates} onBeforeReload={session.flush} onExport={session.exportSave} />;
   if (mode === 'mission') {
     return (
       <>

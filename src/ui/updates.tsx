@@ -118,24 +118,52 @@ export function useUpdates(): Updates {
 }
 
 /** Bannière en haut de l'écran : nouveau déploiement (recharger) ou nouvelle release (installer). */
-export function UpdateBanner({ updates, onBeforeReload }: { updates: Updates; onBeforeReload(): Promise<void> }) {
+export function UpdateBanner({
+  updates,
+  onBeforeReload,
+  onExport,
+}: {
+  updates: Updates;
+  /** Sauvegarde avant rechargement ; false si elle a échoué. */
+  onBeforeReload(): Promise<boolean>;
+  onExport(): void;
+}) {
   const [open, setOpen] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   if (updates.deployed) {
     return (
-      <div className="update-banner" role="status">
-        <span>
-          Une nouvelle version du jeu (<strong>{updates.deployed}</strong>) est en ligne. Ta partie est sauvegardée avant le rechargement.
-        </span>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={async () => {
-            await onBeforeReload();
-            window.location.reload();
-          }}
-        >
-          Recharger
-        </button>
+      <div className="update-banner" role={saveFailed ? 'alert' : 'status'}>
+        {saveFailed ? (
+          <span>
+            <strong>La sauvegarde a échoué</strong> (stockage du navigateur indisponible ou plein). Exporte ta partie avant de recharger, sinon la
+            progression depuis la dernière sauvegarde sera perdue.
+          </span>
+        ) : (
+          <span>
+            Une nouvelle version du jeu (<strong>{updates.deployed}</strong>) est en ligne. Ta partie est sauvegardée avant le rechargement.
+          </span>
+        )}
+        <div className="actions">
+          {saveFailed && (
+            <button type="button" className="btn btn-primary" onClick={onExport}>
+              Exporter la partie
+            </button>
+          )}
+          <button
+            type="button"
+            className={saveFailed ? 'btn btn-danger' : 'btn btn-primary'}
+            onClick={async () => {
+              // Après un échec, le joueur peut recharger en connaissance de cause.
+              if (!saveFailed && !(await onBeforeReload())) {
+                setSaveFailed(true);
+                return;
+              }
+              window.location.reload();
+            }}
+          >
+            {saveFailed ? 'Recharger quand même' : 'Recharger'}
+          </button>
+        </div>
       </div>
     );
   }
