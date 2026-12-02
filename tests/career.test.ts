@@ -267,8 +267,12 @@ describe('Pics de trafic', () => {
         const p = careerRates(r.state).production;
         expect(r.state.spikes.rushUntil).toBeCloseTo(r.state.time + 30, 9);
         expect(p).toBeCloseTo(5 * careerRates({ ...r.state, spikes: { ...r.state.spikes, rushUntil: 0 } }).production, 9);
-        const after = advanceCareer(r.state, 60);
-        expect(after.money - r.state.money).toBeCloseTo(p * 30 + (p / 5) * 30, 6);
+        // L'argent suit le gain net (production − facture). Tout se passe dans l'heure de 8 h : tarif constant.
+        const netRush = careerRates(r.state).net;
+        const netAfter = careerRates({ ...r.state, spikes: { ...r.state.spikes, rushUntil: 0 } }).net;
+        const after = advanceCareer(r.state, 30);
+        expect(after.money - r.state.money).toBeCloseTo(netRush * 30, 6);
+        expect(netRush - netAfter).toBeCloseTo(p - p / 5, 9);
       } else {
         expect(r.state.money).toBeGreaterThan(before);
       }
@@ -319,10 +323,10 @@ describe('Équivalence temporelle', () => {
     s.runEarned = 0;
     s.allTimeEarned = 0;
     s.spikes.nextAt = 1e9;
-    const p0 = careerRates(s).production;
+    const p0 = careerRates(s).net;
     const tCross = 1000 / p0;
     const end = advanceCareer(s, tCross + 100);
-    const p1 = careerRates(end).production;
+    const p1 = careerRates(end).net;
     expect(end.achievements).toContain('earned-1');
     expect(end.allTimeEarned).toBeCloseTo(1000 + p1 * 100, 6);
   });
@@ -340,7 +344,8 @@ describe('Hors ligne et sauvegarde', () => {
     s.incidents.nextAt = 1e12; // pas de panne : ce test isole le plafond hors ligne
     const r = resumeCareer(makeCareerSave(s, 0), 48 * 3600 * 1000);
     expect(r.capped).toBe(true);
-    expect(r.world.money - s.money).toBeCloseTo(careerRates(s).production * CAREER.offlineCapSeconds, 3);
+    expect(r.world.money).toBeCloseTo(advanceCareer(s, CAREER.offlineCapSeconds).money, 6);
+    expect(r.world.money - s.money).toBeGreaterThan(0);
   });
 
   it('export puis import restitue la même carrière ; fichiers invalides refusés', () => {
@@ -456,7 +461,7 @@ describe('Migration de sauvegarde', () => {
     const r = validateCareerSave(v1);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.save.version).toBe(2);
+      expect(r.save.version).toBe(3);
       expect(r.save.world.incidents).toEqual({ nextAt: s.time + 900, active: null, count: 0, repairedByHand: 0 });
       expect(r.save.world.money).toBe(s.money);
     }

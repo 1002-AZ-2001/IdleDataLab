@@ -8,6 +8,7 @@
 import {
   CAREER,
   CLICK_MILESTONES,
+  ENERGY,
   EARNED_MILESTONES,
   FIRST_RACK_UNITS,
   INCIDENTS,
@@ -17,16 +18,18 @@ import {
   SPIKE_MILESTONES,
   SPIKES,
   STAGES,
+  STATS,
   UPGRADES,
   type AchievementDef,
   type IncidentKind,
   type InfraId,
   type MachineDef,
   type MachineId,
+  type TariffId,
   type UpgradeDef,
 } from '../content/career';
 
-export const CAREER_VERSION = 2;
+export const CAREER_VERSION = 3;
 
 export interface Spike {
   spawnedAt: number;
@@ -80,6 +83,19 @@ export interface CareerState {
     count: number;
     repairedByHand: number;
   };
+  energy: {
+    /** Énergie stockée dans les batteries (Wh). */
+    battery: number;
+    /** Total des factures payées depuis le début de la partie. */
+    billPaid: number;
+    /** Économies réalisées grâce au solaire et aux batteries. */
+    saved: number;
+  };
+  stats: {
+    /** Échantillons [t, production €/s, facture €/s, facteur de service, panne 0/1], un par minute. */
+    samples: number[][];
+    nextSampleAt: number;
+  };
   log: CareerLogEntry[];
   nextLogId: number;
 }
@@ -121,7 +137,7 @@ export function createCareer(seed = 20261201): CareerState {
     clickEarned: 0,
     stage: 0,
     machines: zeroMachines(),
-    infra: { power: 0, network: 0, cooling: 0, rack: 0 },
+    infra: { power: 0, network: 0, cooling: 0, rack: 0, solar: 0, battery: 0 },
     upgrades: [],
     achievements: [],
     investors: 0,
@@ -129,6 +145,8 @@ export function createCareer(seed = 20261201): CareerState {
     missionBest: {},
     spikes: { rng: seed >>> 0, nextAt: 0, active: null, clicked: 0, missed: 0, rushUntil: 0 },
     incidents: { nextAt: 0, active: null, count: 0, repairedByHand: 0 },
+    energy: { battery: 0, billPaid: 0, saved: 0 },
+    stats: { samples: [], nextSampleAt: 0 },
     log: [],
     nextLogId: 1,
   };
@@ -223,9 +241,48 @@ export interface CareerRates {
   factor: number;
   limitedBy: 'power' | 'network' | 'cooling' | null;
   rush: number;
-  /** Euros par seconde réellement produits. */
+  /** Euros par seconde réellement produits (avant facture). */
   production: number;
   click: number;
+  hour: number;
+  tariff: TariffId;
+  /** Puissance réellement consommée par les machines (W). */
+  consumedW: number;
+  solarW: number;
+  /** Part du solaire utilisée directement par les machines (W). */
+  solarUseW: number;
+  /** Puissance de charge (+) ou de décharge (−) de la batterie (W). */
+  batteryW: number;
+  /** Puissance tirée du réseau (W), charge de batterie comprise. */
+  gridW: number;
+  /** Facture d'électricité (€/s). */
+  bill: number;
+  /** Ce que coûterait la même consommation sans solaire ni batterie (€/s). */
+  billWithout: number;
+  /** Gain net (€/s) = production − facture. */
+  net: number;
+}
+
+/** Heure de la journée (0–23) à l'instant t de carrière. */
+export function hourOf(t: number): number {
+  return Math.floor(t / ENERGY.secondsPerHour + ENERGY.startHour + EPS) % 24;
+}
+
+export function tariffOf(t: number): TariffId {
+  return ENERGY.schedule[hourOf(t)];
+}
+
+function levelCapacity(s: CareerState, id: 'solar' | 'battery'): number {
+  const lvl = s.infra[id];
+  return lvl > 0 ? INFRA[id].base * INFRA[id].perLevel ** (lvl - 1) : 0;
+}
+
+export function solarPeak(s: CareerState): number {
+  return levelCapacity(s, 'solar') * product(s, (u) => (u.effect.kind === 'solarMult' ? u.effect.factor : 1));
+}
+
+export function batteryCapacity(s: CareerState): number {
+  return levelCapacity(s, 'battery');
 }
 
 export function careerRates(s: CareerState): CareerRates {
@@ -263,7 +320,58 @@ export function careerRates(s: CareerState): CareerRates {
   const clickMult = product(s, (u) => (u.effect.kind === 'clickMult' ? u.effect.factor : 1));
   const clickPct = ownedUpgrades(s).reduce((a, u) => a + (u.effect.kind === 'clickPct' ? u.effect.pct : 0), 0);
   const click = CAREER.clickBase * clickMult + clickPct * production;
-  return { base, multiplier, watts, mbps, heat, powerCap, networkCap, coolingCap, factor, limitedBy, rush, production, click };
+
+  // Énergie : facture, solaire, batterie.
+  const hour = hourOf(s.time);
+  const tariff = ENERGY.schedule[hour];
+  const rawBase = MACHINES.reduce((sum, m) => sum + s.machines[m.id] * m.production, 0);
+  const consumedW = watts * factor;
+  const billWithout = rawBase * ENERGY.billShare * ENERGY.tariffs[tariff].factor * wattsMultiplier(s) * factor;
+  const costPerW = consumedW > 0 ? billWithout / consumedW : 0;
+  const solarW = solarPeak(s) * ENERGY.solarCurve[hour];
+  const solarUseW = Math.min(solarW, consumedW);
+  const cap = batteryCapacity(s);
+  const rateW = cap / ENERGY.batteryHours;
+  let batteryW = 0;
+  if (cap > 0) {
+    const room = cap - s.energy.battery;
+    const stored = s.energy.battery;
+    if (room > EPS) {
+      // Charge : surplus solaire gratuit, puis réseau en heures creuses (limité à la charge du site).
+      const fromSun = Math.min(solarW - solarUseW, rateW);
+      const fromGrid = tariff === 'off' && consumedW > 0 ? Math.min(rateW - fromSun, consumedW) : 0;
+      batteryW = fromSun + fromGrid;
+    }
+    if (tariff === 'peak' && stored > EPS) batteryW = -Math.min(rateW, consumedW - solarUseW);
+  }
+  const fromSunCharge = batteryW > 0 ? Math.min(solarW - solarUseW, batteryW) : 0;
+  const gridW = Math.max(0, consumedW - solarUseW + (batteryW > 0 ? batteryW - fromSunCharge : batteryW));
+  const bill = gridW * costPerW;
+  return {
+    base,
+    multiplier,
+    watts,
+    mbps,
+    heat,
+    powerCap,
+    networkCap,
+    coolingCap,
+    factor,
+    limitedBy,
+    rush,
+    production,
+    click,
+    hour,
+    tariff,
+    consumedW,
+    solarW,
+    solarUseW,
+    batteryW,
+    gridW,
+    bill,
+    billWithout,
+    net: production - bill,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -311,6 +419,18 @@ export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) =
     description: `Saisir ${n} pic${n > 1 ? 's' : ''} de trafic.`,
     test: (s: CareerState) => s.spikes.clicked >= n,
   })),
+  {
+    id: 'solar-1',
+    name: 'Premier rayon',
+    description: 'Installer des panneaux solaires.',
+    test: (s: CareerState) => s.infra.solar >= 1,
+  },
+  {
+    id: 'battery-1',
+    name: 'Réserve d’énergie',
+    description: 'Installer des batteries.',
+    test: (s: CareerState) => s.infra.battery >= 1,
+  },
   {
     id: 'repair-1',
     name: 'Dépanneur',
@@ -415,37 +535,72 @@ function nextEarnedMilestone(s: CareerState): number | null {
 }
 
 /** Avance de dt secondes (dt ≥ 0). Renvoie un nouvel état. */
+function processStats(s: CareerState): void {
+  while (s.time >= s.stats.nextSampleAt - EPS) {
+    const r = careerRates(s);
+    s.stats.samples.push([s.stats.nextSampleAt, r.production, r.bill, r.factor, s.incidents.active ? 1 : 0]);
+    if (s.stats.samples.length > STATS.keep) s.stats.samples.splice(0, s.stats.samples.length - STATS.keep);
+    s.stats.nextSampleAt += STATS.sampleEvery;
+  }
+}
+
 export function advanceCareer(prev: CareerState, dt: number): CareerState {
   const s = cloneCareer(prev);
   if (!(dt > 0)) return s;
   const end = s.time + dt;
   processSpikes(s);
   processIncidents(s);
+  processStats(s);
   let guard = 0;
   while (s.time < end - EPS) {
-    if (++guard > 100_000) throw new Error('advanceCareer : boucle infinie');
+    if (++guard > 1_000_000) throw new Error('advanceCareer : boucle infinie');
     const r = careerRates(s);
     let next = end;
     let milestone: number | null = null;
+    let batteryLimit: 'full' | 'empty' | null = null;
+    // Changement d'heure (tarif, soleil) et échantillon de statistiques : toutes les 60 s.
+    next = Math.min(next, (Math.floor(s.time / ENERGY.secondsPerHour + EPS) + 1) * ENERGY.secondsPerHour, s.stats.nextSampleAt);
+    if (r.batteryW > EPS) {
+      const tf = s.time + ((batteryCapacity(s) - s.energy.battery) * ENERGY.secondsPerHour) / r.batteryW;
+      if (tf < next) {
+        next = tf;
+        batteryLimit = 'full';
+      }
+    } else if (r.batteryW < -EPS) {
+      const te = s.time + (s.energy.battery * ENERGY.secondsPerHour) / -r.batteryW;
+      if (te < next) {
+        next = te;
+        batteryLimit = 'empty';
+      }
+    }
     if (s.spikes.rushUntil > s.time + EPS) next = Math.min(next, s.spikes.rushUntil);
     if (s.spikes.active) next = Math.min(next, s.spikes.active.expiresAt);
     else next = Math.min(next, s.spikes.nextAt);
     if (s.incidents.active) next = Math.min(next, s.incidents.active.repairAt);
     else next = Math.min(next, s.incidents.nextAt);
     const ms = nextEarnedMilestone(s);
-    if (ms !== null && r.production > 0) {
-      const tm = s.time + (ms - s.allTimeEarned) / r.production;
+    if (ms !== null && r.net > 0) {
+      const tm = s.time + (ms - s.allTimeEarned) / r.net;
       if (tm < next) {
         next = tm;
         milestone = ms;
+        batteryLimit = null;
       }
     }
     next = Math.max(next, s.time);
-    earn(s, r.production * (next - s.time));
+    const dtSeg = next - s.time;
+    earn(s, r.net * dtSeg);
+    s.energy.billPaid += r.bill * dtSeg;
+    s.energy.saved += (r.billWithout - r.bill) * dtSeg;
+    // Temps de jeu : une heure de jeu = ENERGY.secondsPerHour secondes réelles.
+    s.energy.battery = Math.min(batteryCapacity(s), Math.max(0, s.energy.battery + (r.batteryW * dtSeg) / ENERGY.secondsPerHour));
+    if (batteryLimit === 'full') s.energy.battery = batteryCapacity(s);
+    if (batteryLimit === 'empty') s.energy.battery = 0;
     if (milestone !== null) s.allTimeEarned = Math.max(s.allTimeEarned, milestone);
     s.time = next;
     processSpikes(s);
     processIncidents(s);
+    processStats(s);
     checkAchievements(s);
   }
   s.time = end;
