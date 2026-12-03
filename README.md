@@ -104,6 +104,16 @@ Arch Linux (paquet `idledatalab`) :
 sudo pacman -U idledatalab-X.Y.Z-1-x86_64.pkg.tar.zst
 ```
 
+AppImage, pour les autres distributions récentes (glibc 2.39 ou plus) ; aucune installation ni mot de passe :
+
+```bash
+chmod +x IdleDataLab_X.Y.Z_amd64.AppImage
+```
+
+```bash
+./IdleDataLab_X.Y.Z_amd64.AppImage
+```
+
 Le jeu apparaît dans le menu des applications (catégorie Jeux) ou se lance avec `idledatalab`.
 
 ### Construire les paquets soi-même
@@ -122,7 +132,7 @@ npm ci
 npm run desktop:build
 ```
 
-Le paquet est créé dans `src-tauri/target/release/bundle/deb/`. Le paquet Arch se construit à partir de ce `.deb` dans un conteneur Arch (voir `packaging/arch/build.sh`).
+Le paquet est créé dans `src-tauri/target/release/bundle/deb/`. Pour l'AppImage : `npx tauri build --bundles appimage`. Le paquet Arch se construit à partir de ce `.deb` dans un conteneur Arch (voir `packaging/arch/build.sh`).
 
 ## Où sont mes parties ?
 
@@ -137,7 +147,7 @@ Les parties sont conservées **dans le navigateur** (IndexedDB), ou dans le prof
 
 Le jeu vérifie s'il existe une nouvelle version : il interroge l'API des releases GitHub au plus une fois toutes les 6 heures, sans envoyer de données de partie. Quand une version plus récente existe, une bannière affiche ses nouveautés, le lien de téléchargement et la commande d'installation. La vérification automatique se désactive dans l'onglet **Système**, qui propose aussi « Vérifier maintenant ».
 
-- **Application Linux** : télécharge le nouveau paquet depuis la bannière, puis installe-le avec `apt` ou `pacman`. Les parties sont conservées.
+- **Application Linux** : le bouton « Installer la mise à jour » télécharge le paquet de ta distribution (AppImage, .deb ou Arch), vérifie sa signature minisign avec la clé publique embarquée (`src-tauri/updater-key.pub`), l'installe puis propose de redémarrer. Rien n'est installé sans ton clic. Pour le .deb et Arch, `pkexec` demande le mot de passe administrateur. Sinon, « Télécharger » ouvre la page de la release. Les parties sont conservées.
 - **Site hébergé** : le build publie `version.json`. Quand une nouvelle version est déployée, les joueurs voient un bouton « Recharger » ; la partie est sauvegardée avant. Pour mettre à jour une installation Docker construite depuis le dépôt :
 
 ```bash
@@ -155,6 +165,20 @@ Les nouveautés de chaque version viennent de `CHANGELOG.md`.
 Le workflow `.github/workflows/release.yml` tourne à chaque push sur `main`. Si la version de `package.json` n'a pas encore de tag `vX.Y.Z`, il teste, construit le `.deb`, le paquet Arch et l'archive du site, crée le tag sur le commit testé puis la release avec ses fichiers et `SHA256SUMS`.
 
 Pour publier : augmente la version dans `package.json` **et** `src-tauri/Cargo.toml` (le workflow vérifie qu'elles sont identiques), ajoute une section `## [X.Y.Z]` dans `CHANGELOG.md`, puis fusionne sur `main`.
+
+### Signature des mises à jour
+
+La mise à jour en un clic n'installe que des paquets signés avec la clé minisign du projet. Une seule fois, sur ta machine (jamais dans le dépôt) :
+
+```bash
+npx tauri signer generate -w ~/.tauri/idledatalab.key
+```
+
+- Contenu de `~/.tauri/idledatalab.key` : secret GitHub `TAURI_SIGNING_PRIVATE_KEY` (Settings, Secrets and variables, Actions).
+- Mot de passe choisi : secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+- Contenu de `~/.tauri/idledatalab.key.pub` (public) : fichier `src-tauri/updater-key.pub` du dépôt.
+
+Le workflow signe alors l'AppImage, le `.deb` et le paquet Arch, et publie `latest.json`. Sans clé, la release est publiée sans mise à jour en un clic. Si la clé privée est perdue, les versions déjà installées ne pourront plus se mettre à jour en un clic : il faudra réinstaller manuellement une version signée avec la nouvelle clé.
 
 Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-route.md`](docs/feuille-de-route.md).
 

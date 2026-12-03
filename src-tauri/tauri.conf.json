@@ -26,10 +26,22 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb"],
+    "targets": [
+      "deb"
+    ],
     "category": "Game",
     "shortDescription": "Jeu incrémental de gestion de datacenter",
     "longDescription": "IdleDataLab : pars d'un garage, clique pour traiter des requêtes, achète du matériel et agrandis ton datacenter en 3D jusqu'au campus. Le jeu continue de produire pendant ton absence.",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"]
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": ""
+    }
   }
 }

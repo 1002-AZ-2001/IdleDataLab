@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.6.0]
+
+- **Mise à jour en un clic** (application Linux) : quand une nouvelle version est disponible, « Installer la mise à jour » télécharge le paquet, vérifie sa signature, l'installe puis propose de redémarrer. Rien n'est installé sans ton clic. Sur .deb et Arch, le système demande ton mot de passe administrateur.
+- **AppImage** : nouvelle version portable, qui se met à jour sur place sans mot de passe.
+- **Mode Mission retiré** : le jeu se concentre sur la carrière. Les bonus et le succès de mission déjà gagnés sont conservés.
+
 ## [0.5.1]
 
 - **Lisibilité** : textes de 12 px minimum, tailles et graisses harmonisées, légendes des graphiques lisibles sur mobile.

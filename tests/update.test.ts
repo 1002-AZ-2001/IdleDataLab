@@ -1,5 +1,6 @@
+import { applyProgress, describeInstall, desktopSupport, type InstallState } from '../src/update/desktop';
 import { describe, expect, it } from 'vitest';
-import { checkGithub, deployedVersion, extractHighlights, isNewer, parseRelease, parseVersion, type KeyValue } from '../src/update/update';
+import { checkGithub, deployedVersion, extractHighlights, installHints, isNewer, parseRelease, parseVersion, type KeyValue } from '../src/update/update';
 
 function memory(): KeyValue & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -96,5 +97,52 @@ describe('Version déployée', () => {
     expect(calls[0]).toBe('https://jeu.example/sous/version.json');
     expect(await deployedVersion(fakeFetch(200, { version: 'x' }), 'https://jeu.example/')).toBeNull();
     expect(await deployedVersion(fakeFetch(404, {}), 'https://jeu.example/')).toBeNull();
+  });
+});
+
+describe('Mise à jour en un clic (application Linux)', () => {
+  it('suit la progression du téléchargement puis de l’installation', () => {
+    let s: InstallState = { step: 'download', percent: null };
+    s = applyProgress(s, { event: 'download', data: { downloaded: 512, total: 2048 } });
+    expect(s).toEqual({ step: 'download', percent: 25 });
+    s = applyProgress(s, { event: 'download', data: { downloaded: 900, total: null } });
+    expect(s).toEqual({ step: 'download', percent: null });
+    expect(describeInstall(s, 'deb')).toBe('Téléchargement…');
+    s = applyProgress(s, { event: 'verified' });
+    expect(s).toEqual({ step: 'download', percent: 100 });
+    s = applyProgress(s, { event: 'installing' });
+    expect(describeInstall(s, 'deb')).toMatch(/mot de passe administrateur/);
+    expect(describeInstall(s, 'appimage')).toBe('Installation…');
+  });
+
+  it('une installation terminée ou en échec ignore les messages tardifs', () => {
+    const done: InstallState = { step: 'done', version: '0.6.0' };
+    expect(applyProgress(done, { event: 'installing' })).toBe(done);
+    const err: InstallState = { step: 'error', message: 'x' };
+    expect(applyProgress(err, { event: 'verified' })).toBe(err);
+  });
+
+  it('hors application, l’installation en un clic est indisponible', async () => {
+    expect(await desktopSupport()).toEqual({ kind: null, available: false });
+  });
+
+  it('la commande proposée correspond au type d’installation', () => {
+    expect(installHints('0.6.0', 'desktop', 'arch')).toEqual(['sudo pacman -U idledatalab-0.6.0-1-x86_64.pkg.tar.zst']);
+    expect(installHints('0.6.0', 'desktop', 'appimage')).toEqual(['chmod +x IdleDataLab_0.6.0_amd64.AppImage']);
+    expect(installHints('0.6.0', 'desktop')).toHaveLength(2);
+  });
+});
+
+describe('Manifeste latest.json de la release', () => {
+  it('donne une adresse et une signature pour AppImage, .deb et Arch', async () => {
+    // @ts-expect-error script Node sans déclaration de types
+    const { buildManifest, packageFiles } = await import('../scripts/update-manifest.mjs');
+    const files = packageFiles('0.6.0') as Record<string, string>;
+    const signatures = Object.fromEntries(Object.keys(files).map((k) => [k, `sig-${k}`]));
+    const m = buildManifest({ version: '0.6.0', notes: 'n', pubDate: '2026-12-03T00:00:00.000Z', repository: 'o/r', signatures });
+    expect(Object.keys(m.platforms).sort()).toEqual(['linux-x86_64-appimage', 'linux-x86_64-arch', 'linux-x86_64-deb']);
+    expect(m.platforms['linux-x86_64-deb'].url).toBe('https://github.com/o/r/releases/download/v0.6.0/IdleDataLab_0.6.0_amd64.deb');
+    expect(m.platforms['linux-x86_64-arch'].signature).toBe('sig-linux-x86_64-arch');
+    expect(() => buildManifest({ version: '0.6.0', notes: '', pubDate: '', repository: 'o/r', signatures: {} })).toThrow(/Signature manquante/);
   });
 });

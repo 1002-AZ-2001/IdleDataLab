@@ -1,7 +1,7 @@
 {
   "name": "idledatalab",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.6.0",
   "type": "module",
   "description": "IdleDataLab — jeu incrémental de gestion de datacenter, solo, en français.",
   "scripts": {
@@ -15,6 +15,7 @@
     "desktop:build": "tauri build --bundles deb"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
