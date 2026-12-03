@@ -1,7 +1,7 @@
 /**
  * Sauvegarde du mode Carrière : format versionné, validation, reprise hors ligne plafonnée.
  */
-import { CAREER, INCIDENTS, INFRA, LEGACY_MISSION_IDS, MACHINES, STAGES, STATS, UPGRADES } from '../content/career';
+import { CAREER, CONTRACTS, INCIDENTS, INFRA, LEGACY_MISSION_IDS, MACHINES, STAGES, STATS, TEAM, UPGRADES } from '../content/career';
 import { ACHIEVEMENTS, advanceCareer, CAREER_VERSION, type CareerState } from './engine';
 
 export const CAREER_FORMAT = 'idledatalab-career';
@@ -44,6 +44,7 @@ const strList = (x: unknown, p: string, allowed: Set<string>): string[] => {
  * Migrations successives, appliquées sur une copie avant validation.
  * v1 → v2 : ajout des pannes. La première panne arrive 15 min après la reprise.
  * v2 → v3 : énergie et statistiques. Facture appliquée dès la reprise, historique vide.
+ * v3 → v4 : équipe et contrats. Aucun employé, premières offres 1 min après la reprise.
  */
 function migrate(raw: O): void {
   if (typeof raw.world !== 'object' || raw.world === null) return;
@@ -62,7 +63,24 @@ function migrate(raw: O): void {
     w.version = 3;
     raw.version = 3;
   }
+  // v3 → v4 : équipe et contrats clients.
+  if (raw.version === 3) {
+    w.team = { staff: { technician: 0, operator: 0, sales: 0 }, unpaid: false, hired: 0 };
+    w.contracts = { offers: [], active: [], nextOffersAt: t + 60, kept: 0, failed: 0, nextId: 1 };
+    w.version = 4;
+    raw.version = 4;
+  }
 }
+
+const offer = (x: unknown, p: string): O => {
+  const o = obj(x, p);
+  int(o.id, `${p}.id`, 1);
+  if (typeof o.client !== 'string' || o.client.length === 0 || o.client.length > 80) throw new E(`${p}.client invalide`);
+  num(o.mbps, `${p}.mbps`);
+  num(o.revenue, `${p}.revenue`);
+  num(o.duration, `${p}.duration`, 1);
+  return o;
+};
 
 export type CareerValidation = { ok: true; save: CareerSave } | { ok: false; error: string };
 
@@ -126,6 +144,26 @@ export function validateCareerSave(input: unknown): CareerValidation {
     num(en.billPaid, 'energy.billPaid');
     // Négatif tant que la charge en heures creuses n'est pas encore rentabilisée en pointe.
     num(en.saved, 'energy.saved', -Infinity);
+    const tm = obj(w.team, 'team');
+    const staff = obj(tm.staff, 'team.staff');
+    for (const r of TEAM.roles) int(staff[r.id], `team.staff.${r.id}`, 0, r.max);
+    if (Object.keys(staff).length !== TEAM.roles.length) throw new E('team.staff contient un rôle inconnu');
+    if (typeof tm.unpaid !== 'boolean') throw new E('team.unpaid invalide');
+    int(tm.hired, 'team.hired');
+    const ct = obj(w.contracts, 'contracts');
+    if (!Array.isArray(ct.offers) || ct.offers.length > CONTRACTS.baseOffers + 10) throw new E('contracts.offers invalide');
+    ct.offers.forEach((o, i) => offer(o, `contracts.offers[${i}]`));
+    if (!Array.isArray(ct.active) || ct.active.length > CONTRACTS.maxActive) throw new E('contracts.active invalide');
+    ct.active.forEach((x, i) => {
+      const c = offer(x, `contracts.active[${i}]`);
+      num(c.startedAt, `contracts.active[${i}].startedAt`);
+      num(c.endsAt, `contracts.active[${i}].endsAt`);
+      num(c.degraded, `contracts.active[${i}].degraded`);
+    });
+    num(ct.nextOffersAt, 'contracts.nextOffersAt');
+    int(ct.kept, 'contracts.kept');
+    int(ct.failed, 'contracts.failed');
+    int(ct.nextId, 'contracts.nextId', 1);
     const st = obj(w.stats, 'stats');
     num(st.nextSampleAt, 'stats.nextSampleAt');
     if (!Array.isArray(st.samples) || st.samples.length > STATS.keep) throw new E('stats.samples invalide');

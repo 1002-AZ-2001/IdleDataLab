@@ -1,7 +1,7 @@
 /**
  * Commandes du joueur en Carrière. Pures : nouvel état si accepté, état d'origine intact sinon.
  */
-import { CAREER, INCIDENTS, INFRA, RESALE_SHARE, SPIKES, STAGES, UPGRADES, type InfraId, type MachineId } from '../content/career';
+import { CAREER, CONTRACTS, INCIDENTS, INFRA, RESALE_SHARE, SPIKES, STAGES, TEAM, UPGRADES, type InfraId, type MachineId, type RoleId } from '../content/career';
 import { money as formatEur } from './format';
 import {
   bulkCost,
@@ -16,7 +16,9 @@ import {
   maxAffordable,
   nextRandom,
   potentialInvestors,
+  roleDef,
   roomFor,
+  salaryOf,
   spikeInterval,
   incidentInterval,
   upgradeUnlocked,
@@ -172,6 +174,8 @@ export function prestige(state: CareerState): CareerResult {
     // L'historique des statistiques continue après la levée de fonds.
     stats: structuredClone(state.stats),
     spikes: { ...fresh.spikes, clicked: state.spikes.clicked, missed: state.spikes.missed, nextAt: state.time + fresh.spikes.nextAt },
+    // L'équipe et les contrats repartent de zéro, comme le matériel.
+    contracts: { ...fresh.contracts, nextOffersAt: state.time + fresh.contracts.nextOffersAt, nextId: state.contracts.nextId },
   };
   careerLog(s, `Levée de fonds : ${gained} investisseur(s) rejoignent l'aventure (+${Math.round(gained * CAREER.investorBonus * 100)} % de production).`);
   checkAchievements(s);
@@ -214,5 +218,53 @@ export function sellMachine(state: CareerState, id: MachineId, qty: Quantity): C
   s.machines[id] -= q.n;
   s.money += q.refund;
   careerLog(s, `Revente : ${q.n} × ${machineDef(id).name} pour ${formatEur(q.refund)}.`);
+  return { ok: true, state: s };
+}
+
+// ---------------------------------------------------------------------------
+// Équipe et contrats (v0.7)
+// ---------------------------------------------------------------------------
+
+/** Frais d'embauche du prochain employé d'un rôle. */
+export function hireFee(s: CareerState, id: RoleId): number {
+  return salaryOf(id, s.team.staff[id]) * TEAM.hireFeeSeconds;
+}
+
+export function hire(state: CareerState, id: RoleId): CareerResult {
+  const role = roleDef(id);
+  if (state.stage < TEAM.minStage) return fail(state, `L'équipe se recrute à partir du palier « ${STAGES[TEAM.minStage].name} ».`);
+  if (state.team.staff[id] >= role.max) return fail(state, `Effectif maximal atteint : ${role.max} ${role.plural.toLowerCase()}.`);
+  const fee = hireFee(state, id);
+  if (state.money < fee) return fail(state, `Il manque ${formatEur(fee - state.money)} pour les frais d'embauche.`);
+  const s = cloneCareer(state);
+  s.money -= fee;
+  s.team.staff[id]++;
+  s.team.hired++;
+  careerLog(s, `${role.name} embauché·e : salaire de ${formatEur(salaryOf(id, s.team.staff[id] - 1))}/s.`);
+  checkAchievements(s);
+  return { ok: true, state: s };
+}
+
+/** Se séparer du dernier employé embauché d'un rôle (salaire le plus élevé). Aucun remboursement. */
+export function fire(state: CareerState, id: RoleId): CareerResult {
+  const role = roleDef(id);
+  if (state.team.staff[id] <= 0) return fail(state, `Aucun ${role.name.toLowerCase()} dans l'équipe.`);
+  const s = cloneCareer(state);
+  s.team.staff[id]--;
+  careerLog(s, `Un poste de ${role.name.toLowerCase()} supprimé.`);
+  return { ok: true, state: s };
+}
+
+/** Signer une offre : le contrat commence tout de suite et occupe son débit jusqu'à la fin. */
+export function signContract(state: CareerState, offerId: number): CareerResult {
+  const offer = state.contracts.offers.find((o) => o.id === offerId);
+  if (!offer) return fail(state, 'Cette offre a expiré : choisis-en une autre.');
+  if (state.contracts.active.length >= CONTRACTS.maxActive) {
+    return fail(state, `${CONTRACTS.maxActive} contrats en cours au maximum : attends la fin de l'un d'eux.`);
+  }
+  const s = cloneCareer(state);
+  s.contracts.offers = s.contracts.offers.filter((o) => o.id !== offerId);
+  s.contracts.active.push({ ...offer, startedAt: s.time, endsAt: s.time + offer.duration, degraded: 0 });
+  careerLog(s, `Contrat signé avec ${offer.client} : ${formatEur(offer.revenue)}/s pendant ${Math.round(offer.duration / 60)} min.`);
   return { ok: true, state: s };
 }

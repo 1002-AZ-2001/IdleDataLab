@@ -15,6 +15,7 @@ import {
   type CareerResult,
 } from '../src/career/commands';
 import {
+  CAREER_VERSION,
   advanceCareer,
   bulkCost,
   careerRates,
@@ -460,7 +461,7 @@ describe('Migration de sauvegarde', () => {
     const r = validateCareerSave(v1);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.save.version).toBe(3);
+      expect(r.save.version).toBe(CAREER_VERSION);
       expect(r.save.world.incidents).toEqual({ nextAt: s.time + 900, active: null, count: 0, repairedByHand: 0 });
       expect(r.save.world.money).toBe(s.money);
     }

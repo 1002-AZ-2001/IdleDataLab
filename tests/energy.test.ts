@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY, STATS } from '../src/content/career';
 import { buyInfra, buyMachine, prestige, type CareerResult } from '../src/career/commands';
-import { advanceCareer, batteryCapacity, careerRates, createCareer, hourOf, tariffOf, type CareerState } from '../src/career/engine';
+import { advanceCareer, batteryCapacity, CAREER_VERSION, careerRates, createCareer, hourOf, tariffOf, type CareerState } from '../src/career/engine';
 import { makeCareerSave, validateCareerSave } from '../src/career/save';
 
 function ok(r: CareerResult): CareerState {
@@ -165,7 +165,7 @@ describe('Migration v2 → v3', () => {
     const r = validateCareerSave(v2);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.save.version).toBe(3);
+      expect(r.save.version).toBe(CAREER_VERSION);
       expect(r.save.world.infra.solar).toBe(0);
       expect(r.save.world.energy).toEqual({ battery: 0, billPaid: 0, saved: 0 });
       expect(r.save.world.stats).toEqual({ samples: [], nextSampleAt: 180 });
