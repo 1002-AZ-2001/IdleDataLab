@@ -2,7 +2,7 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## [Non publié]
+## [0.7.1]
 
 - **Nouvelle interface sur grand écran** : la vue 3D occupe toute la fenêtre et les panneaux se posent dessus. Les indicateurs sont en haut, la gestion à droite et la progression en bas à gauche. La pièce se cadre automatiquement dans la partie visible.
 - **Icônes** :
