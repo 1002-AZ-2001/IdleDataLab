@@ -64,7 +64,7 @@ export function SceneView({ view, lowQuality, onWork, onSpike, onIncident }: Pro
       {state === 'loading' && <p className="scene-msg">Chargement de la vue 3D…</p>}
       {state === 'fallback' && (
         <p className="scene-msg">
-          Vue 3D indisponible (WebGL désactivé). Le jeu reste entièrement jouable avec le bouton « Traiter une requête ».
+          Vue 3D indisponible (WebGL désactivé). Le jeu reste entièrement jouable avec le bouton « Traiter une requête ».
         </p>
       )}
       {state === 'ready' && (

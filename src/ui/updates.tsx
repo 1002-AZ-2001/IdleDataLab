@@ -322,7 +322,7 @@ export function UpdateSettings({ updates }: { updates: Updates }) {
       {updates.platform === 'desktop' && (
         <p className="muted small">
           {updates.support.available
-            ? 'Quand une version est disponible, « Installer la mise à jour » la télécharge, vérifie sa signature puis l’installe. Rien n’est installé sans ton clic.'
+            ? 'Quand une version est disponible, « Installer la mise à jour » la télécharge, vérifie sa signature puis l’installe. Rien n’est installé sans ton clic.'
             : 'Installation en un clic indisponible pour cette installation : télécharge la nouvelle version depuis GitHub.'}
         </p>
       )}

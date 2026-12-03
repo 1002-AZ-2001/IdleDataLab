@@ -511,7 +511,7 @@ export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) =
   ...STAGES.slice(1).map((st) => ({
     id: `stage-${st.index}`,
     name: st.name,
-    description: `Atteindre le palier « ${st.name} ».`,
+    description: `Atteindre le palier « ${st.name} ».`,
     test: (s: CareerState) => s.stage >= st.index,
   })),
   ...SPIKE_MILESTONES.map((n, i) => ({
@@ -542,7 +542,7 @@ export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) =
     id: 'mission-weekend',
     hidden: true,
     name: 'Week-end parfait',
-    description: 'Réussir les trois objectifs de la mission « Le week-end du tournoi ».',
+    description: 'Réussir les trois objectifs de la mission « Le week-end du tournoi ».',
     test: (s: CareerState) => (s.missionBest.weekend ?? 0) >= 3,
   },
   {

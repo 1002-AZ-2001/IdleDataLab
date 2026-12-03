@@ -31,7 +31,7 @@ import {
   usedRackUnits,
   type CareerState,
 } from '../../career/engine';
-import { bandwidth, count, duration, money, percent, rate, watts } from '../../career/format';
+import { bandwidth, count, duration, money, percent, plural, rate, watts } from '../../career/format';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SceneView } from './SceneView';
 import { Guide } from './Guide';
@@ -105,6 +105,11 @@ export function CareerApp({ session, updates }: Props) {
     }
   };
   const [soundOn, setSoundOn] = useState(soundEnabled);
+  // Chaque onglet s'ouvre en haut de sa liste, jamais au défilement de l'onglet précédent.
+  const tabPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tabPanel.current) tabPanel.current.scrollTop = 0;
+  }, [tab]);
 
   // Alertes sonores : nouvelle panne, nouveau pic de trafic.
   const seen = useRef({ incidents: world.incidents.count, spike: !!world.spikes.active });
@@ -261,9 +266,9 @@ export function CareerApp({ session, updates }: Props) {
             </p>
             {session.absence.capped && <p className="muted">Le gain hors ligne est plafonné à 8 h : reviens plus souvent pour ne rien perdre.</p>}
             {session.absence.achievements.length > 0 && <p>Nouveaux succès : {session.absence.achievements.join(', ')}.</p>}
-            {session.absence.spikesMissed > 0 && <p className="muted">{session.absence.spikesMissed} pic(s) de trafic sont passés sans toi.</p>}
+            {session.absence.spikesMissed > 0 && <p className="muted">{session.absence.spikesMissed > 1 ? `${session.absence.spikesMissed} pics de trafic sont passés sans toi.` : 'Un pic de trafic est passé sans toi.'}</p>}
             {session.absence.incidents > 0 && (
-              <p className="muted">{session.absence.incidents} panne(s) réparée(s) par le technicien d'astreinte, avec une baisse de production le temps de la réparation.</p>
+              <p className="muted">{session.absence.incidents > 1 ? `${session.absence.incidents} pannes réparées` : 'Une panne réparée'} par le technicien d'astreinte, avec une baisse de production le temps de la réparation.</p>
             )}
           </div>
           <button type="button" className="btn" onClick={session.dismissAbsence}>
@@ -319,10 +324,10 @@ export function CareerApp({ session, updates }: Props) {
         <div className="c-card">
           <span className="label">{stage.name}</span>
           <strong>
-            {usedRackUnits(world)} / {rackUnits(world)} U
+            {usedRackUnits(world)} / {rackUnits(world)}&nbsp;U
           </strong>
           <span className="muted small">
-            {racksOwned(world)} baie(s) · étagères {usedFloorSlots(world)} / {stage.floorSlots}
+            {plural(racksOwned(world), 'baie', 'baies')} · étagères {usedFloorSlots(world)} / {stage.floorSlots}
           </span>
         </div>
       </section>
@@ -426,7 +431,7 @@ export function CareerApp({ session, updates }: Props) {
               </button>
             ))}
           </div>
-          <div className="c-tabpanel" role="tabpanel" id="career-tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
+          <div ref={tabPanel} className="c-tabpanel" role="tabpanel" id="career-tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
             {tab === 'hardware' && <Hardware world={world} qty={qty} setQty={setQty} sell={sell} setSell={setSell} readOnly={readOnly} session={session} />}
             {tab === 'upgrades' && <Upgrades world={world} readOnly={readOnly} session={session} onShowHardware={() => setTab('hardware')} />}
             {tab === 'infra' && <Infra world={world} readOnly={readOnly} session={session} />}
@@ -472,16 +477,22 @@ export function CareerApp({ session, updates }: Props) {
       </main>
 
       <footer className="c-progress panel" aria-label="Progression">
-        <ol className="steps">
-          {STAGES.map((st) => (
-            <li key={st.index} className={st.index < world.stage ? 'done' : st.index === world.stage ? 'current' : ''}>
-              <span className="dot" aria-hidden="true">
-                {st.index < world.stage ? '✓' : st.index + 1}
-              </span>
-              <span>{st.name}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="steps-wrap">
+          <ol className="steps">
+            {STAGES.map((st) => (
+              <li
+                key={st.index}
+                className={st.index < world.stage ? 'done' : st.index === world.stage ? 'current' : ''}
+                aria-current={st.index === world.stage ? 'step' : undefined}
+              >
+                <span className="dot" aria-hidden="true">
+                  {st.index < world.stage ? '✓' : st.index + 1}
+                </span>
+                <span className="step-name">{st.name}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
         <div className="next-goal">
           {next ? (
             <>
@@ -533,7 +544,7 @@ export function CareerApp({ session, updates }: Props) {
       <ConfirmDialog
         open={confirm === 'prestige'}
         title="Lever des fonds et repartir du garage ?"
-        text={`Tu repars du garage avec ${potentialInvestors(world) - world.investors} investisseur(s) de plus (+${Math.round((potentialInvestors(world) - world.investors) * CAREER.investorBonus * 100)} % de production). Succès et investisseurs sont conservés.`}
+        text={`Tu repars du garage avec ${plural(potentialInvestors(world) - world.investors, 'investisseur', 'investisseurs')} de plus (+${Math.round((potentialInvestors(world) - world.investors) * CAREER.investorBonus * 100)} % de production). Succès et investisseurs sont conservés.`}
         confirmLabel="Lever des fonds"
         destructive
         onConfirm={() => session.run(prestige)}
@@ -570,7 +581,7 @@ function Hardware({
   return (
     <div>
       <p className="muted small">
-        Baies : {usedRackUnits(world)} / {rackUnits(world)} U · étagères : {usedFloorSlots(world)} / {STAGES[world.stage].floorSlots}
+        Baies : {usedRackUnits(world)} / {rackUnits(world)}&nbsp;U · étagères : {usedFloorSlots(world)} / {STAGES[world.stage].floorSlots}
       </p>
       <div className="qty" role="group" aria-label="Quantité">
         {([1, 10, 100, 'max'] as Quantity[]).map((q) => (
@@ -591,7 +602,7 @@ function Hardware({
               <li key={m.id} className="shop-item locked">
                 <div>
                   <strong>???</strong>
-                  <p className="muted small">Se découvre au palier « {STAGES[m.minStage].name} ».</p>
+                  <p className="muted small">Se découvre au palier « {STAGES[m.minStage].name} ».</p>
                 </div>
               </li>
             );
@@ -602,13 +613,13 @@ function Hardware({
           return (
             <li key={m.id} className="shop-item">
               <div>
-                <strong>{m.name}</strong> <span className="muted small">× {world.machines[m.id]}</span>
+                <strong>{m.name}</strong> <span className="muted small">×&nbsp;{world.machines[m.id]}</span>
                 <p className="muted small">{m.description}</p>
                 <p className="stats-line small">
                   <span>{rate(each)}</span>
                   <span>{watts(m.watts)}</span>
                   <span>{bandwidth(m.mbps)}</span>
-                  <span>{m.placement === 'floor' ? 'étagère' : `${m.units} U`}</span>
+                  <span>{m.placement === 'floor' ? 'étagère' : `${m.units}\u00a0U`}</span>
                 </p>
               </div>
               {sell ? (
@@ -621,17 +632,23 @@ function Hardware({
                   {sale.n > 0 ? `Revendre ${sale.n} · +${money(sale.refund)}` : 'Rien à revendre'}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn-buy"
-                  disabled={readOnly || q.n === 0 || world.money < q.cost}
-                  title={q.reason ?? undefined}
-                  onClick={() => session.run((s) => buyMachine(s, m.id as MachineId, qty)) && sfx.buy()}
-                >
-                  Acheter {q.n > 1 ? `${q.n} · ` : ''}
-                  {money(q.cost)}
-                  {q.reason && <small>{q.reason}</small>}
-                </button>
+                <div className="buy-col">
+                  <button
+                    type="button"
+                    className="btn btn-buy"
+                    disabled={readOnly || q.n === 0 || world.money < q.cost}
+                    aria-describedby={q.reason ? `reason-${m.id}` : undefined}
+                    onClick={() => session.run((s) => buyMachine(s, m.id as MachineId, qty)) && sfx.buy()}
+                  >
+                    Acheter {q.n > 1 ? `${q.n} · ` : ''}
+                    {money(q.cost)}
+                  </button>
+                  {q.reason && (
+                    <p id={`reason-${m.id}`} className="buy-reason small">
+                      {q.reason}
+                    </p>
+                  )}
+                </div>
               )}
             </li>
           );
@@ -670,7 +687,7 @@ function Upgrades({ world, readOnly, session, onShowHardware }: { world: CareerS
         ))}
       </ul>
       <p className="muted small">
-        {owned.length} acquise(s) · {locked} encore cachée(s).
+        {plural(owned.length, 'acquise', 'acquises')} · {plural(locked, 'encore cachée', 'encore cachées')}.
       </p>
       {owned.length > 0 && (
         <details>
@@ -703,7 +720,7 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
         {rows.map((r) => (
           <li key={r.id} className="shop-item">
             <div>
-              <strong>{INFRA[r.id].name}</strong> <span className="muted small">niv. {world.infra[r.id]}</span>
+              <strong>{INFRA[r.id].name}</strong> <span className="muted small">niv.&nbsp;{world.infra[r.id]}</span>
               <p className="muted small">{INFRA[r.id].description}</p>
               <p className="stats-line small">
                 <span>{r.now}</span>
@@ -725,8 +742,8 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
           return (
             <li key={id} className={`shop-item ${locked ? 'locked' : ''}`}>
               <div>
-                <strong>{d.name}</strong> <span className="muted small">niv. {lvl}</span>
-                <p className="muted small">{locked ? `Disponible au palier « ${STAGES[d.minStage].name} ».` : d.description}</p>
+                <strong>{d.name}</strong> <span className="muted small">niv.&nbsp;{lvl}</span>
+                <p className="muted small">{locked ? `Disponible au palier « ${STAGES[d.minStage].name} ».` : d.description}</p>
                 {!locked && (
                   <p className="stats-line small">
                     <span>{lvl > 0 ? unit(now) : 'aucun'}</span>
@@ -752,7 +769,7 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
               {racksOwned(world)} / {stage.maxRacks} baies
             </span>
             <p className="muted small">
-              {world.stage < INFRA.rack.minStage ? `Disponible au palier « ${STAGES[INFRA.rack.minStage].name} ».` : INFRA.rack.description}
+              {world.stage < INFRA.rack.minStage ? `Disponible au palier « ${STAGES[INFRA.rack.minStage].name} ».` : INFRA.rack.description}
             </p>
           </div>
           <button type="button" className="btn btn-buy" disabled={readOnly || !rackRoom || world.money < infraCost(world, 'rack')} onClick={() => session.run((s) => buyInfra(s, 'rack')) && sfx.buy()}>
@@ -826,7 +843,7 @@ function SystemTab(props: {
         </dd>
         <dt>Pannes</dt>
         <dd>
-          {world.incidents.count} · {world.incidents.repairedByHand} réparée(s) à la main
+          {world.incidents.count} · {plural(world.incidents.repairedByHand, 'réparée', 'réparées')} à la main
         </dd>
         <dt>Pics de trafic</dt>
         <dd>

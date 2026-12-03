@@ -798,3 +798,146 @@
     position: static;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Revue UI (après v0.7.0)                                              */
+/* ------------------------------------------------------------------ */
+/* Raison d'un achat impossible : sous le bouton, en texte lisible.
+   Sélecteur `.shop-item > .buy-col` pour passer devant `.shop-item > div` (colonne de texte extensible). */
+.shop-item > .buy-col {
+  min-width: 0;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  max-width: 11rem;
+  align-self: center;
+}
+.buy-col .btn-buy {
+  align-self: stretch;
+}
+.buy-reason {
+  margin: 0;
+  color: var(--muted);
+  text-align: right;
+}
+/* Onglets : chaque libellé tient sur une ligne, pastille comprise ; les rangées ont la même hauteur. */
+.c-tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.c-tab {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding-inline: 0.75rem;
+}
+/* Panneau étroit (téléphone) : 4 onglets par rangée, rangées de même hauteur. */
+.c-side {
+  container-type: inline-size;
+}
+@container (max-width: 380px) {
+  .c-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+  .c-tab {
+    white-space: normal;
+    padding-inline: 0.125rem;
+    font-size: 0.8125rem;
+  }
+}
+/* Les nombres et leurs unités ne se coupent pas. */
+.c-card strong,
+.stats-line span {
+  white-space: nowrap;
+}
+/* Fiches d'achat : sur un panneau étroit, le bouton passe sous le texte. */
+.c-tabpanel {
+  container-type: inline-size;
+}
+@container (max-width: 340px) {
+  .shop-item {
+    flex-direction: column;
+  }
+  .shop-item .buy-col,
+  .shop-item .sla {
+    align-items: flex-start;
+    align-self: stretch;
+    max-width: none;
+    text-align: left;
+  }
+  .shop-item .buy-col .btn-buy {
+    align-self: flex-start;
+  }
+  .shop-item > .btn-buy {
+    align-self: flex-start;
+  }
+  .shop-item .btn-buy {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .buy-reason {
+    text-align: left;
+  }
+}
+/* Frise des paliers : sur une frise étroite, seul le palier actuel est nommé (les autres restent lus par les lecteurs d'écran). */
+.steps-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+@container (max-width: 560px) {
+  .steps li:not(.current) .step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .steps li.current .step-name {
+    white-space: nowrap;
+  }
+}
+/* Bloc de progression : la mention de licence remonte sous la frise, sans laisser de vide. */
+@media (min-width: 768px) {
+  .c-progress {
+    grid-template-rows: 1fr auto;
+  }
+  .c-progress .steps-wrap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .c-progress .next-goal {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .c-progress .source {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+/* Tablette : cartes d'indicateurs sur deux rangées (3 + 2). */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .c-cards {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .c-card {
+    grid-column: span 2;
+  }
+  .c-card:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+/* Cases à cocher : toute la ligne est cliquable, sur 44 px de haut. */
+.check {
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+/* Très petit téléphone (360 px et moins) : 3 onglets par rangée pour que chaque libellé tienne. */
+@container (max-width: 335px) {
+  .c-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

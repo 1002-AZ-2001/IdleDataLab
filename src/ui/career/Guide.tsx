@@ -9,15 +9,15 @@ interface Step {
 /** Prochaine étape conseillée, déduite de l'état de la carrière. Null quand le joueur est lancé. */
 export function guideStep(s: CareerState): Step | null {
   // Une panne passe avant tout le reste.
-  if (s.incidents.active) return { id: 'incident', text: 'Une panne réduit ta capacité : clique sur le gyrophare rouge ou sur « Réparer », sinon le technicien arrive en 5 min.' };
+  if (s.incidents.active) return { id: 'incident', text: 'Une panne réduit ta capacité : clique sur le gyrophare rouge ou sur « Réparer », sinon le technicien arrive en 5 min.' };
   if (s.team.unpaid) return { id: 'unpaid', text: 'Solde à zéro : ton équipe ne travaille plus. Attends que la caisse remonte ou supprime des postes dans l’onglet Équipe.' };
   if (s.clicks < 10 && s.allTimeEarned < 50) {
-    return { id: 'click', text: 'Clique sur le terminal (ou sur « Traiter une requête ») pour gagner tes premiers euros.' };
+    return { id: 'click', text: 'Clique sur le terminal (ou sur « Traiter une requête ») pour gagner tes premiers euros.' };
   }
   if (s.machines.micro === 0) return { id: 'micro', text: 'Achète un microserveur dans l’onglet Matériel : il produit tout seul, même quand tu ne cliques pas.' };
   const upgrade = UPGRADES.find((u) => !s.upgrades.includes(u.id) && upgradeUnlocked(s, u));
-  if (s.upgrades.length === 0 && upgrade) return { id: 'upgrade', text: `Une amélioration est disponible : « ${upgrade.name} ». Regarde l’onglet Améliorations.` };
-  if (s.stage === 0) return { id: 'stage1', text: `Économise ${STAGES[1].cost} € pour passer au palier « ${STAGES[1].name} » (en bas de l’écran).` };
+  if (s.upgrades.length === 0 && upgrade) return { id: 'upgrade', text: `Une amélioration est disponible : « ${upgrade.name} ». Regarde l’onglet Améliorations.` };
+  if (s.stage === 0) return { id: 'stage1', text: `Économise ${STAGES[1].cost} € pour passer au palier « ${STAGES[1].name} » (en bas de l’écran).` };
   if (s.stage === 1 && s.machines.occasion + s.machines.server1u === 0) return { id: 'rack', text: 'Ta baie 12U est vide : installe des serveurs depuis l’onglet Matériel.' };
   if (s.spikes.clicked === 0) return { id: 'spike', text: 'Guette le paquet orange au-dessus de la salle : un pic de trafic à saisir pour un bonus.' };
   const ct = s.contracts;

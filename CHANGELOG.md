@@ -2,6 +2,20 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [Non publié]
+
+- **Interface plus lisible** :
+  - un onglet s'ouvre toujours en haut de sa liste ;
+  - la raison d'un achat impossible s'affiche sous le bouton, en texte lisible ;
+  - les boutons inactifs ont un contour pointillé au lieu d'être presque effacés.
+- **Téléphone et tablette** :
+  - les fiches d'achat passent en une colonne sur petit écran ;
+  - la frise des paliers ne nomme que le palier actuel quand la place manque ;
+  - les onglets gardent des rangées de même hauteur ;
+  - sur tablette, les indicateurs s'affichent sur deux rangées.
+- **Typographie** : un nombre et son unité ne sont plus séparés en fin de ligne (« 12 € », « niv. 4 », guillemets), et les pluriels sont accordés (« 1 baie », « 2 baies »).
+- **Accessibilité** : chaque case à cocher est cliquable sur toute sa ligne, avec une hauteur de 44 px.
+
 ## [0.7.0]
 
 - **Équipe** : embauche des techniciens (pannes plus courtes et plus rares), des opérateurs (une requête par seconde chacun) et des commerciaux (contrats mieux payés, une offre de plus). Chacun coûte un salaire par seconde. Si le solde tombe à zéro, l'équipe s'arrête jusqu'à ce que la caisse se remplisse : le solde ne devient jamais négatif.
