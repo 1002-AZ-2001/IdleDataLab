@@ -2,7 +2,7 @@
  * Commandes du joueur en Carrière. Pures : nouvel état si accepté, état d'origine intact sinon.
  */
 import { CAREER, CONTRACTS, INCIDENTS, INFRA, RESALE_SHARE, SPIKES, STAGES, TEAM, UPGRADES, type InfraId, type MachineId, type RoleId } from '../content/career';
-import { money as formatEur } from './format';
+import { money as formatEur, plural } from './format';
 import {
   bulkCost,
   careerLog,
@@ -52,14 +52,14 @@ export interface BuyQuote {
 /** Devis d'achat : quantité réellement achetable et prix, compte tenu de l'argent et de la place. */
 export function quoteMachine(s: CareerState, id: MachineId, qty: Quantity): BuyQuote {
   const m = machineDef(id);
-  if (s.stage < m.minStage) return { n: 0, cost: 0, reason: `Disponible au palier « ${STAGES[m.minStage].name} ».` };
+  if (s.stage < m.minStage) return { n: 0, cost: 0, reason: `Disponible au palier « ${STAGES[m.minStage].name} ».` };
   const room = roomFor(s, id);
   const owned = s.machines[id];
   if (room === 0) {
     return {
       n: 0,
       cost: bulkCost(m.baseCost, owned, 1),
-      reason: m.placement === 'floor' ? 'Étagères pleines : passe au palier suivant ou revends des microserveurs.' : `Il faut ${m.units} U libres : ajoute une baie ou revends du matériel.`,
+      reason: m.placement === 'floor' ? 'Étagères pleines : passe au palier suivant ou revends des microserveurs.' : `Il faut ${m.units} U ${m.units > 1 ? 'libres' : 'libre'} : ajoute une baie ou revends du matériel.`,
     };
   }
   if (qty === 'max') {
@@ -99,7 +99,7 @@ export function buyUpgrade(state: CareerState, id: string): CareerResult {
 
 export function buyInfra(state: CareerState, id: InfraId): CareerResult {
   const d = INFRA[id];
-  if (state.stage < d.minStage) return fail(state, `Disponible au palier « ${STAGES[d.minStage].name} ».`);
+  if (state.stage < d.minStage) return fail(state, `Disponible au palier « ${STAGES[d.minStage].name} ».`);
   if (id === 'rack' && 1 + state.infra.rack >= STAGES[state.stage].maxRacks) {
     return fail(state, `Plus de place pour une baie : passe au palier suivant.`);
   }
@@ -177,7 +177,7 @@ export function prestige(state: CareerState): CareerResult {
     // L'équipe et les contrats repartent de zéro, comme le matériel.
     contracts: { ...fresh.contracts, nextOffersAt: state.time + fresh.contracts.nextOffersAt, nextId: state.contracts.nextId },
   };
-  careerLog(s, `Levée de fonds : ${gained} investisseur(s) rejoignent l'aventure (+${Math.round(gained * CAREER.investorBonus * 100)} % de production).`);
+  careerLog(s, `Levée de fonds : ${plural(gained, 'investisseur rejoint', 'investisseurs rejoignent')} l'aventure (+${Math.round(gained * CAREER.investorBonus * 100)} % de production).`);
   checkAchievements(s);
   return { ok: true, state: s };
 }
@@ -232,7 +232,7 @@ export function hireFee(s: CareerState, id: RoleId): number {
 
 export function hire(state: CareerState, id: RoleId): CareerResult {
   const role = roleDef(id);
-  if (state.stage < TEAM.minStage) return fail(state, `L'équipe se recrute à partir du palier « ${STAGES[TEAM.minStage].name} ».`);
+  if (state.stage < TEAM.minStage) return fail(state, `L'équipe se recrute à partir du palier « ${STAGES[TEAM.minStage].name} ».`);
   if (state.team.staff[id] >= role.max) return fail(state, `Effectif maximal atteint : ${role.max} ${role.plural.toLowerCase()}.`);
   const fee = hireFee(state, id);
   if (state.money < fee) return fail(state, `Il manque ${formatEur(fee - state.money)} pour les frais d'embauche.`);

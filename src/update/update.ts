@@ -145,10 +145,10 @@ export async function checkGithub(opts: {
     try {
       const res = await opts.fetchImpl(LATEST_API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
       if (res.status === 404) release = null;
-      else if (!res.ok) return { kind: 'error', message: 'GitHub refuse la vérification pour l’instant. Réessaie plus tard avec « Vérifier maintenant ».' };
+      else if (!res.ok) return { kind: 'error', message: 'GitHub refuse la vérification pour l’instant. Réessaie plus tard avec « Vérifier maintenant ».' };
       else release = parseRelease(await res.json());
     } catch {
-      return { kind: 'error', message: 'GitHub ne répond pas pour l’instant (connexion absente ?). Réessaie avec « Vérifier maintenant ».' };
+      return { kind: 'error', message: 'GitHub ne répond pas pour l’instant (connexion absente ?). Réessaie avec « Vérifier maintenant ».' };
     }
     try {
       opts.store?.setItem(CACHE_KEY, JSON.stringify({ checkedAt: opts.now, release } satisfies Cache));

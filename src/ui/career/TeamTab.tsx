@@ -14,7 +14,7 @@ export function availabilityText(a: number): string {
 function Locked({ what, stage }: { what: string; stage: number }) {
   return (
     <p className="muted small">
-      {what} à partir du palier « {STAGES[stage].name} ».
+      {what} à partir du palier « {STAGES[stage].name} ».
     </p>
   );
 }

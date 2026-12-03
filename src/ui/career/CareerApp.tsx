@@ -31,9 +31,10 @@ import {
   usedRackUnits,
   type CareerState,
 } from '../../career/engine';
-import { bandwidth, count, duration, money, percent, rate, watts } from '../../career/format';
+import { bandwidth, count, duration, money, percent, plural, rate, watts } from '../../career/format';
 import { ConfirmDialog } from './ConfirmDialog';
-import { SceneView } from './SceneView';
+import { Icon, type IconName } from './Icon';
+import { SceneView, type ViewInset } from './SceneView';
 import { Guide } from './Guide';
 import { Stats } from './Stats';
 import { ClientsTab, TeamTab } from './TeamTab';
@@ -47,16 +48,62 @@ const SOURCE_URL = 'https://github.com/1002-AZ-2001/IdleDataLab';
 
 type Tab = 'hardware' | 'upgrades' | 'infra' | 'team' | 'clients' | 'stats' | 'awards' | 'system';
 
-const TABS: [Tab, string][] = [
-  ['hardware', 'Matériel'],
-  ['upgrades', 'Améliorations'],
-  ['infra', 'Infrastructure'],
-  ['team', 'Équipe'],
-  ['clients', 'Clients'],
-  ['awards', 'Succès'],
-  ['stats', 'Statistiques'],
-  ['system', 'Système'],
+const TABS: [Tab, string, IconName][] = [
+  ['hardware', 'Matériel', 'server'],
+  ['upgrades', 'Améliorations', 'wrench'],
+  ['infra', 'Infrastructure', 'plug'],
+  ['team', 'Équipe', 'users'],
+  ['clients', 'Clients', 'briefcase'],
+  ['awards', 'Succès', 'trophy'],
+  ['stats', 'Statistiques', 'chart'],
+  ['system', 'Système', 'sliders'],
 ];
+
+/** Icône de chaque machine dans la boutique. */
+const MACHINE_ICON: Record<MachineId, IconName> = {
+  micro: 'box',
+  occasion: 'server',
+  server1u: 'server',
+  storage: 'disk',
+  gpu: 'gpu',
+  blade: 'blade',
+  grid: 'globe',
+};
+
+/** Marge d'une ressource : saturée (limite la production), tendue (≥ 85 %) ou confortable. */
+function loadChip(load: number, limiting: boolean): { text: string; tone: 'warn' | 'ok' | 'danger' } {
+  if (limiting) return { text: 'Saturé', tone: 'danger' };
+  if (load >= 0.85) return { text: 'Tendu', tone: 'warn' };
+  return { text: 'De la marge', tone: 'ok' };
+}
+
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === '1';
+  } catch {
+    return fallback;
+  }
+}
+
+function writeFlag(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? '1' : '0');
+  } catch {
+    /* préférence non conservée */
+  }
+}
+
+const NO_INSET: ViewInset = { top: 0, right: 0, bottom: 0, left: 0 };
+
+const INFRA_ICON: Record<InfraId, IconName> = {
+  power: 'bolt',
+  network: 'network',
+  cooling: 'snow',
+  solar: 'sun',
+  battery: 'battery',
+  rack: 'rack',
+};
 
 interface Float {
   id: number;
@@ -105,6 +152,49 @@ export function CareerApp({ session, updates }: Props) {
     }
   };
   const [soundOn, setSoundOn] = useState(soundEnabled);
+  const [progressOpen, setProgressOpen] = useState(() => readFlag('idledatalab-progress-open', true));
+  const toggleProgress = () => {
+    writeFlag('idledatalab-progress-open', !progressOpen);
+    setProgressOpen(!progressOpen);
+  };
+
+  // Grand écran : la scène occupe tout le fond et des panneaux la recouvrent en partie.
+  // On mesure ce qu'ils cachent pour cadrer la pièce dans la zone restée visible.
+  const mainRef = useRef<HTMLElement>(null);
+  const [inset, setInset] = useState<ViewInset>(NO_INSET);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const host = main.querySelector('.scene-host');
+      if (!host) return;
+      const h = host.getBoundingClientRect();
+      const next = { top: 0, right: 0, bottom: 0, left: 0 };
+      for (const el of main.querySelectorAll(':scope > .c-cards, :scope > .c-side, :scope > .c-progress')) {
+        const r = el.getBoundingClientRect();
+        const ox = Math.min(r.right, h.right) - Math.max(r.left, h.left);
+        const oy = Math.min(r.bottom, h.bottom) - Math.max(r.top, h.top);
+        if (ox <= 0 || oy <= 0) continue;
+        if (ox > h.width * 0.5 && r.top <= h.top + 48) next.top = Math.max(next.top, Math.round(r.bottom - h.top));
+        else if (oy > h.height * 0.4 && r.right >= h.right - 48) next.right = Math.max(next.right, Math.round(h.right - r.left));
+        else if (ox > h.width * 0.3 && r.bottom >= h.bottom - 48)
+          // Panneau du bas : il ne couvre qu'une partie de la largeur, on n'en compte que la moitié.
+          next.bottom = Math.max(next.bottom, Math.round((h.bottom - r.top) / 2));
+      }
+      setInset((prev) => (prev.top === next.top && prev.right === next.right && prev.bottom === next.bottom && prev.left === next.left ? prev : next));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(main);
+    for (const el of main.children) ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+
+  // Chaque onglet s'ouvre en haut de sa liste, jamais au défilement de l'onglet précédent.
+  const tabPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tabPanel.current) tabPanel.current.scrollTop = 0;
+  }, [tab]);
 
   // Alertes sonores : nouvelle panne, nouveau pic de trafic.
   const seen = useRef({ incidents: world.incidents.count, spike: !!world.spikes.active });
@@ -191,10 +281,10 @@ export function CareerApp({ session, updates }: Props) {
     [world, rates.factor],
   );
 
-  const gauges: { id: InfraId; label: string; demand: number; cap: number; fmt: (x: number) => string }[] = [
-    { id: 'power', label: 'Électricité', demand: rates.watts, cap: rates.powerCap, fmt: watts },
-    { id: 'network', label: 'Réseau', demand: rates.mbps, cap: rates.networkCap, fmt: bandwidth },
-    { id: 'cooling', label: 'Refroidissement', demand: rates.heat, cap: rates.coolingCap, fmt: watts },
+  const gauges: { id: InfraId; label: string; icon: IconName; demand: number; cap: number; fmt: (x: number) => string }[] = [
+    { id: 'power', label: 'Électricité', icon: 'bolt', demand: rates.watts, cap: rates.powerCap, fmt: watts },
+    { id: 'network', label: 'Réseau', icon: 'network', demand: rates.mbps, cap: rates.networkCap, fmt: bandwidth },
+    { id: 'cooling', label: 'Refroidissement', icon: 'snow', demand: rates.heat, cap: rates.coolingCap, fmt: watts },
   ];
 
   return (
@@ -202,11 +292,13 @@ export function CareerApp({ session, updates }: Props) {
       <header className="c-top">
         <div className="brand">
           <span className="logo" aria-hidden="true">
-            ▦
+            <Icon name="rack" size={22} />
           </span>
           <div>
             <h1>IdleDataLab</h1>
-            <p className="muted">Carrière · {stage.name}</p>
+            <p className="muted small">
+              Carrière · {stage.name} · {plural(racksOwned(world), 'baie', 'baies')}
+            </p>
           </div>
         </div>
         <div className="c-balance">
@@ -215,20 +307,23 @@ export function CareerApp({ session, updates }: Props) {
           <span className="muted small">{rate(rates.cash)} net</span>
         </div>
         <div className="c-top-actions">
-          <span className={`status-text pill-tariff tariff-${rates.tariff}`}>
-            {rates.hour >= 7 && rates.hour < 19 ? '☀' : '☾'} {gameClock(world.time)} · {ENERGY.tariffs[rates.tariff].name}
+          <span className={`chip chip-clock tariff-${rates.tariff}`}>
+            <Icon name={rates.hour >= 7 && rates.hour < 19 ? 'sun' : 'moon'} size={16} />
+            {gameClock(world.time)} · {ENERGY.tariffs[rates.tariff].name}
           </span>
           {rushActive(world) && <span className="pill pill-rush">Rush ×5 · {Math.ceil(world.spikes.rushUntil - world.time)} s</span>}
           {world.incidents.active && <span className="pill pill-alert">{INCIDENTS.kinds[world.incidents.active.kind].name}</span>}
           <button
             type="button"
-            className="btn btn-ghost"
+            className="icon-btn tip-below"
+            aria-label={soundOn ? 'Couper le son' : 'Activer le son'}
+            data-tip={soundOn ? 'Couper le son' : 'Activer le son'}
             onClick={() => {
               setSoundEnabled(!soundOn);
               setSoundOn(!soundOn);
             }}
           >
-            {soundOn ? 'Couper le son' : 'Activer le son'}
+            <Icon name={soundOn ? 'sound' : 'mute'} />
           </button>
         </div>
       </header>
@@ -261,9 +356,9 @@ export function CareerApp({ session, updates }: Props) {
             </p>
             {session.absence.capped && <p className="muted">Le gain hors ligne est plafonné à 8 h : reviens plus souvent pour ne rien perdre.</p>}
             {session.absence.achievements.length > 0 && <p>Nouveaux succès : {session.absence.achievements.join(', ')}.</p>}
-            {session.absence.spikesMissed > 0 && <p className="muted">{session.absence.spikesMissed} pic(s) de trafic sont passés sans toi.</p>}
+            {session.absence.spikesMissed > 0 && <p className="muted">{session.absence.spikesMissed > 1 ? `${session.absence.spikesMissed} pics de trafic sont passés sans toi.` : 'Un pic de trafic est passé sans toi.'}</p>}
             {session.absence.incidents > 0 && (
-              <p className="muted">{session.absence.incidents} panne(s) réparée(s) par le technicien d'astreinte, avec une baisse de production le temps de la réparation.</p>
+              <p className="muted">{session.absence.incidents > 1 ? `${session.absence.incidents} pannes réparées` : 'Une panne réparée'} par le technicien d'astreinte, avec une baisse de production le temps de la réparation.</p>
             )}
           </div>
           <button type="button" className="btn" onClick={session.dismissAbsence}>
@@ -272,62 +367,7 @@ export function CareerApp({ session, updates }: Props) {
         </section>
       )}
 
-      <section className="c-cards" aria-label="Indicateurs">
-        <div className="c-card">
-          <span className="label">Gain net</span>
-          <strong className={rates.cash < 0 ? 'warn' : undefined}>{rate(rates.cash)}</strong>
-          <span className="muted small">
-            Brut {rate(rates.production)} · facture {rate(rates.bill)}
-          </span>
-          {(rates.contracts > 0 || rates.operators > 0 || rates.payroll > 0) && (
-            <span className="muted small">
-              Contrats {rate(rates.contracts + rates.operators)} · salaires {rate(rates.payroll)}
-            </span>
-          )}
-          <span className="muted small">
-            Clic +{money(rates.click)} · ×{rates.multiplier.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
-          </span>
-        </div>
-        {gauges.map((g) => {
-          const load = g.cap > 0 ? g.demand / g.cap : 0;
-          const limiting = rates.limitedBy === g.id;
-          const broken = world.incidents.active && INCIDENTS.kinds[world.incidents.active.kind].infra === g.id;
-          return (
-            <div key={g.id} className={`c-card ${limiting ? 'c-card-limit' : ''} ${broken ? 'c-card-broken' : ''}`}>
-              <span className="label">
-                {g.label}
-                {broken && ' · panne'}
-              </span>
-              <strong>{percent(load)}</strong>
-              <span className="muted small">
-                {g.fmt(g.demand)} / {g.fmt(g.cap)}
-              </span>
-              <span className="meter" aria-hidden="true">
-                <span style={{ width: `${Math.min(100, load * 100)}%` }} />
-              </span>
-              {limiting && <span className="warn small">Limite la production à {percent(rates.factor)}</span>}
-              {g.id === 'power' && (solarPeak(world) > 0 || batteryCapacity(world) > 0) && (
-                <span className="muted small">
-                  {solarPeak(world) > 0 && `Solaire ${watts(rates.solarW)}`}
-                  {solarPeak(world) > 0 && batteryCapacity(world) > 0 && ' · '}
-                  {batteryCapacity(world) > 0 && `Batteries ${percent(world.energy.battery / batteryCapacity(world))}`}
-                </span>
-              )}
-            </div>
-          );
-        })}
-        <div className="c-card">
-          <span className="label">{stage.name}</span>
-          <strong>
-            {usedRackUnits(world)} / {rackUnits(world)} U
-          </strong>
-          <span className="muted small">
-            {racksOwned(world)} baie(s) · étagères {usedFloorSlots(world)} / {stage.floorSlots}
-          </span>
-        </div>
-      </section>
-
-      <main className="c-main">
+      <main className="c-main" ref={mainRef}>
         <section className="c-scene panel" aria-label="Datacenter">
           <SceneView
             view={view}
@@ -335,7 +375,9 @@ export function CareerApp({ session, updates }: Props) {
             onWork={(x, y) => !readOnly && doClick(x, y)}
             onSpike={(x, y) => !readOnly && catchSpike(x, y)}
             onIncident={(x, y) => !readOnly && repair(x, y)}
+            inset={inset}
           />
+          <div className="scene-ui">
           {guideOn && <Guide world={world} onClose={() => toggleGuide(false)} />}
           {floats.map((f) => (
             <span key={f.id} className="float" style={{ left: f.x, top: f.y }} aria-hidden="true">
@@ -388,9 +430,81 @@ export function CareerApp({ session, updates }: Props) {
           <p className="ticker" aria-live="polite">
             {world.log.length ? world.log[world.log.length - 1].text : 'Clique sur le terminal ou sur le bouton pour traiter tes premières requêtes.'}
           </p>
+          </div>
           <p className="sr-only" role="status">
             {announce}
           </p>
+        </section>
+
+        <section className="c-cards" aria-label="Indicateurs">
+          <div className="c-card">
+            <span className="card-icon" aria-hidden="true">
+              <Icon name="pulse" />
+            </span>
+            <div className="card-body">
+              <span className="label">Gain net</span>
+              <strong className={rates.cash < 0 ? 'warn' : undefined}>{rate(rates.cash)}</strong>
+              <span className="muted small">
+                Brut {rate(rates.production)} · facture {rate(rates.bill)}
+              </span>
+              {(rates.contracts > 0 || rates.operators > 0 || rates.payroll > 0) && (
+                <span className="muted small">
+                  Contrats {rate(rates.contracts + rates.operators)} · salaires {rate(rates.payroll)}
+                </span>
+              )}
+              <span className="muted small">
+                Clic +{money(rates.click)} · ×{rates.multiplier.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </div>
+          {gauges.map((g) => {
+            const load = g.cap > 0 ? g.demand / g.cap : 0;
+            const limiting = rates.limitedBy === g.id;
+            const broken = world.incidents.active && INCIDENTS.kinds[world.incidents.active.kind].infra === g.id;
+            const chip = broken ? { text: 'En panne', tone: 'danger' as const } : loadChip(load, limiting);
+            return (
+              <div key={g.id} className={`c-card ${limiting ? 'c-card-limit' : ''} ${broken ? 'c-card-broken' : ''}`}>
+                <span className={`card-icon tone-${chip.tone}`} aria-hidden="true">
+                  <Icon name={g.icon} />
+                </span>
+                <div className="card-body">
+                  <span className="label">{g.label}</span>
+                  <span className="card-value">
+                    <strong>{percent(load)}</strong>
+                    <span className={`chip chip-${chip.tone}`}>{chip.text}</span>
+                  </span>
+                  <span className="muted small">
+                    {g.fmt(g.demand)} / {g.fmt(g.cap)}
+                  </span>
+                  <span className="meter" aria-hidden="true">
+                    <span style={{ width: `${Math.min(100, load * 100)}%` }} />
+                  </span>
+                  {limiting && <span className="warn small">Limite la production à {percent(rates.factor)}</span>}
+                  {g.id === 'power' && (solarPeak(world) > 0 || batteryCapacity(world) > 0) && (
+                    <span className="muted small">
+                      {solarPeak(world) > 0 && `Solaire ${watts(rates.solarW)}`}
+                      {solarPeak(world) > 0 && batteryCapacity(world) > 0 && ' · '}
+                      {batteryCapacity(world) > 0 && `Batteries ${percent(world.energy.battery / batteryCapacity(world))}`}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <div className="c-card">
+            <span className="card-icon" aria-hidden="true">
+              <Icon name="building" />
+            </span>
+            <div className="card-body">
+              <span className="label">{stage.name}</span>
+              <strong>
+                {usedRackUnits(world)} / {rackUnits(world)}&nbsp;U
+              </strong>
+              <span className="muted small">
+                {plural(racksOwned(world), 'baie', 'baies')} · étagères {usedFloorSlots(world)} / {stage.floorSlots}
+              </span>
+            </div>
+          </div>
         </section>
 
         <aside className="c-side panel" aria-label="Gestion">
@@ -409,7 +523,7 @@ export function CareerApp({ session, updates }: Props) {
               (e.currentTarget.querySelector(`#tab-${ids[next]}`) as HTMLElement | null)?.focus();
             }}
           >
-            {TABS.map(([id, label]) => (
+            {TABS.map(([id, label, icon]) => (
               <button
                 key={id}
                 id={`tab-${id}`}
@@ -421,12 +535,15 @@ export function CareerApp({ session, updates }: Props) {
                 className={tab === id ? 'c-tab active' : 'c-tab'}
                 onClick={() => setTab(id)}
               >
-                {label}
-                {id === 'upgrades' && availableUpgrades(world).length > 0 && <span className="badge-dot">{availableUpgrades(world).length}</span>}
+                <span className="tab-icon">
+                  <Icon name={icon} />
+                  {id === 'upgrades' && availableUpgrades(world).length > 0 && <span className="badge-dot">{availableUpgrades(world).length}</span>}
+                </span>
+                <span className="tab-label">{label}</span>
               </button>
             ))}
           </div>
-          <div className="c-tabpanel" role="tabpanel" id="career-tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
+          <div ref={tabPanel} className="c-tabpanel" role="tabpanel" id="career-tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
             {tab === 'hardware' && <Hardware world={world} qty={qty} setQty={setQty} sell={sell} setSell={setSell} readOnly={readOnly} session={session} />}
             {tab === 'upgrades' && <Upgrades world={world} readOnly={readOnly} session={session} onShowHardware={() => setTab('hardware')} />}
             {tab === 'infra' && <Infra world={world} readOnly={readOnly} session={session} />}
@@ -469,42 +586,77 @@ export function CareerApp({ session, updates }: Props) {
             />
           </div>
         </aside>
+
+        <section className={progressOpen ? 'c-progress panel' : 'c-progress panel collapsed'} aria-labelledby="progress-title">
+          <div className="progress-head">
+            <h2 id="progress-title" className="h-panel">
+              <Icon name="flag" size={18} /> Progression
+            </h2>
+            {/* Grand écran : la dernière nouvelle du journal s'affiche ici (copie visuelle du bandeau, déjà lu par les lecteurs d'écran). */}
+            <span className="head-ticker muted small" aria-hidden="true">
+              {world.log.length ? world.log[world.log.length - 1].text : ''}
+            </span>
+            {!progressOpen && next && <span className="muted small head-next">Prochain palier : {next.name}</span>}
+            <button
+              type="button"
+              className="icon-btn"
+              aria-expanded={progressOpen}
+              aria-controls="progress-body"
+              aria-label={progressOpen ? 'Replier la progression' : 'Déplier la progression'}
+              data-tip={progressOpen ? 'Replier' : 'Déplier'}
+              onClick={toggleProgress}
+            >
+              <Icon name={progressOpen ? 'chevronDown' : 'chevronUp'} />
+            </button>
+          </div>
+          <div id="progress-body" className="progress-body" hidden={!progressOpen}>
+            <div className="steps-wrap">
+              <ol className="steps">
+                {STAGES.map((st) => (
+                  <li
+                    key={st.index}
+                    className={st.index < world.stage ? 'done' : st.index === world.stage ? 'current' : ''}
+                    aria-current={st.index === world.stage ? 'step' : undefined}
+                  >
+                    <span className="dot" aria-hidden="true">
+                      {st.index < world.stage ? '✓' : st.index + 1}
+                    </span>
+                    <span className="step-name">{st.name}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="next-goal">
+              {next ? (
+                <>
+                  <span className="label">Prochain palier</span>
+                  <span className="card-value">
+                    <strong>{next.name}</strong>
+                    <span className={`chip ${world.money >= next.cost ? 'chip-ok' : 'chip-info'}`}>{world.money >= next.cost ? 'Prêt' : 'Épargne'}</span>
+                  </span>
+                  <span className="muted small goal-desc">{next.description}</span>
+                  <span className="meter" aria-hidden="true">
+                    <span style={{ width: `${Math.min(100, (world.money / next.cost) * 100)}%` }} />
+                  </span>
+                  <button type="button" className="btn btn-primary" disabled={readOnly || world.money < next.cost} onClick={() => session.run(advanceStage) && sfx.stage()}>
+                    Passer au palier · {money(next.cost)}
+                  </button>
+                  {world.money < next.cost && rates.cash > 0 && (
+                    <span className="muted small next-eta">Encore {duration((next.cost - world.money) / rates.cash)} au rythme actuel</span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="label">Tous les paliers sont atteints</span>
+                  <strong>Prépare une levée de fonds</strong>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="c-progress panel" aria-label="Progression">
-        <ol className="steps">
-          {STAGES.map((st) => (
-            <li key={st.index} className={st.index < world.stage ? 'done' : st.index === world.stage ? 'current' : ''}>
-              <span className="dot" aria-hidden="true">
-                {st.index < world.stage ? '✓' : st.index + 1}
-              </span>
-              <span>{st.name}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="next-goal">
-          {next ? (
-            <>
-              <span className="label">Prochain palier</span>
-              <strong>{next.name}</strong>
-              <span className="muted small">{next.description}</span>
-              <span className="meter" aria-hidden="true">
-                <span style={{ width: `${Math.min(100, (world.money / next.cost) * 100)}%` }} />
-              </span>
-              <button type="button" className="btn btn-primary" disabled={readOnly || world.money < next.cost} onClick={() => session.run(advanceStage) && sfx.stage()}>
-                Passer au palier · {money(next.cost)}
-              </button>
-              {world.money < next.cost && rates.cash > 0 && (
-                <span className="muted small">Encore {duration((next.cost - world.money) / rates.cash)} au rythme actuel</span>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="label">Tous les paliers sont atteints</span>
-              <strong>Prépare une levée de fonds</strong>
-            </>
-          )}
-        </div>
+      <footer className="c-footer">
         <p className="muted small source">
           IdleDataLab · logiciel libre sous licence AGPL-3.0 ·{' '}
           <a
@@ -521,6 +673,7 @@ export function CareerApp({ session, updates }: Props) {
         </p>
       </footer>
 
+
       <ConfirmDialog
         open={confirm === 'reset'}
         title="Effacer la carrière en cours ?"
@@ -533,7 +686,7 @@ export function CareerApp({ session, updates }: Props) {
       <ConfirmDialog
         open={confirm === 'prestige'}
         title="Lever des fonds et repartir du garage ?"
-        text={`Tu repars du garage avec ${potentialInvestors(world) - world.investors} investisseur(s) de plus (+${Math.round((potentialInvestors(world) - world.investors) * CAREER.investorBonus * 100)} % de production). Succès et investisseurs sont conservés.`}
+        text={`Tu repars du garage avec ${plural(potentialInvestors(world) - world.investors, 'investisseur', 'investisseurs')} de plus (+${Math.round((potentialInvestors(world) - world.investors) * CAREER.investorBonus * 100)} % de production). Succès et investisseurs sont conservés.`}
         confirmLabel="Lever des fonds"
         destructive
         onConfirm={() => session.run(prestige)}
@@ -570,7 +723,7 @@ function Hardware({
   return (
     <div>
       <p className="muted small">
-        Baies : {usedRackUnits(world)} / {rackUnits(world)} U · étagères : {usedFloorSlots(world)} / {STAGES[world.stage].floorSlots}
+        Baies : {usedRackUnits(world)} / {rackUnits(world)}&nbsp;U · étagères : {usedFloorSlots(world)} / {STAGES[world.stage].floorSlots}
       </p>
       <div className="qty" role="group" aria-label="Quantité">
         {([1, 10, 100, 'max'] as Quantity[]).map((q) => (
@@ -589,9 +742,12 @@ function Hardware({
           if (world.stage < m.minStage) {
             return (
               <li key={m.id} className="shop-item locked">
+                <span className="item-icon" aria-hidden="true">
+                  <Icon name="lock" size={18} />
+                </span>
                 <div>
                   <strong>???</strong>
-                  <p className="muted small">Se découvre au palier « {STAGES[m.minStage].name} ».</p>
+                  <p className="muted small">Se découvre au palier « {STAGES[m.minStage].name} ».</p>
                 </div>
               </li>
             );
@@ -601,14 +757,17 @@ function Hardware({
           const each = m.production * machineMultiplier(world, m.id) * careerRates(world).multiplier;
           return (
             <li key={m.id} className="shop-item">
+              <span className="item-icon" aria-hidden="true">
+                <Icon name={MACHINE_ICON[m.id as MachineId]} size={18} />
+              </span>
               <div>
-                <strong>{m.name}</strong> <span className="muted small">× {world.machines[m.id]}</span>
+                <strong>{m.name}</strong> <span className="muted small">×&nbsp;{world.machines[m.id]}</span>
                 <p className="muted small">{m.description}</p>
                 <p className="stats-line small">
                   <span>{rate(each)}</span>
                   <span>{watts(m.watts)}</span>
                   <span>{bandwidth(m.mbps)}</span>
-                  <span>{m.placement === 'floor' ? 'étagère' : `${m.units} U`}</span>
+                  <span>{m.placement === 'floor' ? 'étagère' : `${m.units}\u00a0U`}</span>
                 </p>
               </div>
               {sell ? (
@@ -621,17 +780,23 @@ function Hardware({
                   {sale.n > 0 ? `Revendre ${sale.n} · +${money(sale.refund)}` : 'Rien à revendre'}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn-buy"
-                  disabled={readOnly || q.n === 0 || world.money < q.cost}
-                  title={q.reason ?? undefined}
-                  onClick={() => session.run((s) => buyMachine(s, m.id as MachineId, qty)) && sfx.buy()}
-                >
-                  Acheter {q.n > 1 ? `${q.n} · ` : ''}
-                  {money(q.cost)}
-                  {q.reason && <small>{q.reason}</small>}
-                </button>
+                <div className="buy-col">
+                  <button
+                    type="button"
+                    className="btn btn-buy"
+                    disabled={readOnly || q.n === 0 || world.money < q.cost}
+                    aria-describedby={q.reason ? `reason-${m.id}` : undefined}
+                    onClick={() => session.run((s) => buyMachine(s, m.id as MachineId, qty)) && sfx.buy()}
+                  >
+                    Acheter {q.n > 1 ? `${q.n} · ` : ''}
+                    {money(q.cost)}
+                  </button>
+                  {q.reason && (
+                    <p id={`reason-${m.id}`} className="buy-reason small">
+                      {q.reason}
+                    </p>
+                  )}
+                </div>
               )}
             </li>
           );
@@ -659,6 +824,9 @@ function Upgrades({ world, readOnly, session, onShowHardware }: { world: CareerS
       <ul className="shop-list">
         {avail.map((u) => (
           <li key={u.id} className="shop-item">
+            <span className="item-icon" aria-hidden="true">
+              <Icon name="wrench" size={18} />
+            </span>
             <div>
               <strong>{u.name}</strong>
               <p className="muted small">{u.description}</p>
@@ -670,7 +838,7 @@ function Upgrades({ world, readOnly, session, onShowHardware }: { world: CareerS
         ))}
       </ul>
       <p className="muted small">
-        {owned.length} acquise(s) · {locked} encore cachée(s).
+        {plural(owned.length, 'acquise', 'acquises')} · {plural(locked, 'encore cachée', 'encore cachées')}.
       </p>
       {owned.length > 0 && (
         <details>
@@ -699,11 +867,15 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
   return (
     <div>
       <p className="muted small">Quand une ressource sature, toute la production est multipliée par le même facteur : min(1, capacité ÷ demande).</p>
+      <h3 className="list-section">Capacités</h3>
       <ul className="shop-list">
         {rows.map((r) => (
           <li key={r.id} className="shop-item">
+            <span className="item-icon" aria-hidden="true">
+              <Icon name={INFRA_ICON[r.id]} size={18} />
+            </span>
             <div>
-              <strong>{INFRA[r.id].name}</strong> <span className="muted small">niv. {world.infra[r.id]}</span>
+              <strong>{INFRA[r.id].name}</strong> <span className="muted small">niv.&nbsp;{world.infra[r.id]}</span>
               <p className="muted small">{INFRA[r.id].description}</p>
               <p className="stats-line small">
                 <span>{r.now}</span>
@@ -715,6 +887,9 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
             </button>
           </li>
         ))}
+      </ul>
+      <h3 className="list-section">Énergie verte</h3>
+      <ul className="shop-list">
         {(['solar', 'battery'] as const).map((id) => {
           const d = INFRA[id];
           const lvl = world.infra[id];
@@ -724,9 +899,12 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
           const locked = world.stage < d.minStage;
           return (
             <li key={id} className={`shop-item ${locked ? 'locked' : ''}`}>
+              <span className="item-icon" aria-hidden="true">
+                <Icon name={locked ? 'lock' : INFRA_ICON[id]} size={18} />
+              </span>
               <div>
-                <strong>{d.name}</strong> <span className="muted small">niv. {lvl}</span>
-                <p className="muted small">{locked ? `Disponible au palier « ${STAGES[d.minStage].name} ».` : d.description}</p>
+                <strong>{d.name}</strong> <span className="muted small">niv.&nbsp;{lvl}</span>
+                <p className="muted small">{locked ? `Disponible au palier « ${STAGES[d.minStage].name} ».` : d.description}</p>
                 {!locked && (
                   <p className="stats-line small">
                     <span>{lvl > 0 ? unit(now) : 'aucun'}</span>
@@ -745,14 +923,20 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
             </li>
           );
         })}
+      </ul>
+      <h3 className="list-section">Espace</h3>
+      <ul className="shop-list">
         <li className="shop-item">
+          <span className="item-icon" aria-hidden="true">
+            <Icon name="rack" size={18} />
+          </span>
           <div>
             <strong>{INFRA.rack.name}</strong>{' '}
             <span className="muted small">
               {racksOwned(world)} / {stage.maxRacks} baies
             </span>
             <p className="muted small">
-              {world.stage < INFRA.rack.minStage ? `Disponible au palier « ${STAGES[INFRA.rack.minStage].name} ».` : INFRA.rack.description}
+              {world.stage < INFRA.rack.minStage ? `Disponible au palier « ${STAGES[INFRA.rack.minStage].name} ».` : INFRA.rack.description}
             </p>
           </div>
           <button type="button" className="btn btn-buy" disabled={readOnly || !rackRoom || world.money < infraCost(world, 'rack')} onClick={() => session.run((s) => buyInfra(s, 'rack')) && sfx.buy()}>
@@ -826,7 +1010,7 @@ function SystemTab(props: {
         </dd>
         <dt>Pannes</dt>
         <dd>
-          {world.incidents.count} · {world.incidents.repairedByHand} réparée(s) à la main
+          {world.incidents.count} · {plural(world.incidents.repairedByHand, 'réparée', 'réparées')} à la main
         </dd>
         <dt>Pics de trafic</dt>
         <dd>

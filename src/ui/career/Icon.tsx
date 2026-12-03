@@ -1,0 +1,62 @@
+/**
+ * Icônes de l'interface : tracés SVG dessinés pour IdleDataLab (24 × 24, trait de 1,75).
+ * Décoratives : le texte voisin ou l'aria-label du bouton porte le sens.
+ */
+
+const PATHS = {
+  // Indicateurs
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5',
+  pulse: 'M3 12h4l3-7 4 14 3-7h4',
+  bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  network: 'M10 3h4v4h-4z M3 17h4v4H3z M17 17h4v4h-4z M12 7v4 M5 17v-3h14v3',
+  snow: 'M12 3v18 M4.2 7.5l15.6 9 M19.8 7.5l-15.6 9 M9.5 4.5L12 6l2.5-1.5 M9.5 19.5L12 18l2.5 1.5',
+  building: 'M4 21V7l8-4 8 4v14 M9 21v-5h6v5 M3 21h18 M9 9h.01 M15 9h.01 M9 12.5h.01 M15 12.5h.01',
+  // Onglets
+  server: 'M4 4h16v7H4z M4 13h16v7H4z M7.5 7.5h.01 M7.5 16.5h.01 M11 7.5h6 M11 16.5h6',
+  wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',
+  plug: 'M9 2v5 M15 2v5 M6 7h12v4a6 6 0 0 1-12 0z M12 17v5',
+  users: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4.6a3.5 3.5 0 0 1 0 6.8 M21.5 20a6.5 6.5 0 0 0-4-6',
+  briefcase: 'M3 7h18v13H3z M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M3 13h18',
+  trophy: 'M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8 21h8 M10 17h4v4h-4z',
+  chart: 'M4 4v16h16 M8 16v-4 M12 16V8 M16 16v-6',
+  sliders: 'M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M20 18h0 M16 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M10 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  // Matériel et infrastructure
+  box: 'M6 9h12v10H6z M6 9l2-3h8l2 3 M9 13h.01 M12 13h3',
+  disk: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  gpu: 'M2 7h20v10H2z M8 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M16 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M5 17v3 M19 17v3',
+  blade: 'M3 3h18v18H3z M7.5 3v18 M12 3v18 M16.5 3v18',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9 M12 3C9.5 5.5 8.2 8.5 8.2 12s1.3 6.5 3.8 9',
+  rack: 'M5 2h14v20H5z M9 6h6 M9 10h6 M9 14h6 M9 18h6',
+  battery: 'M2 7h17v10H2z M22 11v2 M6 10v4 M10 10v4',
+  lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
+  // En-tête et commandes
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  sound: 'M4 9v6h4l5 4V5L8 9z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12',
+  mute: 'M4 9v6h4l5 4V5L8 9z M17 9l5 6 M22 9l-5 6',
+  flag: 'M5 21V4 M5 4h11l-2 4 2 4H5',
+  chevronUp: 'M6 15l6-6 6 6',
+  chevronDown: 'M6 9l6 6 6-6',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg
+      className={className ? `icon ${className}` : 'icon'}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

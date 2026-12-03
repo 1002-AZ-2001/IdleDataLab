@@ -117,8 +117,12 @@ p {
 .btn:hover:not(:disabled) {
   border-color: var(--accent);
 }
+/* Bouton inactif : contour pointillé sans fond, texte atténué mais lisible (le prix doit rester lisible), pas d'opacité. */
 .btn:disabled {
-  opacity: 0.45;
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--line-2);
+  color: var(--muted);
   cursor: not-allowed;
 }
 .btn[aria-pressed='true'] {
