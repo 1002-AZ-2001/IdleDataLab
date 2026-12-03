@@ -20,7 +20,7 @@ export const CAREER = {
   achievementBonus: 0.01,
   /** Bonus de production par investisseur (prestige). */
   investorBonus: 0.02,
-  /** Bonus de production par objectif réussi dans une mission (meilleur résultat). */
+  /** Bonus de production par objectif réussi dans une mission (héritage : missions retirées en 0.6). */
   missionObjectiveBonus: 0.05,
   /** Levée de fonds possible à partir de ce total gagné sur la partie en cours. */
   prestigeThreshold: 1e9,
@@ -95,7 +95,7 @@ export interface StageDef {
 
 export const STAGES: readonly StageDef[] = [
   { index: 0, name: 'Garage', description: 'Une étagère, une prise et beaucoup d’envie.', cost: 0, floorSlots: 10, maxRacks: 0, room: { width: 6, depth: 5 } },
-  { index: 1, name: 'Première baie', description: 'Une baie 12U au fond du garage. La mission du week-end se débloque.', cost: 400, floorSlots: 10, maxRacks: 1, room: { width: 6, depth: 5 } },
+  { index: 1, name: 'Première baie', description: 'Une baie 12U au fond du garage pour tes premiers serveurs.', cost: 400, floorSlots: 10, maxRacks: 1, room: { width: 6, depth: 5 } },
   { index: 2, name: 'Local loué', description: 'Un local en zone d’activité : place pour quatre baies.', cost: 25_000, floorSlots: 20, maxRacks: 4, room: { width: 9, depth: 7 } },
   { index: 3, name: 'Salle serveur', description: 'Faux plancher, climatisation dédiée, seize baies.', cost: 4_000_000, floorSlots: 40, maxRacks: 16, room: { width: 13, depth: 10 } },
   { index: 4, name: 'Immeuble technique', description: 'Un bâtiment entier : soixante-quatre baies.', cost: 300_000_000, floorSlots: 80, maxRacks: 64, room: { width: 18, depth: 14 } },
@@ -261,12 +261,8 @@ export const STATS = { sampleEvery: 60, keep: 1440 } as const;
 /** Part du prix de la dernière unité récupérée à la revente. */
 export const RESALE_SHARE = 0.5;
 
-/** Missions disponibles depuis la carrière. */
-export const MISSIONS = [
-  {
-    id: 'weekend',
-    name: 'Le week-end du tournoi',
-    description: 'Un garage, une baie 12U, trois clients et un tournoi samedi soir. 61 h de jeu, environ une heure réelle, ou moins avec les sauts.',
-    minStage: 1,
-  },
-] as const;
+/**
+ * Missions des versions 0.2 à 0.5 (mode retiré en 0.6). Les records déjà obtenus restent valides
+ * dans les sauvegardes et gardent leur bonus de production.
+ */
+export const LEGACY_MISSION_IDS = ['weekend'] as const;

@@ -18,7 +18,6 @@ export function guideStep(s: CareerState): Step | null {
   if (s.upgrades.length === 0 && upgrade) return { id: 'upgrade', text: `Une amélioration est disponible : « ${upgrade.name} ». Regarde l’onglet Améliorations.` };
   if (s.stage === 0) return { id: 'stage1', text: `Économise ${STAGES[1].cost} € pour passer au palier « ${STAGES[1].name} » (en bas de l’écran).` };
   if (s.stage === 1 && s.machines.occasion + s.machines.server1u === 0) return { id: 'rack', text: 'Ta baie 12U est vide : installe des serveurs depuis l’onglet Matériel.' };
-  if (s.stage >= 1 && !s.missionBest.weekend) return { id: 'mission', text: 'La mission « Le week-end du tournoi » est débloquée : chaque objectif réussi donne +5 % de production.' };
   if (s.spikes.clicked === 0) return { id: 'spike', text: 'Guette le paquet orange au-dessus de la salle : un pic de trafic à saisir pour un bonus.' };
   return null;
 }

@@ -1,8 +1,8 @@
 /**
  * Commandes du joueur en Carrière. Pures : nouvel état si accepté, état d'origine intact sinon.
  */
-import { CAREER, INCIDENTS, INFRA, MISSIONS, RESALE_SHARE, SPIKES, STAGES, UPGRADES, type InfraId, type MachineId } from '../content/career';
-import { formatEur } from '../game/format';
+import { CAREER, INCIDENTS, INFRA, RESALE_SHARE, SPIKES, STAGES, UPGRADES, type InfraId, type MachineId } from '../content/career';
+import { money as formatEur } from './format';
 import {
   bulkCost,
   careerLog,
@@ -176,20 +176,6 @@ export function prestige(state: CareerState): CareerResult {
   careerLog(s, `Levée de fonds : ${gained} investisseur(s) rejoignent l'aventure (+${Math.round(gained * CAREER.investorBonus * 100)} % de production).`);
   checkAchievements(s);
   return { ok: true, state: s };
-}
-
-/** Enregistre le résultat d'une mission (meilleur résultat conservé, jamais compté deux fois). */
-export function recordMission(state: CareerState, missionId: string, objectivesMet: number): CareerResult {
-  const m = MISSIONS.find((x) => x.id === missionId);
-  if (!m) return fail(state, 'Mission inconnue.');
-  const best = state.missionBest[missionId] ?? 0;
-  const met = Math.max(0, Math.min(3, Math.floor(objectivesMet)));
-  if (met <= best) return { ok: true, state, message: `Meilleur résultat conservé : ${best} / 3.` };
-  const s = cloneCareer(state);
-  s.missionBest[missionId] = met;
-  careerLog(s, `Mission « ${m.name} » : ${met} / 3 objectifs. Bonus permanent +${Math.round((met - best) * CAREER.missionObjectiveBonus * 100)} % de production.`);
-  checkAchievements(s);
-  return { ok: true, state: s, message: `Nouveau record : ${met} / 3.` };
 }
 
 /** Un clic de réparation sur la panne en cours. La panne disparaît au dernier clic. */

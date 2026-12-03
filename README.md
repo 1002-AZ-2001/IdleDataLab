@@ -4,9 +4,7 @@ Jeu incrémental de gestion de datacenter, en solo et en français. Il se joue d
 
 Tu démarres dans un garage avec une étagère et une prise. Clique pour traiter des requêtes, achète du matériel, agrandis ton installation palier après palier, et laisse tourner : ton datacenter gagne de l'argent pendant ton absence.
 
-## Deux façons de jouer
-
-### Carrière (mode principal)
+## Comment jouer
 
 Une partie infinie inspirée des jeux incrémentaux :
 
@@ -22,13 +20,7 @@ Une partie infinie inspirée des jeux incrémentaux :
 - **Succès** : chacun ajoute 1 % de production.
 - **Levée de fonds** : après 1 milliard d'euros gagnés, repars de zéro avec des investisseurs (+2 % de production chacun).
 - **Hors ligne** : la production continue pendant ton absence, plafonnée à 8 heures.
-- **Guide et sons** : un guide de démarrage propose la prochaine étape (il se masque et se réactive dans l'onglet Système). Les sons sont synthétisés dans le navigateur ; le bouton « Son / Muet » les coupe.
-
-### Missions
-
-Des scénarios courts avec des objectifs précis, accessibles depuis l'onglet **Missions** de la carrière. Chaque objectif réussi donne un bonus permanent de +5 % de production à la carrière (meilleur résultat conservé).
-
-**Le week-end du tournoi** (débloquée au palier « Première baie ») : un garage, une baie 12U et trois clients, de vendredi 18 h à lundi 7 h. Une seconde réelle vaut une minute de jeu. Samedi à 20 h, le tournoi (720 Mbit/s) et la sauvegarde d'une photographe (420 Mbit/s) dépassent la liaison de 1 000 Mbit/s : décale la sauvegarde ou investis dans une liaison plus rapide. « Essayer sur mon planning » montre l'effet d'un choix avant de le confirmer.
+- **Guide et sons** : un guide de démarrage propose la prochaine étape (il se masque et se réactive dans l'onglet Système). Les sons sont synthétisés dans le navigateur ; le bouton « Couper le son » les coupe.
 
 ## Démarrer en local
 
@@ -139,7 +131,7 @@ Les parties sont conservées **dans le navigateur** (IndexedDB), ou dans le prof
 - Sauvegarde automatique après chaque action, toutes les quelques secondes et quand l'onglet est masqué.
 - À la réouverture, le temps écoulé est simulé et un récit résume ce qui s'est passé.
 - Un seul onglet écrit à la fois ; les autres sont en lecture seule et prennent le relais quand le premier se ferme.
-- Export et import JSON : onglet **Système** pour la carrière, menu **Partie** pour la mission. Un fichier invalide est refusé sans toucher à la partie en cours.
+- Export et import JSON dans l'onglet **Système**. Un fichier invalide est refusé sans toucher à la partie en cours.
 
 ## Mises à jour
 
@@ -170,12 +162,11 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/content/` | Données d'équilibrage : `career.ts` (carrière) et `scenario.ts` (mission du week-end). |
+| `src/content/` | Données d'équilibrage de la carrière (`career.ts`). |
 | `src/career/` | Moteur pur de la carrière : `advanceCareer`, commandes, sauvegarde. |
-| `src/game/` | Moteur pur de la mission : `advanceTo(state, target)`, prévision, bilan. |
 | `src/scene3d/` | Vue isométrique three.js, chargée à la demande. |
-| `src/storage/` | IndexedDB, format de sauvegarde de la mission, reprise, onglet rédacteur. |
-| `src/ui/` | Interface React (`career/` pour la carrière, le reste pour la mission). |
+| `src/storage/` | IndexedDB et élection de l'onglet rédacteur. |
+| `src/ui/` | Interface React (`career/`) et bannière de mise à jour. |
 | `tests/` | Tests Vitest : moteurs, équivalence temporelle, sauvegardes, bot d'équilibrage. |
 | `src-tauri/` | Application de bureau Tauri. |
 | `packaging/` | Icône source et paquet Arch Linux. |
