@@ -36,6 +36,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { SceneView } from './SceneView';
 import { Guide } from './Guide';
 import { Stats } from './Stats';
+import { ClientsTab, TeamTab } from './TeamTab';
 import { dayHours, gameClock } from './clock';
 import { sfx, setSoundEnabled, soundEnabled } from './sound';
 import { UpdateSettings, type Updates } from '../updates';
@@ -44,12 +45,14 @@ import type { CareerSession } from './useCareerSession';
 
 const SOURCE_URL = 'https://github.com/1002-AZ-2001/IdleDataLab';
 
-type Tab = 'hardware' | 'upgrades' | 'infra' | 'stats' | 'awards' | 'system';
+type Tab = 'hardware' | 'upgrades' | 'infra' | 'team' | 'clients' | 'stats' | 'awards' | 'system';
 
 const TABS: [Tab, string][] = [
   ['hardware', 'Matériel'],
   ['upgrades', 'Améliorations'],
   ['infra', 'Infrastructure'],
+  ['team', 'Équipe'],
+  ['clients', 'Clients'],
   ['awards', 'Succès'],
   ['stats', 'Statistiques'],
   ['system', 'Système'],
@@ -209,7 +212,7 @@ export function CareerApp({ session, updates }: Props) {
         <div className="c-balance">
           <span className="label">Solde</span>
           <strong className="value">{money(world.money)}</strong>
-          <span className="muted small">{rate(rates.net)} net</span>
+          <span className="muted small">{rate(rates.cash)} net</span>
         </div>
         <div className="c-top-actions">
           <span className={`status-text pill-tariff tariff-${rates.tariff}`}>
@@ -272,10 +275,15 @@ export function CareerApp({ session, updates }: Props) {
       <section className="c-cards" aria-label="Indicateurs">
         <div className="c-card">
           <span className="label">Gain net</span>
-          <strong>{rate(rates.net)}</strong>
+          <strong className={rates.cash < 0 ? 'warn' : undefined}>{rate(rates.cash)}</strong>
           <span className="muted small">
             Brut {rate(rates.production)} · facture {rate(rates.bill)}
           </span>
+          {(rates.contracts > 0 || rates.operators > 0 || rates.payroll > 0) && (
+            <span className="muted small">
+              Contrats {rate(rates.contracts + rates.operators)} · salaires {rate(rates.payroll)}
+            </span>
+          )}
           <span className="muted small">
             Clic +{money(rates.click)} · ×{rates.multiplier.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
           </span>
@@ -422,6 +430,8 @@ export function CareerApp({ session, updates }: Props) {
             {tab === 'hardware' && <Hardware world={world} qty={qty} setQty={setQty} sell={sell} setSell={setSell} readOnly={readOnly} session={session} />}
             {tab === 'upgrades' && <Upgrades world={world} readOnly={readOnly} session={session} onShowHardware={() => setTab('hardware')} />}
             {tab === 'infra' && <Infra world={world} readOnly={readOnly} session={session} />}
+            {tab === 'team' && <TeamTab world={world} readOnly={readOnly} session={session} />}
+            {tab === 'clients' && <ClientsTab world={world} readOnly={readOnly} session={session} />}
             {tab === 'awards' && <Awards world={world} />}
             {tab === 'stats' && <Stats world={world} onShowHardware={() => setTab('hardware')} />}
             {tab === 'system' && (
@@ -484,8 +494,8 @@ export function CareerApp({ session, updates }: Props) {
               <button type="button" className="btn btn-primary" disabled={readOnly || world.money < next.cost} onClick={() => session.run(advanceStage) && sfx.stage()}>
                 Passer au palier · {money(next.cost)}
               </button>
-              {world.money < next.cost && rates.net > 0 && (
-                <span className="muted small">Encore {duration((next.cost - world.money) / rates.net)} au rythme actuel</span>
+              {world.money < next.cost && rates.cash > 0 && (
+                <span className="muted small">Encore {duration((next.cost - world.money) / rates.cash)} au rythme actuel</span>
               )}
             </>
           ) : (

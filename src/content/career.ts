@@ -266,3 +266,81 @@ export const RESALE_SHARE = 0.5;
  * dans les sauvegardes et gardent leur bonus de production.
  */
 export const LEGACY_MISSION_IDS = ['weekend'] as const;
+
+/**
+ * Équipe (v0.7) : chaque employé coûte un salaire par seconde, plus des frais d'embauche
+ * égaux à `hireFeeSeconds` secondes de ce salaire. Le salaire du k-ième employé d'un rôle vaut
+ * salary × salaryGrowth^k. Si le solde tombe à zéro, l'équipe cesse de travailler (salaires et
+ * effets suspendus) jusqu'à ce que le solde couvre `resumeSeconds` secondes de salaires.
+ */
+export type RoleId = 'technician' | 'operator' | 'sales';
+
+export interface RoleDef {
+  id: RoleId;
+  name: string;
+  plural: string;
+  description: string;
+  salary: number;
+  salaryGrowth: number;
+  max: number;
+}
+
+export const TEAM = {
+  minStage: 1,
+  hireFeeSeconds: 60,
+  resumeSeconds: 120,
+  /** Technicien : durée des pannes ×0,8 et intervalle entre pannes +15 % chacun. */
+  technicianRepair: 0.8,
+  technicianInterval: 0.15,
+  /** Opérateur : requêtes traitées par seconde. */
+  operatorClicks: 1,
+  /** Commercial : revenu des contrats +15 % et une offre de plus chacun. */
+  salesRevenue: 0.15,
+  roles: [
+    { id: 'technician', name: 'Technicien', plural: 'Techniciens', description: 'Répare les pannes plus vite (−20 % de durée chacun) et les espace (+15 % d’intervalle).', salary: 2, salaryGrowth: 2, max: 5 },
+    { id: 'operator', name: 'Opérateur', plural: 'Opérateurs', description: 'Traite une requête par seconde à ta place, comme un clic.', salary: 0.5, salaryGrowth: 1.5, max: 10 },
+    { id: 'sales', name: 'Commercial', plural: 'Commerciaux', description: 'Négocie des contrats mieux payés (+15 % chacun) et apporte une offre de plus.', salary: 5, salaryGrowth: 3, max: 3 },
+  ] as readonly RoleDef[],
+} as const;
+
+/**
+ * Contrats clients (v0.7) : chaque contrat occupe une part du débit réseau pendant sa durée et
+ * rapporte un revenu fixe par seconde. Pendant une panne ou une saturation, il ne paie que
+ * `degradedPayout` × le facteur de service. À la fin, une prime de `bonusShare` × le revenu total
+ * prévu est versée si la disponibilité atteint `slaTarget`.
+ */
+export const CONTRACTS = {
+  minStage: 1,
+  firstDelay: [60, 120] as const,
+  /** Les offres sont renouvelées toutes les 10 minutes. */
+  offerEvery: 600,
+  baseOffers: 2,
+  maxActive: 3,
+  /** Durée d'un contrat (secondes). */
+  duration: [900, 2700] as const,
+  /** Débit demandé, en part du débit utilisé par les machines au moment de l'offre… */
+  demandShare: [0.15, 0.4] as const,
+  /** … et au moins cette part de la capacité réseau (premiers contrats). */
+  minCapacityShare: 0.03,
+  /** Prix du Mbit/s par rapport à ce que rapportent les machines par Mbit/s : chaque contrat vaut environ 10 à 50 % de la production. */
+  premium: [0.6, 1.2] as const,
+  /** Prix plancher du Mbit/s (€/s) quand les machines ne produisent encore rien. */
+  floorPerMbps: 0.05,
+  slaTarget: 0.999,
+  degradedPayout: 0.5,
+  bonusShare: 0.25,
+  clients: [
+    'Boulangerie Fournil & Co',
+    'Club de foot des Tilleuls',
+    'Studio Pixel Nord',
+    'Mairie de Saint-Rack',
+    'Librairie La Page',
+    'Clinique vétérinaire Pattes',
+    'Agence Voyages Horizon',
+    'Start-up QuantiCloud',
+    'Festival Les Ondes',
+    'Coopérative agricole du Val',
+    'École de musique Do Ré',
+    'Plateforme de jeux Tempo',
+  ] as readonly string[],
+} as const;

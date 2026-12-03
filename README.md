@@ -16,6 +16,8 @@ Une partie infinie inspirée des jeux incrémentaux :
 - **Pics de trafic** : un paquet orange apparaît de temps en temps. Saisis-le pour un rush (production ×5 pendant 30 s) ou un contrat éclair.
 - **Pannes** : à partir de la première baie, la climatisation, le disjoncteur ou la fibre lâchent parfois. La capacité touchée chute : clique 15 fois sur le gyrophare rouge (ou sur « Réparer »), sinon le technicien d'astreinte répare en 5 minutes, ce qui limite la perte pendant ton absence.
 - **Énergie** : une journée de jeu dure 24 minutes. La facture d'électricité dépend de l'heure (heures creuses, pleines, pointe) ; des panneaux solaires et des batteries l'allègent. L'onglet Statistiques montre la production, la facture et les pannes des dernières heures.
+- **Équipe** (dès la première baie) : techniciens (pannes plus courtes et plus rares), opérateurs (une requête par seconde chacun) et commerciaux (contrats mieux payés, une offre de plus). Chacun coûte un salaire par seconde ; si le solde tombe à zéro, l'équipe s'arrête jusqu'à ce que la caisse couvre 2 minutes de salaires.
+- **Clients et SLA** : de nouvelles offres toutes les 10 minutes. Un contrat occupe du débit réseau et rapporte un revenu fixe pendant 15 à 45 minutes. Pendant une panne ou une saturation, il paie moitié moins ; si la disponibilité atteint 99,9 % à la fin, une prime de 25 % du revenu prévu est versée.
 - **Revente** : le mode « Revendre » rend 50 % du prix des dernières unités achetées, pour faire de la place à du matériel plus rentable.
 - **Succès** : chacun ajoute 1 % de production.
 - **Levée de fonds** : après 1 milliard d'euros gagnés, repars de zéro avec des investisseurs (+2 % de production chacun).

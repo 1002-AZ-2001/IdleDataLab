@@ -8,6 +8,7 @@
 import {
   CAREER,
   CLICK_MILESTONES,
+  CONTRACTS,
   ENERGY,
   EARNED_MILESTONES,
   FIRST_RACK_UNITS,
@@ -18,17 +19,20 @@ import {
   SPIKES,
   STAGES,
   STATS,
+  TEAM,
   UPGRADES,
   type AchievementDef,
   type IncidentKind,
   type InfraId,
   type MachineDef,
   type MachineId,
+  type RoleDef,
+  type RoleId,
   type TariffId,
   type UpgradeDef,
 } from '../content/career';
 
-export const CAREER_VERSION = 3;
+export const CAREER_VERSION = 4;
 
 export interface Spike {
   spawnedAt: number;
@@ -41,6 +45,23 @@ export interface Incident {
   /** Instant de l'auto-réparation par un technicien. */
   repairAt: number;
   clicksLeft: number;
+}
+
+/** Offre d'un client (v0.7) : débit, revenu par seconde et durée fixés à la signature. */
+export interface ContractOffer {
+  id: number;
+  client: string;
+  mbps: number;
+  /** Revenu nominal (€/s). */
+  revenue: number;
+  duration: number;
+}
+
+export interface Contract extends ContractOffer {
+  startedAt: number;
+  endsAt: number;
+  /** Secondes passées en panne ou en saturation depuis la signature. */
+  degraded: number;
 }
 
 export interface CareerLogEntry {
@@ -89,6 +110,22 @@ export interface CareerState {
     billPaid: number;
     /** Économies réalisées grâce au solaire et aux batteries. */
     saved: number;
+  };
+  team: {
+    staff: Record<RoleId, number>;
+    /** Vrai quand le solde est tombé à zéro : salaires et effets suspendus. */
+    unpaid: boolean;
+    /** Embauches depuis le début de la partie. */
+    hired: number;
+  };
+  contracts: {
+    offers: ContractOffer[];
+    active: Contract[];
+    nextOffersAt: number;
+    /** Contrats terminés avec le SLA tenu, ou manqué. */
+    kept: number;
+    failed: number;
+    nextId: number;
   };
   stats: {
     /** Échantillons [t, production €/s, facture €/s, facteur de service, panne 0/1], un par minute. */
@@ -145,12 +182,15 @@ export function createCareer(seed = 20261201): CareerState {
     spikes: { rng: seed >>> 0, nextAt: 0, active: null, clicked: 0, missed: 0, rushUntil: 0 },
     incidents: { nextAt: 0, active: null, count: 0, repairedByHand: 0 },
     energy: { battery: 0, billPaid: 0, saved: 0 },
+    team: { staff: { technician: 0, operator: 0, sales: 0 }, unpaid: false, hired: 0 },
+    contracts: { offers: [], active: [], nextOffersAt: 0, kept: 0, failed: 0, nextId: 1 },
     stats: { samples: [], nextSampleAt: 0 },
     log: [],
     nextLogId: 1,
   };
   s.spikes.nextAt = between(s, SPIKES.firstDelay);
   s.incidents.nextAt = between(s, INCIDENTS.firstDelay);
+  s.contracts.nextOffersAt = between(s, CONTRACTS.firstDelay);
   return s;
 }
 
@@ -226,6 +266,44 @@ export function rushActive(s: CareerState): boolean {
   return s.time < s.spikes.rushUntil - EPS;
 }
 
+// ---------------------------------------------------------------------------
+// Équipe (v0.7)
+// ---------------------------------------------------------------------------
+
+export function roleDef(id: RoleId): RoleDef {
+  const r = TEAM.roles.find((x) => x.id === id);
+  if (!r) throw new Error(`Rôle inconnu : ${id}`);
+  return r;
+}
+
+/** Salaire (€/s) du k-ième employé d'un rôle (k à partir de 0). */
+export function salaryOf(id: RoleId, k: number): number {
+  const r = roleDef(id);
+  return r.salary * r.salaryGrowth ** k;
+}
+
+/** Salaires de toute l'équipe (€/s), qu'elle travaille ou non. */
+export function nominalPayroll(s: CareerState): number {
+  let total = 0;
+  for (const r of TEAM.roles) for (let k = 0; k < s.team.staff[r.id]; k++) total += salaryOf(r.id, k);
+  return total;
+}
+
+/** Effectif au travail : personne quand les salaires sont suspendus. */
+export function working(s: CareerState, id: RoleId): number {
+  return s.team.unpaid ? 0 : s.team.staff[id];
+}
+
+/** Solde à atteindre pour que l'équipe reprenne le travail. */
+export function resumeThreshold(s: CareerState): number {
+  return nominalPayroll(s) * TEAM.resumeSeconds;
+}
+
+/** Une panne ou une saturation dégrade le service des contrats. */
+function serviceDegraded(s: CareerState, factor: number): boolean {
+  return factor < 1 - EPS || s.incidents.active !== null;
+}
+
 export interface CareerRates {
   /** Production brute avant contraintes et rush. */
   base: number;
@@ -258,8 +336,18 @@ export interface CareerRates {
   bill: number;
   /** Ce que coûterait la même consommation sans solaire ni batterie (€/s). */
   billWithout: number;
-  /** Gain net (€/s) = production − facture. */
+  /** Revenu des contrats clients (€/s), réduit pendant une panne ou une saturation. */
+  contracts: number;
+  /** Requêtes traitées par les opérateurs (€/s). */
+  operators: number;
+  /** Vrai si le service est dégradé (panne ou saturation) : les SLA en pâtissent. */
+  degraded: boolean;
+  /** Gain net (€/s) = production + contrats + opérateurs − facture. Compte dans les gains. */
   net: number;
+  /** Salaires versés (€/s). */
+  payroll: number;
+  /** Variation du solde (€/s) = gain net − salaires. Peut être négative. */
+  cash: number;
 }
 
 /** Heure de la journée (0–23) à l'instant t de carrière. */
@@ -295,6 +383,7 @@ export function careerRates(s: CareerState): CareerRates {
     watts += n * m.watts;
     mbps += n * m.mbps;
   }
+  for (const c of s.contracts.active) mbps += c.mbps;
   watts *= wattsMultiplier(s);
   const heat = watts;
   const powerCap = infraCapacity(s, 'power') * incidentFactor(s, 'power');
@@ -346,6 +435,13 @@ export function careerRates(s: CareerState): CareerRates {
   const fromSunCharge = batteryW > 0 ? Math.min(solarW - solarUseW, batteryW) : 0;
   const gridW = Math.max(0, consumedW - solarUseW + (batteryW > 0 ? batteryW - fromSunCharge : batteryW));
   const bill = gridW * costPerW;
+  // Équipe et contrats.
+  const degraded = serviceDegraded(s, factor);
+  const nominal = s.contracts.active.reduce((a, c) => a + c.revenue, 0);
+  const contracts = degraded ? nominal * factor * CONTRACTS.degradedPayout : nominal;
+  const operators = working(s, 'operator') * TEAM.operatorClicks * click;
+  const payroll = s.team.unpaid ? 0 : nominalPayroll(s);
+  const net = production + contracts + operators - bill;
   return {
     base,
     multiplier,
@@ -369,7 +465,12 @@ export function careerRates(s: CareerState): CareerRates {
     gridW,
     bill,
     billWithout,
-    net: production - bill,
+    contracts,
+    operators,
+    degraded,
+    net,
+    payroll,
+    cash: net - payroll,
   };
 }
 
@@ -445,6 +546,24 @@ export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) =
     test: (s: CareerState) => (s.missionBest.weekend ?? 0) >= 3,
   },
   {
+    id: 'hire-1',
+    name: 'Première embauche',
+    description: 'Embaucher un premier membre d’équipe.',
+    test: (s: CareerState) => s.team.hired >= 1,
+  },
+  {
+    id: 'sla-1',
+    name: 'Parole tenue',
+    description: 'Terminer un contrat client avec son SLA tenu.',
+    test: (s: CareerState) => s.contracts.kept >= 1,
+  },
+  {
+    id: 'sla-10',
+    name: 'Fournisseur de confiance',
+    description: 'Tenir le SLA de 10 contrats.',
+    test: (s: CareerState) => s.contracts.kept >= 10,
+  },
+  {
     id: 'prestige-1',
     name: 'Première levée de fonds',
     description: 'Convaincre des investisseurs une première fois.',
@@ -489,11 +608,15 @@ export function incidentFactor(s: CareerState, infra: 'power' | 'network' | 'coo
 }
 
 export function repairSeconds(s: CareerState): number {
-  return INCIDENTS.autoRepairSeconds * product(s, (u) => (u.effect.kind === 'repairTime' ? u.effect.factor : 1));
+  return (
+    INCIDENTS.autoRepairSeconds *
+    product(s, (u) => (u.effect.kind === 'repairTime' ? u.effect.factor : 1)) *
+    TEAM.technicianRepair ** working(s, 'technician')
+  );
 }
 
 export function incidentInterval(s: CareerState): number {
-  return between(s, INCIDENTS.interval);
+  return between(s, INCIDENTS.interval) * (1 + TEAM.technicianInterval * working(s, 'technician'));
 }
 
 const INCIDENT_KINDS: IncidentKind[] = ['cooling', 'power', 'network'];
@@ -530,6 +653,75 @@ function processSpikes(s: CareerState): void {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Contrats clients (v0.7)
+// ---------------------------------------------------------------------------
+
+/** Débit utilisé par les machines et ce qu'en rapporte chaque Mbit/s (€/s) : base des offres clients. */
+function machineTraffic(s: CareerState): { mbps: number; perMbps: number } {
+  let value = 0;
+  let mbps = 0;
+  for (const m of MACHINES) {
+    value += s.machines[m.id] * m.production * machineMultiplier(s, m.id);
+    mbps += s.machines[m.id] * m.mbps;
+  }
+  return { mbps, perMbps: mbps > 0 ? (value * globalMultiplier(s)) / mbps : 0 };
+}
+
+export function offerCount(s: CareerState): number {
+  return CONTRACTS.baseOffers + working(s, 'sales');
+}
+
+function makeOffer(s: CareerState): ContractOffer {
+  const client = CONTRACTS.clients[Math.floor(nextRandom(s) * CONTRACTS.clients.length)];
+  const traffic = machineTraffic(s);
+  const wanted = traffic.mbps * between(s, CONTRACTS.demandShare);
+  const mbps = Math.max(1, Math.round(Math.max(wanted, infraCapacity(s, 'network') * CONTRACTS.minCapacityShare)));
+  const perMbps = Math.max(CONTRACTS.floorPerMbps, traffic.perMbps) * between(s, CONTRACTS.premium);
+  const revenue = mbps * perMbps * (1 + TEAM.salesRevenue * working(s, 'sales'));
+  const duration = Math.round(between(s, CONTRACTS.duration) / 60) * 60;
+  return { id: s.contracts.nextId++, client, mbps, revenue, duration };
+}
+
+/** Disponibilité (0–1) d'un contrat sur la durée écoulée, ou sur toute sa durée une fois terminé. */
+export function availability(c: Contract, now: number): number {
+  const elapsed = Math.min(now, c.endsAt) - c.startedAt;
+  return elapsed > 0 ? Math.max(0, 1 - c.degraded / elapsed) : 1;
+}
+
+function processContracts(s: CareerState): void {
+  const ct = s.contracts;
+  const done = ct.active.filter((c) => s.time >= c.endsAt - EPS);
+  if (done.length > 0) {
+    ct.active = ct.active.filter((c) => !done.includes(c));
+    for (const c of done) {
+      const avail = availability(c, c.endsAt);
+      const pct = (avail * 100).toFixed(2).replace('.', ',');
+      if (avail >= CONTRACTS.slaTarget - EPS) {
+        const bonus = c.revenue * c.duration * CONTRACTS.bonusShare;
+        earn(s, bonus);
+        ct.kept++;
+        careerLog(s, `Contrat terminé avec ${c.client} : disponibilité ${pct} %, SLA tenu. Prime de ${fmtShort(bonus)} €.`);
+      } else {
+        ct.failed++;
+        careerLog(s, `Contrat terminé avec ${c.client} : disponibilité ${pct} %, SLA manqué. Pas de prime.`);
+      }
+    }
+  }
+  while (s.time >= ct.nextOffersAt - EPS) {
+    ct.nextOffersAt += CONTRACTS.offerEvery;
+    ct.offers = s.stage >= CONTRACTS.minStage ? Array.from({ length: offerCount(s) }, () => makeOffer(s)) : [];
+  }
+}
+
+/** Salaires : l'équipe s'arrête à solde nul et reprend quand le solde couvre resumeSeconds de salaires. */
+function processPayroll(s: CareerState): void {
+  if (s.team.unpaid && s.money >= resumeThreshold(s) - EPS) {
+    s.team.unpaid = false;
+    careerLog(s, 'Trésorerie rétablie : l’équipe reprend le travail.');
+  }
+}
+
 function nextEarnedMilestone(s: CareerState): number | null {
   for (const n of EARNED_MILESTONES) if (s.allTimeEarned < n - EPS) return n;
   return null;
@@ -539,7 +731,7 @@ function nextEarnedMilestone(s: CareerState): number | null {
 function processStats(s: CareerState): void {
   while (s.time >= s.stats.nextSampleAt - EPS) {
     const r = careerRates(s);
-    s.stats.samples.push([s.stats.nextSampleAt, r.production, r.bill, r.factor, s.incidents.active ? 1 : 0]);
+    s.stats.samples.push([s.stats.nextSampleAt, r.production + r.contracts + r.operators, r.bill, r.factor, s.incidents.active ? 1 : 0]);
     if (s.stats.samples.length > STATS.keep) s.stats.samples.splice(0, s.stats.samples.length - STATS.keep);
     s.stats.nextSampleAt += STATS.sampleEvery;
   }
@@ -551,6 +743,8 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
   const end = s.time + dt;
   processSpikes(s);
   processIncidents(s);
+  processContracts(s);
+  processPayroll(s);
   processStats(s);
   let guard = 0;
   while (s.time < end - EPS) {
@@ -576,6 +770,20 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
     else next = Math.min(next, s.spikes.nextAt);
     if (s.incidents.active) next = Math.min(next, s.incidents.active.repairAt);
     else next = Math.min(next, s.incidents.nextAt);
+    // Contrats : fin d'un contrat, renouvellement des offres.
+    for (const c of s.contracts.active) next = Math.min(next, c.endsAt);
+    next = Math.min(next, s.contracts.nextOffersAt);
+    // Salaires : solde à zéro (arrêt de l'équipe) ou seuil de reprise atteint.
+    let cashAt = Infinity;
+    let cashLimit: 'empty' | 'resume' | null = null;
+    if (!s.team.unpaid && r.cash < -EPS) {
+      cashAt = s.time + Math.max(0, s.money) / -r.cash;
+      cashLimit = 'empty';
+    } else if (s.team.unpaid && r.cash > EPS) {
+      cashAt = s.time + Math.max(0, resumeThreshold(s) - s.money) / r.cash;
+      cashLimit = 'resume';
+    }
+    next = Math.min(next, cashAt);
     const ms = nextEarnedMilestone(s);
     if (ms !== null && r.net > 0) {
       const tm = s.time + (ms - s.allTimeEarned) / r.net;
@@ -585,9 +793,18 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
       }
     }
     if (next !== batteryAt) batteryLimit = null;
+    if (next !== cashAt) cashLimit = null;
     next = Math.max(next, s.time);
     const dtSeg = next - s.time;
     earn(s, r.net * dtSeg);
+    s.money -= r.payroll * dtSeg;
+    if (r.degraded) for (const c of s.contracts.active) c.degraded += dtSeg;
+    if (cashLimit === 'empty') {
+      s.money = 0;
+      s.team.unpaid = true;
+      careerLog(s, 'Solde à zéro : salaires suspendus, l’équipe arrête le travail.');
+    }
+    if (cashLimit === 'resume') s.money = Math.max(s.money, resumeThreshold(s));
     s.energy.billPaid += r.bill * dtSeg;
     s.energy.saved += (r.billWithout - r.bill) * dtSeg;
     // Temps de jeu : une heure de jeu = ENERGY.secondsPerHour secondes réelles.
@@ -598,6 +815,8 @@ export function advanceCareer(prev: CareerState, dt: number): CareerState {
     s.time = next;
     processSpikes(s);
     processIncidents(s);
+    processContracts(s);
+    processPayroll(s);
     processStats(s);
     checkAchievements(s);
   }
