@@ -12,7 +12,6 @@ import {
   quoteSale,
   repairClick,
   sellMachine,
-  recordMission,
   type CareerResult,
 } from '../src/career/commands';
 import {
@@ -469,7 +468,7 @@ describe('Migration de sauvegarde', () => {
   });
 });
 
-describe('Prestige et missions', () => {
+describe('Prestige et héritage des missions', () => {
   it('la levée de fonds repart de zéro avec des investisseurs', () => {
     const s = rich(0, 3);
     s.runEarned = 8e9;
@@ -486,17 +485,12 @@ describe('Prestige et missions', () => {
     expect(prestige(p).ok).toBe(false);
   });
 
-  it('le résultat de mission n’est compté qu’une fois, au mieux', () => {
-    let s = createCareer();
-    const m0 = careerRates(s).multiplier;
-    s = ok(recordMission(s, 'weekend', 2));
-    expect(s.missionBest.weekend).toBe(2);
-    const again = recordMission(s, 'weekend', 2);
-    expect(again.ok && again.state).toBe(s);
-    s = ok(recordMission(s, 'weekend', 3));
+  it('un record de mission hérité (v0.5) garde son bonus et son succès', () => {
+    const s = createCareer();
+    s.missionBest.weekend = 3;
+    checkAchievements(s);
     expect(s.achievements).toContain('mission-weekend');
-    expect(careerRates(s).multiplier).toBeCloseTo((1 + 0.15) * (1 + 0.01 * s.achievements.length), 9);
-    expect(m0).toBe(1);
+    expect(careerRates(s).multiplier).toBeCloseTo(1.15 * (1 + 0.01 * s.achievements.length), 9);
   });
 });
 

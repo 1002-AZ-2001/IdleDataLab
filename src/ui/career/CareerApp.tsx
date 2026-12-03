@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CAREER, ENERGY, INCIDENTS, INFRA, MACHINES, MISSIONS, STAGES, UPGRADES, type InfraId, type MachineId } from '../../content/career';
+import { CAREER, ENERGY, INCIDENTS, INFRA, MACHINES, STAGES, UPGRADES, type InfraId, type MachineId } from '../../content/career';
 import {
   advanceStage,
   buyInfra,
@@ -22,7 +22,6 @@ import {
   infraCapacity,
   infraCost,
   machineMultiplier,
-  missionUnlocked,
   potentialInvestors,
   rackUnits,
   racksOwned,
@@ -33,7 +32,7 @@ import {
   type CareerState,
 } from '../../career/engine';
 import { bandwidth, count, duration, money, percent, rate, watts } from '../../career/format';
-import { ConfirmDialog } from '../Panels';
+import { ConfirmDialog } from './ConfirmDialog';
 import { SceneView } from './SceneView';
 import { Guide } from './Guide';
 import { Stats } from './Stats';
@@ -45,13 +44,12 @@ import type { CareerSession } from './useCareerSession';
 
 const SOURCE_URL = 'https://github.com/1002-AZ-2001/IdleDataLab';
 
-type Tab = 'hardware' | 'upgrades' | 'infra' | 'stats' | 'missions' | 'awards' | 'system';
+type Tab = 'hardware' | 'upgrades' | 'infra' | 'stats' | 'awards' | 'system';
 
 const TABS: [Tab, string][] = [
   ['hardware', 'Matériel'],
   ['upgrades', 'Améliorations'],
   ['infra', 'Infrastructure'],
-  ['missions', 'Missions'],
   ['awards', 'Succès'],
   ['stats', 'Statistiques'],
   ['system', 'Système'],
@@ -64,19 +62,13 @@ interface Float {
   text: string;
 }
 
-export interface MissionInfo {
-  status: 'none' | 'running' | 'finished';
-  label: string;
-}
 
 interface Props {
   session: CareerSession;
-  mission: MissionInfo;
   updates: Updates;
-  onOpenMission(): void;
 }
 
-export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
+export function CareerApp({ session, updates }: Props) {
   const { world } = session;
   const readOnly = session.role !== 'writer';
   const [tab, setTab] = useState<Tab>('hardware');
@@ -223,11 +215,6 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
           <span className={`status-text pill-tariff tariff-${rates.tariff}`}>
             {rates.hour >= 7 && rates.hour < 19 ? '☀' : '☾'} {gameClock(world.time)} · {ENERGY.tariffs[rates.tariff].name}
           </span>
-          {mission.status !== 'none' && (
-            <span className="status-text muted">
-              Mission : {mission.label}
-            </span>
-          )}
           {rushActive(world) && <span className="pill pill-rush">Rush ×5 · {Math.ceil(world.spikes.rushUntil - world.time)} s</span>}
           {world.incidents.active && <span className="pill pill-alert">{INCIDENTS.kinds[world.incidents.active.kind].name}</span>}
           <button
@@ -435,7 +422,6 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
             {tab === 'hardware' && <Hardware world={world} qty={qty} setQty={setQty} sell={sell} setSell={setSell} readOnly={readOnly} session={session} />}
             {tab === 'upgrades' && <Upgrades world={world} readOnly={readOnly} session={session} onShowHardware={() => setTab('hardware')} />}
             {tab === 'infra' && <Infra world={world} readOnly={readOnly} session={session} />}
-            {tab === 'missions' && <Missions world={world} mission={mission} onOpen={onOpenMission} />}
             {tab === 'awards' && <Awards world={world} />}
             {tab === 'stats' && <Stats world={world} onShowHardware={() => setTab('hardware')} />}
             {tab === 'system' && (
@@ -537,7 +523,7 @@ export function CareerApp({ session, mission, updates, onOpenMission }: Props) {
       <ConfirmDialog
         open={confirm === 'prestige'}
         title="Lever des fonds et repartir du garage ?"
-        text={`Tu repars du garage avec ${potentialInvestors(world) - world.investors} investisseur(s) de plus (+${Math.round((potentialInvestors(world) - world.investors) * CAREER.investorBonus * 100)} % de production). Succès, records de mission et investisseurs sont conservés.`}
+        text={`Tu repars du garage avec ${potentialInvestors(world) - world.investors} investisseur(s) de plus (+${Math.round((potentialInvestors(world) - world.investors) * CAREER.investorBonus * 100)} % de production). Succès et investisseurs sont conservés.`}
         confirmLabel="Lever des fonds"
         destructive
         onConfirm={() => session.run(prestige)}
@@ -768,41 +754,16 @@ function Infra({ world, readOnly, session }: { world: CareerState; readOnly: boo
   );
 }
 
-function Missions({ world, mission, onOpen }: { world: CareerState; mission: MissionInfo; onOpen(): void }) {
-  return (
-    <ul className="shop-list">
-      {MISSIONS.map((m) => {
-        const unlocked = missionUnlocked(world, m.id);
-        const best = world.missionBest[m.id] ?? 0;
-        return (
-          <li key={m.id} className={`shop-item mission ${unlocked ? '' : 'locked'}`}>
-            <div>
-              <strong>{m.name}</strong>
-              <p className="muted small">{m.description}</p>
-              <p className="small">
-                Meilleur résultat : {best} / 3 objectifs · bonus permanent +{Math.round(best * CAREER.missionObjectiveBonus * 100)} % de production
-                {best < 3 && ` (jusqu'à +${Math.round(3 * CAREER.missionObjectiveBonus * 100)} %)`}.
-              </p>
-              {mission.status === 'running' && <p className="small">En cours : {mission.label}. Elle continue de tourner pendant ton absence.</p>}
-            </div>
-            <button type="button" className="btn btn-primary" disabled={!unlocked} onClick={onOpen}>
-              {!unlocked ? `Débloquer au palier « ${STAGES[m.minStage].name} »` : mission.status === 'running' ? 'Reprendre' : mission.status === 'finished' ? 'Voir le bilan' : 'Lancer'}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function Awards({ world }: { world: CareerState }) {
+  // Succès hérités (mode retiré) : seulement s'ils ont été obtenus.
+  const list = ACHIEVEMENTS.filter((a) => !a.hidden || world.achievements.includes(a.id));
   return (
     <div>
       <p className="muted small">
-        {world.achievements.length} / {ACHIEVEMENTS.length} succès · chaque succès donne +1 % de production.
+        {world.achievements.length} / {list.length} succès · chaque succès donne +1 % de production.
       </p>
       <ul className="awards">
-        {ACHIEVEMENTS.map((a) => {
+        {list.map((a) => {
           const got = world.achievements.includes(a.id);
           return (
             <li key={a.id} className={got ? 'got' : ''} title={a.description}>

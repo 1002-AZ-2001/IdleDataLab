@@ -39,4 +39,6 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
-      - run: npx tauri build --bundles deb
+      - name: Tests Rust (mise à jour en un clic)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: npx tauri build --bundles deb,appimage

@@ -18,7 +18,14 @@ Règles communes à toutes les fonctionnalités :
 
 Impact sur le moteur : nouvelles bornes d'intégration à chaque changement d'heure de jeu et à chaque changement d'état de charge des batteries.
 
-## 0.6.0 — Équipe, contrats clients et SLA
+## 0.6.0 — Mise à jour sur demande
+
+- **Retrait du mode Mission** : le jeu se concentre sur la carrière. Les bonus et succès de mission déjà gagnés sont conservés.
+- **Mise à jour en un clic** dans l'application Linux, seulement quand le joueur la demande :
+  - AppImage : téléchargement, vérification de la signature, installation et redémarrage ;
+  - paquets .deb et Arch : téléchargement, vérification du SHA-256, puis installation avec `apt` ou `pacman` après saisie du mot de passe administrateur.
+
+## 0.7.0 — Équipe, contrats clients et SLA
 
 - **Équipe à embaucher**, avec un salaire par seconde :
   - techniciens : réparation automatique plus rapide, prévention des pannes ;
@@ -27,9 +34,9 @@ Impact sur le moteur : nouvelles bornes d'intégration à chaque changement d'he
 - **Contrats clients** : des offres à signer, chacune avec un débit, un revenu et un engagement de disponibilité (SLA).
 - **SLA** : une prime si le service reste au-dessus de 99,9 % sur la période, une pénalité pendant les pannes et les saturations. Le tableau de bord indique la disponibilité de chaque client.
 
-Impact sur le moteur : la disponibilité est intégrée par segment, comme le débit servi dans la mission.
+Impact sur le moteur : la disponibilité est intégrée par segment, avec une borne à chaque début ou fin de panne et de saturation.
 
-## 0.7.0 — Recherche
+## 0.8.0 — Recherche
 
 - **Points de R&D** produits par la carrière et par certains bâtiments.
 - **Arbre technologique** en quatre branches :
@@ -38,13 +45,6 @@ Impact sur le moteur : la disponibilité est intégrée par segment, comme le d�
   - réseau (fibre, peering) ;
   - automatisation (supervision, scripts).
 - Les recherches remplacent progressivement les améliorations ponctuelles en fin de partie, et donnent un objectif après le campus.
-
-## 0.8.0 — Nouvelles missions
-
-- **Black Friday** : un pic e-commerce de 48 heures. Il faut tenir la charge sans dépasser le budget.
-- **Canicule** : le refroidissement baisse d'heure en heure. Il faut choisir quelles charges délester.
-- **Migration de nuit** : déménager des baies vers une nouvelle salle sans couper les clients.
-- Le moteur de mission sera généralisé : scénarios décrits par des données, objectifs paramétrables, bonus de carrière par mission.
 
 ## 0.9.0 — Version anglaise
 

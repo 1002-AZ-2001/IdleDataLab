@@ -1,7 +1,7 @@
 /**
  * Sauvegarde du mode Carrière : format versionné, validation, reprise hors ligne plafonnée.
  */
-import { CAREER, INCIDENTS, INFRA, MACHINES, MISSIONS, STAGES, STATS, UPGRADES } from '../content/career';
+import { CAREER, INCIDENTS, INFRA, LEGACY_MISSION_IDS, MACHINES, STAGES, STATS, UPGRADES } from '../content/career';
 import { ACHIEVEMENTS, advanceCareer, CAREER_VERSION, type CareerState } from './engine';
 
 export const CAREER_FORMAT = 'idledatalab-career';
@@ -96,7 +96,7 @@ export function validateCareerSave(input: unknown): CareerValidation {
     int(w.prestiges, 'prestiges');
     const mb = obj(w.missionBest, 'missionBest');
     for (const [k, v] of Object.entries(mb)) {
-      if (!MISSIONS.some((x) => x.id === k)) throw new E('missionBest contient une mission inconnue');
+      if (!(LEGACY_MISSION_IDS as readonly string[]).includes(k)) throw new E('missionBest contient une mission inconnue');
       int(v, `missionBest.${k}`, 0, 3);
     }
     const sp = obj(w.spikes, 'spikes');

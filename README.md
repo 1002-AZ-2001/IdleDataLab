@@ -4,9 +4,7 @@ Jeu incrémental de gestion de datacenter, en solo et en français. Il se joue d
 
 Tu démarres dans un garage avec une étagère et une prise. Clique pour traiter des requêtes, achète du matériel, agrandis ton installation palier après palier, et laisse tourner : ton datacenter gagne de l'argent pendant ton absence.
 
-## Deux façons de jouer
-
-### Carrière (mode principal)
+## Comment jouer
 
 Une partie infinie inspirée des jeux incrémentaux :
 
@@ -22,13 +20,7 @@ Une partie infinie inspirée des jeux incrémentaux :
 - **Succès** : chacun ajoute 1 % de production.
 - **Levée de fonds** : après 1 milliard d'euros gagnés, repars de zéro avec des investisseurs (+2 % de production chacun).
 - **Hors ligne** : la production continue pendant ton absence, plafonnée à 8 heures.
-- **Guide et sons** : un guide de démarrage propose la prochaine étape (il se masque et se réactive dans l'onglet Système). Les sons sont synthétisés dans le navigateur ; le bouton « Son / Muet » les coupe.
-
-### Missions
-
-Des scénarios courts avec des objectifs précis, accessibles depuis l'onglet **Missions** de la carrière. Chaque objectif réussi donne un bonus permanent de +5 % de production à la carrière (meilleur résultat conservé).
-
-**Le week-end du tournoi** (débloquée au palier « Première baie ») : un garage, une baie 12U et trois clients, de vendredi 18 h à lundi 7 h. Une seconde réelle vaut une minute de jeu. Samedi à 20 h, le tournoi (720 Mbit/s) et la sauvegarde d'une photographe (420 Mbit/s) dépassent la liaison de 1 000 Mbit/s : décale la sauvegarde ou investis dans une liaison plus rapide. « Essayer sur mon planning » montre l'effet d'un choix avant de le confirmer.
+- **Guide et sons** : un guide de démarrage propose la prochaine étape (il se masque et se réactive dans l'onglet Système). Les sons sont synthétisés dans le navigateur ; le bouton « Couper le son » les coupe.
 
 ## Démarrer en local
 
@@ -112,6 +104,16 @@ Arch Linux (paquet `idledatalab`) :
 sudo pacman -U idledatalab-X.Y.Z-1-x86_64.pkg.tar.zst
 ```
 
+AppImage, pour les autres distributions récentes (glibc 2.39 ou plus) ; aucune installation ni mot de passe :
+
+```bash
+chmod +x IdleDataLab_X.Y.Z_amd64.AppImage
+```
+
+```bash
+./IdleDataLab_X.Y.Z_amd64.AppImage
+```
+
 Le jeu apparaît dans le menu des applications (catégorie Jeux) ou se lance avec `idledatalab`.
 
 ### Construire les paquets soi-même
@@ -130,7 +132,7 @@ npm ci
 npm run desktop:build
 ```
 
-Le paquet est créé dans `src-tauri/target/release/bundle/deb/`. Le paquet Arch se construit à partir de ce `.deb` dans un conteneur Arch (voir `packaging/arch/build.sh`).
+Le paquet est créé dans `src-tauri/target/release/bundle/deb/`. Pour l'AppImage : `npx tauri build --bundles appimage`. Le paquet Arch se construit à partir de ce `.deb` dans un conteneur Arch (voir `packaging/arch/build.sh`).
 
 ## Où sont mes parties ?
 
@@ -139,13 +141,13 @@ Les parties sont conservées **dans le navigateur** (IndexedDB), ou dans le prof
 - Sauvegarde automatique après chaque action, toutes les quelques secondes et quand l'onglet est masqué.
 - À la réouverture, le temps écoulé est simulé et un récit résume ce qui s'est passé.
 - Un seul onglet écrit à la fois ; les autres sont en lecture seule et prennent le relais quand le premier se ferme.
-- Export et import JSON : onglet **Système** pour la carrière, menu **Partie** pour la mission. Un fichier invalide est refusé sans toucher à la partie en cours.
+- Export et import JSON dans l'onglet **Système**. Un fichier invalide est refusé sans toucher à la partie en cours.
 
 ## Mises à jour
 
 Le jeu vérifie s'il existe une nouvelle version : il interroge l'API des releases GitHub au plus une fois toutes les 6 heures, sans envoyer de données de partie. Quand une version plus récente existe, une bannière affiche ses nouveautés, le lien de téléchargement et la commande d'installation. La vérification automatique se désactive dans l'onglet **Système**, qui propose aussi « Vérifier maintenant ».
 
-- **Application Linux** : télécharge le nouveau paquet depuis la bannière, puis installe-le avec `apt` ou `pacman`. Les parties sont conservées.
+- **Application Linux** : le bouton « Installer la mise à jour » télécharge le paquet de ta distribution (AppImage, .deb ou Arch), vérifie sa signature minisign avec la clé publique embarquée (`src-tauri/updater-key.pub`), l'installe puis propose de redémarrer. Rien n'est installé sans ton clic. Pour le .deb et Arch, `pkexec` demande le mot de passe administrateur. Sinon, « Télécharger » ouvre la page de la release. Les parties sont conservées.
 - **Site hébergé** : le build publie `version.json`. Quand une nouvelle version est déployée, les joueurs voient un bouton « Recharger » ; la partie est sauvegardée avant. Pour mettre à jour une installation Docker construite depuis le dépôt :
 
 ```bash
@@ -164,18 +166,31 @@ Le workflow `.github/workflows/release.yml` tourne à chaque push sur `main`. Si
 
 Pour publier : augmente la version dans `package.json` **et** `src-tauri/Cargo.toml` (le workflow vérifie qu'elles sont identiques), ajoute une section `## [X.Y.Z]` dans `CHANGELOG.md`, puis fusionne sur `main`.
 
+### Signature des mises à jour
+
+La mise à jour en un clic n'installe que des paquets signés avec la clé minisign du projet. Une seule fois, sur ta machine (jamais dans le dépôt) :
+
+```bash
+npx tauri signer generate -w ~/.tauri/idledatalab.key
+```
+
+- Contenu de `~/.tauri/idledatalab.key` : secret GitHub `TAURI_SIGNING_PRIVATE_KEY` (Settings, Secrets and variables, Actions).
+- Mot de passe choisi : secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+- Contenu de `~/.tauri/idledatalab.key.pub` (public) : fichier `src-tauri/updater-key.pub` du dépôt.
+
+Le workflow signe alors l'AppImage, le `.deb` et le paquet Arch, et publie `latest.json`. Sans clé, la release est publiée sans mise à jour en un clic. Si la clé privée est perdue, les versions déjà installées ne pourront plus se mettre à jour en un clic : il faudra réinstaller manuellement une version signée avec la nouvelle clé.
+
 Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-route.md`](docs/feuille-de-route.md).
 
 ## Architecture
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/content/` | Données d'équilibrage : `career.ts` (carrière) et `scenario.ts` (mission du week-end). |
+| `src/content/` | Données d'équilibrage de la carrière (`career.ts`). |
 | `src/career/` | Moteur pur de la carrière : `advanceCareer`, commandes, sauvegarde. |
-| `src/game/` | Moteur pur de la mission : `advanceTo(state, target)`, prévision, bilan. |
 | `src/scene3d/` | Vue isométrique three.js, chargée à la demande. |
-| `src/storage/` | IndexedDB, format de sauvegarde de la mission, reprise, onglet rédacteur. |
-| `src/ui/` | Interface React (`career/` pour la carrière, le reste pour la mission). |
+| `src/storage/` | IndexedDB et élection de l'onglet rédacteur. |
+| `src/ui/` | Interface React (`career/`) et bannière de mise à jour. |
 | `tests/` | Tests Vitest : moteurs, équivalence temporelle, sauvegardes, bot d'équilibrage. |
 | `src-tauri/` | Application de bureau Tauri. |
 | `packaging/` | Icône source et paquet Arch Linux. |

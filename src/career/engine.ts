@@ -14,7 +14,6 @@ import {
   INCIDENTS,
   INFRA,
   MACHINES,
-  MISSIONS,
   SPIKE_MILESTONES,
   SPIKES,
   STAGES,
@@ -382,7 +381,8 @@ function fmtShort(n: number): string {
   return new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
 
-export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) => boolean })[] = [
+/** `hidden` : succès hérité (mode retiré), affiché seulement s'il a été obtenu. */
+export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) => boolean; hidden?: boolean })[] = [
   ...EARNED_MILESTONES.map((n, i) => ({
     id: `earned-${i + 1}`,
     name: ['Premiers euros', 'Petit commerce', 'Affaire rentable', 'Milliardaire du rack', 'Empire des données', 'Au-delà du nuage'][i],
@@ -439,6 +439,7 @@ export const ACHIEVEMENTS: readonly (AchievementDef & { test: (s: CareerState) =
   },
   {
     id: 'mission-weekend',
+    hidden: true,
     name: 'Week-end parfait',
     description: 'Réussir les trois objectifs de la mission « Le week-end du tournoi ».',
     test: (s: CareerState) => (s.missionBest.weekend ?? 0) >= 3,
@@ -709,9 +710,4 @@ export function upgradeUnlocked(s: CareerState, u: UpgradeDef): boolean {
 
 export function potentialInvestors(s: CareerState): number {
   return Math.floor(Math.cbrt(s.allTimeEarned / CAREER.prestigeUnit) + EPS);
-}
-
-export function missionUnlocked(s: CareerState, id: string): boolean {
-  const m = MISSIONS.find((x) => x.id === id);
-  return !!m && s.stage >= m.minStage;
 }

@@ -173,12 +173,18 @@ export async function deployedVersion(fetchImpl: typeof fetch, baseUrl: string):
 }
 
 /** Instructions de mise à jour selon la plateforme. */
-export function installHints(version: string, platform: 'desktop' | 'web'): string[] {
+export function installHints(
+  version: string,
+  platform: 'desktop' | 'web',
+  kind: 'appimage' | 'deb' | 'arch' | null = null,
+): string[] {
   if (platform === 'desktop') {
-    return [
-      `sudo apt install ./IdleDataLab_${version}_amd64.deb`,
-      `sudo pacman -U idledatalab-${version}-1-x86_64.pkg.tar.zst`,
-    ];
+    const all = {
+      deb: `sudo apt install ./IdleDataLab_${version}_amd64.deb`,
+      arch: `sudo pacman -U idledatalab-${version}-1-x86_64.pkg.tar.zst`,
+      appimage: `chmod +x IdleDataLab_${version}_amd64.AppImage`,
+    };
+    return kind ? [all[kind]] : [all.deb, all.arch];
   }
   return ['git pull', 'docker compose up -d --build'];
 }

@@ -18,8 +18,6 @@ describe('Guide de démarrage', () => {
     s.incidents.active = null;
     expect(guideStep(s)?.id).toBe('rack');
     s.machines.server1u = 1;
-    expect(guideStep(s)?.id).toBe('mission');
-    s.missionBest.weekend = 1;
     expect(guideStep(s)?.id).toBe('spike');
     s.spikes.clicked = 1;
     expect(guideStep(s)).toBeNull();

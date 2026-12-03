@@ -12,6 +12,15 @@ import {
   type CheckResult,
   type KeyValue,
 } from '../update/update';
+import {
+  applyProgress,
+  describeInstall,
+  desktopSupport,
+  installDesktopUpdate,
+  restartDesktopApp,
+  type DesktopSupport,
+  type InstallState,
+} from '../update/desktop';
 import { isDesktopApp, openExternal } from '../update/platform';
 
 const DISMISS_KEY = 'idledatalab-update-dismissed';
@@ -36,7 +45,13 @@ export interface Updates {
   dismissed: string | null;
   dismiss(version: string): void;
   checkNow(): Promise<void>;
+  /** Application Linux : installation en un clic possible ou non. */
+  support: DesktopSupport;
+  install: InstallState;
+  installNow(): Promise<void>;
 }
+
+const NO_SUPPORT: DesktopSupport = { kind: null, available: false };
 
 export function useUpdates(): Updates {
   const platform: 'desktop' | 'web' = isDesktopApp() ? 'desktop' : 'web';
@@ -52,6 +67,32 @@ export function useUpdates(): Updates {
     }
   });
   const busy = useRef(false);
+  const [support, setSupport] = useState<DesktopSupport>(NO_SUPPORT);
+  const [install, setInstall] = useState<InstallState>({ step: 'idle' });
+  const installing = useRef(false);
+
+  useEffect(() => {
+    if (platform !== 'desktop') return;
+    let alive = true;
+    void desktopSupport().then((s) => alive && setSupport(s));
+    return () => {
+      alive = false;
+    };
+  }, [platform]);
+
+  const installNow = useCallback(async () => {
+    if (installing.current) return;
+    installing.current = true;
+    setInstall({ step: 'download', percent: null });
+    try {
+      const version = await installDesktopUpdate((p) => setInstall((s) => applyProgress(s, p)));
+      setInstall({ step: 'done', version });
+    } catch (e) {
+      setInstall({ step: 'error', message: e instanceof Error ? e.message : String(e) });
+    } finally {
+      installing.current = false;
+    }
+  }, []);
 
   const run = useCallback(async (force: boolean) => {
     if (busy.current) return;
@@ -114,6 +155,9 @@ export function useUpdates(): Updates {
       }
     },
     checkNow: () => run(true),
+    support,
+    install,
+    installNow,
   };
 }
 
@@ -130,6 +174,40 @@ export function UpdateBanner({
 }) {
   const [open, setOpen] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const inst = updates.install;
+  if (inst.step === 'done') {
+    return (
+      <div className="update-banner" role={saveFailed ? 'alert' : 'status'}>
+        {saveFailed ? (
+          <span>
+            <strong>La sauvegarde a échoué.</strong> Exporte ta partie avant de redémarrer, sinon la progression depuis la dernière sauvegarde sera perdue.
+          </span>
+        ) : (
+          <span>{describeInstall(inst, updates.support.kind)} Ta partie est sauvegardée avant le redémarrage.</span>
+        )}
+        <div className="actions">
+          {saveFailed && (
+            <button type="button" className="btn btn-primary" onClick={onExport}>
+              Exporter la partie
+            </button>
+          )}
+          <button
+            type="button"
+            className={saveFailed ? 'btn btn-danger' : 'btn btn-primary'}
+            onClick={async () => {
+              if (!saveFailed && !(await onBeforeReload())) {
+                setSaveFailed(true);
+                return;
+              }
+              await restartDesktopApp();
+            }}
+          >
+            {saveFailed ? 'Redémarrer quand même' : 'Redémarrer le jeu'}
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (updates.deployed) {
     return (
       <div className="update-banner" role={saveFailed ? 'alert' : 'status'}>
@@ -169,7 +247,9 @@ export function UpdateBanner({
   }
   const r = updates.result;
   if (!r || r.kind !== 'update' || updates.dismissed === r.release.version) return null;
-  const hints = installHints(r.release.version, updates.platform);
+  const hints = installHints(r.release.version, updates.platform, updates.support.kind);
+  const oneClick = updates.support.available;
+  const busy = inst.step === 'download' || inst.step === 'installing';
   return (
     <div className="update-banner" role="status">
       <span>
@@ -179,13 +259,31 @@ export function UpdateBanner({
         <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Masquer' : 'Voir les nouveautés'}
         </button>
-        <button type="button" className="btn btn-primary" onClick={() => void openExternal(r.release.url)}>
+        {oneClick && (
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void updates.installNow()}>
+            {busy ? 'Installation en cours…' : inst.step === 'error' ? 'Réessayer l’installation' : 'Installer la mise à jour'}
+          </button>
+        )}
+        <button type="button" className={oneClick ? 'btn' : 'btn btn-primary'} onClick={() => void openExternal(r.release.url)}>
           Télécharger
         </button>
-        <button type="button" className="btn btn-ghost" onClick={() => updates.dismiss(r.release.version)}>
-          Ignorer cette version
-        </button>
+        {!busy && (
+          <button type="button" className="btn btn-ghost" onClick={() => updates.dismiss(r.release.version)}>
+            Ignorer cette version
+          </button>
+        )}
       </div>
+      {busy && (
+        <div className="update-progress" role="status" aria-live="polite">
+          <progress max={100} value={inst.step === 'download' && inst.percent !== null ? inst.percent : undefined} />
+          <span className="small">{describeInstall(inst, updates.support.kind)}</span>
+        </div>
+      )}
+      {inst.step === 'error' && (
+        <p className="update-progress error small" role="alert">
+          {inst.message}
+        </p>
+      )}
       {open && (
         <div className="update-details">
           {r.release.notes ? <pre className="update-notes">{r.release.notes}</pre> : <p className="muted">Pas de détail fourni pour cette version.</p>}
@@ -202,18 +300,32 @@ export function UpdateBanner({
   );
 }
 
+const KIND_LABEL: Record<string, string> = {
+  appimage: 'application Linux, AppImage',
+  deb: 'application Linux, paquet Debian',
+  arch: 'application Linux, paquet Arch',
+  none: 'application Linux',
+};
+
 /** Section de l'onglet Système. */
 export function UpdateSettings({ updates }: { updates: Updates }) {
   const r = updates.result;
   return (
     <div>
       <p className="small">
-        Version installée : <strong>{updates.current}</strong> ({updates.platform === 'desktop' ? 'application Linux' : 'version web'}).
+        Version installée : <strong>{updates.current}</strong> ({updates.platform === 'desktop' ? KIND_LABEL[updates.support.kind ?? 'none'] : 'version web'}).
       </p>
       <label className="check">
         <input type="checkbox" checked={updates.autoCheck} onChange={(e) => updates.setAutoCheck(e.target.checked)} /> Vérifier automatiquement les mises à jour
       </label>
       <p className="muted small">La vérification interroge api.github.com au plus une fois toutes les 6 h. Aucune donnée de partie n'est envoyée.</p>
+      {updates.platform === 'desktop' && (
+        <p className="muted small">
+          {updates.support.available
+            ? 'Quand une version est disponible, « Installer la mise à jour » la télécharge, vérifie sa signature puis l’installe. Rien n’est installé sans ton clic.'
+            : 'Installation en un clic indisponible pour cette installation : télécharge la nouvelle version depuis GitHub.'}
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="btn" disabled={updates.checking} onClick={() => void updates.checkNow()}>
           {updates.checking ? 'Vérification…' : 'Vérifier maintenant'}

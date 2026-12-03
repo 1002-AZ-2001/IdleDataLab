@@ -56,12 +56,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - name: Paquet Debian/Ubuntu
-        run: npx tauri build --bundles deb
+      - name: Paquet Debian/Ubuntu et AppImage
+        run: npx tauri build --bundles deb,appimage
       - name: Rassembler les fichiers
         run: |
           mkdir -p out
           cp "src-tauri/target/release/bundle/deb/IdleDataLab_${VERSION}_amd64.deb" out/
+          cp "src-tauri/target/release/bundle/appimage/IdleDataLab_${VERSION}_amd64.AppImage" out/
           tar -czf "out/idledatalab-web-${VERSION}.tar.gz" -C dist .
           ls -l out
       - uses: actions/upload-artifact@v7
@@ -100,10 +101,24 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
+      - name: Nouveautés de la version
+        # Section de CHANGELOG.md correspondant à la version (affichée aussi dans le jeu).
+        run: awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { f = 1; next } /^## / { if (f) exit } f' CHANGELOG.md > changes.md
+      - name: Signatures et manifeste de mise à jour (latest.json)
+        # Sans le secret TAURI_SIGNING_PRIVATE_KEY, la release est publiée sans mise à jour en un clic.
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: node scripts/update-manifest.mjs files "$VERSION" changes.md
       - name: Sommes SHA-256
         working-directory: files
         run: |
@@ -111,8 +126,6 @@ jobs:
           cat SHA256SUMS
       - name: Créer le tag sur le commit testé et la release
         run: |
-          # Nouveautés : section de CHANGELOG.md correspondant à la version (affichée aussi dans le jeu).
-          awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { f = 1; next } /^## / { if (f) exit } f' CHANGELOG.md > changes.md
           cat > notes.md <<NOTES
           ## IdleDataLab v${VERSION}
 
@@ -126,6 +139,8 @@ jobs:
           | --- | --- |
           | \`IdleDataLab_${VERSION}_amd64.deb\` | Debian 13+, Ubuntu 24.04+ : \`sudo apt install ./IdleDataLab_${VERSION}_amd64.deb\` |
           | \`idledatalab-${VERSION}-1-x86_64.pkg.tar.zst\` | Arch Linux : \`sudo pacman -U idledatalab-${VERSION}-1-x86_64.pkg.tar.zst\` |
+          | \`IdleDataLab_${VERSION}_amd64.AppImage\` | Distributions récentes (glibc 2.39+, comme Ubuntu 24.04) : \`chmod +x IdleDataLab_${VERSION}_amd64.AppImage\` puis lancer le fichier |
+          | \`*.sig\`, \`latest.json\` | Signatures et manifeste de la mise à jour en un clic (si présents) |
           | \`idledatalab-web-${VERSION}.tar.gz\` | Site statique à servir derrière n'importe quel serveur web |
           | \`SHA256SUMS\` | Vérification : \`sha256sum -c SHA256SUMS --ignore-missing\` |
 
