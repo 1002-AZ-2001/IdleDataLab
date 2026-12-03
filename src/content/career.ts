@@ -318,10 +318,12 @@ export const CONTRACTS = {
   maxActive: 3,
   /** Durée d'un contrat (secondes). */
   duration: [900, 2700] as const,
-  /** Débit demandé, en part de la capacité réseau au moment de l'offre. */
-  networkShare: [0.08, 0.25] as const,
-  /** Prix du Mbit/s par rapport à ce que rapportent les machines par Mbit/s. */
-  premium: [1.5, 3] as const,
+  /** Débit demandé, en part du débit utilisé par les machines au moment de l'offre… */
+  demandShare: [0.15, 0.4] as const,
+  /** … et au moins cette part de la capacité réseau (premiers contrats). */
+  minCapacityShare: 0.03,
+  /** Prix du Mbit/s par rapport à ce que rapportent les machines par Mbit/s : chaque contrat vaut environ 10 à 50 % de la production. */
+  premium: [0.6, 1.2] as const,
   /** Prix plancher du Mbit/s (€/s) quand les machines ne produisent encore rien. */
   floorPerMbps: 0.05,
   slaTarget: 0.999,

@@ -21,5 +21,12 @@ describe('Guide de démarrage', () => {
     expect(guideStep(s)?.id).toBe('spike');
     s.spikes.clicked = 1;
     expect(guideStep(s)).toBeNull();
+    s.contracts.offers = [{ id: 1, client: 'Client', mbps: 10, revenue: 1, duration: 900 }];
+    expect(guideStep(s)?.id).toBe('contract');
+    s.team.unpaid = true;
+    expect(guideStep(s)?.id).toBe('unpaid');
+    s.team.unpaid = false;
+    s.contracts.kept = 1;
+    expect(guideStep(s)).toBeNull();
   });
 });

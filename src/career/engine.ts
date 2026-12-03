@@ -657,15 +657,15 @@ function processSpikes(s: CareerState): void {
 // Contrats clients (v0.7)
 // ---------------------------------------------------------------------------
 
-/** Ce que rapporte un Mbit/s de machines (€/s), base du prix proposé par les clients. */
-function machineValuePerMbps(s: CareerState): number {
+/** Débit utilisé par les machines et ce qu'en rapporte chaque Mbit/s (€/s) : base des offres clients. */
+function machineTraffic(s: CareerState): { mbps: number; perMbps: number } {
   let value = 0;
   let mbps = 0;
   for (const m of MACHINES) {
     value += s.machines[m.id] * m.production * machineMultiplier(s, m.id);
     mbps += s.machines[m.id] * m.mbps;
   }
-  return mbps > 0 ? (value * globalMultiplier(s)) / mbps : 0;
+  return { mbps, perMbps: mbps > 0 ? (value * globalMultiplier(s)) / mbps : 0 };
 }
 
 export function offerCount(s: CareerState): number {
@@ -674,8 +674,10 @@ export function offerCount(s: CareerState): number {
 
 function makeOffer(s: CareerState): ContractOffer {
   const client = CONTRACTS.clients[Math.floor(nextRandom(s) * CONTRACTS.clients.length)];
-  const mbps = Math.max(1, Math.round(infraCapacity(s, 'network') * between(s, CONTRACTS.networkShare)));
-  const perMbps = Math.max(CONTRACTS.floorPerMbps, machineValuePerMbps(s)) * between(s, CONTRACTS.premium);
+  const traffic = machineTraffic(s);
+  const wanted = traffic.mbps * between(s, CONTRACTS.demandShare);
+  const mbps = Math.max(1, Math.round(Math.max(wanted, infraCapacity(s, 'network') * CONTRACTS.minCapacityShare)));
+  const perMbps = Math.max(CONTRACTS.floorPerMbps, traffic.perMbps) * between(s, CONTRACTS.premium);
   const revenue = mbps * perMbps * (1 + TEAM.salesRevenue * working(s, 'sales'));
   const duration = Math.round(between(s, CONTRACTS.duration) / 60) * 60;
   return { id: s.contracts.nextId++, client, mbps, revenue, duration };

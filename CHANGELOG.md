@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.7.0]
+
+- **Équipe** : embauche des techniciens (pannes plus courtes et plus rares), des opérateurs (une requête par seconde chacun) et des commerciaux (contrats mieux payés, une offre de plus). Chacun coûte un salaire par seconde. Si le solde tombe à zéro, l'équipe s'arrête jusqu'à ce que la caisse se remplisse : le solde ne devient jamais négatif.
+- **Clients et SLA** : signe des contrats dans le nouvel onglet Clients. Chacun occupe du débit réseau et rapporte un revenu fixe. Une panne ou une saturation réduit le paiement ; une disponibilité d'au moins 99,9 % jusqu'au bout rapporte une prime.
+- Trois nouveaux succès : Première embauche, Parole tenue, Fournisseur de confiance.
+- Les sauvegardes de la version 0.6.0 sont converties automatiquement.
+
 ## [0.6.0]
 
 - **Mise à jour en un clic** (application Linux) : quand une nouvelle version est disponible, « Installer la mise à jour » télécharge le paquet, vérifie sa signature, l'installe puis propose de redémarrer. Rien n'est installé sans ton clic. Sur .deb et Arch, le système demande ton mot de passe administrateur.

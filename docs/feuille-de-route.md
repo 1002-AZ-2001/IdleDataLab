@@ -25,7 +25,7 @@ Impact sur le moteur : nouvelles bornes d'intégration à chaque changement d'he
   - AppImage : téléchargement, vérification de la signature, installation et redémarrage ;
   - paquets .deb et Arch : téléchargement, vérification du SHA-256, puis installation avec `apt` ou `pacman` après saisie du mot de passe administrateur.
 
-## 0.7.0 — Équipe, contrats clients et SLA
+## 0.7.0 — Équipe, contrats clients et SLA (en cours)
 
 - **Équipe à embaucher**, avec un salaire par seconde :
   - techniciens : réparation automatique plus rapide, prévention des pannes ;
@@ -35,6 +35,14 @@ Impact sur le moteur : nouvelles bornes d'intégration à chaque changement d'he
 - **SLA** : une prime si le service reste au-dessus de 99,9 % sur la période, une pénalité pendant les pannes et les saturations. Le tableau de bord indique la disponibilité de chaque client.
 
 Impact sur le moteur : la disponibilité est intégrée par segment, avec une borne à chaque début ou fin de panne et de saturation.
+
+Règles retenues (valeurs dans `src/content/career.ts`, `TEAM` et `CONTRACTS`) :
+
+- Salaire du k-ième employé d'un rôle : salaire de base × croissance^k ; frais d'embauche de 60 s de salaire ; aucun remboursement au départ.
+- Solde à zéro : salaires et effets suspendus, reprise quand le solde couvre 120 s de salaires. Le solde ne devient jamais négatif, même hors ligne.
+- Offres renouvelées toutes les 10 min (2 + une par commercial), 3 contrats au plus. Débit demandé : 15 à 40 % du débit des machines ; revenu : environ 10 à 50 % de leur production.
+- Service dégradé (panne en cours ou saturation) : le contrat paie 50 % × le facteur de service. Prime de fin de 25 % du revenu prévu si la disponibilité atteint 99,9 %.
+- La levée de fonds remet l'équipe et les contrats à zéro.
 
 ## 0.8.0 — Recherche
 

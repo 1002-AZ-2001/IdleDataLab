@@ -147,6 +147,19 @@ describe('Contrats clients', () => {
     }
   });
 
+  it('une offre vaut entre 5 et 50 % de la production des machines', () => {
+    const s = started();
+    s.stage = 2;
+    s.machines.server1u = 6;
+    s.machines.storage = 2;
+    const after = advanceCareer(s, s.contracts.nextOffersAt - s.time + 0.5);
+    const production = careerRates(after).production;
+    for (const o of after.contracts.offers) {
+      expect(o.revenue / production).toBeGreaterThan(0.05);
+      expect(o.revenue / production).toBeLessThan(0.5);
+    }
+  });
+
   it('un commercial apporte une offre de plus', () => {
     let s = started();
     s = ok(hire(s, 'sales'));
