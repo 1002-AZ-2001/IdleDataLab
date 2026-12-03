@@ -7,7 +7,18 @@ interface Props {
   onWork(x: number, y: number): void;
   onSpike(x: number, y: number): void;
   onIncident(x: number, y: number): void;
+  /** Marges (px) couvertes par les panneaux posés sur la vue. */
+  inset?: ViewInset;
 }
+
+export interface ViewInset {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+const NO_INSET: ViewInset = { top: 0, right: 0, bottom: 0, left: 0 };
 
 function hasWebGL(): boolean {
   try {
@@ -19,7 +30,7 @@ function hasWebGL(): boolean {
 }
 
 /** Vue 3D isométrique chargée à la demande. Sans WebGL, affiche une vue de repli. */
-export function SceneView({ view, lowQuality, onWork, onSpike, onIncident }: Props) {
+export function SceneView({ view, lowQuality, onWork, onSpike, onIncident, inset = NO_INSET }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<DatacenterScene | null>(null);
   const handlers = useRef({ onWork, onSpike, onIncident });
@@ -40,9 +51,9 @@ export function SceneView({ view, lowQuality, onWork, onSpike, onIncident }: Pro
         instance = new DatacenterScene(host.current, {
           lowQuality,
           reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
-          onWorkClick: (x, y) => handlers.current.onWork(x, y),
-          onSpikeClick: (x, y) => handlers.current.onSpike(x, y),
-          onIncidentClick: (x, y) => handlers.current.onIncident(x, y),
+          onWorkClick: (x, y) => handlers.current.onWork(...toScene(x, y)),
+          onSpikeClick: (x, y) => handlers.current.onSpike(...toScene(x, y)),
+          onIncidentClick: (x, y) => handlers.current.onIncident(...toScene(x, y)),
         });
         scene.current = instance;
         setState('ready');
@@ -58,6 +69,20 @@ export function SceneView({ view, lowQuality, onWork, onSpike, onIncident }: Pro
   useEffect(() => {
     scene.current?.update(view);
   }, [view, state]);
+
+  useEffect(() => {
+    scene.current?.setViewInset(inset);
+  }, [inset, state]);
+
+  /** Position d'un clic, ramenée au bloc .c-scene qui affiche les gains flottants. */
+  function toScene(x: number, y: number): [number, number] {
+    const el = host.current;
+    const box = el?.closest('.c-scene');
+    if (!el || !box) return [x, y];
+    const a = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    return [x + a.left - b.left, y + a.top - b.top];
+  }
 
   return (
     <div className="scene-host" ref={host} role="img" aria-label="Vue isométrique de ton datacenter. Clique sur le matériel pour traiter des requêtes.">

@@ -95,6 +95,8 @@ export class DatacenterScene {
   private zoom = 1;
   private target = new THREE.Vector3();
   private viewSize = 6;
+  /** Marges (px) couvertes par des panneaux posés sur la vue : la pièce est cadrée dans le reste. */
+  private inset = { top: 0, right: 0, bottom: 0, left: 0 };
   private raf = 0;
   private lastLed = 0;
   private resizeObs: ResizeObserver;
@@ -222,6 +224,14 @@ export class DatacenterScene {
       kind === 'cooling' ? new THREE.Vector3(w / 2 - 1.0, WALL_H, -d / 2 + 0.4) : kind === 'power' ? new THREE.Vector3(w / 2 - 2.2, WALL_H, -d / 2 + 0.4) : new THREE.Vector3(-w / 2 + 0.4, WALL_H, -d / 4);
     this.beacon.position.copy(pos);
     this.beaconLight.position.set(pos.x, pos.y + 0.3 * scale, pos.z + 0.4);
+  }
+
+  /** Indique les marges (px) masquées par des panneaux, pour centrer la pièce dans la zone visible. */
+  setViewInset(inset: { top: number; right: number; bottom: number; left: number }): void {
+    const i = this.inset;
+    if (i.top === inset.top && i.right === inset.right && i.bottom === inset.bottom && i.left === inset.left) return;
+    this.inset = { ...inset };
+    this.updateCamera();
   }
 
   zoomBy(factor: number): void {
@@ -588,13 +598,23 @@ export class DatacenterScene {
 
   private updateCamera(): void {
     const { clientWidth: w, clientHeight: h } = this.container;
-    const aspect = w && h ? w / h : 1.5;
-    // Écran étroit (mobile) : élargir le cadrage pour garder toute la pièce.
+    const fw = w || 300;
+    const fh = h || 200;
+    // Zone visible : la vue moins les panneaux posés dessus. Le cadrage se calcule sur elle.
+    const { top, right, bottom, left } = this.inset;
+    const vw = Math.max(80, fw - left - right);
+    const vh = Math.max(80, fh - top - bottom);
+    const aspect = vw / vh;
+    // Zone étroite (mobile) : élargir le cadrage pour garder toute la pièce.
     const half = (this.viewSize / this.zoom) * (aspect < 1.2 ? 1.2 / aspect : 1);
-    this.camera.left = -half * aspect;
-    this.camera.right = half * aspect;
-    this.camera.top = half;
-    this.camera.bottom = -half;
+    const perPx = (2 * half) / vh;
+    // Décalage du centre de la zone visible par rapport au centre de la vue (px).
+    const cx = (left - right) / 2;
+    const cy = (top - bottom) / 2;
+    this.camera.left = (-fw / 2 - cx) * perPx;
+    this.camera.right = (fw / 2 - cx) * perPx;
+    this.camera.top = (fh / 2 + cy) * perPx;
+    this.camera.bottom = (-fh / 2 + cy) * perPx;
     const dist = 40;
     const elev = Math.atan(1 / Math.SQRT2); // angle isométrique
     this.camera.position.set(
@@ -680,7 +700,7 @@ export class DatacenterScene {
       if (!this.dragging && Math.hypot(dx, dy) > 6) this.dragging = true;
       if (this.dragging) {
         const rect = this.renderer.domElement.getBoundingClientRect();
-        const worldPerPx = (2 * this.viewSize) / this.zoom / rect.height;
+        const worldPerPx = (this.camera.top - this.camera.bottom) / rect.height;
         const right = new THREE.Vector3(-Math.sin(this.angle), 0, Math.cos(this.angle));
         const fwd = new THREE.Vector3(-Math.cos(this.angle), 0, -Math.sin(this.angle));
         this.target.copy(this.pointerDown.target).addScaledVector(right, -dx * worldPerPx).addScaledVector(fwd, dy * worldPerPx * 1.4);

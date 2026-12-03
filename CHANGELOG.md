@@ -4,6 +4,12 @@ Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la releas
 
 ## [Non publié]
 
+- **Nouvelle interface sur grand écran** : la vue 3D occupe toute la fenêtre et les panneaux se posent dessus. Les indicateurs sont en haut, la gestion à droite et la progression en bas à gauche. La pièce se cadre automatiquement dans la partie visible.
+- **Icônes** :
+  - sur les indicateurs, les onglets et les fiches d'achat ;
+  - pastilles d'état sur les ressources (« De la marge », « Tendu », « Saturé », « En panne ») et sur le prochain palier (« Épargne », « Prêt »).
+- **Progression repliable** : le choix est retenu. Son en-tête affiche la dernière nouvelle du journal.
+- **Organisation** : l'onglet Infrastructure est rangé en sections (capacités, énergie verte, espace) ; le son se coupe avec un bouton icône.
 - **Interface plus lisible** :
   - un onglet s'ouvre toujours en haut de sa liste ;
   - la raison d'un achat impossible s'affiche sous le bouton, en texte lisible ;
