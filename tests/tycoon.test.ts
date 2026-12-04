@@ -9,6 +9,7 @@ import {
   confirmTest,
   createOffer,
   createTycoon,
+  declineProject,
   freeWeek,
   hireRecruit,
   launchEvent,
@@ -328,6 +329,17 @@ describe('Tycoon v2 · catalogue et saison', () => {
     const n = clearInbox(ok(freeWeek(s, 'support')));
     expect(n.projects.find((p) => p.id === 'nuit')!.status).toBe('expired');
     expect(briefsLostByFreeWeek(createTycoon()).map((p) => p.id)).toEqual(['docks']);
+  });
+
+  it('semaine libre : la recherche peut sauver un brief de même famille', () => {
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' }));
+    s = ok(declineProject(s, 'nuit'));
+    while (s.week < 9) s = clearInbox(ok(freeWeek(s, 'support')));
+    expect(s.research).toBe('available');
+    expect(briefsLostByFreeWeek(s, 'support').map((p) => p.id)).toEqual(['inscriptions']);
+    expect(briefsLostByFreeWeek(s, 'research')).toEqual([]);
+    s = clearInbox(ok(freeWeek(s, 'research')));
+    expect(s.projects.find((p) => p.id === 'inscriptions')!.status).toBe('brief');
   });
 
   it('recrue après le premier bilan, 120 €/semaine', () => {
