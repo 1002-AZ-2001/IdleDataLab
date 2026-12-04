@@ -37,6 +37,16 @@ const PATHS = {
   flag: 'M5 21V4 M5 4h11l-2 4 2 4H5',
   chevronUp: 'M6 15l6-6 6 6',
   chevronDown: 'M6 9l6 6 6-6',
+  // Mode Tycoon
+  home: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6',
+  calendar: 'M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4',
+  forward: 'M5 5l7 7-7 7 M13 5l7 7-7 7',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  alert: 'M12 3l9.5 17h-19z M12 10v4.5 M12 17.5h.01',
+  folder: 'M3 6h6l2 2.5h10V19H3z',
+  list: 'M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01',
+  tag: 'M3 12V4h8l10 10-8 8z M7.5 8.5h.01',
+  test: 'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3 M7.5 15h9',
 } as const;
 
 export type IconName = keyof typeof PATHS;

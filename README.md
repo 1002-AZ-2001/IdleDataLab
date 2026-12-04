@@ -2,9 +2,34 @@
 
 Jeu incrémental de gestion de datacenter, en solo et en français. Il se joue dans le navigateur, s'installe sur Linux et s'auto-héberge facilement.
 
-Tu démarres dans un garage avec une étagère et une prise. Clique pour traiter des requêtes, achète du matériel, agrandis ton installation palier après palier, et laisse tourner : ton datacenter gagne de l'argent pendant ton absence.
+L'écran d'accueil propose deux modes :
 
-## Comment jouer
+- **Ton hébergeur** (nouveau, au tour par tour) : fonde un hébergeur régional, livre des projets sur mesure et transforme tes architectures en offres.
+- **Ancienne carrière** (mode idle) : le jeu incrémental d'origine, qui tourne même pendant ton absence. Une sauvegarde existante reste intacte, jouable et exportable.
+
+## Ton hébergeur : la saison pilote
+
+Tu es seul dans un garage, avec 8 000 €, une baie de 8U sur le circuit A et un emplacement libre sur B. La saison dure 12 semaines. Rien ne bouge pendant ton absence : une semaine passe seulement quand tu confirmes une décision.
+
+**Premier projet, « Le direct des Docks » (3 à 5 minutes)** :
+
+1. **Brief** : Camille Roussel veut diffuser un concert en semaine 4 sur quatre unités de calcul. Nomme le projet et choisis le devis standard (3 000 €) ou continuité (4 300 €, le direct doit survivre à la perte du circuit A). L'acompte de 40 % est encaissé à la signature.
+2. **Préparation** (1 semaine) : répartis 3 jetons entre Capacité (une unité préparée de plus) et Fiabilité (une vérification de finition de plus).
+3. **Installation** (1 semaine) : Compact (un hôte sur A, 1 200 €) ou Avec secours (un hôte sur A et un sur B, baie B comprise : 3 300 €). Le fondateur monte le matériel, qui apparaît dans la baie.
+4. **Essais** (1 semaine) : essai de charge (+1 unité préparée) ou essai de reprise (valide la bascule sur B, +1 vérification). Déplacer une machine rend l'essai périmé.
+5. **Le soir du concert** : le moteur calcule le résultat à la confirmation, la séquence ne fait que le rejouer. Le bilan donne une note sur 10 (4 pour le service de base, 3 pour la promesse signée, jusqu'à 3 pour la finition), ce qui s'est passé, l'avis du client, le bilan financier et une piste concrète.
+
+Deux stratégies de référence : 3 Capacité + Compact + essai de charge donne 7/10 ; continuité + 1 Capacité/2 Fiabilité + Avec secours + essai de reprise donne 10/10.
+
+**Ensuite** : deux autres projets arrivent (**Bande de nuit**, une restauration après effacement où une réplique ne suffit pas ; **Ouverture des inscriptions**, un pic avec budget plafonné). Hors projet, une **semaine libre** sert au support, à la prospection ou à la recherche **Modèle de déploiement** (la préparation d'un projet de même famille ne coûte plus de semaine). Publie une **offre à ton prix** à partir d'un projet livré : associations (90 €/semaine au plus), organisateurs (150 €, continuité validée exigée), studios (70 €, restauration validée exigée). Après le premier bilan, tu peux recruter **Malik** (120 €/semaine), qui prend le support ou la prospection au second bureau.
+
+**Commandes** : Entrée ouvre l'action du bas, 1 à 4 choisissent une option dans une fenêtre, Entrée confirme, Espace passe une séquence, Échap ferme. Les séquences se jouent à ×1, ×2 ou ×4 ; la vitesse et la réduction des animations ne changent jamais le résultat. Le garage est un SVG isométrique : aucun WebGL n'est nécessaire. Cliquer le bureau, les baies ou les affiches ouvre les fiches du **Bureau** (Dossier, Catalogue, Portfolio, Équipe et matériel, Journal, Partie).
+
+Les réglages (prix, durées, cohortes) sont dans `src/content/tycoon.ts`.
+
+## Comment jouer à l'ancienne carrière (mode idle)
+
+Tu démarres dans un garage avec une étagère et une prise. Clique pour traiter des requêtes, achète du matériel, agrandis ton installation palier après palier, et laisse tourner : ton datacenter gagne de l'argent pendant ton absence.
 
 Une partie infinie inspirée des jeux incrémentaux :
 
@@ -144,6 +169,8 @@ Les parties sont conservées **dans le navigateur** (IndexedDB), ou dans le prof
 - À la réouverture, le temps écoulé est simulé et un récit résume ce qui s'est passé.
 - Un seul onglet écrit à la fois ; les autres sont en lecture seule et prennent le relais quand le premier se ferme.
 - Export et import JSON dans l'onglet **Système**. Un fichier invalide est refusé sans toucher à la partie en cours.
+- **Ton hébergeur** a sa propre sauvegarde (clé `tycoon-v1`, format version 2), son propre verrou d'onglet et son propre export (Bureau, fiche **Partie**). Chaque décision est enregistrée aussitôt : la partie reprend à la même semaine et au même choix, sans rejouer une semaine ni un paiement. Un import vérifie le mode, la version, la cohérence de la trésorerie et l'unicité des semaines avant toute écriture. La durée de ton premier projet est mesurée sur l'appareil uniquement (`idledatalab-tycoon-first-ms`).
+- L'accueil lit les deux sauvegardes sans les modifier et permet d'exporter l'ancienne carrière.
 
 ## Mises à jour
 
@@ -188,11 +215,12 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/content/` | Données d'équilibrage de la carrière (`career.ts`). |
+| `src/content/` | Données d'équilibrage de la carrière (`career.ts`) et de la saison Tycoon (`tycoon.ts`). |
 | `src/career/` | Moteur pur de la carrière : `advanceCareer`, commandes, sauvegarde. |
+| `src/tycoon/` | Moteur pur de « Ton hébergeur » : phases, jetons, plans, essais, note sur 10, semaines libres, catalogue, grand livre. |
 | `src/scene3d/` | Vue isométrique three.js, chargée à la demande. |
 | `src/storage/` | IndexedDB et élection de l'onglet rédacteur. |
-| `src/ui/` | Interface React (`career/`) et bannière de mise à jour. |
+| `src/ui/` | Accueil, interfaces React (`career/`, `tycoon/`) et bannière de mise à jour. |
 | `tests/` | Tests Vitest : moteurs, équivalence temporelle, sauvegardes, bot d'équilibrage. |
 | `src-tauri/` | Application de bureau Tauri. |
 | `packaging/` | Icône source et paquet Arch Linux. |
