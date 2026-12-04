@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /** Ouvre ou ferme une boîte <dialog> modale native (focus piégé, Échap, retour du focus). */
-function useModal(open: boolean) {
+export function useModal(open: boolean) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;

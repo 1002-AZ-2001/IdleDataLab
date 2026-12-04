@@ -116,9 +116,11 @@ interface Float {
 interface Props {
   session: CareerSession;
   updates: Updates;
+  /** Retour à l'accueil (choix du mode). */
+  onHome?(): void;
 }
 
-export function CareerApp({ session, updates }: Props) {
+export function CareerApp({ session, updates, onHome }: Props) {
   const { world } = session;
   const readOnly = session.role !== 'writer';
   const [tab, setTab] = useState<Tab>('hardware');
@@ -313,6 +315,11 @@ export function CareerApp({ session, updates }: Props) {
           </span>
           {rushActive(world) && <span className="pill pill-rush">Rush ×5 · {Math.ceil(world.spikes.rushUntil - world.time)} s</span>}
           {world.incidents.active && <span className="pill pill-alert">{INCIDENTS.kinds[world.incidents.active.kind].name}</span>}
+          {onHome && (
+            <button type="button" className="icon-btn tip-below" aria-label="Accueil" data-tip="Accueil" onClick={onHome}>
+              <Icon name="home" />
+            </button>
+          )}
           <button
             type="button"
             className="icon-btn tip-below"

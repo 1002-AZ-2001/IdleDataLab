@@ -2,6 +2,16 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [Non publié]
+
+- **Nouveau mode « Ton hébergeur »**, au tour par tour : une saison pilote de 12 semaines. Tu fondes un hébergeur régional avec 8 000 €, une baie sur le circuit A et deux salariés.
+  - Projets sur mesure en cinq étapes : brief, devis, plan, essais, lancement. Trois briefs : le direct d'un concert, la sauvegarde d'un studio de son, le pic d'inscriptions d'une association.
+  - Plan de la salle en 2D : deux circuits électriques, des baies, des machines et leurs réservations. Il se joue au clavier et sans WebGL.
+  - Essais isolés (coupure du circuit A, effacement d'une session) : ils ne coûtent rien, ne font pas avancer le calendrier et deviennent périmés si le plan change.
+  - Recette, débrief à trois voix, correction datée en cas d'échec, modèles réutilisables, offres publiques avec tarif et niveau de service, abonnés, support et renouvellement, bilan de saison.
+  - Chaque mouvement de caisse est une écriture unique : recharger ou ouvrir deux onglets ne paie jamais deux fois.
+- **Écran d'accueil** : choisir entre la nouvelle entreprise et l'ancienne carrière. Une carrière existante reste intacte, jouable et exportable ; elle n'est pas convertie. Le dernier mode ouvert est retenu, un bouton « Accueil » permet d'en changer.
+
 ## [0.7.1]
 
 - **Nouvelle interface sur grand écran** : la vue 3D occupe toute la fenêtre et les panneaux se posent dessus. Les indicateurs sont en haut, la gestion à droite et la progression en bas à gauche. La pièce se cadre automatiquement dans la partie visible.
