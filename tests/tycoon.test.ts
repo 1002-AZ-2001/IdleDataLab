@@ -1,390 +1,360 @@
 import { describe, expect, it } from 'vitest';
+import { START_CASH, WEEKLY } from '../src/content/tycoon';
 import {
   ack,
-  advanceWeek,
-  assign,
   buyEquipment,
-  buyRack,
+  confirmInstall,
+  confirmPrep,
+  confirmTest,
   createOffer,
   createTycoon,
-  declineProject,
-  freeUnits,
+  freeWeek,
+  hireRecruit,
+  launchEvent,
+  measure,
   moveEquipment,
-  offerStats,
+  nextAction,
+  physicalCapacity,
   planKey,
-  reserve,
+  quotePlan,
   runTest,
-  saveTemplate,
   seasonReport,
-  signQuote,
-  simulateEvent,
-  simulateRestore,
-  validProof,
+  setRecruitPost,
+  startProject,
+  testValid,
   type Result,
   type TycoonState,
 } from '../src/tycoon/engine';
-import { makeTycoonSave, parseTycoonImport, validateTycoonSave } from '../src/tycoon/save';
+import { makeTycoonSave, validateTycoonSave } from '../src/tycoon/save';
 
 function ok(r: Result): TycoonState {
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 
-function task(s: TycoonState, match: string): string {
-  const t = s.tasks.find((x) => x.label.includes(match));
-  if (!t) throw new Error(`Tâche introuvable : ${match} (${s.tasks.map((x) => x.label).join(' / ')})`);
-  return t.id;
-}
-
-function host(s: TycoonState, label: string): string {
-  return s.equipment.find((e) => e.label === label)!.id;
-}
-
-/** Avance d'une semaine après avoir confirmé les bilans et réceptions. */
-function next(s: TycoonState): TycoonState {
+function clearInbox(s: TycoonState): TycoonState {
   let n = s;
-  for (const i of n.inbox.filter((x) => x.kind !== 'brief')) n = ok(ack(n, i.id));
-  return ok(advanceWeek(n));
+  while (n.inbox.length) n = ok(ack(n, n.inbox[0].id));
+  return n;
 }
 
-/** Concert au devis continuité : baie B + un hôte, un hôte sur A, bascule configurée. */
-function continuityConcert(): TycoonState {
-  let s = createTycoon();
-  s = ok(signQuote(s, 'docks', 'continuity'));
-  s = ok(buyRack(s));
-  s = ok(buyEquipment(s, 'host', 'B1'));
-  s = ok(buyEquipment(s, 'host', 'A1'));
-  s = ok(assign(s, 'ines', { type: 'task', taskId: task(s, 'Concevoir le plan du direct') }));
-  s = ok(assign(s, 'malik', { type: 'task', taskId: task(s, 'baie B et Hôte 1') }));
-  s = next(s); // S2
-  s = ok(assign(s, 'ines', { type: 'task', taskId: task(s, 'Intégrer le service') }));
-  s = ok(assign(s, 'malik', { type: 'task', taskId: task(s, 'Installer Hôte 2') }));
-  s = next(s); // S3
-  s = ok(assign(s, 'ines', { type: 'task', taskId: task(s, 'bascule') }));
-  // Le premier hôte réservé porte le direct (A) ; le second est en secours (B).
-  s = ok(reserve(s, 'docks', host(s, 'Hôte 2'), 4));
-  s = ok(reserve(s, 'docks', host(s, 'Hôte 1'), 4));
-  s = next(s); // S4
-  return s;
+type Docks = { quote: 'standard' | 'continuity'; cap: number; plan: 'compact' | 'secours'; test: 'load' | 'failover' };
+
+function playDocks(o: Docks, s0 = createTycoon()): TycoonState {
+  let s = ok(startProject(s0, 'docks', 'Live Docks', o.quote));
+  s = ok(confirmPrep(s, 'docks', o.cap));
+  s = ok(confirmInstall(s, 'docks', o.plan));
+  s = ok(confirmTest(s, 'docks', o.test));
+  expect(s.week).toBe(4);
+  return ok(launchEvent(s, 'docks'));
 }
 
-describe('Tycoon : concert et devis', () => {
-  it('démarre avec 8 000 €, une baie sur A, deux salariés et le brief du concert', () => {
-    const s = createTycoon();
-    expect(s.cash).toBe(800_000);
-    expect(s.week).toBe(1);
-    expect(s.rackB).toBe('none');
-    expect(s.staff).toHaveLength(2);
-    expect(s.inbox.map((i) => i.ref)).toEqual(['docks']);
-    // Un brief n'interrompt pas l'avance : il expire à la date du client.
-    let n = s;
-    for (let i = 0; i < 4; i++) n = ok(advanceWeek(n));
-    expect(n.projects[0].status).toBe('expired');
-  });
+const docks = (s: TycoonState) => s.projects.find((p) => p.id === 'docks')!;
 
-  it('calcul de contrôle continuité : 8 000 → 9 720 → 6 420, puis solde de 2 580 €', () => {
+describe('Tycoon v2 · premier projet', () => {
+  it('calcul de contrôle : acompte puis matériel secouru', () => {
     let s = createTycoon();
-    s = ok(signQuote(s, 'docks', 'continuity'));
+    expect(s.cash).toBe(START_CASH);
+    s = ok(startProject(s, 'docks', 'Live', 'continuity'));
     expect(s.cash).toBe(972_000);
-    s = ok(buyRack(s));
-    s = ok(buyEquipment(s, 'host', 'B1'));
-    s = ok(buyEquipment(s, 'host', 'A1'));
-    expect(s.cash).toBe(642_000);
-    // La baie et le premier hôte de B forment une seule tâche de chantier.
-    expect(s.tasks.filter((t) => t.ref.type === 'install')).toHaveLength(2);
-
-    const c = continuityConcert();
-    const before = c.cash;
-    const after = ok(advanceWeek(c));
-    const solde = after.ledger.find((e) => e.id === 'docks:solde')!;
-    expect(solde.amount).toBe(258_000);
-    expect(after.projects[0].outcome!.verdict).toBe('reussi');
-    expect(after.refs).toContain('continuite');
-    // Tout le reste de la variation vient des charges de la semaine.
-    const charges = after.ledger.filter((e) => e.week === 4 && e.amount < 0).reduce((a, e) => a + e.amount, 0);
-    expect(after.cash).toBe(before + 258_000 + charges);
+    expect(quotePlan(s, 'docks', 'secours').price).toBe(330_000);
+    expect(quotePlan(s, 'docks', 'compact').price).toBe(120_000);
+    s = ok(confirmPrep(s, 'docks', 1));
+    s = ok(confirmInstall(s, 'docks', 'secours'));
+    const material = s.ledger.filter((e) => e.kind === 'achat').reduce((a, e) => a + e.amount, 0);
+    expect(972_000 + material).toBe(642_000);
   });
 
-  it('devis standard seul : le solde dû après l’acompte est de 1 280 € si la continuité échoue', () => {
-    let s = continuityConcert();
-    // Sans bascule : on retire la réservation de l'hôte sur B.
-    s = ok(reserve(s, 'docks', host(s, 'Hôte 1'), 0));
-    const after = ok(advanceWeek(s));
-    expect(after.ledger.find((e) => e.id === 'docks:solde')!.amount).toBe(128_000);
-    expect(after.projects[0].outcome!.verdict).toBe('partiel');
-    expect(after.refs).not.toContain('continuite');
+  it('parcours A : 3 Capacité, Compact, essai de charge → 7/10', () => {
+    const s = playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' });
+    const p = docks(s);
+    expect(p.prepared).toBe(7);
+    expect(p.checks).toBe(0);
+    expect(p.outcome!.note).toBe(7);
+    expect(p.outcome!.verdict).toBe('reussi');
+    expect(p.status).toBe('delivered');
+    expect(s.ledger.find((e) => e.id === 'docks:solde')!.amount).toBe(180_000);
+    expect(p.outcome!.net).toBe(300_000 - 120_000);
+    expect(p.outcome!.hint).toMatch(/Finition faible/);
   });
 
-  it('deux hôtes sur A : couper A laisse zéro ; A + B avec bascule : le direct continue sur B', () => {
+  it('parcours B : 1 Capacité, Avec secours, essai de reprise → 10/10 et référence', () => {
+    const s = playDocks({ quote: 'continuity', cap: 1, plan: 'secours', test: 'failover' });
+    const p = docks(s);
+    expect(p.prepared).toBe(4);
+    expect(p.checks).toBe(3);
+    expect(p.outcome!.note).toBe(10);
+    expect(p.outcome!.results.every((r) => r.ok)).toBe(true);
+    expect(s.ledger.find((e) => e.id === 'docks:solde')!.amount).toBe(258_000);
+    expect(s.refs).toContain('continuite');
+    expect(s.research).toBe('available');
+  });
+
+  it('continuité sans essai de reprise : repli payé au standard (1 280 €)', () => {
+    const s = playDocks({ quote: 'continuity', cap: 1, plan: 'secours', test: 'load' });
+    const p = docks(s);
+    expect(p.outcome!.verdict).toBe('partiel');
+    expect(s.ledger.find((e) => e.id === 'docks:solde')!.amount).toBe(128_000);
+    expect(p.outcome!.hint).toMatch(/bascule/);
+  });
+
+  it('continuité en Compact : un hôte sur B aurait sauvé le direct', () => {
+    const s = playDocks({ quote: 'continuity', cap: 3, plan: 'compact', test: 'load' });
+    expect(docks(s).outcome!.hint).toMatch(/circuit B/);
+  });
+
+  it('piège : 0 Capacité sans essai de charge → 3 unités pour 4, correction', () => {
+    const s = playDocks({ quote: 'standard', cap: 0, plan: 'compact', test: 'failover' });
+    const p = docks(s);
+    expect(p.status).toBe('correction');
+    expect(p.outcome!.note).toBeLessThan(4);
+    expect(p.outcome!.hint).toMatch(/Il manquait 1 unité/);
+    expect(s.ledger.some((e) => e.id === 'docks:solde')).toBe(false);
+  });
+
+  it('correction en semaine libre : +2 puis solde rattrapé', () => {
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 0, plan: 'compact', test: 'failover' }));
+    s = clearInbox(ok(freeWeek(s, 'correction')));
+    const p = docks(s);
+    expect(p.status).toBe('delivered');
+    expect(p.outcome!.verdict).toBe('rattrape');
+    expect(s.ledger.find((e) => e.id === 'docks:solde')!.amount).toBe(180_000);
+  });
+
+  it('correction ignorée : solde perdu à l’échéance', () => {
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 0, plan: 'compact', test: 'failover' }));
+    s = clearInbox(ok(freeWeek(s, 'support')));
+    s = clearInbox(ok(freeWeek(s, 'support')));
+    expect(docks(s).status).toBe('failed');
+  });
+
+  it('chaque phase consomme exactement une semaine et facture les charges une fois', () => {
+    let s = ok(startProject(createTycoon(), 'docks', 'X', 'standard'));
+    expect(s.week).toBe(1);
+    s = ok(confirmPrep(s, 'docks', 2));
+    expect(s.week).toBe(2);
+    expect(s.ledger.filter((e) => e.id === 'w1:charges')).toHaveLength(1);
+    expect(s.ledger.find((e) => e.id === 'w1:charges')!.amount).toBe(-WEEKLY.base);
+    expect(confirmPrep(s, 'docks', 2).ok).toBe(false);
+    expect(launchEvent(s, 'docks').ok).toBe(false);
+  });
+
+  it('un seul projet à la fois et nom obligatoire', () => {
+    const s = createTycoon();
+    expect(startProject(s, 'docks', '  ', 'standard').ok).toBe(false);
+    const a = ok(startProject(s, 'docks', 'A', 'standard'));
+    expect(startProject(a, 'docks', 'B', 'standard').ok).toBe(false);
+  });
+
+  it('bouton contextuel : projet puis bilan', () => {
     let s = createTycoon();
-    s = ok(signQuote(s, 'docks', 'continuity'));
-    s = ok(buyEquipment(s, 'host', 'A1'));
-    s = ok(buyEquipment(s, 'host', 'A1'));
-    for (const t of s.tasks.filter((x) => x.ref.type === 'install')) t.weeksLeft = 0;
-    s.equipment.forEach((e) => (e.status = 'online'));
-    s.projects[0].done.push('design', 'integrate', 'failover');
-    s = ok(reserve(s, 'docks', host(s, 'Hôte 1'), 4));
-    s = ok(reserve(s, 'docks', host(s, 'Hôte 2'), 4));
-    const both = simulateEvent(s, 'docks');
-    expect(both.normal).toBe(4);
-    expect(both.cut).toBe(0);
-
-    const c = continuityConcert();
-    const ab = simulateEvent(c, 'docks');
-    expect(ab.cut).toBe(4);
-    expect(ab.cutFacts.join(' ')).toContain('Hôte 1 sur B a repris les 4 unités');
-  });
-
-  it('sans bascule configurée, l’hôte de secours reste inactif', () => {
-    const c = continuityConcert();
-    c.projects[0].done = c.projects[0].done.filter((x) => x !== 'failover');
-    const sim = simulateEvent(c, 'docks');
-    expect(sim.normal).toBe(4);
-    expect(sim.cut).toBe(0);
+    expect(nextAction(s).kind).toBe('brief');
+    s = ok(startProject(s, 'docks', 'X', 'standard'));
+    expect(nextAction(s).kind).toBe('phase');
+    s = playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' });
+    expect(nextAction(s).kind).toBe('bilan');
+    expect(nextAction(clearInbox(s)).kind).toBe('brief');
+    expect(nextAction(ok(startProject(clearInbox(s), 'nuit', 'N', 'jour'))).kind).toBe('phase');
   });
 });
 
-describe('Tycoon : essais isolés et preuves', () => {
-  it('un essai ne fait pas avancer le calendrier, n’encaisse rien et porte la version du plan', () => {
-    const s = continuityConcert();
-    const t = ok(runTest(s, 'docks'));
-    expect(t.week).toBe(s.week);
-    expect(t.cash).toBe(s.cash);
-    expect(t.ledger).toEqual(s.ledger);
-    expect(t.proofs).toHaveLength(1);
-    expect(t.proofs[0].ok).toBe(true);
-    expect(t.proofs[0].planKey).toBe(planKey(s, 'docks'));
-    expect(validProof(t, 'docks')).not.toBeNull();
+describe('Tycoon v2 · essais et plan', () => {
+  it('deux hôtes sur A : la coupure de A emporte tout', () => {
+    let s = ok(startProject(createTycoon(), 'docks', 'X', 'continuity'));
+    s = ok(confirmPrep(s, 'docks', 1));
+    s = ok(confirmInstall(s, 'docks', 'secours'));
+    const standby = docks(s).equipIds[1];
+    s = ok(moveEquipment(s, standby, 'A1'));
+    const m = measure(s, 'docks');
+    expect(m.cut).toBe(0);
+    expect(m.normal).toBe(4);
   });
 
-  it('modifier le circuit d’une machine invalide la preuve', () => {
-    let s = ok(runTest(continuityConcert(), 'docks'));
-    s = ok(moveEquipment(s, host(s, 'Hôte 2'), 'B1'));
-    s = ok(assign(s, 'malik', { type: 'task', taskId: task(s, 'Déplacer') }));
-    s = next(s);
-    expect(s.equipment.find((e) => e.label === 'Hôte 2')!.slot).toBe('B1');
-    expect(validProof(s, 'docks')).toBeNull();
-  });
-});
-
-describe('Tycoon : sauvegarde, reprise et double paiement', () => {
-  it('signer, recharger puis livrer réussit le calcul de contrôle ; recharger ne paie pas deux fois', () => {
-    const c = continuityConcert();
-    const json = JSON.stringify(makeTycoonSave(c, 1_000));
-    const loaded = parseTycoonImport(json);
-    expect(loaded.ok).toBe(true);
-    if (!loaded.ok) return;
-    // Huit heures réelles plus tard : rien ne bouge, la partie reprend juste avant le concert.
-    expect(loaded.save.world.week).toBe(4);
-    expect(loaded.save.world).toEqual(c);
-    const after = ok(advanceWeek(loaded.save.world));
-    expect(after.ledger.filter((e) => e.id === 'docks:solde')).toHaveLength(1);
-    // Recharger l'état après le concert et rejouer l'évaluation n'ajoute aucun solde.
-    const again = validateTycoonSave(JSON.parse(JSON.stringify(makeTycoonSave(after, 2_000))));
-    expect(again.ok).toBe(true);
-    if (!again.ok) return;
-    expect(again.save.world.cash).toBe(after.cash);
-    expect(advanceWeek(after).ok).toBe(false); // le bilan attend d'être lu
+  it('essai isolé : aucun effet sur la semaine ni la caisse', () => {
+    let s = ok(startProject(createTycoon(), 'docks', 'X', 'continuity'));
+    s = ok(confirmPrep(s, 'docks', 1));
+    s = ok(confirmInstall(s, 'docks', 'secours'));
+    const before = JSON.stringify(s);
+    const { result } = runTest(s, 'docks', 'failover');
+    expect(result.ok).toBe(true);
+    expect(JSON.stringify(s)).toBe(before);
   });
 
-  it('refuse un import d’un autre mode, d’une autre version ou avec une trésorerie trafiquée', () => {
-    const save = makeTycoonSave(createTycoon(), 1);
-    expect(validateTycoonSave({ ...save, format: 'idledatalab-career' }).ok).toBe(false);
-    expect(validateTycoonSave({ ...save, version: 99 }).ok).toBe(false);
-    const forged = structuredClone(save);
-    forged.world.cash += 100_000;
-    const r = validateTycoonSave(forged);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toContain('grand livre');
-    const dup = structuredClone(save);
-    dup.world.ledger.push({ id: 'x', week: 1, amount: 1, kind: 'solde', label: 'x' }, { id: 'x', week: 1, amount: 1, kind: 'solde', label: 'x' });
-    dup.world.cash += 2;
-    expect(validateTycoonSave(dup).ok).toBe(false);
+  it('déplacer une machine invalide l’essai de reprise', () => {
+    let s = ok(startProject(createTycoon(), 'docks', 'X', 'continuity'));
+    s = ok(confirmPrep(s, 'docks', 1));
+    s = ok(confirmInstall(s, 'docks', 'secours'));
+    s = ok(confirmTest(s, 'docks', 'failover'));
+    expect(testValid(s, 'docks')).toBe(true);
+    const key = planKey(s, 'docks');
+    const standby = docks(s).equipIds[1];
+    s = ok(moveEquipment(s, standby, 'A1'));
+    expect(planKey(s, 'docks')).not.toBe(key);
+    expect(testValid(s, 'docks')).toBe(false);
+    expect(measure(s, 'docks').cut).toBe(0);
+  });
+
+  it('compteur Capacité : physique, avec secours = min(A, B)', () => {
+    let s = ok(startProject(createTycoon(), 'docks', 'X', 'continuity'));
+    s = ok(confirmPrep(s, 'docks', 1));
+    s = ok(confirmInstall(s, 'docks', 'secours'));
+    expect(physicalCapacity(s, 'docks')).toBe(6);
+  });
+
+  it('réutilise le matériel existant au lieu de racheter', () => {
+    let s = ok(buyEquipment(createTycoon(), 'host', 'A1'));
+    s = ok(startProject(s, 'docks', 'X', 'standard'));
+    expect(quotePlan(s, 'docks', 'compact').price).toBe(0);
   });
 });
 
-describe('Tycoon : capacité et équipe', () => {
-  it('un hôte ne dépasse pas sa capacité ; une baie ne dépasse pas 8U', () => {
-    let s = continuityConcert();
-    const h = host(s, 'Hôte 2');
-    expect(freeUnits(s, s.equipment.find((e) => e.id === h)!)).toBe(2);
-    expect(reserve(s, 'docks', h, 7).ok).toBe(false);
-    s = ok(buyEquipment(s, 'host', 'A1'));
-    s = ok(buyEquipment(s, 'host', 'A1'));
-    s = ok(buyEquipment(s, 'host', 'A1')); // 4 × 2U = 8U
-    const full = buyEquipment(s, 'copy', 'A1');
-    expect(full.ok).toBe(false);
-    if (!full.ok) expect(full.error).toContain('Plus assez de place');
+describe('Tycoon v2 · sauvegarde', () => {
+  it('rechargement sans double paiement', () => {
+    const s = playDocks({ quote: 'continuity', cap: 1, plan: 'secours', test: 'failover' });
+    const v = validateTycoonSave(JSON.parse(JSON.stringify(makeTycoonSave(s, 1))));
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const re = v.save.world;
+    expect(re.cash).toBe(s.cash);
+    // Rejouer la recette après rechargement est refusé : la semaine est passée.
+    expect(launchEvent(re, 'docks').ok).toBe(false);
+    expect(re.ledger.filter((e) => e.id === 'docks:solde')).toHaveLength(1);
   });
 
-  it('une même personne ne tient qu’un poste ; une tâche n’a qu’une personne', () => {
-    let s = createTycoon();
-    s = ok(signQuote(s, 'docks', 'standard'));
-    const design = task(s, 'Concevoir');
-    s = ok(assign(s, 'ines', { type: 'task', taskId: design }));
-    expect(assign(s, 'malik', { type: 'task', taskId: design }).ok).toBe(false); // compétence et tâche déjà prise
-    s = ok(assign(s, 'ines', { type: 'sales' }));
-    expect(s.staff[0].post).toEqual({ type: 'sales' });
-    expect(assign(s, 'ines', { type: 'task', taskId: task(s, 'Intégrer') }).ok).toBe(false); // conception d'abord
+  it('refuse une trésorerie trafiquée, une écriture en double, une semaine comptée deux fois', () => {
+    const s = playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' });
+    const a = structuredClone(s);
+    a.cash += 1;
+    expect(validateTycoonSave(makeTycoonSave(a, 1)).ok).toBe(false);
+    const b = structuredClone(s);
+    b.ledger.push({ ...b.ledger.find((e) => e.id === 'docks:solde')! });
+    b.cash += b.ledger.at(-1)!.amount;
+    expect(validateTycoonSave(makeTycoonSave(b, 1)).ok).toBe(false);
+    const c = structuredClone(s);
+    c.weeks.push({ ...c.weeks[0] });
+    expect(validateTycoonSave(makeTycoonSave(c, 1)).ok).toBe(false);
+  });
+
+  it('refuse une sauvegarde v1', () => {
+    const v1 = { format: 'idledatalab-tycoon', version: 1, savedAt: 1, world: {} };
+    const v = validateTycoonSave(v1);
+    expect(v.ok).toBe(false);
   });
 });
 
-describe('Tycoon : studio de son', () => {
-  function studio(protection: 'copy' | 'replica'): TycoonState {
-    let s = ok(advanceWeek(continuityConcert())); // S5, concert livré
-    s = ok(signQuote(s, 'nuit', 'express'));
-    s = ok(buyEquipment(s, 'nas', 'A1'));
-    if (protection === 'copy') s = ok(buyEquipment(s, 'copy', 'A1'));
-    s.equipment.forEach((e) => (e.status = 'online'));
-    s.projects[1].done.push('design', 'copy');
-    s = ok(reserve(s, 'nuit', host(s, 'NAS 1'), 1));
-    s = ok(reserve(s, 'nuit', protection === 'copy' ? host(s, 'Copie 1') : host(s, 'Hôte 1'), 1));
+describe('Tycoon v2 · bande de nuit', () => {
+  function toNight(): TycoonState {
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' }));
+    while (s.week < 5) s = clearInbox(ok(freeWeek(s, 'support')));
+    expect(s.projects.find((p) => p.id === 'nuit')!.status).toBe('brief');
     return s;
   }
 
-  it('distingue une copie restaurable d’un second hôte répliqué', () => {
-    const copy = simulateRestore(studio('copy'), 'nuit');
-    expect(copy.protection).toBe('copy');
-    expect(copy.hours).toBe(3);
-    const rep = simulateRestore(studio('replica'), 'nuit');
-    expect(rep.protection).toBe('replica');
-    expect(rep.hours).toBeNull();
-    expect(rep.facts.join(' ')).toContain('pas d’une suppression');
+  it('copie distincte + essai de restauration : express tenu', () => {
+    let s = toNight();
+    s = ok(startProject(s, 'nuit', 'Nuit', 'express'));
+    s = ok(confirmPrep(s, 'nuit', 1));
+    s = ok(confirmInstall(s, 'nuit', 'copie'));
+    s = ok(confirmTest(s, 'nuit', 'restore'));
+    s = ok(launchEvent(s, 'nuit'));
+    const p = s.projects.find((x) => x.id === 'nuit')!;
+    expect(p.outcome!.facts.join(' ')).toMatch(/1 h 30/);
+    expect(p.outcome!.verdict).toBe('reussi');
+    expect(p.outcome!.note).toBe(10);
+    expect(s.refs).toContain('restauration');
   });
 
-  it('le compte rendu affiche la mesure et le délai promis ; la répétition passe à 1 h 30', () => {
-    let s = studio('copy');
-    s = ok(runTest(s, 'nuit'));
-    expect(s.proofs.at(-1)!.ok).toBe(false); // 3 h > 2 h promis
-    expect(s.proofs.at(-1)!.detail).toContain('3 h');
-    expect(s.proofs.at(-1)!.detail).toContain('Délai promis : 2 h');
-    s.projects[1].done.push('drill');
-    s = ok(runTest(s, 'nuit'));
-    expect(s.proofs.at(-1)!.ok).toBe(true);
-    expect(s.proofs.at(-1)!.detail).toContain('1 h 30');
+  it('réplique : rien ne revient, correction et piste explicite', () => {
+    let s = toNight();
+    s = ok(startProject(s, 'nuit', 'Nuit', 'jour'));
+    s = ok(confirmPrep(s, 'nuit', 1));
+    const q = quotePlan(s, 'nuit', 'replique');
+    expect(q.items.find((i) => i.kind === 'host')!.reuse).not.toBeNull();
+    s = ok(confirmInstall(s, 'nuit', 'replique'));
+    s = ok(confirmTest(s, 'nuit', 'load'));
+    s = ok(launchEvent(s, 'nuit'));
+    const p = s.projects.find((x) => x.id === 'nuit')!;
+    expect(p.outcome!.verdict).toBe('correction');
+    expect(p.outcome!.hint).toMatch(/réplique inutilisable/);
   });
 });
 
-describe('Tycoon : catalogue', () => {
-  function afterConcert(): TycoonState {
-    let s = ok(advanceWeek(continuityConcert())); // S5
-    for (const i of s.inbox.filter((x) => x.kind !== 'brief')) s = ok(ack(s, i.id));
-    s = ok(declineProject(s, 'nuit'));
-    s = ok(saveTemplate(s, 'docks', 'Direct secouru'));
-    return s;
-  }
-
-  it('à 90 € : jusqu’à trois associations ; à 150 € continuité : elles refusent, deux organisateurs signent', () => {
-    let a = afterConcert();
-    a = ok(createOffer(a, { name: 'Direct asso', family: 'event', tier: 'standard', price: 9_000, templateId: a.templates[0].id }));
-    a = ok(assign(a, 'ines', { type: 'sales' }));
-    a = ok(advanceWeek(a));
-    const sa = offerStats(a, a.offers[0].id);
-    expect(sa.active).toBe(3);
-    expect(sa.refusedTier).toBe(2); // organisateurs : niveau continuité exigé
-
-    let b = afterConcert();
-    b = ok(createOffer(b, { name: 'Direct secouru', family: 'event', tier: 'continuity', price: 15_000, templateId: b.templates[0].id }));
-    b = ok(assign(b, 'ines', { type: 'sales' }));
-    b = ok(advanceWeek(b));
-    const sb = offerStats(b, b.offers[0].id);
-    expect(sb.active).toBe(2);
-    expect(sb.refusedPrice).toBe(3);
-    const reception = b.receptions[b.offers[0].id].map((v) => v.text).join(' ');
-    expect(reception).toContain('3 associations ont refusé ton tarif');
+describe('Tycoon v2 · catalogue et saison', () => {
+  it('cohortes : associations à 90 €, organisateurs exigent continuité + référence', () => {
+    let s = clearInbox(playDocks({ quote: 'continuity', cap: 1, plan: 'secours', test: 'failover' }));
+    s = ok(createOffer(s, { name: 'Direct simple', fromProject: 'docks', tier: 'standard', price: 9_000 }));
+    s = ok(createOffer(s, { name: 'Direct secouru', fromProject: 'docks', tier: 'continuity', price: 15_000 }));
+    s = clearInbox(ok(freeWeek(s, 'sales')));
+    const subs = s.subscribers.filter((x) => x.status === 'active');
+    expect(subs.some((x) => x.price === 9_000)).toBe(true);
+    expect(subs.some((x) => x.price === 15_000)).toBe(true);
   });
 
-  it('refuse proprement un abonnement qui dépasserait la capacité', () => {
-    let s = afterConcert();
-    // Remplir les deux hôtes.
-    for (const e of s.equipment) s.reservations.push({ id: `fill-${e.id}`, equipId: e.id, units: 6, owner: { kind: 'project', id: 'inscriptions' } });
-    s = ok(createOffer(s, { name: 'Direct asso', family: 'event', tier: 'standard', price: 9_000, templateId: s.templates[0].id }));
-    s = ok(assign(s, 'ines', { type: 'sales' }));
-    s = ok(advanceWeek(s));
-    const st = offerStats(s, s.offers[0].id);
-    expect(st.active).toBe(0);
-    expect(st.waiting).toBe(3);
-    expect(seasonReport(s).refused.waiting).toBe(3);
+  it('associations refusent au-delà de 90 €', () => {
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' }));
+    s = ok(createOffer(s, { name: 'Cher', fromProject: 'docks', tier: 'standard', price: 9_100 }));
+    s = clearInbox(ok(freeWeek(s, 'sales')));
+    expect(s.subscribers).toHaveLength(0);
+    expect(s.prospects.filter((p) => p.reason === 'prix').length).toBeGreaterThan(0);
   });
 
-  it('une demande de support non traitée fait partir l’abonné et libère sa réservation', () => {
-    let s = afterConcert();
-    s = ok(createOffer(s, { name: 'Direct asso', family: 'event', tier: 'standard', price: 9_000, templateId: s.templates[0].id }));
-    s = ok(assign(s, 'ines', { type: 'sales' }));
-    for (let i = 0; i < 7; i++) s = next(s);
+  it('recherche : un projet de même famille prépare sans consommer de semaine', () => {
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' }));
+    s = clearInbox(ok(freeWeek(s, 'research')));
+    expect(s.research).toBe('done');
+    while (s.week < 8) s = clearInbox(ok(freeWeek(s, 'support')));
+    s = ok(startProject(s, 'inscriptions', 'Rentrée', 'complet'));
+    const w = s.week;
+    s = ok(confirmPrep(s, 'inscriptions', 2));
+    expect(s.week).toBe(w);
+  });
+
+  it('demande de support sans réponse : une semaine de grâce puis départ', () => {
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' }));
+    s = ok(createOffer(s, { name: 'Direct', fromProject: 'docks', tier: 'standard', price: 8_000 }));
+    s = ok(hireRecruit(s));
+    s = ok(setRecruitPost(s, 'sales'));
+    for (let i = 0; i < 9; i++) s = clearInbox(ok(freeWeek(s, 'sales')));
     const gone = s.subscribers.filter((x) => x.status === 'gone');
-    expect(gone).toHaveLength(3);
-    expect(s.reservations.filter((r) => r.owner.kind === 'sub')).toHaveLength(0);
+    expect(gone.length).toBeGreaterThan(0);
+    expect(gone[0].goneReason).toMatch(/sans réponse/);
   });
-});
 
-describe('Tycoon : deux saisons complètes', () => {
-  function finish(s: TycoonState): TycoonState {
-    let n = s;
-    while (n.week <= 12) {
-      for (const b of n.inbox.filter((i) => i.kind === 'brief')) n = ok(declineProject(n, b.ref!));
-      n = next(n);
-    }
-    return n;
+  it('recrue après le premier bilan, 120 €/semaine', () => {
+    expect(hireRecruit(createTycoon()).ok).toBe(false);
+    let s = clearInbox(playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' }));
+    s = ok(hireRecruit(s));
+    s = clearInbox(ok(freeWeek(s, 'support')));
+    expect(s.ledger.find((e) => e.id === 'w4:recrue')).toBeUndefined();
+    expect(s.ledger.find((e) => e.id === `w${s.week - 1}:recrue`)!.amount).toBe(-WEEKLY.recruit);
+  });
+
+  for (const strat of ['continuity', 'standard'] as const) {
+    it(`saison complète de 12 semaines (${strat})`, () => {
+      let s = clearInbox(
+        playDocks(strat === 'continuity' ? { quote: 'continuity', cap: 1, plan: 'secours', test: 'failover' } : { quote: 'standard', cap: 3, plan: 'compact', test: 'load' }),
+      );
+      s = ok(createOffer(s, { name: 'Direct', fromProject: 'docks', tier: 'standard', price: 8_000 }));
+      s = ok(hireRecruit(s));
+      s = ok(startProject(s, 'nuit', 'Nuit', 'jour'));
+      s = ok(confirmPrep(s, 'nuit', 1));
+      s = clearInbox(ok(confirmInstall(s, 'nuit', 'copie')));
+      s = clearInbox(ok(confirmTest(s, 'nuit', 'restore')));
+      s = clearInbox(ok(launchEvent(s, 'nuit')));
+      s = ok(startProject(s, 'inscriptions', 'Rentrée', 'partiel'));
+      s = clearInbox(ok(confirmPrep(s, 'inscriptions', 1)));
+      s = clearInbox(ok(confirmInstall(s, 'inscriptions', 'compact')));
+      s = clearInbox(ok(confirmTest(s, 'inscriptions', 'load')));
+      s = ok(launchEvent(s, 'inscriptions'));
+      expect(s.week).toBe(13);
+      expect(s.seasonReported).toBe(true);
+      expect(s.inbox.some((i) => i.kind === 'season')).toBe(true);
+      const r = seasonReport(s);
+      expect(r.goals.custom).toBe(true);
+      expect(r.goals.subscriber).toBe(true);
+      expect(r.cash).toBeGreaterThan(0);
+      expect(validateTycoonSave(makeTycoonSave(s, 1)).ok).toBe(true);
+      expect(new Set(s.weeks.map((w) => w.week)).size).toBe(12);
+    });
   }
-
-  it('parcours continuité : spécialiste, offre chère, studio de son', () => {
-    let s = ok(advanceWeek(continuityConcert())); // S5
-    for (const i of s.inbox.filter((x) => x.kind !== 'brief')) s = ok(ack(s, i.id));
-    s = ok(signQuote(s, 'nuit', 'jour'));
-    s = ok(buyEquipment(s, 'nas', 'A1'));
-    s = ok(buyEquipment(s, 'copy', 'A1'));
-    s = ok(saveTemplate(s, 'docks', 'Direct secouru'));
-    s = ok(createOffer(s, { name: 'Direct secouru', family: 'event', tier: 'continuity', price: 15_000, templateId: s.templates[0].id }));
-    s = ok(assign(s, 'ines', { type: 'task', taskId: task(s, 'Concevoir la protection') }));
-    s = ok(assign(s, 'malik', { type: 'task', taskId: task(s, 'Installer NAS 1') }));
-    s = next(s); // S6
-    s = ok(assign(s, 'ines', { type: 'task', taskId: task(s, 'Configurer la protection') }));
-    s = ok(assign(s, 'malik', { type: 'task', taskId: task(s, 'Installer Copie 1') }));
-    s = ok(reserve(s, 'nuit', host(s, 'NAS 1'), 1));
-    s = ok(reserve(s, 'nuit', host(s, 'Copie 1'), 1));
-    s = ok(declineProject(s, 'inscriptions'));
-    s = next(s); // S7
-    s = ok(assign(s, 'ines', { type: 'sales' }));
-    s = ok(assign(s, 'malik', { type: 'support' }));
-    s = finish(s);
-    const r = seasonReport(s);
-    expect(s.projects.find((p) => p.id === 'nuit')!.outcome!.verdict).toBe('reussi');
-    expect(r.goals).toEqual({ custom: true, subscriber: true, positive: true });
-    expect(s.subscribers.filter((x) => x.status === 'active')).toHaveLength(2);
-    expect(r.catalogueRevenue).toBeGreaterThan(0);
-    expect(s.inbox.some((i) => i.kind === 'season')).toBe(true);
-    // Consigné pour le bilan de vérification.
-    console.info(`[continuité] semaine ${s.week - 1} · caisse ${s.cash / 100} € · catalogue ${r.catalogueRevenue / 100} € · avis ${r.bestReview?.rating}/5`);
-  });
-
-  it('parcours standard : économe, reste sur A, offre bon marché', () => {
-    let s = createTycoon();
-    s = ok(signQuote(s, 'docks', 'standard'));
-    s = ok(buyEquipment(s, 'host', 'A1'));
-    s = ok(assign(s, 'ines', { type: 'task', taskId: task(s, 'Concevoir') }));
-    s = ok(assign(s, 'malik', { type: 'task', taskId: task(s, 'Installer Hôte 1') }));
-    s = next(s);
-    s = ok(assign(s, 'ines', { type: 'task', taskId: task(s, 'Intégrer') }));
-    s = ok(reserve(s, 'docks', host(s, 'Hôte 1'), 4));
-    s = next(s);
-    s = next(s);
-    s = ok(declineProject(s, 'nuit'));
-    s = ok(assign(s, 'ines', { type: 'sales' }));
-    s = next(s); // concert, S5
-    const docks = s.projects[0].outcome!;
-    expect(docks.verdict).toBe('reussi');
-    expect(docks.rating).toBe(4); // la coupure, non promise, reste visible
-    expect(docks.facts.join(' ')).toContain('Coupure du circuit A');
-    for (const i of s.inbox.filter((x) => x.kind !== 'brief')) s = ok(ack(s, i.id));
-    s = ok(saveTemplate(s, 'docks', 'Direct simple'));
-    s = ok(createOffer(s, { name: 'Direct asso', family: 'event', tier: 'standard', price: 9_000, templateId: s.templates[0].id }));
-    s = next(s);
-    s = ok(assign(s, 'malik', { type: 'support' }));
-    s = finish(s);
-    const r = seasonReport(s);
-    expect(r.goals).toEqual({ custom: true, subscriber: true, positive: true });
-    expect(s.subscribers.filter((x) => x.status === 'active')).toHaveLength(3);
-    console.info(`[standard] semaine ${s.week - 1} · caisse ${s.cash / 100} € · catalogue ${r.catalogueRevenue / 100} € · avis ${r.bestReview?.rating}/5`);
-  });
 });

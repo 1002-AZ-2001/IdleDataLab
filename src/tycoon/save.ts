@@ -2,7 +2,7 @@
  * Sauvegarde du mode Tycoon : format et version vérifiés avant toute écriture.
  * Aucune reprise hors ligne : la partie reprend exactement à la semaine et à la décision enregistrées.
  */
-import { COHORTS, EQUIPMENT, PROJECTS, SLOTS, STAFF, START_CASH, TYCOON_VERSION } from '../content/tycoon';
+import { COHORTS, EQUIPMENT, MAX_CHECKS, PROJECTS, SLOTS, START_CASH, TYCOON_VERSION } from '../content/tycoon';
 import { reservedUnits, usedU, type TycoonState } from './engine';
 
 export const TYCOON_FORMAT = 'idledatalab-tycoon';
@@ -54,16 +54,14 @@ function checkWorld(raw: unknown): TycoonState {
   int(w.week, 'La semaine', 1, 10_000);
   int(w.cash, 'La trésorerie');
   int(w.nextId, 'Le compteur', 1);
-  oneOf(w.rackB, 'La baie B', ['none', 'ordered', 'online'] as const);
+  if (typeof w.rackB !== 'boolean') throw new E('La baie B invalide');
   if (typeof w.seasonReported !== 'boolean') throw new E('Le bilan de saison invalide');
-
-  const staff = list(w.staff, 'L’équipe');
-  if (staff.length !== STAFF.length) throw new E('L’équipe ne correspond pas');
-  staff.forEach((x, i) => {
-    const s = obj(x, 'Une personne');
-    if (s.id !== STAFF[i].id) throw new E('L’équipe ne correspond pas');
-    if (s.post !== null) oneOf(obj(s.post, 'Un poste').type, 'Un poste', ['task', 'sales', 'support'] as const);
-  });
+  const recruit = obj(w.recruit, 'La recrue');
+  if (typeof recruit.hired !== 'boolean') throw new E('La recrue invalide');
+  oneOf(recruit.post, 'Le poste de la recrue', ['support', 'sales'] as const);
+  oneOf(w.research, 'La recherche', ['locked', 'available', 'done'] as const);
+  const weeks = list(w.weeks, 'Le calendrier').map((x) => int(obj(x, 'Une semaine').week, 'Une semaine', 1, 10_000));
+  if (new Set(weeks).size !== weeks.length) throw new E('Une semaine est comptée deux fois');
 
   const equipment = list(w.equipment, 'Le matériel').map((x) => {
     const e = obj(x, 'Une machine');
@@ -71,8 +69,6 @@ function checkWorld(raw: unknown): TycoonState {
     str(e.label, 'Une machine', 40);
     oneOf(e.kind, 'Le type de machine', KINDS);
     oneOf(e.slot, 'L’emplacement', SLOT_IDS);
-    oneOf(e.status, 'L’état d’une machine', ['ordered', 'online'] as const);
-    if (e.moveTo !== null) oneOf(e.moveTo, 'L’emplacement', SLOT_IDS);
     return e;
   });
   unique(
@@ -100,12 +96,20 @@ function checkWorld(raw: unknown): TycoonState {
   projects.forEach((x, i) => {
     const p = obj(x, 'Un projet');
     if (p.id !== PROJECTS[i].id) throw new E('Les projets ne correspondent pas');
-    oneOf(p.status, 'L’état d’un projet', ['upcoming', 'brief', 'signed', 'correction', 'delivered', 'failed', 'declined', 'expired'] as const);
+    oneOf(p.status, 'L’état d’un projet', ['upcoming', 'brief', 'active', 'correction', 'delivered', 'failed', 'declined', 'expired'] as const);
+    oneOf(p.phase, 'La phase d’un projet', ['prep', 'install', 'test', 'ready', 'done'] as const);
+    str(p.name, 'Le nom d’un projet', 60);
     if (p.quoteId !== null && !PROJECTS[i].quotes.some((q) => q.id === p.quoteId)) throw new E('Un devis est inconnu');
-    list(p.done, 'Les étapes');
+    if (p.plan !== null && !PROJECTS[i].plans.some((x) => x.id === p.plan)) throw new E('Un plan est inconnu');
+    int(p.prepared, 'La préparation', 0, 100);
+    int(p.checks, 'La finition', 0, MAX_CHECKS);
+    list(p.equipIds, 'Les machines du projet').forEach((id) => {
+      if (!equipment.some((e) => e.id === id)) throw new E('Un projet vise une machine absente');
+    });
   });
 
-  for (const k of ['tasks', 'offers', 'prospects', 'subscribers', 'templates', 'proofs', 'ledger', 'inbox', 'journal'] as const) list(w[k], `La liste ${k}`);
+  if (projects.filter((x) => (x as O).status === 'active').length > 1) throw new E('Deux projets en cours');
+  for (const k of ['offers', 'prospects', 'subscribers', 'ledger', 'inbox', 'journal'] as const) list(w[k], `La liste ${k}`);
   obj(w.receptions, 'Les réceptions');
   list(w.refs, 'Les références').forEach((r) => oneOf(r, 'Une référence', ['continuite', 'restauration'] as const));
   (w.prospects as unknown[]).forEach((x) => oneOf(obj(x, 'Un prospect').cohort, 'Un segment', COHORTS.map((c) => c.id)));

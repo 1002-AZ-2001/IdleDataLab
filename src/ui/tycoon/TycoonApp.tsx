@@ -1,73 +1,40 @@
 /**
- * Mode Tycoon : salle au centre, dossier et gestion à droite, calendrier et avance en bas.
+ * Mode Tycoon : le garage au centre, une carte projet en haut, la semaine et la trésorerie à droite,
+ * un seul bouton contextuel en bas. Chaque décision est calculée par le moteur à la confirmation ;
+ * la séquence animée ne fait que rejouer le résultat (vitesse, animations réduites ou rechargement n'y changent rien).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  COHORTS,
-  EQUIPMENT,
-  FAMILY_LABEL,
-  RACK_PRICE,
-  REFERENCE_LABEL,
-  SEASON_WEEKS,
-  SKILL_LABEL,
-  SLOTS,
-  STAFF,
-  TIER_LABEL,
-  type EquipKind,
-  type Family,
-  type SlotId,
-  type Tier,
-} from '../../content/tycoon';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RECRUIT, SEASON_WEEKS, TOKENS, type PlanId, type TestId } from '../../content/tycoon';
 import {
   ack,
-  advanceLabel,
-  advanceWeek,
-  assign,
-  blockedBy,
-  blockingItem,
-  buyEquipment,
-  buyRack,
-  canPlace,
-  cancelMove,
-  circuitOf,
-  createOffer,
-  deadlines,
-  equipmentById,
+  activeProject,
+  confirmInstall,
+  confirmPrep,
+  confirmTest,
+  declineProject,
   eur,
-  freeUnits,
-  moveEquipment,
-  offerStats,
+  freeWeek,
+  launchEvent,
+  nextAction,
+  openBrief,
+  physicalCapacity,
   projectDef,
-  seasonReport,
-  servicesOn,
-  setOfferPrice,
-  simulateEvent,
-  staffName,
-  subscriberReservations,
+  quoteOf,
+  reliability,
+  startProject,
   weeklyCosts,
   weeklyRevenue,
-  type InboxItem,
-  type Post,
+  type Activity,
+  type Project,
+  type Result,
   type TycoonState,
 } from '../../tycoon/engine';
-import { Icon, type IconName } from '../career/Icon';
-import { ConfirmDialog, useModal } from '../career/ConfirmDialog';
+import { Icon } from '../career/Icon';
 import type { Updates } from '../updates';
-import { ProjectDossier, STATUS_LABEL, statusTone } from './ProjectDossier';
-import { OutcomeView, Stars, Voices } from './OutcomeView';
-import { KIND_ICON, SitePlan } from './SitePlan';
+import { Bureau, type BureauTab } from './Bureau';
+import { BriefDialog, EventDialog, FreeWeekDialog, InboxDialog, PhaseDialog } from './Decisions';
+import { Garage, type GarageTarget, type Pose, type Spot } from './Garage';
 import type { TycoonSession } from './useTycoonSession';
-
-type Tab = 'projets' | 'equipe' | 'materiel' | 'portefeuille' | 'portfolio' | 'journal';
-
-const TABS: [Tab, string, IconName][] = [
-  ['projets', 'Projets', 'briefcase'],
-  ['equipe', 'Équipe', 'users'],
-  ['materiel', 'Matériel', 'server'],
-  ['portefeuille', 'Offres', 'tag'],
-  ['portfolio', 'Portfolio', 'trophy'],
-  ['journal', 'Journal', 'list'],
-];
 
 interface Props {
   session: TycoonSession;
@@ -75,783 +42,472 @@ interface Props {
   onHome(): void;
 }
 
-function postLabel(s: TycoonState, p: Post): string {
-  if (!p) return 'Libre';
-  if (p.type === 'sales') return 'Vente';
-  if (p.type === 'support') return 'Support';
-  return s.tasks.find((t) => t.id === p.taskId)?.label ?? 'Tâche';
+type Dialog = 'none' | 'brief' | 'phase' | 'event' | 'free' | 'inbox';
+
+interface Step {
+  text: string;
+  pose: Pose;
+  at: Spot;
+  ms: number;
+  cut?: boolean;
+  live?: boolean;
+  reveal?: number;
+}
+
+interface Playback {
+  title: string;
+  steps: Step[];
+  i: number;
+  before: TycoonState;
+  newEquip: string[];
+  then: 'none' | 'inbox';
+}
+
+type SeqKind = 'prep' | 'install' | 'test' | 'event' | Activity;
+
+const SPEED_KEY = 'idledatalab-tycoon-speed';
+const FIRST_START = 'idledatalab-tycoon-first-start';
+const FIRST_MS = 'idledatalab-tycoon-first-ms';
+
+function store(k: string, v: string): void {
+  try {
+    window.localStorage.setItem(k, v);
+  } catch {
+    /* stockage local indisponible : la préférence n'est pas gardée */
+  }
+}
+function load(k: string): string | null {
+  try {
+    return window.localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+
+function useReducedMotion(): boolean {
+  const [r, setR] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const m = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!m) return;
+    const on = () => setR(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return r;
+}
+
+const PHASES = ['Préparation', 'Installation', 'Essais', 'Rendez-vous'];
+const PHASE_INDEX = { prep: 0, install: 1, test: 2, ready: 3, done: 4 } as const;
+
+function spotOf(world: TycoonState, eid: string): Spot {
+  return world.equipment.find((e) => e.id === eid)?.slot === 'B1' ? 'rackB' : 'rackA';
+}
+
+/** Construit la séquence à rejouer à partir de l'état avant et après la décision. */
+function sequence(kind: SeqKind, before: TycoonState, after: TycoonState, pid: string | null): Omit<Playback, 'i' | 'before'> {
+  const w = before.week;
+  const p = pid ? after.projects.find((x) => x.id === pid)! : null;
+  const def = p ? projectDef(p.id) : null;
+  const newEquip = after.equipment.filter((e) => !before.equipment.some((b) => b.id === e.id)).map((e) => e.id);
+  const steps: Step[] = [];
+  let title = `Semaine ${w}`;
+  if (kind === 'prep' && p && def) {
+    title = `Semaine ${w} · Préparation`;
+    steps.push({ text: `Tu écris la configuration de « ${p.name} ».`, pose: 'desk', at: 'desk', ms: 1300 });
+    steps.push({
+      text: `${p.capTokens} jeton(s) Capacité, ${TOKENS - (p.capTokens ?? 0)} Fiabilité : ${p.prepared} ${def.capacityUnit} préparé(s) pour ${quoteOf(p)!.load} demandé(s).`,
+      pose: 'desk',
+      at: 'desk',
+      ms: 1700,
+    });
+    if (p.modelUsed) steps.push({ text: 'Plan déjà documenté : la semaine n’est pas consommée.', pose: 'desk', at: 'desk', ms: 1300 });
+  } else if (kind === 'install' && p) {
+    title = `Semaine ${w} · Installation`;
+    const first = p.equipIds[0] ? spotOf(after, p.equipIds[0]) : 'rackA';
+    steps.push({ text: `Tu descends le matériel pour « ${p.name} ».`, pose: 'walk', at: first, ms: 1200 });
+    if (!newEquip.length) steps.push({ text: 'Le matériel déjà en place est réaffecté.', pose: 'rack', at: first, ms: 1200 });
+    newEquip.forEach((eid, i) => {
+      const e = after.equipment.find((x) => x.id === eid)!;
+      if (i > 0 && spotOf(after, eid) !== spotOf(after, newEquip[i - 1])) steps.push({ text: 'Direction l’autre circuit.', pose: 'walk', at: spotOf(after, eid), ms: 900, reveal: i });
+      steps.push({ text: `${e.label} monté sur le circuit ${e.slot === 'A1' ? 'A' : 'B'}.`, pose: 'rack', at: spotOf(after, eid), ms: 1200, reveal: i + 1 });
+    });
+    steps.push({ text: 'Câblage terminé, unités réservées. Retour au bureau.', pose: 'walk', at: 'desk', ms: 1200, reveal: newEquip.length });
+  } else if (kind === 'test' && p && def && p.test) {
+    title = `Semaine ${w} · Essais`;
+    const t = p.test;
+    const at = p.equipIds[0] ? spotOf(after, p.equipIds[0]) : 'rackA';
+    steps.push({ text: `Essai : ${def.tests.find((x) => x.id === t.test)!.name.toLowerCase()}.`, pose: 'walk', at, ms: 1100 });
+    if (t.test === 'failover') steps.push({ text: 'Tu coupes le circuit A pour de faux…', pose: 'rack', at, ms: 1300, cut: true });
+    else steps.push({ text: t.test === 'restore' ? 'Un fichier de test est effacé, puis restauré…' : 'Montée en charge progressive…', pose: 'rack', at, ms: 1300 });
+    steps.push({ text: t.detail, pose: 'rack', at, ms: 2200 });
+    steps.push({ text: 'Retour au bureau.', pose: 'walk', at: 'desk', ms: 900 });
+  } else if (kind === 'event' && p && def && p.outcome) {
+    title = `Semaine ${w} · ${def.eventLabel}`;
+    steps.push({ text: `${def.client} donne le signal.`, pose: 'desk', at: 'desk', ms: 1300, live: true });
+    p.outcome.facts.forEach((f, i) => {
+      steps.push({ text: f, pose: 'desk', at: 'desk', ms: 2000, live: true, cut: def.model === 'continuity' && i >= 1 });
+    });
+    steps.push({ text: `Fin. Note : ${p.outcome.note}/10.`, pose: 'desk', at: 'desk', ms: 1300 });
+  } else if (kind === 'support') {
+    title = `Semaine ${w} · Support`;
+    steps.push({ text: 'Tu fais le tour des machines et des demandes.', pose: 'walk', at: 'rackA', ms: 1200 });
+    steps.push({ text: 'Mises à jour, câbles rangés, demandes traitées.', pose: 'rack', at: 'rackA', ms: 1400 });
+    steps.push({ text: 'Retour au bureau.', pose: 'walk', at: 'desk', ms: 900 });
+  } else if (kind === 'research') {
+    title = `Semaine ${w} · Recherche`;
+    steps.push({ text: 'Tu documentes tes plans livrés : rôles, dépendances, essais.', pose: 'desk', at: 'desk', ms: 1800 });
+    steps.push({ text: 'Modèle de déploiement prêt.', pose: 'desk', at: 'desk', ms: 1200 });
+  } else if (kind === 'sales') {
+    title = `Semaine ${w} · Prospection`;
+    steps.push({ text: 'Tu appelles les associations, organisateurs et studios du coin.', pose: 'desk', at: 'desk', ms: 1800 });
+  } else if (kind === 'correction') {
+    title = `Semaine ${w} · Correction`;
+    steps.push({ text: 'Tu renforces la configuration et rejoues la recette.', pose: 'walk', at: 'rackA', ms: 1200 });
+    steps.push({ text: 'Recette rejouée.', pose: 'rack', at: 'rackA', ms: 1200 });
+    steps.push({ text: 'Retour au bureau.', pose: 'walk', at: 'desk', ms: 900 });
+  }
+  const weekPassed = after.week > before.week;
+  if (after.recruit.hired && weekPassed && kind !== 'event' && steps.length) {
+    steps.splice(1, 0, { text: `${RECRUIT.name} s’occupe ${after.recruit.post === 'support' ? 'du support' : 'de la prospection'}.`, pose: steps[0].pose, at: steps[0].at, ms: 900 });
+  }
+  return { title, steps, newEquip, then: kind === 'event' || kind === 'correction' ? 'inbox' : 'none' };
 }
 
 export function TycoonApp({ session, onHome }: Props) {
   const s = session.world;
   const readOnly = session.role !== 'writer';
-  const [tab, setTab] = useState<Tab>('projets');
-  const [selectedProject, setSelectedProject] = useState<string | null>(null);
-  const [selectedEquip, setSelectedEquip] = useState<string | null>(null);
-  const [cut, setCut] = useState(false);
-  const [templateForOffer, setTemplateForOffer] = useState<string | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [dialog, setDialog] = useState<Dialog>('none');
+  const [bureau, setBureau] = useState<BureauTab | null>(null);
+  const [offerFrom, setOfferFrom] = useState<string | null>(null);
+  const [speed, setSpeed] = useState<number>(() => {
+    const v = Number(load(SPEED_KEY));
+    return v === 2 || v === 4 ? v : 1;
+  });
+  const [play, setPlay] = useState<Playback | null>(null);
+  const mainBtn = useRef<HTMLButtonElement>(null);
 
-  const visible = s.projects.filter((p) => p.status !== 'upcoming');
-  const current = visible.find((p) => p.id === selectedProject) ?? visible.find((p) => p.status === 'signed' || p.status === 'correction' || p.status === 'brief') ?? visible[visible.length - 1];
-  const blocking = blockingItem(s);
-  const briefs = s.inbox.filter((i) => i.kind === 'brief').length;
-  const costs = weeklyCosts(s);
-  const revenue = weeklyRevenue(s);
-  const next = deadlines(s)[0];
-  const idle = s.staff.filter((x) => !x.post).map((x) => staffName(x.id));
+  const action = nextAction(s);
+  const active = activeProject(s);
+  const brief = openBrief(s);
+
+  // Pendant la séquence, les cartes montrent la semaine rejouée ; l'état réel est déjà enregistré.
+  const shown = play ? play.before : s;
+  const step = play ? play.steps[Math.min(play.i, play.steps.length - 1)] : null;
+  const hidden = useMemo(() => {
+    if (!play) return new Set<string>();
+    let revealed = 0;
+    for (let k = 0; k <= play.i && k < play.steps.length; k++) revealed = play.steps[k].reveal ?? revealed;
+    return new Set(play.newEquip.slice(revealed));
+  }, [play]);
+
+  const finish = useCallback(() => {
+    setPlay((p) => {
+      if (p?.then === 'inbox') setDialog('inbox');
+      return null;
+    });
+    window.setTimeout(() => mainBtn.current?.focus(), 0);
+  }, []);
 
   useEffect(() => {
-    if (panel.current) panel.current.scrollTop = 0;
-  }, [tab]);
+    if (!play) return;
+    if (play.i >= play.steps.length) {
+      finish();
+      return;
+    }
+    const ms = reduced ? Math.min(play.steps[play.i].ms, 900) : play.steps[play.i].ms;
+    const t = window.setTimeout(() => setPlay((p) => (p ? { ...p, i: p.i + 1 } : p)), ms / speed);
+    return () => window.clearTimeout(t);
+  }, [play, speed, reduced, finish]);
 
-  // L'aperçu de coupure ne survit pas au passage d'une semaine.
-  useEffect(() => setCut(false), [s.week]);
+  const decide = (kind: SeqKind, pid: string | null, cmd: (w: TycoonState) => Result) => {
+    const before = s;
+    const box: { after: TycoonState | null } = { after: null };
+    const ok = session.run((w) => {
+      const r = cmd(w);
+      if (r.ok) box.after = r.state;
+      return r;
+    });
+    if (!ok || !box.after) return;
+    setDialog('none');
+    const seq = sequence(kind, before, box.after, pid);
+    if (seq.steps.length) setPlay({ ...seq, i: 0, before });
+    else if (seq.then === 'inbox') setDialog('inbox');
+  };
 
-  const cutNote = useMemo(() => {
-    if (!cut || !current || projectDef(current.id).family !== 'event' || !current.quoteId) return null;
-    const sim = simulateEvent(s, current.id);
-    return sim.cutFacts.slice(1).join(' ') || null;
-  }, [cut, current, s]);
+  const openMain = () => {
+    if (play) return;
+    if (action.kind === 'bilan') setDialog('inbox');
+    else if (action.kind === 'event') setDialog('event');
+    else if (action.kind === 'phase') setDialog('phase');
+    else if (action.kind === 'brief') {
+      if (action.project.id === 'docks' && !load(FIRST_START) && !load(FIRST_MS)) store(FIRST_START, String(Date.now()));
+      setDialog('brief');
+    } else setDialog('free');
+  };
 
-  const goTab = (t: Tab) => setTab(t);
+  // Chronométrage local du premier projet : de l'ouverture du premier brief au premier bilan.
+  useEffect(() => {
+    if (dialog !== 'inbox' || action.kind !== 'bilan' || action.item.kind !== 'debrief' || action.item.ref !== 'docks') return;
+    const start = Number(load(FIRST_START));
+    if (start && !load(FIRST_MS)) store(FIRST_MS, String(Date.now() - start));
+  }, [dialog, action]);
+
+  // Raccourcis : Entrée ouvre l'action principale ; Espace ou Entrée passe la séquence en cours.
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
+      const t = ev.target as HTMLElement;
+      const onControl = t !== document.body && !!t.closest('button, input, select, textarea, a, [role="button"]');
+      if (play && (ev.key === ' ' || ev.key === 'Enter')) {
+        ev.preventDefault();
+        finish();
+        return;
+      }
+      if (!play && ev.key === 'Enter' && !onControl) {
+        ev.preventDefault();
+        openMain();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const setSpeedSaved = (v: number) => {
+    setSpeed(v);
+    store(SPEED_KEY, String(v));
+  };
+
+  const onGarage = (t: GarageTarget) => setBureau(t === 'desk' ? 'dossier' : t === 'rack' ? 'equipe' : 'portfolio');
+
+  const mainLabel =
+    action.kind === 'bilan'
+      ? action.item.kind === 'debrief'
+        ? 'Voir le bilan'
+        : action.item.kind === 'season'
+          ? 'Voir le bilan de saison'
+          : 'Lire le message'
+      : action.kind === 'event'
+        ? projectDef(action.project.id).eventLabel
+        : action.kind === 'phase'
+          ? 'Voir le projet'
+          : action.kind === 'brief'
+            ? 'Nouveau projet'
+            : 'Semaine libre';
+
+  const shownActive = activeProject(shown);
+  const costs = weeklyCosts(shown);
+  const net = weeklyRevenue(shown) - costs.total;
 
   return (
-    <div className="tycoon">
-      <header className="t-top">
-        <div className="brand">
+    <div className={`tycoon g-root${reduced ? ' is-reduced' : ''}`}>
+      <header className="g-top">
+        <div className="g-brand">
           <span className="logo" aria-hidden="true">
-            <Icon name="rack" size={22} />
+            <Icon name="rack" size={20} />
           </span>
-          <div>
-            <h1>IdleDataLab</h1>
-            <p className="muted small">Ton hébergeur · saison pilote</p>
-          </div>
+          <h1>IdleDataLab</h1>
+          <button type="button" className="g-icon tip-below" aria-label="Bureau" data-tip="Bureau" onClick={() => setBureau('dossier')}>
+            <Icon name="briefcase" size={18} />
+          </button>
+          <button type="button" className="g-icon tip-below" aria-label="Accueil" data-tip="Accueil" onClick={onHome}>
+            <Icon name="home" size={18} />
+          </button>
         </div>
-        <dl className="t-kpis">
+        <ProjectCard world={shown} project={shownActive} brief={openBrief(shown)} />
+        <dl className="g-card g-clock">
           <div>
             <dt>Semaine</dt>
             <dd>
-              <strong>{s.week > SEASON_WEEKS ? `${s.week}` : `${s.week}/${SEASON_WEEKS}`}</strong>
+              <strong>{shown.week > SEASON_WEEKS ? shown.week : `${shown.week}/${SEASON_WEEKS}`}</strong>
             </dd>
           </div>
           <div>
             <dt>Trésorerie</dt>
             <dd>
-              <strong className={s.cash < 0 ? 'neg' : ''}>{eur(s.cash)}</strong>
-              <span className="muted small">
-                {revenue - costs.total >= 0 ? '+' : '−'}
-                {eur(Math.abs(revenue - costs.total))}/sem
+              <strong className={shown.cash < 0 ? 'neg' : ''}>{eur(shown.cash)}</strong>
+              <span className="g-sub">
+                {net >= 0 ? '+' : '−'}
+                {eur(Math.abs(net))}/sem
               </span>
             </dd>
           </div>
-          <div>
-            <dt>Prochaine échéance</dt>
-            <dd>{next ? <span>{`S${next.week} · ${next.label}`}</span> : <span className="muted">Aucune</span>}</dd>
-          </div>
-          <div>
-            <dt>Équipe</dt>
-            <dd className="t-team">
-              {s.staff.map((x) => (
-                <span key={x.id} className={`chip ${x.post ? 'chip-ok' : 'chip-warn'}`}>
-                  {staffName(x.id)} · {x.post?.type === 'task' ? 'Tâche' : postLabel(s, x.post)}
-                </span>
-              ))}
-            </dd>
-          </div>
         </dl>
-        <div className="t-top-actions">
-          <button type="button" className="icon-btn tip-below" aria-label="Accueil" data-tip="Accueil" onClick={onHome}>
-            <Icon name="home" />
-          </button>
-        </div>
       </header>
 
       {session.role === 'reader' && (
         <p className="banner" role="status">
-          L’entreprise est ouverte dans un autre onglet. Cet onglet est en lecture seule et prendra le relais quand l’autre sera fermé.
+          L’entreprise est ouverte dans un autre onglet. Cet onglet est en lecture seule.
         </p>
       )}
       {session.persistence === 'unavailable' && (
         <p className="banner" role="status">
-          Sauvegarde du navigateur indisponible : exporte ta partie depuis le journal pour la garder.
+          Sauvegarde du navigateur indisponible : exporte ta partie depuis le bureau (fiche Partie).
         </p>
       )}
-      {session.notice && (
+      {session.notice && !play && (
         <div className={`notice notice-${session.notice.kind}`} role={session.notice.kind === 'error' ? 'alert' : 'status'}>
           <span>{session.notice.text}</span>
-          <button type="button" className="icon-btn" aria-label="Fermer le message" onClick={session.dismissNotice}>
+          <button type="button" className="g-icon" aria-label="Fermer le message" onClick={session.dismissNotice}>
             ✕
           </button>
         </div>
       )}
 
-      <main className="t-main">
-        <section className="t-site panel" aria-labelledby="t-site-title">
-          <div className="t-site-head">
-            <h2 id="t-site-title">Ta salle</h2>
-            <p className="muted small">
-              Deux circuits électriques. Les machines d’un même circuit perdent leur alimentation ensemble.
-            </p>
+      <main className="g-stage">
+        <Garage world={s} wall={shown} pose={step?.pose ?? 'desk'} at={step?.at ?? 'desk'} hidden={hidden} cut={!!step?.cut} live={!!step?.live} speed={speed} onOpen={onGarage} />
+        {play && step && (
+          <div className="g-caption" role="status" aria-live="polite">
+            <p className="g-kicker">{play.title}</p>
+            <p>{step.text}</p>
+            <div className="g-dots" aria-hidden="true">
+              {play.steps.map((_, k) => (
+                <i key={k} className={k <= play.i ? 'on' : ''} />
+              ))}
+            </div>
+            <button type="button" className="g-skip" onClick={finish}>
+              Passer <kbd>Espace</kbd>
+            </button>
           </div>
-          <SitePlan
-            world={s}
-            selected={selectedEquip}
-            onSelect={setSelectedEquip}
-            onBuyRack={() => session.run(buyRack)}
-            cut={cut}
-            cutNote={cutNote}
-            readOnly={readOnly}
-          />
-          <Legend s={s} />
-          {selectedEquip && equipmentById(s, selectedEquip) && <EquipDetail session={session} eid={selectedEquip} readOnly={readOnly} onClose={() => setSelectedEquip(null)} />}
-        </section>
-
-        <aside className="t-side panel" aria-label="Gestion">
-          <div className="t-tabs" role="tablist" aria-label="Sections">
-            {TABS.map(([id, label, icon]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`ttab-${id}`}
-                aria-selected={tab === id}
-                aria-controls="t-panel"
-                className={`tab${tab === id ? ' active' : ''}`}
-                onClick={() => setTab(id)}
-              >
-                <span className="tab-icon">
-                  <Icon name={icon} size={18} />
-                  {id === 'projets' && briefs > 0 && <span className="badge" aria-hidden="true">{briefs}</span>}
-                </span>
-                <span className="tab-label">{label}</span>
-                {id === 'projets' && briefs > 0 && <span className="sr-only">, {briefs} brief{briefs > 1 ? 's' : ''} à étudier</span>}
-              </button>
-            ))}
-          </div>
-          <div className="t-panel" id="t-panel" role="tabpanel" aria-labelledby={`ttab-${tab}`} ref={panel} tabIndex={-1}>
-            {tab === 'projets' && (
-              <>
-                <h2 className="sr-only">Projets</h2>
-                <ul className="project-list">
-                  {visible.map((p) => (
-                    <li key={p.id}>
-                      <button type="button" className={`project-pick${current?.id === p.id ? ' active' : ''}`} aria-pressed={current?.id === p.id} onClick={() => setSelectedProject(p.id)}>
-                        <span>{projectDef(p.id).title}</span>
-                        <span className={`chip chip-${statusTone(p)}`}>{STATUS_LABEL[p.status]}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {current && (
-                  <ProjectDossier
-                    key={current.id}
-                    session={session}
-                    project={current}
-                    readOnly={readOnly}
-                    previewCut={cut}
-                    onPreviewCut={setCut}
-                    onGoTab={(t) => {
-                      if (t === 'portefeuille') setTemplateForOffer(s.templates.find((x) => x.fromProject === current.id)?.id ?? null);
-                      goTab(t);
-                    }}
-                  />
-                )}
-              </>
-            )}
-            {tab === 'equipe' && <TeamPanel session={session} readOnly={readOnly} />}
-            {tab === 'materiel' && <HardwarePanel session={session} readOnly={readOnly} />}
-            {tab === 'portefeuille' && <OffersPanel session={session} readOnly={readOnly} templateId={templateForOffer} />}
-            {tab === 'portfolio' && (
-              <PortfolioPanel
-                s={s}
-                onVariant={(tid) => {
-                  setTemplateForOffer(tid);
-                  goTab('portefeuille');
-                }}
-              />
-            )}
-            {tab === 'journal' && <JournalPanel session={session} readOnly={readOnly} />}
-          </div>
-        </aside>
+        )}
       </main>
 
-      <footer className="t-bottom panel">
-        <ol className="weeks" aria-label="Calendrier de la saison">
-          {Array.from({ length: Math.max(SEASON_WEEKS, s.week) }, (_, i) => i + 1).map((w) => {
-            const evs = deadlines(s).filter((d) => d.week === w);
-            return (
-              <li key={w} className={`${w < s.week ? 'past' : ''}${w === s.week ? ' now' : ''}${evs.length ? ' has-ev' : ''}`} aria-current={w === s.week ? 'date' : undefined} title={evs.map((e) => e.label).join(' · ') || undefined}>
-                <span className="week-n">S{w}</span>
-                {evs.length > 0 && <i className="ev-dot" aria-hidden="true" />}
-                {evs.length > 0 && <span className="sr-only">: {evs.map((e) => e.label).join(', ')}</span>}
-              </li>
-            );
-          })}
-        </ol>
-        <div className="advance">
-          <p className="muted small">
-            Cette semaine : {eur(revenue)} d’abonnements, {eur(costs.total)} de charges.
-            {idle.length > 0 && ` ${idle.join(' et ')} ${idle.length > 1 ? 'n’ont' : 'n’a'} pas de poste.`}
-          </p>
-          <button type="button" className="btn btn-primary btn-advance" disabled={readOnly || !!blocking} onClick={() => session.run(advanceWeek)}>
-            <span className="btn-line">
-              <Icon name="forward" size={18} /> {advanceLabel(s)}
-            </span>
-          </button>
+      <footer className="g-bottom">
+        <div className="g-speed" role="group" aria-label="Vitesse des séquences">
+          {[1, 2, 4].map((v) => (
+            <button key={v} type="button" className="g-pill" aria-pressed={speed === v} onClick={() => setSpeedSaved(v)}>
+              ×{v}
+            </button>
+          ))}
+        </div>
+        <button ref={mainBtn} type="button" className="g-main" disabled={!!play || (readOnly && action.kind !== 'bilan')} onClick={openMain}>
+          {mainLabel}
+          <kbd aria-hidden="true">Entrée</kbd>
+        </button>
+        <div className="g-side-actions">
+          {!play && (action.kind === 'phase' || action.kind === 'brief') && (
+            <button type="button" className="g-pill" disabled={readOnly} onClick={() => setDialog('free')}>
+              Semaine libre
+            </button>
+          )}
         </div>
       </footer>
 
-      <InboxDialog session={session} item={blocking} readOnly={readOnly} />
-    </div>
-  );
-}
-
-function Legend({ s }: { s: TycoonState }) {
-  const projects = s.projects.filter((p) => s.reservations.some((r) => r.owner.kind === 'project' && r.owner.id === p.id));
-  return (
-    <ul className="legend t-legend" aria-label="Légende des réservations">
-      {projects.map((p) => (
-        <li key={p.id}>
-          <i className={`tone-p-${p.id}`} /> {projectDef(p.id).title}
-        </li>
-      ))}
-      <li>
-        <i className="tone-sub" /> Abonnés
-      </li>
-      <li>
-        <i className="tone-free" /> Libre
-      </li>
-    </ul>
-  );
-}
-
-function EquipDetail({ session, eid, readOnly, onClose }: { session: TycoonSession; eid: string; readOnly: boolean; onClose(): void }) {
-  const s = session.world;
-  const e = equipmentById(s, eid)!;
-  const def = EQUIPMENT[e.kind];
-  const services = servicesOn(s, eid);
-  const circuit = circuitOf(e);
-  const together = s.equipment.filter((x) => x.id !== e.id && circuitOf(x) === circuit && x.status === 'online').map((x) => x.label);
-  const other = SLOTS.find((x) => x.id !== e.slot)!;
-  const moveWhy = e.status !== 'online' ? 'Installation en attente.' : canPlace(s, e.kind, other.id);
-  const free = freeUnits(s, e);
-  return (
-    <section className="equip-detail" aria-labelledby="equip-title">
-      <header>
-        <h3 id="equip-title">
-          <Icon name={KIND_ICON[e.kind]} size={18} /> {e.label} · {def.name}
-        </h3>
-        <button type="button" className="icon-btn" aria-label="Fermer la fiche" onClick={onClose}>
-          ✕
-        </button>
-      </header>
-      <p className="small">
-        Circuit {circuit} · {e.status === 'online' ? 'en service' : 'commandé, en attente d’installation'} · {free}/{def.capacity} {def.unit} libres.
-      </p>
-      <p className="small">{def.blurb}</p>
-      <p className="small">{services.length ? `Sert : ${services.join(', ')}.` : 'Ne sert encore aucun service.'}</p>
-      <p className="small">
-        {together.length
-          ? `Si le circuit ${circuit} tombe, ${together.length > 1 ? 'ces machines perdront' : 'cette machine perdra'} aussi l’alimentation : ${together.join(', ')}.`
-          : `Seule machine en service sur le circuit ${circuit}.`}
-      </p>
-      <div className="actions">
-        {e.moveTo ? (
-          <button type="button" className="btn btn-small" disabled={readOnly} onClick={() => session.run((w) => cancelMove(w, eid))}>
-            Annuler le déplacement
-          </button>
-        ) : (
-          <button type="button" className="btn btn-small" disabled={readOnly || !!moveWhy} onClick={() => session.run((w) => moveEquipment(w, eid, other.id))}>
-            Déplacer vers le circuit {other.circuit}
-            <small>{moveWhy ?? (services.length ? 'Fenêtre de maintenance : une semaine sans service' : '1 semaine de Malik')}</small>
-          </button>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function TeamPanel({ session, readOnly }: { session: TycoonSession; readOnly: boolean }) {
-  const s = session.world;
-  const tickets = s.subscribers.filter((x) => x.status === 'active' && x.ticket === 'open').length;
-  return (
-    <div className="stack">
-      <h2>Équipe</h2>
-      <p className="muted small">Une personne occupe un seul poste par semaine. Une tâche avance d’une semaine quand tu avances le calendrier.</p>
-      {STAFF.map((d) => {
-        const st = s.staff.find((x) => x.id === d.id)!;
-        const value = !st.post ? '' : st.post.type === 'task' ? `task:${st.post.taskId}` : st.post.type;
-        const tasks = s.tasks.filter((t) => d.skills.includes(t.skill));
-        return (
-          <div key={d.id} className="person">
-            <div className="person-head">
-              <span className="item-icon" aria-hidden="true">
-                <Icon name="users" size={20} />
-              </span>
-              <div>
-                <h3>{d.name}</h3>
-                <p className="muted small">
-                  {d.title} · {d.skills.map((k) => SKILL_LABEL[k]).join(', ')}
-                </p>
-              </div>
-            </div>
-            <label htmlFor={`post-${d.id}`} className="small">
-              Poste cette semaine
-            </label>
-            <select
-              id={`post-${d.id}`}
-              value={value}
-              disabled={readOnly}
-              onChange={(ev) => {
-                const v = ev.target.value;
-                const p: Post = v === '' ? null : v === 'sales' ? { type: 'sales' } : v === 'support' ? { type: 'support' } : { type: 'task', taskId: v.slice(5) };
-                session.run((w) => assign(w, d.id, p));
-              }}
-            >
-              <option value="">Libre</option>
-              {d.skills.includes('sales') && <option value="sales">Vente : tous les prospects étudient tes offres</option>}
-              {d.skills.includes('support') && <option value="support">Support : jusqu’à 3 demandes ({tickets} ouverte{tickets > 1 ? 's' : ''})</option>}
-              {tasks.map((t) => {
-                const other = s.staff.find((x) => x.id !== d.id && x.post?.type === 'task' && x.post.taskId === t.id);
-                const block = blockedBy(s, t);
-                return (
-                  <option key={t.id} value={`task:${t.id}`} disabled={!!other || !!block}>
-                    {t.label} · {t.weeksLeft} sem.{other ? ` (déjà ${staffName(other.id)})` : block ? ` (${block})` : ''}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-        );
-      })}
-      {s.tasks.length > 0 && (
-        <>
-          <h3>Tâches ouvertes</h3>
-          <ul className="plain-list">
-            {s.tasks.map((t) => {
-              const who = s.staff.find((x) => x.post?.type === 'task' && x.post.taskId === t.id);
-              return (
-                <li key={t.id}>
-                  {t.label} · <span className="muted">{SKILL_LABEL[t.skill]}</span> · {who ? staffName(who.id) : <span className="warn-text">personne</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-    </div>
-  );
-}
-
-function HardwarePanel({ session, readOnly }: { session: TycoonSession; readOnly: boolean }) {
-  const s = session.world;
-  return (
-    <div className="stack">
-      <h2>Matériel</h2>
-      <p className="muted small">Le prix est payé à la commande. Malik installe une machine par semaine ; la baie B et sa première machine forment un seul chantier.</p>
-      {s.rackB === 'none' && (
-        <div className="shop-item">
-          <span className="item-icon" aria-hidden="true">
-            <Icon name="rack" size={20} />
-          </span>
-          <div>
-            <h3>Baie équipée sur B</h3>
-            <p className="muted small">8U sur le second circuit : de quoi survivre à une coupure de A.</p>
-          </div>
-          <button type="button" className="btn" disabled={readOnly || s.cash < RACK_PRICE} onClick={() => session.run(buyRack)}>
-            Commander
-            <small>{eur(RACK_PRICE)}</small>
-          </button>
-        </div>
-      )}
-      {(Object.keys(EQUIPMENT) as EquipKind[]).map((k) => {
-        const d = EQUIPMENT[k];
-        return (
-          <div key={k} className="shop-item">
-            <span className="item-icon" aria-hidden="true">
-              <Icon name={KIND_ICON[k]} size={20} />
-            </span>
-            <div>
-              <h3>{d.name}</h3>
-              <p className="muted small">
-                {d.blurb} {d.capacity} {d.unit}, {d.u}U.
-              </p>
-            </div>
-            <div className="buy-col">
-              {SLOTS.map((slot) => {
-                const why = canPlace(s, k, slot.id as SlotId) ?? (s.cash < d.price ? `Il manque ${eur(d.price - s.cash)}.` : null);
-                return (
-                  <button key={slot.id} type="button" className="btn btn-small" disabled={readOnly || !!why} title={why ?? undefined} onClick={() => session.run((w) => buyEquipment(w, k, slot.id))}>
-                    Sur {slot.circuit} · {eur(d.price)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-      <h3>Chantiers</h3>
-      {s.tasks.filter((t) => t.skill === 'install').length === 0 ? (
-        <p className="muted small">Aucun chantier en attente.</p>
-      ) : (
-        <ul className="plain-list">
-          {s.tasks
-            .filter((t) => t.skill === 'install')
-            .map((t) => {
-              const who = s.staff.find((x) => x.post?.type === 'task' && x.post.taskId === t.id);
-              const block = blockedBy(s, t);
-              return (
-                <li key={t.id} className="row-between">
-                  <span>
-                    {t.label}
-                    {block && <span className="muted small"> · {block}</span>}
-                  </span>
-                  {who ? (
-                    <span className="chip chip-ok">{staffName(who.id)}</span>
-                  ) : (
-                    <button type="button" className="btn btn-small" disabled={readOnly || !!block} onClick={() => session.run((w) => assign(w, 'malik', { type: 'task', taskId: t.id }))}>
-                      Confier à Malik
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function euros(v: string): number {
-  const n = Number(v.replace(',', '.'));
-  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
-}
-
-function OffersPanel({ session, readOnly, templateId }: { session: TycoonSession; readOnly: boolean; templateId: string | null }) {
-  const s = session.world;
-  const tpl = s.templates.find((t) => t.id === templateId) ?? null;
-  const [name, setName] = useState(tpl ? tpl.name : '');
-  const [family, setFamily] = useState<Family>(tpl?.family ?? 'event');
-  const [tier, setTier] = useState<Tier>(tpl?.tier ?? 'standard');
-  const [price, setPrice] = useState('90');
-  const [template, setTemplate] = useState<string>(tpl?.id ?? '');
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const tplOptions = s.templates.filter((t) => t.family === family);
-  const costs = weeklyCosts(s);
-  const subs = s.subscribers;
-  return (
-    <div className="stack">
-      <h2>Offres et abonnés</h2>
-      <div className="week-bill">
-        <h3>Semaine type</h3>
-        <dl className="specs">
-          <dt>Abonnements</dt>
-          <dd>{eur(weeklyRevenue(s))}</dd>
-          <dt>Salaires</dt>
-          <dd>−{eur(costs.salaries)}</dd>
-          <dt>Local</dt>
-          <dd>−{eur(costs.rent)}</dd>
-          <dt>Consommation</dt>
-          <dd>−{eur(costs.power)}</dd>
-          <dt>Support</dt>
-          <dd>−{eur(costs.support)}</dd>
-        </dl>
-      </div>
-
-      {s.offers.map((o) => {
-        const st = offerStats(s, o.id);
-        const machines = new Set(subs.filter((x) => x.offerId === o.id && x.status === 'active').flatMap((x) => subscriberReservations(s, x.id).map((r) => equipmentById(s, r.equipId)?.label)));
-        return (
-          <article key={o.id} className="offer">
-            <header className="row-between">
-              <h3>{o.name}</h3>
-              <span className={`chip ${o.status === 'published' ? 'chip-ok' : 'chip-warn'}`}>{o.status === 'published' ? 'Publiée' : 'En conception'}</span>
-            </header>
-            <p className="muted small">
-              {FAMILY_LABEL[o.family]} · {o.family === 'event' ? TIER_LABEL[o.tier] : 'copie distincte'} · {eur(o.price)}/semaine
-            </p>
-            <dl className="specs">
-              <dt>Abonnés actifs</dt>
-              <dd>{st.active}</dd>
-              <dt>Revenu encaissé</dt>
-              <dd>{eur(st.revenue)}</dd>
-              {st.gone > 0 && (
-                <>
-                  <dt>Partis</dt>
-                  <dd>{st.gone}</dd>
-                </>
-              )}
-              <dt>Machines</dt>
-              <dd>{machines.size ? [...machines].join(', ') : 'aucune pour l’instant'}</dd>
-            </dl>
-            {s.receptions[o.id] && <Voices voices={s.receptions[o.id].slice(0, 1)} />}
-            <form
-              className="inline-form"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                const v = euros(prices[o.id] ?? String(o.price / 100));
-                session.run((w) => setOfferPrice(w, o.id, v));
-              }}
-            >
-              <label htmlFor={`price-${o.id}`}>Tarif hebdomadaire (€)</label>
-              <div className="inline-row">
-                <input id={`price-${o.id}`} inputMode="decimal" value={prices[o.id] ?? String(o.price / 100)} onChange={(e) => setPrices({ ...prices, [o.id]: e.target.value })} disabled={readOnly} />
-                <button type="submit" className="btn btn-small" disabled={readOnly}>
-                  Changer
-                </button>
-              </div>
-            </form>
-          </article>
-        );
-      })}
-
-      <form
-        className="offer-form"
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          if (session.run((w) => createOffer(w, { name, family, tier, price: euros(price), templateId: template || null }))) setName('');
-        }}
-      >
-        <h3>Nouvelle offre</h3>
-        <label htmlFor="offer-name">Nom de l’offre</label>
-        <input id="offer-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} disabled={readOnly} required />
-        <label htmlFor="offer-family">Famille</label>
-        <select
-          id="offer-family"
-          value={family}
-          disabled={readOnly}
-          onChange={(e) => {
-            setFamily(e.target.value as Family);
-            setTemplate('');
+      {dialog === 'brief' && brief && (
+        <BriefDialog
+          world={s}
+          project={brief}
+          readOnly={readOnly}
+          onClose={() => setDialog('none')}
+          onStart={(name, quoteId) => {
+            if (session.run((w) => startProject(w, brief.id, name, quoteId))) setDialog('phase');
           }}
-        >
-          {(Object.keys(FAMILY_LABEL) as Family[]).map((f) => (
-            <option key={f} value={f}>
-              {FAMILY_LABEL[f]}
-            </option>
-          ))}
-        </select>
-        {family === 'event' && (
-          <fieldset>
-            <legend>Niveau de service</legend>
-            {(Object.keys(TIER_LABEL) as Tier[]).map((t) => (
-              <label key={t} className="check">
-                <input type="radio" name="tier" value={t} checked={tier === t} onChange={() => setTier(t)} disabled={readOnly} /> {TIER_LABEL[t]}
-              </label>
-            ))}
-          </fieldset>
-        )}
-        <label htmlFor="offer-price">Tarif hebdomadaire (€)</label>
-        <input id="offer-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} disabled={readOnly} required />
-        <label htmlFor="offer-tpl">Point de départ</label>
-        <select id="offer-tpl" value={template} onChange={(e) => setTemplate(e.target.value)} disabled={readOnly}>
-          <option value="">Conception vierge (1 semaine d’Inès)</option>
-          {tplOptions.map((t) => (
-            <option key={t.id} value={t.id}>
-              Modèle « {t.name} » (publiée tout de suite)
-            </option>
-          ))}
-        </select>
-        <p className="muted small">
-          Segments :{' '}
-          {COHORTS.filter((c) => c.family === family)
-            .map((c) => `${c.label.toLowerCase()} (plafond ${eur(c.maxPrice)}${c.needsTier ? ', niveau continuité' : ''}${c.needsRef ? `, ${REFERENCE_LABEL[c.needsRef].toLowerCase()}` : ''})`)
-            .join(' ; ')}
-          . Ce que pensent les prospects se découvre après publication.
-        </p>
-        <button type="submit" className="btn btn-primary" disabled={readOnly || !name.trim()}>
-          {template ? 'Publier l’offre' : 'Lancer la conception'}
-        </button>
-      </form>
-
-      <h3>Abonnés</h3>
-      {subs.length === 0 ? (
-        <p className="muted small">Aucun abonné pour l’instant.</p>
-      ) : (
-        <ul className="plain-list">
-          {subs.map((x) => (
-            <li key={x.id}>
-              <strong>{x.name}</strong> · {eur(x.price)}/sem · {x.status === 'active' ? `${x.served}/${x.term} semaines` : 'parti'}
-              {x.ticket === 'open' && <span className="chip chip-warn">Demande de support</span>}
-              {x.goneReason && <span className="muted small"> · {x.goneReason}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function PortfolioPanel({ s, onVariant }: { s: TycoonState; onVariant(tid: string): void }) {
-  const done = s.projects.filter((p) => p.outcome);
-  return (
-    <div className="stack">
-      <h2>Portfolio</h2>
-      {s.refs.length > 0 && (
-        <p className="small">
-          Références : {s.refs.map((r) => REFERENCE_LABEL[r]).join(', ')}.
-        </p>
-      )}
-      {done.length === 0 && <p className="muted small">Ton premier projet livré apparaîtra ici, avec son plan et l’avis du client.</p>}
-      {done.map((p) => {
-        const def = projectDef(p.id);
-        const tpl = s.templates.find((t) => t.fromProject === p.id);
-        return (
-          <article key={p.id} className="portfolio-item">
-            <header className="row-between">
-              <h3>{def.title}</h3>
-              <Stars n={p.outcome!.rating} />
-            </header>
-            <p className="muted small">
-              {def.org} · devis {projectDef(p.id).quotes.find((q) => q.id === p.quoteId)?.name} · semaine {p.outcome!.week}
-            </p>
-            <p className="small">{p.outcome!.voices[0].text}</p>
-            {tpl ? (
-              <div className="tpl">
-                <p className="small">
-                  Modèle « {tpl.name} » · {tpl.recipe.join(' · ')}
-                </p>
-                <button type="button" className="btn btn-small" onClick={() => onVariant(tpl.id)}>
-                  Lancer une variante en offre
-                </button>
-              </div>
-            ) : null}
-            {s.subscribers.some((x) => s.offers.find((o) => o.id === x.offerId)?.templateId === tpl?.id && tpl) && (
-              <p className="muted small">
-                Abonnements issus de ce projet : {s.subscribers.filter((x) => tpl && s.offers.find((o) => o.id === x.offerId)?.templateId === tpl.id).length}
-              </p>
-            )}
-          </article>
-        );
-      })}
-    </div>
-  );
-}
-
-function JournalPanel({ session, readOnly }: { session: TycoonSession; readOnly: boolean }) {
-  const s = session.world;
-  const [confirmNew, setConfirmNew] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
-  const ledger = s.ledger.slice(-14).reverse();
-  return (
-    <div className="stack">
-      <h2>Journal</h2>
-      <ol className="journal" reversed>
-        {s.journal
-          .slice()
-          .reverse()
-          .slice(0, 40)
-          .map((j, i) => (
-            <li key={i}>
-              <span className="muted small">S{j.week}</span> {j.text}
-            </li>
-          ))}
-      </ol>
-      <h3>Dernières écritures</h3>
-      <ul className="plain-list ledger">
-        {ledger.map((e) => (
-          <li key={e.id} className="row-between">
-            <span>
-              <span className="muted small">S{e.week}</span> {e.label}
-            </span>
-            <span className={e.amount < 0 ? 'neg' : 'pos'}>
-              {e.amount < 0 ? '−' : '+'}
-              {eur(Math.abs(e.amount))}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <h3>Partie</h3>
-      <div className="actions">
-        <button type="button" className="btn" onClick={session.exportSave}>
-          Exporter (JSON)
-        </button>
-        <button type="button" className="btn" disabled={readOnly} onClick={() => file.current?.click()}>
-          Importer
-        </button>
-        <input
-          ref={file}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void session.importSave(f);
-            e.target.value = '';
+          onDecline={() => {
+            if (session.run((w) => declineProject(w, brief.id))) setDialog('none');
           }}
         />
-        <button type="button" className="btn btn-danger" disabled={readOnly} onClick={() => setConfirmNew(true)}>
-          Recommencer l’entreprise
-        </button>
-      </div>
-      <ConfirmDialog
-        open={confirmNew}
-        title="Recommencer l’entreprise ?"
-        text="La partie en cours est remplacée par une nouvelle entreprise en semaine 1. Exporte-la d’abord si tu veux la garder. L’ancienne carrière idle n’est pas touchée."
-        confirmLabel="Recommencer"
-        destructive
-        onConfirm={session.newCompany}
-        onClose={() => setConfirmNew(false)}
+      )}
+      {dialog === 'phase' && active && (active.phase === 'prep' || active.phase === 'install' || active.phase === 'test') && projectDef(active.id).eventWeek > s.week && (
+        <PhaseDialog
+          key={`${active.id}-${active.phase}`}
+          world={s}
+          project={active}
+          readOnly={readOnly}
+          onClose={() => setDialog('none')}
+          onPrep={(cap) => decide('prep', active.id, (w) => confirmPrep(w, active.id, cap))}
+          onInstall={(plan: PlanId) => decide('install', active.id, (w) => confirmInstall(w, active.id, plan))}
+          onTest={(test: TestId) => decide('test', active.id, (w) => confirmTest(w, active.id, test))}
+        />
+      )}
+      {dialog === 'event' && active && <EventDialog world={s} project={active} readOnly={readOnly} onClose={() => setDialog('none')} onLaunch={() => decide('event', active.id, (w) => launchEvent(w, active.id))} />}
+      {dialog === 'free' && (
+        <FreeWeekDialog
+          world={s}
+          readOnly={readOnly}
+          onClose={() => setDialog('none')}
+          onPick={(a) => {
+            const corr = s.projects.find((p) => p.status === 'correction');
+            decide(a, a === 'correction' && corr ? corr.id : null, (w) => freeWeek(w, a));
+          }}
+        />
+      )}
+      {dialog === 'inbox' && s.inbox[0] && !play && (
+        <InboxDialog
+          key={s.inbox[0].id}
+          world={s}
+          item={s.inbox[0]}
+          onAck={() => {
+            const id = s.inbox[0].id;
+            if (!readOnly) session.run((w) => ack(w, id));
+            setDialog('none');
+          }}
+          onOffer={(pid) => {
+            const id = s.inbox[0].id;
+            if (!readOnly) session.run((w) => ack(w, id));
+            setDialog('none');
+            setOfferFrom(pid);
+            setBureau('catalogue');
+          }}
+        />
+      )}
+      <Bureau
+        session={session}
+        tab={bureau}
+        offerFrom={offerFrom}
+        onTab={setBureau}
+        onClose={() => {
+          setBureau(null);
+          setOfferFrom(null);
+        }}
+        onHome={onHome}
       />
     </div>
   );
 }
 
-function InboxDialog({ session, item, readOnly }: { session: TycoonSession; item: InboxItem | null; readOnly: boolean }) {
-  const s = session.world;
-  const ref = useModal(!!item && !readOnly);
-  const p = item?.kind === 'debrief' ? s.projects.find((x) => x.id === item.ref) : null;
-  const report = item?.kind === 'season' ? seasonReport(s) : null;
+function ProjectCard({ world, project, brief }: { world: TycoonState; project: Project | null; brief: Project | null }) {
+  if (!project) {
+    const next = world.projects.find((p) => p.status === 'upcoming');
+    const corr = world.projects.find((p) => p.status === 'correction');
+    return (
+      <section className="g-card g-project" aria-label="Projet">
+        <p className="g-kicker">{corr ? 'Correction attendue' : brief ? 'Nouveau brief' : 'Aucun projet en cours'}</p>
+        <h2>{corr ? corr.name : brief ? projectDef(brief.id).title : next ? `Prochaine demande vers la semaine ${projectDef(next.id).briefWeek}` : 'Garage en exploitation'}</h2>
+        <p className="g-sub">
+          {corr
+            ? `Avant la semaine ${corr.correctionWeek} : choisis « Corriger » en semaine libre.`
+            : brief
+              ? `${projectDef(brief.id).client} · rendez-vous semaine ${projectDef(brief.id).eventWeek}`
+              : 'Support, recherche ou prospection en semaine libre.'}
+        </p>
+      </section>
+    );
+  }
+  const def = projectDef(project.id);
+  const q = quoteOf(project)!;
+  const idx = PHASE_INDEX[project.phase];
+  const cap = project.plan ? Math.min(project.prepared, physicalCapacity(world, project.id)) : project.prepared;
+  const event = world.week === def.eventWeek;
   return (
-    <dialog ref={ref} className="dialog t-dialog" aria-labelledby="inbox-title" onCancel={(e) => e.preventDefault()}>
-      {item && (
-        <>
-          <h2 id="inbox-title">{item.title}</h2>
-          {p && p.outcome && <OutcomeView s={s} p={p} />}
-          {item.kind === 'reception' && item.ref && s.receptions[item.ref] && <Voices voices={s.receptions[item.ref]} />}
-          {report && (
-            <div className="season">
-              <dl className="specs">
-                <dt>Trésorerie</dt>
-                <dd>{eur(report.cash)}</dd>
-                <dt>Catalogue</dt>
-                <dd>
-                  {eur(report.catalogueRevenue)} encaissés, {eur(report.catalogueCost)} de support
-                </dd>
-                <dt>Meilleur témoignage</dt>
-                <dd>{report.bestReview ? `${report.bestReview.project} : ${report.bestReview.text}` : 'aucun'}</dd>
-                <dt>Promesse manquée</dt>
-                <dd>{report.missed ?? 'aucune'}</dd>
-                <dt>Prospects perdus</dt>
-                <dd>
-                  {report.refused.price} pour le tarif, {report.refused.tier} pour le niveau, {report.refused.ref} faute de référence, {report.refused.waiting} faute de place
-                </dd>
-              </dl>
-              <h3>Objectif de découverte</h3>
-              <ul className="results">
-                <li className={report.goals.custom ? 'ok' : 'ko'}>
-                  <Icon name={report.goals.custom ? 'check' : 'alert'} size={16} /> Livrer un projet sur mesure
-                </li>
-                <li className={report.goals.subscriber ? 'ok' : 'ko'}>
-                  <Icon name={report.goals.subscriber ? 'check' : 'alert'} size={16} /> Exploiter une offre avec au moins un abonné actif
-                </li>
-                <li className={report.goals.positive ? 'ok' : 'ko'}>
-                  <Icon name={report.goals.positive ? 'check' : 'alert'} size={16} /> Finir avec une trésorerie positive
-                </li>
-              </ul>
-              <p className="muted small">La partie reste ouverte : tu peux continuer à exploiter ton site.</p>
-            </div>
-          )}
-          <div className="actions">
-            <button type="button" className="btn btn-primary" data-autofocus onClick={() => session.run((w) => ack(w, item.id))}>
-              {item.kind === 'season' ? 'Continuer à exploiter' : 'Continuer'}
-            </button>
-          </div>
-        </>
-      )}
-    </dialog>
+    <section className="g-card g-project" aria-label="Projet en cours">
+      <p className="g-kicker">
+        {def.client} · rendez-vous semaine {def.eventWeek}
+      </p>
+      <h2>{project.name}</h2>
+      <p className="g-phase">{event ? def.eventLabel : idx < 3 ? `Phase ${idx + 1} sur 3 · ${PHASES[idx]}` : `Prêt · ${def.eventWeek - world.week} semaine(s) avant le rendez-vous`}</p>
+      <div className="g-progress" role="progressbar" aria-label="Avancement du projet" aria-valuemin={0} aria-valuemax={4} aria-valuenow={Math.min(idx, 4)} aria-valuetext={PHASES[Math.min(idx, 3)]}>
+        {PHASES.map((ph, i) => (
+          <i key={ph} className={i < idx ? 'done' : i === idx ? 'now' : ''} />
+        ))}
+      </div>
+      <div className="g-pills">
+        <span className={`g-stat ${project.prepared ? (cap >= q.load ? 'ok' : 'ko') : ''}`}>
+          Capacité <strong>{project.prepared ? `${cap}/${q.load}` : `—/${q.load}`}</strong>
+        </span>
+        <span className={`g-stat ${reliability(project) >= 3 ? 'ok' : ''}`}>
+          Fiabilité <strong>{project.capTokens === null ? '—' : `${reliability(project)}/4`}</strong>
+        </span>
+      </div>
+    </section>
   );
 }
-
-

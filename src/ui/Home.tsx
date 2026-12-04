@@ -77,18 +77,18 @@ export function Home({ onOpen }: { onOpen(mode: Exclude<Mode, 'home'>): void }) 
           <p className="home-kicker">Nouveau · saison pilote de {SEASON_WEEKS} semaines</p>
           <h2 id="home-tycoon">Ton hébergeur</h2>
           <p>
-            Négocie un devis avec une salle de concert, dessine l’installation, place tes serveurs sur les bons circuits et vis la soirée du direct. Transforme ensuite ton
-            architecture en offre pour d’autres clients.
+            Seul dans ton garage, enchaîne les projets de clients : prépare, installe, teste, puis vis le soir du rendez-vous. Chaque bilan te note sur 10 et t’indique une
+            piste. Transforme ensuite tes plans en offres à ton prix.
           </p>
           <ul className="home-points">
             <li>
-              <Icon name="briefcase" size={18} /> Projets sur mesure : brief, devis, plan, essais, lancement
+              <Icon name="briefcase" size={18} /> Trois phases par projet, une semaine chacune : tu décides, la séquence rejoue le résultat
             </li>
             <li>
               <Icon name="plug" size={18} /> Deux circuits électriques : le placement décide de ce qui tombe ensemble
             </li>
             <li>
-              <Icon name="calendar" size={18} /> Au tour par tour : tu avances quand tu veux, rien ne bouge pendant ton absence
+              <Icon name="calendar" size={18} /> Au tour par tour : rien ne bouge pendant ton absence
             </li>
           </ul>
           <div className="actions">
@@ -102,7 +102,7 @@ export function Home({ onOpen }: { onOpen(mode: Exclude<Mode, 'home'>): void }) 
             ) : (
               <button type="button" className="btn btn-primary" onClick={() => onOpen('tycoon')} disabled={saves === null}>
                 Nouvelle entreprise
-                <small>8 000 € en caisse, une baie, deux salariés</small>
+                <small>8 000 € en caisse, une baie, toi seul au garage</small>
               </button>
             )}
           </div>
