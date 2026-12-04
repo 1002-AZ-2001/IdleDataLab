@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { START_CASH, WEEKLY } from '../src/content/tycoon';
 import {
   ack,
+  briefsLostByFreeWeek,
   buyEquipment,
   confirmInstall,
   confirmPrep,
@@ -318,6 +319,15 @@ describe('Tycoon v2 · catalogue et saison', () => {
     const gone = s.subscribers.filter((x) => x.status === 'gone');
     expect(gone.length).toBeGreaterThan(0);
     expect(gone[0].goneReason).toMatch(/sans réponse/);
+  });
+
+  it('semaine libre : prévient qu’un brief va expirer', () => {
+    const s = clearInbox(playDocks({ quote: 'standard', cap: 3, plan: 'compact', test: 'load' }));
+    expect(s.week).toBe(5);
+    expect(briefsLostByFreeWeek(s).map((p) => p.id)).toEqual(['nuit']);
+    const n = clearInbox(ok(freeWeek(s, 'support')));
+    expect(n.projects.find((p) => p.id === 'nuit')!.status).toBe('expired');
+    expect(briefsLostByFreeWeek(createTycoon()).map((p) => p.id)).toEqual(['docks']);
   });
 
   it('recrue après le premier bilan, 120 €/semaine', () => {

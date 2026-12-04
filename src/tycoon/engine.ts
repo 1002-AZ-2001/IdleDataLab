@@ -916,6 +916,11 @@ export function launchEvent(s: TycoonState, pid: string): Result {
 
 // ------------------------------------------------------------------ Semaine libre et gestion
 
+/** Briefs ouverts qui expireraient si une semaine passait sans que le projet démarre. */
+export function briefsLostByFreeWeek(s: TycoonState): Project[] {
+  return s.projects.filter((p) => p.status === 'brief' && s.week + 1 + phasesNeeded(s, projectDef(p.id)) > projectDef(p.id).eventWeek);
+}
+
 export function freeWeekOptions(s: TycoonState): { id: Activity; label: string; detail: string; disabled: string | null; ref?: string }[] {
   const tickets = openTickets(s);
   const corr = s.projects.find((p) => p.status === 'correction');

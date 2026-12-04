@@ -5,6 +5,7 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { EQUIPMENT, PROMISE_LABEL, RECRUIT, TOKENS, type PlanId, type TestId } from '../../content/tycoon';
 import {
+  briefsLostByFreeWeek,
   deposit,
   eur,
   freeWeekOptions,
@@ -388,6 +389,11 @@ export function FreeWeekDialog({ world, onClose, onPick, readOnly }: { world: Ty
       }
     >
       <p>Pas de chantier cette semaine : à quoi passes-tu ton temps ?{world.recruit.hired ? ` ${RECRUIT.name} reste à son poste.` : ''}</p>
+      {briefsLostByFreeWeek(world).map((b) => (
+        <p key={b.id} className="g-priority" role="alert">
+          <Icon name="alert" size={16} /> Attention : la demande « {projectDef(b.id).title} » expirera. Il ne restera plus assez de semaines avant la semaine {projectDef(b.id).eventWeek}.
+        </p>
+      ))}
       <fieldset className="g-choices">
         <legend className="sr-only">Activités</legend>
         {opts.map((o, i) => (

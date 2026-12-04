@@ -2,7 +2,7 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## [Non publié]
+## [0.8.0]
 
 - **Nouveau mode « Ton hébergeur »**, au tour par tour : une saison pilote de 12 semaines, seul dans un garage avec 8 000 € et une baie sur le circuit A.
   - Garage isométrique en SVG (sans WebGL) : le fondateur travaille au bureau, va à la baie, le matériel apparaît à son emplacement, les affiches des projets livrés s'accrochent au mur.
@@ -10,6 +10,7 @@ Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la releas
   - Le résultat est calculé à la confirmation ; la séquence le rejoue à ×1, ×2 ou ×4. Bilan noté sur 10 avec une piste concrète pour la suite.
   - Semaines libres (support, prospection, recherche « Modèle de déploiement »), offres à ton prix, abonnés, support, recrue au second bureau, bilan de saison.
   - Raccourcis : Entrée, 1 à 4, Espace, Échap.
+  - Une semaine libre prévient quand elle ferait expirer une demande en attente.
   - Chaque mouvement de caisse est une écriture unique et chaque semaine n'est comptée qu'une fois : recharger ou ouvrir deux onglets ne paie jamais deux fois.
 - **Écran d'accueil** : choisir entre la nouvelle entreprise et l'ancienne carrière. Une carrière existante reste intacte, jouable et exportable ; elle n'est pas convertie. Le dernier mode ouvert est retenu, un bouton « Accueil » permet d'en changer.
 
