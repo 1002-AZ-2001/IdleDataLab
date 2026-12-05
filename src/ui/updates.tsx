@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   APP_VERSION,
+  AUTO_RESTART_SECONDS,
   autoCheckEnabled,
+  autoInstallEnabled,
   checkGithub,
   DEPLOY_CHECK_INTERVAL_MS,
   deployedVersion,
@@ -9,6 +11,7 @@ import {
   isNewer,
   RELEASES_URL,
   setAutoCheck,
+  setAutoInstall,
   type CheckResult,
   type KeyValue,
 } from '../update/update';
@@ -38,6 +41,9 @@ export interface Updates {
   platform: 'desktop' | 'web';
   autoCheck: boolean;
   setAutoCheck(on: boolean): void;
+  /** Installer (application) ou recharger (web) seul, après sauvegarde et compte à rebours. */
+  autoInstall: boolean;
+  setAutoInstall(on: boolean): void;
   checking: boolean;
   result: CheckResult | null;
   /** Version plus récente déjà déployée sur le site (web uniquement). */
@@ -56,6 +62,7 @@ const NO_SUPPORT: DesktopSupport = { kind: null, available: false };
 export function useUpdates(): Updates {
   const platform: 'desktop' | 'web' = isDesktopApp() ? 'desktop' : 'web';
   const [auto, setAuto] = useState(() => autoCheckEnabled(storage()));
+  const [autoInst, setAutoInst] = useState(() => autoInstallEnabled(storage()));
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [deployed, setDeployed] = useState<string | null>(null);
@@ -106,6 +113,13 @@ export function useUpdates(): Updates {
     }
   }, []);
 
+  // Installation automatique : dès qu'une version est trouvée, l'application Linux la télécharge, vérifie sa signature et l'installe.
+  useEffect(() => {
+    if (platform !== 'desktop' || !autoInst || !support.available || install.step !== 'idle') return;
+    if (result?.kind !== 'update' || dismissed === result.release.version) return;
+    void installNow();
+  }, [platform, autoInst, support.available, install.step, result, dismissed, installNow]);
+
   // Vérification GitHub au lancement puis toutes les heures (le cache limite à une requête toutes les 6 h).
   useEffect(() => {
     if (!auto) return;
@@ -142,6 +156,11 @@ export function useUpdates(): Updates {
       setAutoCheck(storage(), on);
       setAuto(on);
     },
+    autoInstall: autoInst,
+    setAutoInstall: (on) => {
+      setAutoInstall(storage(), on);
+      setAutoInst(on);
+    },
     checking,
     result,
     deployed,
@@ -161,6 +180,34 @@ export function useUpdates(): Updates {
   };
 }
 
+/** Compte à rebours avant redémarrage ou rechargement automatique ; « Plus tard » l'annule. */
+function useCountdown(active: boolean, onDone: () => void): { left: number | null; cancel(): void } {
+  const [left, setLeft] = useState<number | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    if (!active || cancelled) {
+      setLeft(null);
+      return;
+    }
+    setLeft(AUTO_RESTART_SECONDS);
+    const t = window.setInterval(() => {
+      setLeft((v) => {
+        if (v === null) return v;
+        if (v <= 1) {
+          window.clearInterval(t);
+          void done.current();
+          return 0;
+        }
+        return v - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [active, cancelled]);
+  return { left, cancel: () => setCancelled(true) };
+}
+
 /** Bannière en haut de l'écran : nouveau déploiement (recharger) ou nouvelle release (installer). */
 export function UpdateBanner({
   updates,
@@ -175,6 +222,30 @@ export function UpdateBanner({
   const [open, setOpen] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const inst = updates.install;
+  const restart = async () => {
+    if (!saveFailed && !(await onBeforeReload())) {
+      setSaveFailed(true);
+      return;
+    }
+    await restartDesktopApp();
+  };
+  const reload = async () => {
+    // Après un échec, le joueur peut recharger en connaissance de cause.
+    if (!saveFailed && !(await onBeforeReload())) {
+      setSaveFailed(true);
+      return;
+    }
+    window.location.reload();
+  };
+  const pending = inst.step === 'done' ? 'restart' : updates.deployed ? 'reload' : null;
+  const countdown = useCountdown(updates.autoInstall && pending !== null && !saveFailed, () => (pending === 'restart' ? restart() : reload()));
+  const later =
+    countdown.left !== null ? (
+      <button type="button" className="btn btn-ghost" onClick={countdown.cancel}>
+        Plus tard
+      </button>
+    ) : null;
+  const inSec = countdown.left !== null ? ` dans ${countdown.left} s` : '';
   if (inst.step === 'done') {
     return (
       <div className="update-banner" role={saveFailed ? 'alert' : 'status'}>
@@ -183,7 +254,9 @@ export function UpdateBanner({
             <strong>La sauvegarde a échoué.</strong> Exporte ta partie avant de redémarrer, sinon la progression depuis la dernière sauvegarde sera perdue.
           </span>
         ) : (
-          <span>{describeInstall(inst, updates.support.kind)} Ta partie est sauvegardée avant le redémarrage.</span>
+          <span>
+            {describeInstall(inst, updates.support.kind)} Ta partie est sauvegardée avant le redémarrage{inSec ? <strong>{inSec}</strong> : null}.
+          </span>
         )}
         <div className="actions">
           {saveFailed && (
@@ -191,19 +264,10 @@ export function UpdateBanner({
               Exporter la partie
             </button>
           )}
-          <button
-            type="button"
-            className={saveFailed ? 'btn btn-danger' : 'btn btn-primary'}
-            onClick={async () => {
-              if (!saveFailed && !(await onBeforeReload())) {
-                setSaveFailed(true);
-                return;
-              }
-              await restartDesktopApp();
-            }}
-          >
-            {saveFailed ? 'Redémarrer quand même' : 'Redémarrer le jeu'}
+          <button type="button" className={saveFailed ? 'btn btn-danger' : 'btn btn-primary'} onClick={() => void restart()}>
+            {saveFailed ? 'Redémarrer quand même' : 'Redémarrer maintenant'}
           </button>
+          {later}
         </div>
       </div>
     );
@@ -218,7 +282,8 @@ export function UpdateBanner({
           </span>
         ) : (
           <span>
-            Une nouvelle version du jeu (<strong>{updates.deployed}</strong>) est en ligne. Ta partie est sauvegardée avant le rechargement.
+            Une nouvelle version du jeu (<strong>{updates.deployed}</strong>) est en ligne. Ta partie est sauvegardée avant le rechargement
+            {inSec ? <strong>{inSec}</strong> : null}.
           </span>
         )}
         <div className="actions">
@@ -227,20 +292,10 @@ export function UpdateBanner({
               Exporter la partie
             </button>
           )}
-          <button
-            type="button"
-            className={saveFailed ? 'btn btn-danger' : 'btn btn-primary'}
-            onClick={async () => {
-              // Après un échec, le joueur peut recharger en connaissance de cause.
-              if (!saveFailed && !(await onBeforeReload())) {
-                setSaveFailed(true);
-                return;
-              }
-              window.location.reload();
-            }}
-          >
-            {saveFailed ? 'Recharger quand même' : 'Recharger'}
+          <button type="button" className={saveFailed ? 'btn btn-danger' : 'btn btn-primary'} onClick={() => void reload()}>
+            {saveFailed ? 'Recharger quand même' : 'Recharger maintenant'}
           </button>
+          {later}
         </div>
       </div>
     );
@@ -319,13 +374,17 @@ export function UpdateSettings({ updates }: { updates: Updates }) {
         <input type="checkbox" checked={updates.autoCheck} onChange={(e) => updates.setAutoCheck(e.target.checked)} /> Vérifier automatiquement les mises à jour
       </label>
       <p className="muted small">La vérification interroge api.github.com au plus une fois toutes les 6 h. Aucune donnée de partie n'est envoyée.</p>
-      {updates.platform === 'desktop' && (
-        <p className="muted small">
-          {updates.support.available
-            ? 'Quand une version est disponible, « Installer la mise à jour » la télécharge, vérifie sa signature puis l’installe. Rien n’est installé sans ton clic.'
-            : 'Installation en un clic indisponible pour cette installation : télécharge la nouvelle version depuis GitHub.'}
-        </p>
-      )}
+      <label className="check">
+        <input type="checkbox" checked={updates.autoInstall} onChange={(e) => updates.setAutoInstall(e.target.checked)} />{' '}
+        {updates.platform === 'desktop' ? 'Installer automatiquement les mises à jour' : 'Recharger automatiquement la nouvelle version'}
+      </label>
+      <p className="muted small">
+        {updates.platform === 'desktop'
+          ? updates.support.available
+            ? `Coché : une nouvelle version est téléchargée, sa signature vérifiée, puis installée ; le jeu sauvegarde et redémarre après ${AUTO_RESTART_SECONDS} s (bouton « Plus tard » pour attendre). Décoché : rien n’est installé sans ton clic.`
+            : 'Installation automatique indisponible pour cette installation : télécharge la nouvelle version depuis GitHub.'
+          : `Coché : quand le site est mis à jour, la partie est sauvegardée et la page se recharge après ${AUTO_RESTART_SECONDS} s (bouton « Plus tard » pour attendre). Décoché : le rechargement attend ton clic.`}
+      </p>
       <div className="actions">
         <button type="button" className="btn" disabled={updates.checking} onClick={() => void updates.checkNow()}>
           {updates.checking ? 'Vérification…' : 'Vérifier maintenant'}

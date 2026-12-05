@@ -1,25 +1,25 @@
-/* IdleDataLab — acier sombre, voyants discrets, typographie claire. */
+/* IdleDataLab — thème crème du garage, typographie claire. */
 :root {
-  --bg: #0f1318;
-  --bg-2: #151a21;
-  --panel: #1a2029;
-  --panel-2: #212833;
-  --line: #2e3744;
-  --line-2: #3b4656;
-  --text: #e6edf3;
-  --muted: #9aa7b5;
-  --accent: #79c0ff;
-  --ok: #7ee787;
-  --warn: #ffb74d;
-  --danger: #ff6b6b;
-  --danger-bg: #3a1d22;
+  --bg: #f6efe2;
+  --bg-2: #efe4d0;
+  --panel: #fffaf1;
+  --panel-2: #f3e7d3;
+  --line: #e4d5bd;
+  --line-2: #c9b493;
+  --text: #2b2a33;
+  --muted: #655c50;
+  --accent: #2a7478;
+  --ok: #1f6b38;
+  --warn: #8a5a12;
+  --danger: #a8332b;
+  --danger-bg: #fbe3df;
   --steel-1: #4a5566;
   --steel-2: #343d4a;
   --steel-3: #262d37;
   --u-height: 34px;
   --radius: 6px;
   --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {
@@ -161,51 +161,20 @@ p {
 /* ------------------------------------------------------------------ */
 /* En-tête                                                             */
 /* ------------------------------------------------------------------ */
-
-.brand {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-.brand h1 {
-  margin: 0;
-}
-.brand p {
-  margin: 0;
-  font-size: 0.875rem;
-}
 .logo {
   font-size: 1.6rem;
   color: var(--ok);
   font-family: var(--mono);
 }
-.clock {
-  display: flex;
-  flex-direction: column;
-}
-.clock .time {
-  font-family: var(--mono);
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
-}
 .state {
   font-size: 0.75rem;
   color: var(--muted);
-}
-.money {
-  display: flex;
-  flex-direction: column;
 }
 .label {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
-}
-.money .value {
-  font-family: var(--mono);
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
 }
 
 .banner,
@@ -222,26 +191,10 @@ p {
   align-items: center;
   gap: 1rem;
 }
-.notice-error {
-  background: var(--danger-bg);
-  border-color: #7a2a33;
-}
-.notice-info {
-  background: #12243a;
-  border-color: #1f4a7a;
-}
 
 /* ------------------------------------------------------------------ */
 /* Mise en page                                                        */
 /* ------------------------------------------------------------------ */
-
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 1rem 1rem;
-  min-width: 0;
-}
 .footer {
   text-align: center;
   padding: 1rem;
@@ -256,32 +209,6 @@ p {
   grid-template-columns: 34px 1fr;
   gap: 2px 6px;
   position: relative;
-}
-.led {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: var(--led);
-  box-shadow: 0 0 4px var(--led);
-  flex: none;
-}
-.leds {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.specs {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
-  margin: 0.5rem 0;
-  font-size: 0.875rem;
-}
-.specs dt {
-  color: var(--muted);
-}
-.specs dd {
-  margin: 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -300,11 +227,6 @@ p {
   font-size: 0.875rem;
   cursor: pointer;
 }
-.tab.active {
-  color: var(--text);
-  border-color: var(--accent);
-  background: #1d3047;
-}
 .chart {
   width: 100%;
   height: auto;
@@ -313,19 +235,6 @@ p {
   border-radius: var(--radius);
   margin-top: 0.5rem;
   touch-action: pan-y;
-}
-.chart .grid {
-  stroke: #283039;
-  stroke-width: 1;
-}
-.chart .axis {
-  fill: var(--muted);
-  font: 12px var(--mono);
-}
-.chart .peak circle {
-  fill: #fff;
-  stroke: var(--bg-2);
-  stroke-width: 2;
 }
 .legend {
   display: flex;

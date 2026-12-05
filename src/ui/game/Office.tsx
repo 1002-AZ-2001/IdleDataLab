@@ -1,0 +1,312 @@
+/**
+ * Le bureau : statistiques (ventes en barres vertes et rouges), journal et partie.
+ * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
+ */
+import { useRef, useState } from 'react';
+import { PRICES } from '../../content/hardware';
+import { archDef, audienceDef, dateLabel, devCostOf, devProduct, eur, marketShare, num, productTotals, weekLedger, type GameState, type Product } from '../../game/engine';
+import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
+import { Icon, type IconName } from '../common/Icon';
+import { UpdateSettings, type Updates } from '../updates';
+import type { GameSession } from './useGameSession';
+
+export type OfficeTab = 'stats' | 'journal' | 'partie';
+
+const TABS: { id: OfficeTab; label: string; icon: IconName }[] = [
+  { id: 'stats', label: 'Statistiques', icon: 'chart' },
+  { id: 'journal', label: 'Journal', icon: 'list' },
+  { id: 'partie', label: 'Partie', icon: 'folder' },
+];
+
+// ------------------------------------------------------------------ Graphique en barres
+
+export interface BarDatum {
+  label: string;
+  pos: number;
+  neg: number;
+}
+
+/** Barres vertes vers le haut (entrées), rouges vers le bas (coûts) ; courbe facultative (trésorerie). */
+export function Bars({ data, label, height = 64, line }: { data: BarDatum[]; label: string; height?: number; line?: number[] }) {
+  const w = Math.max(data.length, 8) * 10;
+  const max = Math.max(1, ...data.map((d) => Math.max(d.pos, d.neg)));
+  const hasNeg = data.some((d) => d.neg > 0);
+  const mid = hasNeg ? height * 0.62 : height - 2;
+  const upH = mid - 2;
+  const downH = height - mid - 2;
+  let path = '';
+  if (line && line.length > 1) {
+    const lo = Math.min(...line);
+    const hi = Math.max(...line);
+    const span = hi - lo || 1;
+    path = line.map((v, i) => `${i ? 'L' : 'M'}${i * 10 + 5},${(2 + (1 - (v - lo) / span) * (height - 4)).toFixed(1)}`).join(' ');
+  }
+  return (
+    <svg className="g-bars" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
+      <line x1="0" x2={w} y1={mid} y2={mid} className="g-bars-axis" />
+      {data.map((d, i) => (
+        <g key={i}>
+          <title>{d.label}</title>
+          {d.pos > 0 && <rect className="g-bar-pos" x={i * 10 + 1.5} width="7" y={mid - (d.pos / max) * upH} height={Math.max(1, (d.pos / max) * upH)} rx="1" />}
+          {d.neg > 0 && <rect className="g-bar-neg" x={i * 10 + 1.5} width="7" y={mid} height={Math.max(1, (d.neg / max) * downH)} rx="1" />}
+        </g>
+      ))}
+      {path && <path d={path} className="g-bars-line" vectorEffect="non-scaling-stroke" />}
+    </svg>
+  );
+}
+
+function productBars(p: Product, last?: number): BarDatum[] {
+  const h = last ? p.history.slice(-last) : p.history;
+  return h.map((x) => ({ label: `${dateLabel(x.week)} : ${num(x.units)} vendu(s) · +${eur(x.revenue)} −${eur(x.cost)}`, pos: x.revenue, neg: x.cost }));
+}
+
+/** Cartes des produits en vente, en surimpression à droite du garage. */
+export function ProductCards({ world, onOpen }: { world: GameState; onOpen(): void }) {
+  const list = world.products.filter((p) => p.status === 'market' || (p.status === 'retired' && p.history.at(-1)!.week >= world.week - 8)).slice(-3).reverse();
+  if (!list.length) return null;
+  return (
+    <aside className="g-products" aria-label="Produits en vente">
+      {list.map((p) => {
+        const t = productTotals(p);
+        const last = p.history.at(-1);
+        return (
+          <button key={p.id} type="button" className="g-product" onClick={onOpen} aria-label={`${p.name} : ${num(t.units)} vendus, bénéfice ${eur(t.profit)}. Ouvrir les statistiques.`}>
+            <span className="g-product-head">
+              <Icon name={archDef(p.arch).icon as IconName} size={16} />
+              <strong>{p.name}</strong>
+              <span className="g-sub">{p.score}/10</span>
+            </span>
+            <span className="g-product-line">
+              {p.status === 'retired' ? 'Terminé' : `${num(last?.units ?? 0)}/sem`} · {num(t.units)} vendus
+              <span className={t.profit >= 0 ? 'pos' : 'neg'}>
+                {t.profit >= 0 ? '+' : '−'}
+                {eur(Math.abs(t.profit))}
+              </span>
+            </span>
+            <Bars data={productBars(p, 20)} label={`Ventes de ${p.name}`} height={40} />
+          </button>
+        );
+      })}
+    </aside>
+  );
+}
+
+// ------------------------------------------------------------------ Bureau
+
+export function Office({ session, updates, tab, onTab, onClose, onNew }: { session: GameSession; updates: Updates; tab: OfficeTab | null; onTab(t: OfficeTab): void; onClose(): void; onNew(): void }) {
+  const ref = useModal(tab !== null);
+  const readOnly = session.role !== 'writer';
+  return (
+    <dialog ref={ref} className="dialog g-bureau" onClose={onClose} aria-labelledby="g-bureau-title">
+      <header className="g-dialog-head">
+        <p className="g-kicker">Bureau · le temps est en pause</p>
+        <h2 id="g-bureau-title">{TABS.find((t) => t.id === tab)?.label ?? 'Bureau'}</h2>
+        <button type="button" className="g-close" aria-label="Fermer le bureau" onClick={onClose}>
+          ✕
+        </button>
+      </header>
+      <div className="g-tabs" role="tablist" aria-label="Fiches du bureau">
+        {TABS.map((t) => (
+          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} aria-controls="g-tabpanel" className="g-tab" onClick={() => onTab(t.id)}>
+            <Icon name={t.icon} size={16} /> <span>{t.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
+        {tab === 'stats' && <Stats world={session.world} onNew={onNew} readOnly={readOnly} />}
+        {tab === 'journal' && <Journal world={session.world} />}
+        {tab === 'partie' && <Game session={session} updates={updates} readOnly={readOnly} />}
+      </div>
+    </dialog>
+  );
+}
+
+function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; readOnly: boolean }) {
+  const weeks = weekLedger(world).slice(-32);
+  const pub = world.products.filter((p) => p.status === 'market' || p.status === 'retired').reverse();
+  const sold = world.products.reduce((a, p) => a + productTotals(p).units, 0);
+  const best = pub.reduce((a, p) => Math.max(a, p.score ?? 0), 0);
+  return (
+    <div className="g-stats">
+      <dl className="g-kpis">
+        <div>
+          <dt>
+            <Icon name="chart" size={16} /> Trésorerie
+          </dt>
+          <dd className={world.cash < 0 ? 'neg' : ''}>{eur(world.cash)}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="box" size={16} /> Unités vendues
+          </dt>
+          <dd>{num(sold)}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="heart" size={16} /> Fans
+          </dt>
+          <dd>{num(world.fans)}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="trophy" size={16} /> Part de marché
+          </dt>
+          <dd>
+            {(marketShare(world) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %{best ? <small> · meilleure note {best}/10</small> : null}
+          </dd>
+        </div>
+      </dl>
+      <section className="g-chart">
+        <h3>Entrées et sorties par semaine</h3>
+        {weeks.length ? (
+          <Bars
+            data={weeks.map((w) => ({ label: `${dateLabel(w.week)} : +${eur(w.income)} −${eur(w.spend)} · caisse ${eur(w.cash)}`, pos: w.income, neg: w.spend }))}
+            line={weeks.map((w) => w.cash)}
+            label={`Entrées en vert, sorties en rouge, trésorerie en ligne, sur ${weeks.length} semaines.`}
+            height={110}
+          />
+        ) : (
+          <p className="g-sub">Rien encore : laisse passer une première semaine.</p>
+        )}
+        <p className="g-legend" aria-hidden="true">
+          <i className="pos" /> Entrées <i className="neg" /> Sorties <i className="line" /> Trésorerie
+        </p>
+      </section>
+      {pub.length === 0 ? (
+        <div className="g-empty">
+          <Icon name="cube" size={28} />
+          <p>{devProduct(world) ? `Aucun produit sorti. « ${devProduct(world)!.name} » est en développement : ses ventes s’afficheront ici.` : 'Aucun produit sorti. Conçois ton premier PC pour voir ses ventes ici.'}</p>
+          <button type="button" className="btn btn-primary" disabled={readOnly || !!devProduct(world)} onClick={onNew}>
+            Nouveau produit
+          </button>
+        </div>
+      ) : (
+        pub.map((p) => {
+          const t = productTotals(p);
+          const dev = devCostOf(world, p);
+          return (
+            <section key={p.id} className="g-chart">
+              <h3>
+                <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
+                <span className="g-sub">
+                  {' '}
+                  · {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()} {eur(p.unitPrice)}
+                  {p.status === 'retired' ? ' · terminé' : ''}
+                </span>
+              </h3>
+              <Bars data={productBars(p)} label={`${p.name} : recettes en vert, fabrication en rouge, par semaine.`} height={80} />
+              <dl className="g-mini">
+                <div>
+                  <dt>Vendus</dt>
+                  <dd>{num(t.units)}</dd>
+                </div>
+                <div>
+                  <dt>Part de marché</dt>
+                  <dd>{(t.share * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</dd>
+                </div>
+                <div>
+                  <dt>Recettes</dt>
+                  <dd className="pos">{eur(t.revenue)}</dd>
+                </div>
+                <div>
+                  <dt>Fabrication + dév.</dt>
+                  <dd className="neg">{eur(t.cost + dev)}</dd>
+                </div>
+                <div>
+                  <dt>Bénéfice</dt>
+                  <dd className={t.profit - dev >= 0 ? 'pos' : 'neg'}>{eur(t.profit - dev)}</dd>
+                </div>
+                <div>
+                  <dt>Fans gagnés</dt>
+                  <dd>+{num(p.fansGained)}</dd>
+                </div>
+              </dl>
+            </section>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
+function Journal({ world }: { world: GameState }) {
+  return (
+    <div className="g-stack">
+      <ol className="g-journal" reversed>
+        {world.journal
+          .slice()
+          .reverse()
+          .slice(0, 60)
+          .map((j, i) => (
+            <li key={i}>
+              <span className="muted small">{dateLabel(j.week)}</span> {j.text}
+            </li>
+          ))}
+      </ol>
+      <h3>Dernières écritures</h3>
+      <ul className="g-list">
+        {world.ledger
+          .slice(-16)
+          .reverse()
+          .map((e) => (
+            <li key={e.id} className="g-row">
+              <span>
+                <span className="muted small">S{e.week}</span> {e.label}
+              </span>
+              <span className={e.amount < 0 ? 'neg' : 'pos'}>
+                {e.amount < 0 ? '−' : '+'}
+                {eur(Math.abs(e.amount))}
+              </span>
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
+}
+
+function Game({ session, updates, readOnly }: { session: GameSession; updates: Updates; readOnly: boolean }) {
+  const [confirmNew, setConfirmNew] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const s = session.world;
+  return (
+    <div className="g-stack">
+      <p>
+        {dateLabel(s.week)}. Le temps s’arrête quand tu fermes le jeu, ouvres une fenêtre ou mets en pause : rien n’avance hors ligne.
+      </p>
+      <div className="actions">
+        <button type="button" className="btn" onClick={session.exportSave}>
+          Exporter la partie (JSON)
+        </button>
+        <button type="button" className="btn" disabled={readOnly} onClick={() => file.current?.click()}>
+          Importer une partie
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void session.importSave(f);
+            e.target.value = '';
+          }}
+        />
+        <button type="button" className="btn btn-danger" disabled={readOnly} onClick={() => setConfirmNew(true)}>
+          Recommencer
+        </button>
+      </div>
+      <h3>Mises à jour</h3>
+      <UpdateSettings updates={updates} />
+      <ConfirmDialog
+        open={confirmNew}
+        title="Recommencer la partie ?"
+        text="La partie en cours est remplacée par une nouvelle, au garage, semaine 1. Exporte-la d’abord si tu veux la garder."
+        confirmLabel="Recommencer"
+        destructive
+        onConfirm={session.newGame}
+        onClose={() => setConfirmNew(false)}
+      />
+    </div>
+  );
+}

@@ -105,6 +105,28 @@ export function setAutoCheck(store: KeyValue | null, on: boolean): void {
   }
 }
 
+const INSTALL_KEY = 'idledatalab-update-install';
+
+/** Installation automatique (activée par défaut) : télécharger, vérifier, installer puis redémarrer après un compte à rebours. */
+export function autoInstallEnabled(store: KeyValue | null): boolean {
+  try {
+    return store?.getItem(INSTALL_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoInstall(store: KeyValue | null, on: boolean): void {
+  try {
+    store?.setItem(INSTALL_KEY, on ? 'on' : 'off');
+  } catch {
+    /* préférence non conservée */
+  }
+}
+
+/** Secondes laissées au joueur avant le redémarrage ou le rechargement automatique. */
+export const AUTO_RESTART_SECONDS = 10;
+
 interface Cache {
   checkedAt: number;
   release: ReleaseInfo | null;

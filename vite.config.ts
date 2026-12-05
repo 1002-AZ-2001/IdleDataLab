@@ -20,8 +20,6 @@ export default defineConfig({
   plugins: [react(), versionFile()],
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  // three.js (scène 3D) est isolé dans un chunk chargé à la demande.
-  build: { chunkSizeWarningLimit: 600 },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],

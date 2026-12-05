@@ -1,6 +1,6 @@
 import { applyProgress, describeInstall, desktopSupport, type InstallState } from '../src/update/desktop';
 import { describe, expect, it } from 'vitest';
-import { checkGithub, deployedVersion, extractHighlights, installHints, isNewer, parseRelease, parseVersion, type KeyValue } from '../src/update/update';
+import { autoInstallEnabled, checkGithub, setAutoInstall, deployedVersion, extractHighlights, installHints, isNewer, parseRelease, parseVersion, type KeyValue } from '../src/update/update';
 
 function memory(): KeyValue & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -144,5 +144,18 @@ describe('Manifeste latest.json de la release', () => {
     expect(m.platforms['linux-x86_64-deb'].url).toBe('https://github.com/o/r/releases/download/v0.6.0/IdleDataLab_0.6.0_amd64.deb');
     expect(m.platforms['linux-x86_64-arch'].signature).toBe('sig-linux-x86_64-arch');
     expect(() => buildManifest({ version: '0.6.0', notes: '', pubDate: '', repository: 'o/r', signatures: {} })).toThrow(/Signature manquante/);
+  });
+});
+
+describe('Installation automatique', () => {
+  it('est activée par défaut et se désactive', () => {
+    const map = new Map<string, string>();
+    const store: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
+    expect(autoInstallEnabled(store)).toBe(true);
+    expect(autoInstallEnabled(null)).toBe(true);
+    setAutoInstall(store, false);
+    expect(autoInstallEnabled(store)).toBe(false);
+    setAutoInstall(store, true);
+    expect(autoInstallEnabled(store)).toBe(true);
   });
 });

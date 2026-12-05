@@ -1,0 +1,609 @@
+/**
+ * Moteur pur : concevoir du hardware (architecture, matériel, style), le sortir, le vendre semaine après semaine.
+ * Le temps avance par `tick` (une semaine) ; l'interface l'appelle à intervalle régulier et s'arrête aux décisions.
+ * Fermer le jeu met la partie en pause : rien n'avance hors ligne.
+ * Montants en centimes. Chaque mouvement de caisse est une écriture unique ; chaque semaine n'est traitée qu'une fois.
+ * Le « hasard » (bulles, écarts entre testeurs) est tiré d'une graine fixe : recharger ne change jamais un résultat.
+ */
+import {
+  ARCHS,
+  AUDIENCES,
+  EFFORT,
+  EXPECTED,
+  GAME_VERSION,
+  MONTHS_PER_YEAR,
+  OS_BASE_PRICE,
+  PHASES,
+  PRICES,
+  REVIEWERS,
+  SALES_CURVE,
+  START_CASH,
+  WEEKLY_COST,
+  WEEKS_PER_MONTH,
+  WEEKS_PER_YEAR,
+  slotsOf,
+  styleOf,
+  type ArchDef,
+  type ArchId,
+  type AudienceDef,
+  type AudienceId,
+  type ComponentDef,
+  type PriceId,
+} from '../content/hardware';
+
+// ------------------------------------------------------------------ État
+
+export type ProductStatus = 'conception' | 'needHardware' | 'prototype' | 'needStyle' | 'finitions' | 'review' | 'market' | 'retired';
+
+export interface Style {
+  shape: string;
+  finish: string;
+  color: string;
+}
+
+export interface Review {
+  reviewer: string;
+  score: number;
+  text: string;
+}
+
+export interface SalesWeek {
+  week: number;
+  units: number;
+  revenue: number;
+  cost: number;
+  /** Ventes des concurrents la même semaine (part de marché). */
+  rivals: number;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  arch: ArchId;
+  audience: AudienceId;
+  status: ProductStatus;
+  /** Semaines faites dans la phase en cours. */
+  phaseWeek: number;
+  parts: string[] | null;
+  effort: number[] | null;
+  style: Style | null;
+  tech: number;
+  design: number;
+  /** Points gagnés chaque semaine de développement (bulles de l'animation). */
+  dev: { week: number; tech: number; design: number }[];
+  reviews: Review[];
+  score: number | null;
+  price: PriceId | null;
+  unitPrice: number;
+  unitCost: number;
+  startWeek: number;
+  releaseWeek: number | null;
+  /** Fraction de vente reportée d'une semaine sur l'autre (calcul déterministe). */
+  acc: number;
+  history: SalesWeek[];
+  fansGained: number;
+}
+
+export interface LedgerEntry {
+  id: string;
+  week: number;
+  amount: number;
+  kind: 'dev' | 'vente' | 'fabrication' | 'charges';
+  label: string;
+}
+
+export interface InboxItem {
+  id: string;
+  kind: 'review' | 'report' | 'unlock';
+  ref: string | null;
+  title: string;
+  lines: string[];
+}
+
+export interface GameState {
+  version: number;
+  week: number;
+  cash: number;
+  fans: number;
+  products: Product[];
+  ledger: LedgerEntry[];
+  inbox: InboxItem[];
+  journal: { week: number; text: string }[];
+  /** Semaines déjà traitées (jamais deux fois). */
+  weeks: number[];
+  /** Meilleur total Technique + Design sorti : l'exigence des testeurs le suit. */
+  best: number;
+  /** Couples architecture:clientèle déjà essayés (affinité révélée). */
+  known: string[];
+  /** Architectures débloquées (annoncées une fois). */
+  archs: ArchId[];
+  nextId: number;
+}
+
+export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
+
+const fail = (error: string): Result => ({ ok: false, error });
+const done = (state: GameState, message?: string): Result => ({ ok: true, state, message });
+const clone = (s: GameState): GameState => structuredClone(s);
+
+// ------------------------------------------------------------------ Outils
+
+const nfInt = new Intl.NumberFormat('fr-FR');
+const nfDec = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function eur(cents: number): string {
+  const v = cents / 100;
+  return `${Number.isInteger(v) ? nfInt.format(v) : nfDec.format(v)} €`;
+}
+
+export function num(n: number): string {
+  return nfInt.format(n);
+}
+
+/** Semaine absolue (1, 2, …) → année, mois et semaine du mois. */
+export function dateOf(week: number): { year: number; month: number; week: number } {
+  const w = week - 1;
+  return { year: Math.floor(w / WEEKS_PER_YEAR) + 1, month: (Math.floor(w / WEEKS_PER_MONTH) % MONTHS_PER_YEAR) + 1, week: (w % WEEKS_PER_MONTH) + 1 };
+}
+
+export function dateLabel(week: number): string {
+  const d = dateOf(week);
+  return `An ${d.year} · M${d.month} · S${d.week}`;
+}
+
+/** Nombre pseudo-aléatoire stable dans [0, 1) pour une graine texte. */
+export function seeded(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 13;
+  h = Math.imul(h, 0x5bd1e995);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+export function archDef(id: ArchId): ArchDef {
+  return ARCHS.find((a) => a.id === id)!;
+}
+
+export function audienceDef(id: AudienceId): AudienceDef {
+  return AUDIENCES.find((a) => a.id === id)!;
+}
+
+function newId(n: GameState, prefix: string): string {
+  return `${prefix}${n.nextId++}`;
+}
+
+function log(n: GameState, text: string): void {
+  n.journal.push({ week: n.week, text });
+  if (n.journal.length > 200) n.journal.splice(0, n.journal.length - 200);
+}
+
+function post(n: GameState, id: string, amount: number, kind: LedgerEntry['kind'], label: string): void {
+  if (n.ledger.some((e) => e.id === id)) return;
+  n.ledger.push({ id, week: n.week, amount, kind, label });
+  n.cash += amount;
+}
+
+function inbox(n: GameState, kind: InboxItem['kind'], ref: string | null, title: string, lines: string[] = []): void {
+  n.inbox.push({ id: newId(n, 'i'), kind, ref, title, lines });
+}
+
+function getP(n: GameState, id: string): Product {
+  return n.products.find((p) => p.id === id)!;
+}
+
+// ------------------------------------------------------------------ Création
+
+export function createGame(): GameState {
+  const n: GameState = {
+    version: GAME_VERSION,
+    week: 1,
+    cash: START_CASH,
+    fans: 0,
+    products: [],
+    ledger: [],
+    inbox: [],
+    journal: [],
+    weeks: [],
+    best: 0,
+    known: [],
+    archs: ARCHS.filter((a) => a.fans === 0).map((a) => a.id),
+    nextId: 1,
+  };
+  log(n, 'Tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir un PC.');
+  return n;
+}
+
+// ------------------------------------------------------------------ Lectures
+
+const DEV: ProductStatus[] = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review'];
+
+/** Produit en cours de développement (un seul à la fois : le fondateur est seul). */
+export function devProduct(s: GameState): Product | null {
+  return s.products.find((p) => DEV.includes(p.status)) ?? null;
+}
+
+export function phaseIndex(p: Product): number {
+  return p.status === 'conception' || p.status === 'needHardware' ? 0 : p.status === 'prototype' || p.status === 'needStyle' ? 1 : 2;
+}
+
+/** Une décision attend le joueur : le temps s'arrête, comme aux étapes de développement. */
+export function waitingDecision(s: GameState): boolean {
+  const p = devProduct(s);
+  return !!p && (p.status === 'needHardware' || p.status === 'needStyle' || p.status === 'review');
+}
+
+export function archLock(s: GameState, a: ArchDef): string | null {
+  return s.archs.includes(a.id) ? null : `Il faut ${num(a.fans)} fans.`;
+}
+
+export function partsAvailable(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
+  const year = dateOf(s.week).year;
+  return slotsOf(arch)[slot].parts.filter((c) => c.year <= year);
+}
+
+export function partById(arch: ArchId, slot: number, id: string): ComponentDef | undefined {
+  return slotsOf(arch)[slot].parts.find((c) => c.id === id);
+}
+
+/** Affinité affichée : connue après une première sortie sur ce couple, sinon « ? ». */
+export function affinityKnown(s: GameState, arch: ArchId, audience: AudienceId): boolean {
+  return s.known.includes(`${arch}:${audience}`);
+}
+
+/** Total attendu par les testeurs cette année (suit le meilleur produit sorti). */
+export function expectedTotal(s: GameState): number {
+  const y = dateOf(s.week).year;
+  return Math.max(EXPECTED.base * EXPECTED.growth ** (y - 1), EXPECTED.record * s.best);
+}
+
+/** Points d'une phase selon les choix faits (Technique, Design). */
+export function phasePoints(p: Product, phase: number): { tech: number; design: number } {
+  if (phase === 0) return { tech: 12, design: 12 };
+  if (phase === 1) {
+    const tech = (p.parts ?? []).reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * EFFORT.mult[p.effort?.[i] ?? 2], 0);
+    return { tech: Math.round(tech), design: 6 };
+  }
+  const st = styleOf(p.arch);
+  const aud = audienceDef(p.audience);
+  const shape = st.shapes.find((x) => x.id === p.style?.shape)?.design ?? 0;
+  const finish = st.finishes.find((x) => x.id === p.style?.finish)?.design ?? 0;
+  const color = p.style && aud.colors.includes(p.style.color) ? 8 : 2;
+  return { tech: 6, design: shape + finish + color };
+}
+
+export function unitCostOf(p: Product): number {
+  const st = styleOf(p.arch);
+  const finish = st.finishes.find((x) => x.id === p.style?.finish)?.cost ?? 0;
+  if (archDef(p.arch).software) return finish;
+  const shape = st.shapes.find((x) => x.id === p.style?.shape)?.cost ?? 0;
+  return (p.parts ?? []).reduce((a, id, i) => a + (partById(p.arch, i, id)?.cost ?? 0), 0) + shape + finish;
+}
+
+export function unitPriceOf(p: Product, price: PriceId): number {
+  const m = PRICES.find((x) => x.id === price)!.markup;
+  const raw = archDef(p.arch).software ? (OS_BASE_PRICE * m) / 2 : unitCostOf(p) * m;
+  return Math.round(raw / 100) * 100;
+}
+
+/** Coût des modules logiciels choisis (payés au développement). */
+export function modulesCost(arch: ArchId, parts: string[]): number {
+  if (!archDef(arch).software) return 0;
+  return parts.reduce((a, id, i) => a + (partById(arch, i, id)?.cost ?? 0), 0);
+}
+
+// ------------------------------------------------------------------ Note
+
+const AFF = [0.55, 0.75, 0.9, 1];
+
+/** Note de base (avant l'écart propre à chaque testeur), sur 10 avec une décimale. */
+export function baseScore(s: GameState, p: Product): { score: number; parts: { quality: number; balance: number; style: number; fit: number } } {
+  const total = p.tech + p.design;
+  const quality = Math.min(1.25, total / expectedTotal(s));
+  const aud = audienceDef(p.audience);
+  const ratio = total ? p.tech / total : 0.5;
+  const balance = Math.max(0.5, 1 - 1.6 * Math.abs(ratio - aud.tech));
+  const m = p.style ? Number(p.style.shape === aud.shape) + Number(p.style.finish === aud.finish) + Number(aud.colors.includes(p.style.color)) : 0;
+  const style = 0.85 + 0.05 * m;
+  const fit = AFF[archDef(p.arch).affinity[p.audience]];
+  const score = Math.max(1, Math.min(10, Math.round(100 * quality * balance * style * fit) / 10));
+  return { score, parts: { quality, balance, style, fit } };
+}
+
+function reviewText(score: number, p: Product, parts: { quality: number; balance: number; style: number; fit: number }): string {
+  const aud = audienceDef(p.audience).label.toLowerCase();
+  if (parts.fit < 0.8) return `Un ${archDef(p.arch).label} pour les ${aud} ? Drôle d’idée.`;
+  if (parts.balance < 0.8) return p.tech / (p.tech + p.design) > audienceDef(p.audience).tech ? 'Puissant, mais austère.' : 'Joli, mais un peu juste sous le capot.';
+  if (score >= 9) return 'Un chef-d’œuvre. On en redemande.';
+  if (score >= 7) return 'Solide et bien pensé.';
+  if (parts.style < 0.95) return `Le style ne parle pas aux ${aud}.`;
+  if (score >= 5) return 'Correct, sans plus.';
+  return 'Dépassé avant même sa sortie.';
+}
+
+// ------------------------------------------------------------------ Commandes
+
+export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string): Result {
+  if (devProduct(s)) return fail('Un produit est déjà en développement.');
+  const a = ARCHS.find((x) => x.id === arch);
+  if (!a) return fail('Architecture inconnue.');
+  const lock = archLock(s, a);
+  if (lock) return fail(lock);
+  if (!AUDIENCES.some((x) => x.id === audience)) return fail('Clientèle inconnue.');
+  const name = rawName.trim();
+  if (!name || name.length > 32) return fail('Donne au produit un nom de 1 à 32 caractères.');
+  if (s.products.some((p) => p.name.toLowerCase() === name.toLowerCase())) return fail('Un produit porte déjà ce nom.');
+  if (s.cash < a.devCost) return fail(`Il manque ${eur(a.devCost - s.cash)}.`);
+  const n = clone(s);
+  const id = newId(n, 'p');
+  n.products.push({
+    id,
+    name,
+    arch,
+    audience,
+    status: 'conception',
+    phaseWeek: 0,
+    parts: null,
+    effort: null,
+    style: null,
+    tech: 0,
+    design: 0,
+    dev: [],
+    reviews: [],
+    score: null,
+    price: null,
+    unitPrice: 0,
+    unitCost: 0,
+    startWeek: n.week,
+    releaseWeek: null,
+    acc: 0,
+    history: [],
+    fansGained: 0,
+  });
+  post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
+  log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
+  return done(n);
+}
+
+export function chooseHardware(s: GameState, pid: string, parts: string[], effort: number[]): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.status !== 'needHardware') return fail('Ce produit n’attend pas son matériel.');
+  const slots = slotsOf(p0.arch);
+  if (parts.length !== slots.length || effort.length !== slots.length) return fail('Choisis un composant par emplacement.');
+  for (let i = 0; i < slots.length; i++) {
+    if (!partsAvailable(s, p0.arch, i).some((c) => c.id === parts[i])) return fail(`${slots[i].label} : composant indisponible.`);
+    if (!Number.isInteger(effort[i]) || effort[i] < 0 || effort[i] > EFFORT.max) return fail(`Effort de 0 à ${EFFORT.max} par emplacement.`);
+  }
+  if (effort.reduce((a, v) => a + v, 0) !== EFFORT.total) return fail(`Répartis exactement ${EFFORT.total} crans d’effort.`);
+  const extra = modulesCost(p0.arch, parts);
+  if (extra > 0 && s.cash < extra) return fail(`Il manque ${eur(extra - s.cash)} pour ces modules.`);
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.parts = [...parts];
+  p.effort = [...effort];
+  p.status = 'prototype';
+  p.phaseWeek = 0;
+  if (extra) post(n, `${pid}:modules`, -extra, 'dev', `Modules · ${p.name}`);
+  return done(n);
+}
+
+export function chooseStyle(s: GameState, pid: string, style: Style): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.status !== 'needStyle') return fail('Ce produit n’attend pas son style.');
+  const st = styleOf(p0.arch);
+  if (!st.shapes.some((x) => x.id === style.shape) || !st.finishes.some((x) => x.id === style.finish) || !st.colors.some((x) => x.id === style.color)) return fail('Style inconnu.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.style = { shape: style.shape, finish: style.finish, color: style.color };
+  p.status = 'finitions';
+  p.phaseWeek = 0;
+  return done(n);
+}
+
+export function releaseProduct(s: GameState, pid: string, price: PriceId): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.status !== 'review') return fail('Ce produit n’est pas prêt.');
+  if (!PRICES.some((x) => x.id === price)) return fail('Prix inconnu.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.status = 'market';
+  p.price = price;
+  p.unitCost = unitCostOf(p);
+  p.unitPrice = unitPriceOf(p, price);
+  p.releaseWeek = n.week;
+  const bonus = Math.round((p.score ?? 1) ** 2 * 6);
+  p.fansGained += bonus;
+  n.fans += bonus;
+  const k = `${p.arch}:${p.audience}`;
+  if (!n.known.includes(k)) n.known.push(k);
+  n.inbox = n.inbox.filter((i) => !(i.kind === 'review' && i.ref === pid));
+  log(n, `« ${p.name} » sort à ${eur(p.unitPrice)} : +${num(bonus)} fans.`);
+  unlockArchs(n);
+  return done(n, `« ${p.name} » est en vente.`);
+}
+
+export function ack(s: GameState, iid: string): Result {
+  const item = s.inbox.find((i) => i.id === iid);
+  if (!item) return fail('Rien à confirmer.');
+  if (item.kind === 'review') return fail('Choisis d’abord le prix de sortie.');
+  const n = clone(s);
+  n.inbox = n.inbox.filter((i) => i.id !== iid);
+  return done(n);
+}
+
+function unlockArchs(n: GameState): void {
+  for (const a of ARCHS) {
+    if (!n.archs.includes(a.id) && n.fans >= a.fans) {
+      n.archs.push(a.id);
+      log(n, `Nouvelle architecture : ${a.label}.`);
+      inbox(n, 'unlock', a.id, `Nouvelle architecture : ${a.label}`, [a.blurb]);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Semaine
+
+/** Fait passer une semaine : développement, ventes, fans, charges. */
+export function tick(s: GameState): Result {
+  if (s.weeks.includes(s.week)) return fail('Semaine déjà traitée.');
+  const n = clone(s);
+  n.weeks.push(n.week);
+  if (n.weeks.length > 400) n.weeks.splice(0, n.weeks.length - 400);
+  const yearBefore = dateOf(n.week).year;
+
+  // Développement : une semaine de travail dans la phase en cours.
+  const p = devProduct(n);
+  if (p && (p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions')) {
+    const ph = phaseIndex(p);
+    const tot = phasePoints(p, ph);
+    const weeks = PHASES[ph].weeks;
+    const last = p.phaseWeek === weeks - 1;
+    const share = (v: number) => (last ? v - Math.floor(v / weeks) * (weeks - 1) : Math.floor(v / weeks));
+    const t = share(tot.tech);
+    const d = share(tot.design);
+    p.tech += t;
+    p.design += d;
+    p.dev.push({ week: n.week, tech: t, design: d });
+    p.phaseWeek += 1;
+    if (p.phaseWeek >= weeks) {
+      p.phaseWeek = 0;
+      if (p.status === 'conception') p.status = 'needHardware';
+      else if (p.status === 'prototype') p.status = 'needStyle';
+      else review(n, p);
+    }
+  }
+
+  // Ventes.
+  const year = dateOf(n.week).year;
+  for (const q of n.products.filter((x) => x.status === 'market' && x.releaseWeek !== null && x.releaseWeek <= n.week)) {
+    if (q.history.some((h) => h.week === n.week)) continue;
+    const a = archDef(q.arch);
+    const age = n.week - q.releaseWeek!;
+    const pr = PRICES.find((x) => x.id === q.price)!;
+    const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
+    const fanBoost = 1 + Math.min(2, n.fans / 3000);
+    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0);
+    const units = Math.floor(q.acc + 1e-9);
+    q.acc -= units;
+    const revenue = units * q.unitPrice;
+    const cost = units * q.unitCost;
+    const r = Math.round(a.rivals * (1 + 0.1 * (year - 1)));
+    if (units) {
+      post(n, `${q.id}:w${n.week}:vente`, revenue, 'vente', `Ventes · ${q.name} (${units})`);
+      if (cost) post(n, `${q.id}:w${n.week}:fab`, -cost, 'fabrication', `Fabrication · ${q.name}`);
+    }
+    q.history.push({ week: n.week, units, revenue, cost, rivals: r });
+    const f = Math.round(units * Math.max(0, (q.score ?? 0) - 5) * 0.5);
+    q.fansGained += f;
+    n.fans += f;
+    if (age + 1 >= SALES_CURVE.length) {
+      q.status = 'retired';
+      const t = productTotals(q);
+      log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
+      inbox(n, 'report', q.id, `${q.name} : terminé !`, [
+        `${num(t.units)} unités vendues`,
+        `Bénéfice : ${eur(t.profit - devCostOf(n, q))}`,
+        `+${num(q.fansGained)} fans`,
+      ]);
+    }
+  }
+  post(n, `w${n.week}:charges`, -WEEKLY_COST, 'charges', 'Loyer et salaire');
+  n.week += 1;
+  unlockArchs(n);
+  if (dateOf(n.week).year > yearBefore) {
+    const y = dateOf(n.week).year;
+    const fresh = ARCHS.flatMap((a) => (a.id === 'server' ? [] : slotsOf(a.id).flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label}`))));
+    const uniq = [...new Set(fresh)];
+    log(n, `Année ${y}.${uniq.length ? ` Nouveaux composants : ${uniq.join(', ')}.` : ''}`);
+    if (uniq.length) inbox(n, 'unlock', null, `Année ${y} : nouveaux composants`, uniq);
+  }
+  return done(n);
+}
+
+function review(n: GameState, p: Product): void {
+  const { score, parts } = baseScore(n, p);
+  p.reviews = REVIEWERS.map((r) => {
+    const off = Math.round((seeded(`${p.id}:${r.id}`) * 2 - 1) * 1.2);
+    const v = Math.max(1, Math.min(10, Math.round(score) + off));
+    return { reviewer: r.name, score: v, text: reviewText(v, p, parts) };
+  });
+  p.score = Math.round((p.reviews.reduce((a, r) => a + r.score, 0) / p.reviews.length) * 10) / 10;
+  p.status = 'review';
+  n.best = Math.max(n.best, p.tech + p.design);
+  log(n, `« ${p.name} » est terminé : ${p.reviews.map((r) => r.score).join(' · ')}.`);
+  inbox(n, 'review', p.id, `${p.name} est prêt !`);
+}
+
+// ------------------------------------------------------------------ Statistiques
+
+export function devCostOf(s: GameState, p: Product): number {
+  return -s.ledger.filter((e) => e.kind === 'dev' && (e.id === `${p.id}:dev` || e.id === `${p.id}:modules`)).reduce((a, e) => a + e.amount, 0);
+}
+
+export function productTotals(p: Product): { units: number; revenue: number; cost: number; profit: number; share: number } {
+  const units = p.history.reduce((a, h) => a + h.units, 0);
+  const revenue = p.history.reduce((a, h) => a + h.revenue, 0);
+  const cost = p.history.reduce((a, h) => a + h.cost, 0);
+  const rivals = p.history.reduce((a, h) => a + h.rivals, 0);
+  return { units, revenue, cost, profit: revenue - cost, share: units + rivals ? units / (units + rivals) : 0 };
+}
+
+/** Part de marché de la dernière semaine écoulée, tous produits confondus. */
+export function marketShare(s: GameState): number {
+  let ours = 0;
+  // Les concurrents sont propres à chaque architecture : comptés une fois, même avec plusieurs produits en vente.
+  const rivals = new Map<ArchId, number>();
+  for (const p of s.products) {
+    const h = p.history.find((x) => x.week === s.week - 1);
+    if (!h) continue;
+    ours += h.units;
+    rivals.set(p.arch, h.rivals);
+  }
+  const all = ours + [...rivals.values()].reduce((a, v) => a + v, 0);
+  return all ? ours / all : 0;
+}
+
+/** Entrées, sorties et trésorerie de chaque semaine écoulée, d'après le grand livre. */
+export function weekLedger(s: GameState): { week: number; income: number; spend: number; cash: number }[] {
+  const out: { week: number; income: number; spend: number; cash: number }[] = [];
+  let cash = START_CASH;
+  const byWeek = new Map<number, LedgerEntry[]>();
+  for (const e of s.ledger) byWeek.set(e.week, [...(byWeek.get(e.week) ?? []), e]);
+  for (let w = 1; w < s.week; w++) {
+    const es = byWeek.get(w) ?? [];
+    const income = es.filter((e) => e.amount > 0).reduce((a, e) => a + e.amount, 0);
+    const spend = es.filter((e) => e.amount < 0).reduce((a, e) => a - e.amount, 0);
+    cash += income - spend;
+    out.push({ week: w, income, spend, cash });
+  }
+  return out;
+}
+
+/** Résultat net de la dernière semaine écoulée. */
+export function lastWeekNet(s: GameState): number {
+  return s.ledger.filter((e) => e.week === s.week - 1).reduce((a, e) => a + e.amount, 0);
+}
+
+/** Ce que propose le bouton principal. */
+export type NextAction = { kind: 'inbox'; item: InboxItem } | { kind: 'hardware' | 'style' | 'release'; product: Product } | { kind: 'dev'; product: Product } | { kind: 'new' };
+
+export function nextAction(s: GameState): NextAction {
+  const p = devProduct(s);
+  if (p?.status === 'review') return { kind: 'release', product: p };
+  const item = s.inbox.find((i) => i.kind !== 'review');
+  if (item) return { kind: 'inbox', item };
+  if (p?.status === 'needHardware') return { kind: 'hardware', product: p };
+  if (p?.status === 'needStyle') return { kind: 'style', product: p };
+  if (p) return { kind: 'dev', product: p };
+  return { kind: 'new' };
+}
+
+/** Faillite : rien en vente ni en développement, et plus de quoi lancer le moins cher des produits. */
+export function bankrupt(s: GameState): boolean {
+  if (devProduct(s) || s.products.some((p) => p.status === 'market')) return false;
+  const cheapest = Math.min(...ARCHS.filter((a) => s.archs.includes(a.id)).map((a) => a.devCost));
+  return s.cash < cheapest;
+}

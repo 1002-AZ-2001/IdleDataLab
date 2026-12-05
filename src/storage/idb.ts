@@ -1,5 +1,5 @@
 /**
- * Persistance IndexedDB : magasin « saves », la carrière est sous la clé « career ».
+ * Persistance IndexedDB : magasin « saves », la partie est sous la clé « hardware-v1 ».
  */
 
 export const DB_NAME = 'idledatalab';

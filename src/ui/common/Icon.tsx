@@ -47,6 +47,10 @@ const PATHS = {
   list: 'M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01',
   tag: 'M3 12V4h8l10 10-8 8z M7.5 8.5h.01',
   test: 'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3 M7.5 15h9',
+  play: 'M7 4.5l12 7.5-12 7.5z',
+  pause: 'M7 4.5h3.5v15H7z M13.5 4.5H17v15h-3.5z',
+  heart: 'M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
 } as const;
 
 export type IconName = keyof typeof PATHS;
