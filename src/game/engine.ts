@@ -598,6 +598,8 @@ export function tick(s: GameState): Result {
   // Développement : une semaine de travail dans la phase en cours ; l'équipe se partage entre les produits actifs.
   const active = devProducts(n).filter((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions');
   const team = staffPoints(n);
+  // Les produits finis la même semaine sont notés face aux mêmes attentes ; le record est mis à jour après.
+  const finished: Product[] = [];
   for (const p of active) {
     const ph = phaseIndex(p);
     const tot = phasePoints(p, ph);
@@ -615,9 +617,11 @@ export function tick(s: GameState): Result {
       p.phaseWeek = 0;
       if (p.status === 'conception') p.status = 'needHardware';
       else if (p.status === 'prototype') p.status = 'needStyle';
-      else review(n, p);
+      else finished.push(p);
     }
   }
+  for (const p of finished) review(n, p);
+  for (const p of finished) n.best = Math.max(n.best, p.tech + p.design);
 
   // Ventes.
   const year = dateOf(n.week).year;
@@ -677,7 +681,6 @@ function review(n: GameState, p: Product): void {
   });
   p.score = Math.round((p.reviews.reduce((a, r) => a + r.score, 0) / p.reviews.length) * 10) / 10;
   p.status = 'review';
-  n.best = Math.max(n.best, p.tech + p.design);
   log(n, `« ${p.name} » est terminé : ${p.reviews.map((r) => r.score).join(' · ')}.`);
   inbox(n, 'review', p.id, `${p.name} est prêt !`);
 }
