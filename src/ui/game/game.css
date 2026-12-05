@@ -489,6 +489,7 @@
 }
 .g-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   min-width: 0;
 }
@@ -868,9 +869,12 @@
   }
   .g-clock {
     justify-self: stretch;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 1rem;
   }
-  .g-clock strong {
+  .g-clock strong,
+  .g-rp {
     font-size: 1rem;
   }
 }
@@ -895,6 +899,8 @@
   --tech-bg: #dde9f6;
   --design: #d9792b;
   --design-bg: #fbe6d3;
+  --research: #7a4fc4;
+  --research-bg: #ece3f8;
 }
 .g-tech {
   color: var(--tech);
@@ -933,6 +939,10 @@
 .g-stat-design {
   background: var(--design-bg);
   color: #8a4a12;
+}
+.g-stat-research {
+  background: var(--research-bg);
+  color: #5d3a9c;
 }
 
 /* Fil de la semaine en cours, sous la date. */
@@ -976,6 +986,12 @@
 .g-bubble text {
   fill: #fff;
   font-weight: 600;
+}
+.g-bubble-tech circle {
+  fill: var(--tech);
+}
+.g-bubble-design circle {
+  fill: var(--design);
 }
 @keyframes g-rise {
   0% {
@@ -1419,8 +1435,84 @@
   .g-person {
     flex-wrap: wrap;
   }
+  .g-person-end {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
 }
 
 .g-clock .g-sub {
   white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ Recherche (lot 3) */
+.g-bubble-research circle {
+  fill: var(--research);
+}
+.g-rp {
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #5d3a9c;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.g-rp:hover {
+  text-decoration: underline;
+}
+.g-rp:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.g-seg {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.g-res {
+  gap: 0.75rem;
+}
+.g-res-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.g-res.is-done .g-res-text strong {
+  color: var(--muted);
+}
+.g-res-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--ok);
+  white-space: nowrap;
+}
+.g-res-lock {
+  text-align: right;
+}
+.g-res-group {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .g-res {
+    flex-wrap: wrap;
+  }
+}
+
+/* Horloge à quatre valeurs : grille 2 × 2 quand la place manque. */
+@media (max-width: 1400px) and (min-width: 761px) {
+  .g-clock {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0.25rem 1rem;
+  }
 }

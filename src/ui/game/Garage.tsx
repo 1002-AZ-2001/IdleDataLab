@@ -240,7 +240,7 @@ export interface Bubble {
   key: string;
   /** 0 = fondateur, puis employés dans l'ordre de l'équipe. */
   seat: number;
-  kind: 'tech' | 'design';
+  kind: 'tech' | 'design' | 'research';
   /** Décalage horizontal (px) et retard (fraction de semaine). */
   dx: number;
   delay: number;
@@ -265,7 +265,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
   // Postes de travail : fondateur puis employés, dessinés de l'arrière vers l'avant.
   const desks = [
     { seat: 0, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur' },
-    ...world.staff.slice(0, L.seats.length).map((e, i) => ({ seat: i + 1, x: L.seats[i][0], y: L.seats[i][1], look: lookOf(e.name), name: e.name })),
+    ...world.staff.slice(0, L.seats.length).map((e, i) => ({ seat: i + 1, x: L.seats[i][0], y: L.seats[i][1], look: e.role === 'chercheur' ? { ...lookOf(e.name), hoodie: '#f4f1ea', shade: '#d8d2c6' } : lookOf(e.name), name: e.role === 'chercheur' ? `${e.name}, chercheur` : e.name })),
   ].sort((a, b) => a.x + a.y - (b.x + b.y));
   const screenOf = (seat: number): [number, number] => {
     const d = desks.find((x) => x.seat === seat)!;
@@ -369,7 +369,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
               <g className={`g-bubble g-bubble-${b.kind}`} style={{ ['--dx' as string]: `${b.dx}px`, animationDelay: `calc(${b.delay} * var(--g-week))` }}>
                 <circle r={7} />
                 <text y={3} textAnchor="middle" fontSize={8}>
-                  {b.kind === 'tech' ? 'T' : 'D'}
+                  {b.kind === 'tech' ? 'T' : b.kind === 'design' ? 'D' : 'R'}
                 </text>
               </g>
             </g>

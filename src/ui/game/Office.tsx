@@ -3,12 +3,13 @@
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
 import { useRef, useState } from 'react';
-import { PRICES, STAFF } from '../../content/hardware';
+import { PRICES, STAFF, type Role } from '../../content/hardware';
 import {
   archDef,
   audienceDef,
   candidates,
   dateLabel,
+  dateOf,
   devCostOf,
   devProducts,
   eur,
@@ -21,22 +22,29 @@ import {
   nextLocation,
   num,
   productTotals,
+  research,
+  researchItems,
+  researchPerWeek,
+  train,
+  trainCost,
   weekLedger,
   weeklyCosts,
   type Employee,
   type GameState,
   type Product,
+  type ResearchItem,
 } from '../../game/engine';
 import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
 import { Icon, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import type { GameSession } from './useGameSession';
 
-export type OfficeTab = 'stats' | 'entreprise' | 'journal' | 'partie';
+export type OfficeTab = 'stats' | 'entreprise' | 'recherche' | 'journal' | 'partie';
 
 const TABS: { id: OfficeTab; label: string; icon: IconName }[] = [
   { id: 'stats', label: 'Statistiques', icon: 'chart' },
   { id: 'entreprise', label: 'Entreprise', icon: 'building' },
+  { id: 'recherche', label: 'Recherche', icon: 'test' },
   { id: 'journal', label: 'Journal', icon: 'list' },
   { id: 'partie', label: 'Partie', icon: 'folder' },
 ];
@@ -139,6 +147,7 @@ export function Office({ session, updates, tab, onTab, onClose, onNew }: { sessi
       <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
         {tab === 'stats' && <Stats world={session.world} onNew={onNew} readOnly={readOnly} />}
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
+        {tab === 'recherche' && <Research session={session} readOnly={readOnly} />}
         {tab === 'journal' && <Journal world={session.world} />}
         {tab === 'partie' && <Game session={session} updates={updates} readOnly={readOnly} />}
       </div>
@@ -269,7 +278,15 @@ function Need({ label, have, need, fmt }: { label: string; have: number; need: n
   );
 }
 
-function Skill({ tech, design }: { tech: number; design: number }) {
+function Skill({ tech, design, research: r = 0 }: { tech: number; design: number; research?: number }) {
+  if (r > 0 && tech + design === 0)
+    return (
+      <span className="g-pills">
+        <span className="g-stat g-stat-research">
+          Recherche <strong>{r}</strong>
+        </span>
+      </span>
+    );
   return (
     <span className="g-pills">
       <span className="g-stat g-stat-tech">
@@ -291,7 +308,8 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
   const costs = weeklyCosts(s);
   const [confirmMove, setConfirmMove] = useState(false);
   const [leaving, setLeaving] = useState<Employee | null>(null);
-  const cands = candidates(s);
+  const [role, setRole] = useState<Role>('ingenieur');
+  const cands = candidates(s, role);
   const full = s.staff.length >= loc.seats;
   return (
     <div className="g-stack">
@@ -358,7 +376,9 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
             {s.staff.map((e) => (
               <li key={e.id} className="g-row g-person">
                 <span>
-                  <strong>{e.name}</strong> <Skill tech={e.tech} design={e.design} />
+                  <strong>{e.name}</strong>
+                  <span className="g-sub">{e.role === 'chercheur' ? 'Chercheur' : 'Ingénieur'}</span>
+                  <Skill tech={e.tech} design={e.design} research={e.research} />
                 </span>
                 <span className="g-person-end">
                   <span className="neg">{eur(e.salary)}/sem</span>
@@ -370,12 +390,21 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
             ))}
           </ul>
         )}
-        <p className="g-sub">Chaque semaine de développement, l’équipe ajoute ses points à tes produits : plus de technique au prototype, plus de design aux finitions.</p>
+        <p className="g-sub">
+          Chaque semaine de développement, les ingénieurs ajoutent leurs points à tes produits : plus de technique au prototype, plus de design aux finitions. Les chercheurs produisent des points de recherche chaque semaine.
+        </p>
       </section>
 
       {loc.seats > 0 && (
         <section className="g-chart">
           <h3>Candidats</h3>
+          <div className="g-seg" role="group" aria-label="Rôle recherché">
+            {(['ingenieur', 'chercheur'] as const).map((r) => (
+              <button key={r} type="button" className="g-pill" aria-pressed={role === r} onClick={() => setRole(r)}>
+                {r === 'ingenieur' ? 'Ingénieurs' : 'Chercheurs'}
+              </button>
+            ))}
+          </div>
           {full ? (
             <p className="g-sub">Tous les postes sont pris. {next ? `Le prochain lieu en offre ${next.seats}.` : ''}</p>
           ) : (
@@ -385,11 +414,11 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
                 return (
                   <li key={`${c.name}-${i}`} className="g-cand">
                     <strong>{c.name}</strong>
-                    <Skill tech={c.tech} design={c.design} />
+                    <Skill tech={c.tech} design={c.design} research={c.research} />
                     <span className="g-sub">
                       Salaire {eur(c.salary)}/sem · recrutement {eur(fee)}
                     </span>
-                    <button type="button" className="btn" disabled={readOnly || s.cash < fee} onClick={() => session.run((w) => hire(w, i))}>
+                    <button type="button" className="btn" disabled={readOnly || s.cash < fee} onClick={() => session.run((w) => hire(w, i, role))}>
                       Recruter {c.name}
                     </button>
                   </li>
@@ -425,6 +454,116 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
         }}
         onClose={() => setLeaving(null)}
       />
+    </div>
+  );
+}
+
+function ResearchRow({ it, rp, readOnly, onDo }: { it: ResearchItem; rp: number; readOnly: boolean; onDo(): void }) {
+  return (
+    <li className={`g-row g-res${it.state === 'done' ? ' is-done' : ''}`}>
+      <span className="g-res-text">
+        <strong>{it.label}</strong>
+        <span className="g-sub">{it.blurb}</span>
+      </span>
+      {it.state === 'done' ? (
+        <span className="g-res-done">
+          <Icon name="check" size={16} /> Fait
+        </span>
+      ) : it.state === 'locked' ? (
+        <span className="g-sub g-res-lock">{it.lock}</span>
+      ) : (
+        <button type="button" className="btn" disabled={readOnly || rp < it.cost} onClick={onDo}>
+          Rechercher · {num(it.cost)} pts
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** Points de recherche : architectures, composants, améliorations et formation. */
+function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+  const s = session.world;
+  const items = researchItems(s);
+  const per = researchPerWeek(s);
+  const year = dateOf(s.week).year;
+  const doIt = (id: string) => session.run((w) => research(w, id));
+  const row = (it: ResearchItem) => <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />;
+  const parts = items.filter((x) => x.kind === 'part' && (x.state !== 'locked' || (x.lock ?? '').endsWith(`année ${year + 1}.`)));
+  const groups = [...new Set(parts.map((x) => x.group))];
+  return (
+    <div className="g-stack">
+      <dl className="g-kpis">
+        <div>
+          <dt>
+            <Icon name="test" size={16} /> Points de recherche
+          </dt>
+          <dd>{num(s.rp)}</dd>
+        </div>
+        <div>
+          <dt>Cette semaine</dt>
+          <dd>
+            +{num(per.dev + per.staff)}
+            <small>
+              {' '}
+              · dév. {per.dev} · chercheurs {per.staff}
+            </small>
+          </dd>
+        </div>
+      </dl>
+      <p className="g-sub">Chaque semaine de développement rapporte des points (bulles R violettes), surtout en conception. Les chercheurs en produisent chaque semaine, même sans produit en cours.</p>
+
+      <section className="g-chart">
+        <h3>Architectures</h3>
+        <ul className="g-list">{items.filter((x) => x.kind === 'arch').map(row)}</ul>
+      </section>
+
+      <section className="g-chart">
+        <h3>Composants</h3>
+        {groups.length === 0 ? (
+          <p className="g-sub">De nouveaux composants sortent chaque année : ils apparaîtront ici.</p>
+        ) : (
+          groups.map((g) => (
+            <div key={g}>
+              <h4 className="g-res-group">{g}</h4>
+              <ul className="g-list">{parts.filter((x) => x.group === g).map(row)}</ul>
+            </div>
+          ))
+        )}
+      </section>
+
+      <section className="g-chart">
+        <h3>Améliorations</h3>
+        <ul className="g-list">{items.filter((x) => x.kind === 'upgrade').map(row)}</ul>
+      </section>
+
+      <section className="g-chart">
+        <h3>Formation</h3>
+        {s.staff.length === 0 ? (
+          <p className="g-sub">Recrute une équipe (onglet Entreprise) pour la former : +{STAFF.train.gain} sur une compétence, salaire ajusté.</p>
+        ) : (
+          <ul className="g-list">
+            {s.staff.map((e) => {
+              const cost = trainCost(e);
+              const stats = e.role === 'chercheur' ? (['research'] as const) : (['tech', 'design'] as const);
+              return (
+                <li key={e.id} className="g-row g-person">
+                  <span>
+                    <strong>{e.name}</strong>
+                    <Skill tech={e.tech} design={e.design} research={e.research} />
+                  </span>
+                  <span className="g-person-end">
+                    {stats.map((st) => (
+                      <button key={st} type="button" className="btn" disabled={readOnly || s.rp < cost} onClick={() => session.run((w) => train(w, e.id, st))}>
+                        +{STAFF.train.gain} {st === 'tech' ? 'Technique' : st === 'design' ? 'Design' : 'Recherche'} · {cost} pts
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
