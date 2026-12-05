@@ -23,9 +23,19 @@ Deux stratégies de référence : 3 Capacité + Compact + essai de charge donne 
 
 **Ensuite** : deux autres projets arrivent (**Bande de nuit**, une restauration après effacement où une réplique ne suffit pas ; **Ouverture des inscriptions**, un pic avec budget plafonné). Hors projet, une **semaine libre** sert au support, à la prospection ou à la recherche **Modèle de déploiement** (la préparation d'un projet de même famille ne coûte plus de semaine). Publie une **offre à ton prix** à partir d'un projet livré : associations (90 €/semaine au plus), organisateurs (150 €, continuité validée exigée), studios (70 €, restauration validée exigée). Après le premier bilan, tu peux recruter **Malik** (120 €/semaine), qui prend le support ou la prospection au second bureau.
 
-**Commandes** : Entrée ouvre l'action du bas, 1 à 4 choisissent une option dans une fenêtre, Entrée confirme, Espace passe une séquence, Échap ferme. Les séquences se jouent à ×1, ×2 ou ×4 ; la vitesse et la réduction des animations ne changent jamais le résultat. Le garage est un SVG isométrique : aucun WebGL n'est nécessaire. Cliquer le bureau, les baies ou les affiches ouvre les fiches du **Bureau** (Dossier, Catalogue, Portfolio, Équipe et matériel, Journal, Partie).
+**Commandes** : Entrée ouvre l'action du bas, 1 à 4 choisissent une option dans une fenêtre, Entrée confirme, Espace passe une séquence, Échap ferme. Les séquences se jouent à ×1, ×2 ou ×4 ; la vitesse et la réduction des animations ne changent jamais le résultat. Le garage est un SVG isométrique : aucun WebGL n'est nécessaire. Cliquer le bureau, les baies ou les affiches ouvre les fiches du **Bureau** (Dossier, Statistiques, Catalogue, Portfolio, Équipe et matériel, Journal, Partie).
 
-Les réglages (prix, durées, cohortes) sont dans `src/content/tycoon.ts`.
+**Le labo** (icône fiole, en haut) : comme un studio qui conçoit ses consoles, tu conçois tes propres produits.
+
+1. **Choisis un produit** : un **serveur** (mini-serveur PME au départ ; stockage puis calcul se débloquent) ou, après ton premier serveur publié, une **offre d'hébergement** (sites, puis sauvegarde en ligne, puis serveurs de jeu).
+2. **Trois phases d'une semaine** (500 € par phase pour un serveur, 300 € pour un hébergement) : à chaque phase, répartis 6 points sur trois axes (par exemple Processeur, Mémoire, Carte mère). Chaque marché attend sa propre répartition.
+3. **Note sur 10** : elle mesure l'écart entre ta répartition et l'attente du marché. Les retours (« les clients auraient voulu plus de refroidissement ») révèlent un axe par phase, marqué d'un drapeau la fois suivante.
+4. **Publie** à prix bas, juste ou premium. Les ventes d'un serveur montent pendant 3 semaines, puis baissent : il quitte le catalogue après 16 semaines. Les abonnés d'un hébergement paient chaque semaine. Chaque machine du garage en accueille 12 ; au-delà, les clients repartent. Une partie des abonnés part chaque semaine, d'autant moins que la note est haute.
+5. **Statistiques** (icône graphique, ou clic sur une carte produit) : entrées en vert, sorties en rouge et trésorerie, semaine par semaine, puis le détail de chaque produit. Chaque produit noté 7 ou plus augmente la notoriété, donc les ventes des suivants.
+
+Le labo occupe le fondateur : pas de projet client en même temps. Les ventes sont calculées sans hasard et chaque semaine de ventes n'est écrite qu'une fois. Une partie sauvegardée avant le labo s'ouvre sans perte.
+
+Les réglages (prix, durées, cohortes) sont dans `src/content/tycoon.ts`, ceux du labo dans `src/content/lab.ts`.
 
 ## Comment jouer à l'ancienne carrière (mode idle)
 
@@ -215,7 +225,7 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/content/` | Données d'équilibrage de la carrière (`career.ts`) et de la saison Tycoon (`tycoon.ts`). |
+| `src/content/` | Données d'équilibrage de la carrière (`career.ts`), de la saison Tycoon (`tycoon.ts`) et du labo (`lab.ts`). |
 | `src/career/` | Moteur pur de la carrière : `advanceCareer`, commandes, sauvegarde. |
 | `src/tycoon/` | Moteur pur de « Ton hébergeur » : phases, jetons, plans, essais, note sur 10, semaines libres, catalogue, grand livre. |
 | `src/scene3d/` | Vue isométrique three.js, chargée à la demande. |

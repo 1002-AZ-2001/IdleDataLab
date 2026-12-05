@@ -10,21 +10,29 @@ import {
   activeProject,
   confirmInstall,
   confirmPrep,
+  confirmStage,
   confirmTest,
   declineProject,
   eur,
   freeWeek,
+  labBusy,
+  labProduct,
   launchEvent,
   nextAction,
   openBrief,
   physicalCapacity,
   projectDef,
+  productsLastWeek,
   quoteOf,
+  releaseProduct,
   reliability,
+  segmentDef,
+  startProduct,
   startProject,
   weeklyCosts,
   weeklyRevenue,
   type Activity,
+  type Product,
   type Project,
   type Result,
   type TycoonState,
@@ -34,6 +42,8 @@ import type { Updates } from '../updates';
 import { Bureau, type BureauTab } from './Bureau';
 import { BriefDialog, EventDialog, FreeWeekDialog, InboxDialog, PhaseDialog } from './Decisions';
 import { Garage, type GarageTarget, type Pose, type Spot } from './Garage';
+import { LabStageDialog, LabStartDialog, ProductCards, ReleaseDialog, STAGE_STEPS } from './Lab';
+import { STAGES } from '../../content/lab';
 import type { TycoonSession } from './useTycoonSession';
 
 interface Props {
@@ -42,7 +52,7 @@ interface Props {
   onHome(): void;
 }
 
-type Dialog = 'none' | 'brief' | 'phase' | 'event' | 'free' | 'inbox';
+type Dialog = 'none' | 'brief' | 'phase' | 'event' | 'free' | 'inbox' | 'labStart' | 'labStage' | 'release';
 
 interface Step {
   text: string;
@@ -60,10 +70,10 @@ interface Playback {
   i: number;
   before: TycoonState;
   newEquip: string[];
-  then: 'none' | 'inbox';
+  then: 'none' | 'inbox' | 'release';
 }
 
-type SeqKind = 'prep' | 'install' | 'test' | 'event' | Activity;
+type SeqKind = 'prep' | 'install' | 'test' | 'event' | 'lab' | Activity;
 
 const SPEED_KEY = 'idledatalab-tycoon-speed';
 const FIRST_START = 'idledatalab-tycoon-first-start';
@@ -106,7 +116,7 @@ function spotOf(world: TycoonState, eid: string): Spot {
 /** Construit la séquence à rejouer à partir de l'état avant et après la décision. */
 function sequence(kind: SeqKind, before: TycoonState, after: TycoonState, pid: string | null): Omit<Playback, 'i' | 'before'> {
   const w = before.week;
-  const p = pid ? after.projects.find((x) => x.id === pid)! : null;
+  const p = pid && kind !== 'lab' ? after.projects.find((x) => x.id === pid)! : null;
   const def = p ? projectDef(p.id) : null;
   const newEquip = after.equipment.filter((e) => !before.equipment.some((b) => b.id === e.id)).map((e) => e.id);
   const steps: Step[] = [];
@@ -148,6 +158,14 @@ function sequence(kind: SeqKind, before: TycoonState, after: TycoonState, pid: s
       steps.push({ text: f, pose: 'desk', at: 'desk', ms: 2000, live: true, cut: def.model === 'continuity' && i >= 1 });
     });
     steps.push({ text: `Fin. Note : ${p.outcome.note}/10.`, pose: 'desk', at: 'desk', ms: 1300 });
+  } else if (kind === 'lab' && pid) {
+    const pd = after.products.find((x) => x.id === pid)!;
+    const st = STAGES[pd.kind][pd.stage - 1];
+    const pts = pd.points[pd.stage - 1];
+    title = `Semaine ${w} · Labo · ${st.label}`;
+    steps.push({ text: `Tu travailles sur « ${pd.name} ».`, pose: 'desk', at: 'desk', ms: 1100 });
+    steps.push({ text: st.axes.map((a, i) => `${a.label} ${pts[i]}`).join(' · '), pose: 'desk', at: 'desk', ms: 1500 });
+    if (pd.status === 'ready') steps.push({ text: `Prototype terminé. Note : ${pd.note}/10.`, pose: 'walk', at: 'rackA', ms: 1500 });
   } else if (kind === 'support') {
     title = `Semaine ${w} · Support`;
     steps.push({ text: 'Tu fais le tour des machines et des demandes.', pose: 'walk', at: 'rackA', ms: 1200 });
@@ -170,7 +188,8 @@ function sequence(kind: SeqKind, before: TycoonState, after: TycoonState, pid: s
   if (after.recruit.hired && weekPassed && kind !== 'event' && steps.length) {
     steps.splice(1, 0, { text: `${RECRUIT.name} s’occupe ${after.recruit.post === 'support' ? 'du support' : 'de la prospection'}.`, pose: steps[0].pose, at: steps[0].at, ms: 900 });
   }
-  return { title, steps, newEquip, then: kind === 'event' || kind === 'correction' ? 'inbox' : 'none' };
+  const labReady = kind === 'lab' && !!pid && after.products.find((x) => x.id === pid)?.status === 'ready';
+  return { title, steps, newEquip, then: kind === 'event' || kind === 'correction' ? 'inbox' : labReady ? 'release' : 'none' };
 }
 
 export function TycoonApp({ session, onHome }: Props) {
@@ -204,6 +223,7 @@ export function TycoonApp({ session, onHome }: Props) {
   const finish = useCallback(() => {
     setPlay((p) => {
       if (p?.then === 'inbox') setDialog('inbox');
+      if (p?.then === 'release') setDialog('release');
       return null;
     });
     window.setTimeout(() => mainBtn.current?.focus(), 0);
@@ -233,6 +253,7 @@ export function TycoonApp({ session, onHome }: Props) {
     const seq = sequence(kind, before, box.after, pid);
     if (seq.steps.length) setPlay({ ...seq, i: 0, before });
     else if (seq.then === 'inbox') setDialog('inbox');
+    else if (seq.then === 'release') setDialog('release');
   };
 
   const openMain = () => {
@@ -240,6 +261,7 @@ export function TycoonApp({ session, onHome }: Props) {
     if (action.kind === 'bilan') setDialog('inbox');
     else if (action.kind === 'event') setDialog('event');
     else if (action.kind === 'phase') setDialog('phase');
+    else if (action.kind === 'lab') setDialog(action.product.status === 'ready' ? 'release' : 'labStage');
     else if (action.kind === 'brief') {
       if (action.project.id === 'docks' && !load(FIRST_START) && !load(FIRST_MS)) store(FIRST_START, String(Date.now()));
       setDialog('brief');
@@ -291,13 +313,19 @@ export function TycoonApp({ session, onHome }: Props) {
         ? projectDef(action.project.id).eventLabel
         : action.kind === 'phase'
           ? 'Voir le projet'
+          : action.kind === 'lab'
+            ? action.product.status === 'ready'
+              ? 'Publier'
+              : 'Développer'
           : action.kind === 'brief'
             ? 'Nouveau projet'
             : 'Semaine libre';
 
   const shownActive = activeProject(shown);
   const costs = weeklyCosts(shown);
-  const net = weeklyRevenue(shown) - costs.total;
+  const net = weeklyRevenue(shown) + productsLastWeek(shown) - costs.total;
+  const lab = labProduct(s);
+  const labFree = !labBusy(s);
 
   return (
     <div className={`tycoon g-root${reduced ? ' is-reduced' : ''}`}>
@@ -310,11 +338,17 @@ export function TycoonApp({ session, onHome }: Props) {
           <button type="button" className="g-icon tip-below" aria-label="Bureau" data-tip="Bureau" onClick={() => setBureau('dossier')}>
             <Icon name="briefcase" size={18} />
           </button>
+          <button type="button" className="g-icon tip-below" aria-label="Labo" data-tip="Labo" disabled={!!play} onClick={() => setDialog(lab ? (lab.status === 'ready' ? 'release' : 'labStage') : 'labStart')}>
+            <Icon name="test" size={18} />
+          </button>
+          <button type="button" className="g-icon tip-below" aria-label="Statistiques" data-tip="Statistiques" onClick={() => setBureau('stats')}>
+            <Icon name="chart" size={18} />
+          </button>
           <button type="button" className="g-icon tip-below" aria-label="Accueil" data-tip="Accueil" onClick={onHome}>
             <Icon name="home" size={18} />
           </button>
         </div>
-        <ProjectCard world={shown} project={shownActive} brief={openBrief(shown)} />
+        {!shownActive && labProduct(shown) ? <LabCard product={labProduct(shown)!} /> : <ProjectCard world={shown} project={shownActive} brief={openBrief(shown)} />}
         <dl className="g-card g-clock">
           <div>
             <dt>Semaine</dt>
@@ -356,6 +390,7 @@ export function TycoonApp({ session, onHome }: Props) {
 
       <main className="g-stage">
         <Garage world={s} wall={shown} pose={step?.pose ?? 'desk'} at={step?.at ?? 'desk'} hidden={hidden} cut={!!step?.cut} live={!!step?.live} speed={speed} onOpen={onGarage} />
+        {!play && <ProductCards world={s} onOpen={() => setBureau('stats')} />}
         {play && step && (
           <div className="g-caption" role="status" aria-live="polite">
             <p className="g-kicker">{play.title}</p>
@@ -385,9 +420,14 @@ export function TycoonApp({ session, onHome }: Props) {
           <kbd aria-hidden="true">Entrée</kbd>
         </button>
         <div className="g-side-actions">
-          {!play && (action.kind === 'phase' || action.kind === 'brief') && (
+          {!play && (action.kind === 'phase' || action.kind === 'brief' || action.kind === 'lab') && (
             <button type="button" className="g-pill" disabled={readOnly} onClick={() => setDialog('free')}>
               Semaine libre
+            </button>
+          )}
+          {!play && action.kind === 'free' && labFree && (
+            <button type="button" className="g-pill g-pill-icon" disabled={readOnly} onClick={() => setDialog('labStart')}>
+              <Icon name="test" size={16} /> Labo
             </button>
           )}
         </div>
@@ -431,6 +471,32 @@ export function TycoonApp({ session, onHome }: Props) {
           }}
         />
       )}
+      {dialog === 'labStart' && (
+        <LabStartDialog
+          world={s}
+          readOnly={readOnly}
+          onClose={() => setDialog('none')}
+          onStart={(kind, seg, name) => {
+            if (session.run((w) => startProduct(w, kind, seg, name))) setDialog('labStage');
+          }}
+        />
+      )}
+      {dialog === 'labStage' && lab && lab.status === 'dev' && (
+        <LabStageDialog key={`${lab.id}-${lab.stage}`} world={s} product={lab} readOnly={readOnly} onClose={() => setDialog('none')} onConfirm={(pts) => decide('lab', lab.id, (w) => confirmStage(w, lab.id, pts))} />
+      )}
+      {dialog === 'release' && lab && lab.status === 'ready' && (
+        <ReleaseDialog
+          product={lab}
+          readOnly={readOnly}
+          onClose={() => setDialog('none')}
+          onRelease={(price) => {
+            if (session.run((w) => releaseProduct(w, lab.id, price))) {
+              setDialog('none');
+              setBureau('stats');
+            }
+          }}
+        />
+      )}
       {dialog === 'inbox' && s.inbox[0] && !play && (
         <InboxDialog
           key={s.inbox[0].id}
@@ -460,8 +526,31 @@ export function TycoonApp({ session, onHome }: Props) {
           setOfferFrom(null);
         }}
         onHome={onHome}
+        onLab={() => {
+          setBureau(null);
+          setDialog(lab ? (lab.status === 'ready' ? 'release' : 'labStage') : 'labStart');
+        }}
       />
     </div>
+  );
+}
+
+function LabCard({ product }: { product: Product }) {
+  const steps = STAGE_STEPS(product.kind);
+  const idx = product.stage;
+  return (
+    <section className="g-card g-project" aria-label="Produit au labo">
+      <p className="g-kicker">
+        Labo · {segmentDef(product.segment).label}
+      </p>
+      <h2>{product.name}</h2>
+      <p className="g-phase">{product.status === 'ready' ? `Prêt à publier · note ${product.note}/10` : `Phase ${idx + 1} sur 3 · ${steps[idx]}`}</p>
+      <div className="g-progress" role="progressbar" aria-label="Avancement du produit" aria-valuemin={0} aria-valuemax={4} aria-valuenow={idx} aria-valuetext={steps[Math.min(idx, 3)]}>
+        {steps.map((st, i) => (
+          <i key={st} className={i < idx ? 'done' : i === idx ? 'now' : ''} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -478,7 +567,7 @@ function ProjectCard({ world, project, brief }: { world: TycoonState; project: P
             ? `Avant la semaine ${corr.correctionWeek} : choisis « Corriger » en semaine libre.`
             : brief
               ? `${projectDef(brief.id).client} · rendez-vous semaine ${projectDef(brief.id).eventWeek}`
-              : 'Support, recherche ou prospection en semaine libre.'}
+              : 'Semaine libre, ou conçois un produit au labo.'}
         </p>
       </section>
     );
