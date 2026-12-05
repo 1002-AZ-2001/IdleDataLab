@@ -2,6 +2,7 @@
  * Sauvegarde du mode Tycoon : format et version vérifiés avant toute écriture.
  * Aucune reprise hors ligne : la partie reprend exactement à la semaine et à la décision enregistrées.
  */
+import { LAB, PRICES, SEGMENTS, STAGES } from '../content/lab';
 import { COHORTS, EQUIPMENT, MAX_CHECKS, PROJECTS, SLOTS, START_CASH, TYCOON_VERSION } from '../content/tycoon';
 import { reservedUnits, usedU, type TycoonState } from './engine';
 
@@ -128,6 +129,39 @@ function checkWorld(raw: unknown): TycoonState {
   const sum = ledger.reduce((a, e) => a + (e.amount as number), START_CASH);
   if (sum !== w.cash) throw new E('La trésorerie ne correspond pas au grand livre');
 
+  // Labo : au plus un produit en cours, phases et points cohérents, une semaine de ventes au plus une fois.
+  const products = list(w.products, 'Les produits').map((x) => {
+    const p = obj(x, 'Un produit');
+    str(p.id, 'Un produit', 40);
+    str(p.name, 'Le nom d’un produit', 60);
+    const kind = oneOf(p.kind, 'Le type d’un produit', ['server', 'hosting'] as const);
+    const seg = SEGMENTS.find((d) => d.id === p.segment);
+    if (!seg || seg.kind !== kind) throw new E('Le segment d’un produit est inconnu');
+    const status = oneOf(p.status, 'L’état d’un produit', ['dev', 'ready', 'market', 'retired'] as const);
+    const stages = STAGES[kind].length;
+    const stage = int(p.stage, 'La phase d’un produit', 0, stages);
+    const pts = list(p.points, 'Les points d’un produit');
+    if (pts.length !== stage || (status !== 'dev' && stage !== stages) || (status === 'dev' && stage === stages)) throw new E('Les phases d’un produit sont incohérentes');
+    pts.forEach((row) => {
+      const r = list(row, 'Les points d’une phase').map((v) => int(v, 'Les points d’une phase', 0, LAB.maxAxis));
+      if (r.length !== 3 || r.reduce((a, v) => a + v, 0) !== LAB.points) throw new E('Les points d’une phase sont invalides');
+    });
+    if (p.note !== null) int(p.note, 'La note d’un produit', 1, 10);
+    if ((status === 'market' || status === 'retired') !== (p.price !== null)) throw new E('Le prix d’un produit est incohérent');
+    if (p.price !== null) oneOf(p.price, 'Le prix d’un produit', PRICES.map((x) => x.id));
+    int(p.subs, 'Les abonnés d’un produit', 0, 1_000_000);
+    for (const k of ['acc', 'churnAcc'] as const) if (typeof p[k] !== 'number' || !Number.isFinite(p[k] as number) || (p[k] as number) < 0) throw new E('Un report de ventes est invalide');
+    const hist = list(p.history, 'L’historique d’un produit').map((h) => int(obj(h, 'Une semaine de ventes').week, 'Une semaine de ventes', 1, 10_000));
+    if (new Set(hist).size !== hist.length) throw new E('Une semaine de ventes est comptée deux fois');
+    return p;
+  });
+  unique(
+    products.map((p) => p.id as string),
+    'Les produits',
+  );
+  if (products.filter((p) => p.status === 'dev' || p.status === 'ready').length > 1) throw new E('Deux produits en cours au labo');
+  obj(w.known, 'Les retours du marché');
+
   const world = w as unknown as TycoonState;
   // Capacités : aucune machine au-delà de sa capacité ni de la hauteur de sa baie.
   for (const e of world.equipment) {
@@ -139,9 +173,17 @@ function checkWorld(raw: unknown): TycoonState {
 
 export type Validation = { ok: true; save: TycoonSave } | { ok: false; error: string };
 
+/** Partie de la version 2 (avant le labo) : on ajoute un labo vide, rien d'autre ne change. */
+function migrate(o: O): O {
+  if (o.version !== 2) return o;
+  const w = obj(o.world, 'La partie');
+  if (w.version !== 2) return o;
+  return { ...o, version: 3, world: { ...w, version: 3, products: [], known: {} } };
+}
+
 export function validateTycoonSave(raw: unknown): Validation {
   try {
-    const o = obj(raw, 'Le fichier');
+    const o = migrate(obj(raw, 'Le fichier'));
     if (o.format !== TYCOON_FORMAT) throw new E('ce n’est pas une partie Tycoon');
     if (o.version !== TYCOON_VERSION) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);

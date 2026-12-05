@@ -35,6 +35,7 @@ import {
   type TestId,
   type Tier,
 } from '../content/tycoon';
+import { LAB, PRICES, SEGMENTS, SERVER_CURVE, STAGES, churnRate, hostingCurve, type PriceId, type ProductKind, type SegmentDef, type SegmentId } from '../content/lab';
 
 // ------------------------------------------------------------------ État
 
@@ -152,7 +153,20 @@ export interface Subscriber {
   goneReason: string | null;
 }
 
-export type LedgerKind = 'acompte' | 'solde' | 'abonnement' | 'achat' | 'charges' | 'recrue' | 'conso' | 'support';
+export type LedgerKind =
+  | 'acompte'
+  | 'solde'
+  | 'abonnement'
+  | 'achat'
+  | 'charges'
+  | 'recrue'
+  | 'conso'
+  | 'support'
+  | 'labo'
+  | 'vente'
+  | 'fabrication'
+  | 'hebergement'
+  | 'exploitation';
 
 export interface LedgerEntry {
   id: string;
@@ -176,6 +190,44 @@ export interface JournalEntry {
 
 export type Activity = 'support' | 'research' | 'sales' | 'correction';
 
+/** Une semaine de commercialisation d'un produit du labo. */
+export interface ProductWeek {
+  week: number;
+  /** Machines vendues (serveur) ou nouveaux abonnés (hébergement). */
+  units: number;
+  /** Abonnés actifs en fin de semaine (hébergement), 0 pour un serveur. */
+  subs: number;
+  /** Demande perdue faute de machines (hébergement). */
+  missed: number;
+  revenue: number;
+  cost: number;
+}
+
+export type ProductStatus = 'dev' | 'ready' | 'market' | 'retired';
+
+export interface Product {
+  id: string;
+  kind: ProductKind;
+  segment: SegmentId;
+  name: string;
+  status: ProductStatus;
+  /** Phases validées (0 à 3). */
+  stage: number;
+  /** Points posés à chaque phase validée. */
+  points: [number, number, number][];
+  note: number | null;
+  /** Retours du marché, un par phase. */
+  hints: string[];
+  price: PriceId | null;
+  startWeek: number;
+  releaseWeek: number | null;
+  /** Fractions de ventes et de départs reportées d'une semaine sur l'autre (calcul déterministe). */
+  acc: number;
+  churnAcc: number;
+  subs: number;
+  history: ProductWeek[];
+}
+
 export interface TycoonState {
   version: number;
   week: number;
@@ -198,6 +250,10 @@ export interface TycoonState {
   weeks: { week: number; activity: string }[];
   nextId: number;
   seasonReported: boolean;
+  /** Produits du labo, dans l'ordre de création. */
+  products: Product[];
+  /** Axes dont l'attente du marché est connue, par segment (révélés par les retours). */
+  known: Partial<Record<SegmentId, string[]>>;
 }
 
 export type Result = { ok: true; state: TycoonState; message?: string } | { ok: false; error: string };
@@ -305,6 +361,8 @@ export function createTycoon(): TycoonState {
     weeks: [],
     nextId: 1,
     seasonReported: false,
+    products: [],
+    known: {},
   };
   for (const c of COHORTS) for (const name of c.prospects) n.prospects.push({ id: newId(n, 'pr'), cohort: c.id, name, status: 'open', reason: null, seen: 0 });
   log(n, 'Tu ouvres ton hébergement dans un garage : une baie de 8U sur le circuit A, un emplacement libre sur B.');
@@ -462,7 +520,13 @@ export function openTickets(s: TycoonState): number {
 }
 
 /** Ce que le bouton du bas propose. */
-export type NextAction = { kind: 'bilan'; item: InboxItem } | { kind: 'event'; project: Project } | { kind: 'phase'; project: Project } | { kind: 'brief'; project: Project } | { kind: 'free' };
+export type NextAction =
+  | { kind: 'bilan'; item: InboxItem }
+  | { kind: 'event'; project: Project }
+  | { kind: 'phase'; project: Project }
+  | { kind: 'lab'; product: Product }
+  | { kind: 'brief'; project: Project }
+  | { kind: 'free' };
 
 export function nextAction(s: TycoonState): NextAction {
   const item = s.inbox[0];
@@ -470,6 +534,8 @@ export function nextAction(s: TycoonState): NextAction {
   const p = activeProject(s);
   if (p && projectDef(p.id).eventWeek === s.week) return { kind: 'event', project: p };
   if (p && (p.phase === 'prep' || p.phase === 'install' || p.phase === 'test')) return { kind: 'phase', project: p };
+  const lab = labProduct(s);
+  if (lab) return { kind: 'lab', product: lab };
   const b = openBrief(s);
   if (b && !p) return { kind: 'brief', project: b };
   return { kind: 'free' };
@@ -647,6 +713,7 @@ export function startProject(s: TycoonState, pid: string, rawName: string, quote
   const p0 = s.projects.find((x) => x.id === pid);
   if (!p0 || p0.status !== 'brief') return fail('Cette demande n’est plus ouverte.');
   if (activeProject(s)) return fail('Tu as déjà un projet en cours : termine-le d’abord.');
+  if (labProduct(s)) return fail('Un produit est en cours au labo : termine-le d’abord.');
   const def = projectDef(pid);
   const q = def.quotes.find((x) => x.id === quoteId);
   if (!q) return fail('Devis inconnu.');
@@ -917,10 +984,10 @@ export function launchEvent(s: TycoonState, pid: string): Result {
 // ------------------------------------------------------------------ Semaine libre et gestion
 
 /** Briefs ouverts qui expireraient si la semaine libre choisie passait sans que le projet démarre. */
-export function briefsLostByFreeWeek(s: TycoonState, activity?: Activity): Project[] {
+export function briefsLostByFreeWeek(s: TycoonState, activity?: Activity, weeks = 1): Project[] {
   // La recherche aboutit avant le contrôle d'expiration : elle peut ramener un projet à deux phases.
   const after = activity === 'research' && s.research === 'available' ? { ...s, research: 'done' as const } : s;
-  return s.projects.filter((p) => p.status === 'brief' && s.week + 1 + phasesNeeded(after, projectDef(p.id)) > projectDef(p.id).eventWeek);
+  return s.projects.filter((p) => p.status === 'brief' && s.week + weeks + phasesNeeded(after, projectDef(p.id)) > projectDef(p.id).eventWeek);
 }
 
 export function freeWeekOptions(s: TycoonState): { id: Activity; label: string; detail: string; disabled: string | null; ref?: string }[] {
@@ -1160,7 +1227,7 @@ function reception(n: TycoonState, o: Offer): Voice[] {
   ];
 }
 
-function endWeek(n: TycoonState, activity: 'project' | Activity): void {
+function endWeek(n: TycoonState, activity: 'project' | 'lab' | Activity): void {
   // Une semaine n'est comptée qu'une fois, quelle que soit la vitesse ou la reprise.
   if (n.weeks.some((w) => w.week === n.week)) return;
   n.weeks.push({ week: n.week, activity });
@@ -1212,6 +1279,7 @@ function endWeek(n: TycoonState, activity: 'project' | Activity): void {
       inbox(n, 'reception', o.id, `Réception de l’offre « ${o.name} »`);
     }
   }
+  labWeek(n);
   const c = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -c.base, 'charges', 'Local et fondateur');
   if (c.recruit) post(n, `w${n.week}:recrue`, -c.recruit, 'recrue', `Salaire de ${RECRUIT.name}`);
@@ -1272,4 +1340,260 @@ export function seasonReport(s: TycoonState): SeasonReport {
       waiting: open.filter((p) => p.reason === 'capacite').length,
     },
   };
+}
+
+// ------------------------------------------------------------------ Labo : concevoir, publier, vendre
+
+export function segmentDef(id: SegmentId): SegmentDef {
+  const d = SEGMENTS.find((x) => x.id === id);
+  if (!d) throw new Error(`Segment inconnu : ${id}`);
+  return d;
+}
+
+/** Produit en développement ou prêt à publier (un seul à la fois : le fondateur est seul). */
+export function labProduct(s: TycoonState): Product | null {
+  return s.products.find((p) => p.status === 'dev' || p.status === 'ready') ?? null;
+}
+
+export function productById(s: TycoonState, id: string): Product | undefined {
+  return s.products.find((p) => p.id === id);
+}
+
+const released = (s: TycoonState) => s.products.filter((p) => p.status === 'market' || p.status === 'retired');
+
+/** Pourquoi un segment est verrouillé, ou null s'il est ouvert. */
+export function segmentLock(s: TycoonState, d: SegmentDef): string | null {
+  const u = d.unlock;
+  const what = (k: ProductKind) => (k === 'server' ? 'un serveur' : 'une offre d’hébergement');
+  if (u.kind === 'start') return null;
+  if (u.kind === 'released') return released(s).some((p) => p.kind === u.of) ? null : `Publie d’abord ${what(u.of)}.`;
+  return released(s).some((p) => p.kind === u.of && (p.note ?? 0) >= u.min) ? null : `Publie ${what(u.of)} noté ${u.min}/10 ou plus.`;
+}
+
+export function kindLock(s: TycoonState, kind: ProductKind): string | null {
+  const locks = SEGMENTS.filter((d) => d.kind === kind).map((d) => segmentLock(s, d));
+  return locks.some((l) => l === null) ? null : locks[0];
+}
+
+/** Pourquoi le labo ne peut pas démarrer de produit maintenant, ou null. */
+export function labBusy(s: TycoonState): string | null {
+  if (labProduct(s)) return 'Un produit est déjà en cours au labo.';
+  if (activeProject(s)) return 'Termine d’abord le projet client en cours.';
+  if (s.inbox.some((i) => i.kind === 'debrief')) return 'Lis d’abord le bilan en attente.';
+  return null;
+}
+
+/** Notoriété : chaque produit noté 7 ou plus attire davantage de clients pour les suivants. */
+export function fame(s: TycoonState): number {
+  const hits = released(s).filter((p) => (p.note ?? 0) >= 7).length;
+  return Math.min(LAB.fameMax, 1 + LAB.famePerHit * hits);
+}
+
+/** Abonnés que les machines du garage peuvent héberger, au total. */
+export function hostingCapacity(s: TycoonState): number {
+  return s.equipment.length * LAB.subsPerMachine;
+}
+
+export function hostedSubs(s: TycoonState): number {
+  return s.products.reduce((a, p) => a + (p.kind === 'hosting' ? p.subs : 0), 0);
+}
+
+export function startProduct(s: TycoonState, kind: ProductKind, segment: SegmentId, rawName: string): Result {
+  const busy = labBusy(s);
+  if (busy) return fail(busy);
+  const d = SEGMENTS.find((x) => x.id === segment);
+  if (!d || d.kind !== kind) return fail('Segment inconnu.');
+  const lock = segmentLock(s, d);
+  if (lock) return fail(lock);
+  const name = rawName.trim();
+  if (!name || name.length > 40) return fail('Donne au produit un nom de 1 à 40 caractères.');
+  if (s.products.some((p) => p.name.toLowerCase() === name.toLowerCase())) return fail('Un produit porte déjà ce nom.');
+  const n = clone(s);
+  n.products.push({
+    id: newId(n, 'pd'),
+    kind,
+    segment,
+    name,
+    status: 'dev',
+    stage: 0,
+    points: [],
+    note: null,
+    hints: [],
+    price: null,
+    startWeek: n.week,
+    releaseWeek: null,
+    acc: 0,
+    churnAcc: 0,
+    subs: 0,
+    history: [],
+  });
+  log(n, `Labo : tu lances « ${name} » (${d.label}).`);
+  return done(n, `« ${name} » entre en ${STAGES[kind][0].label.toLowerCase()}.`);
+}
+
+/** Écart entre la répartition posée et l'attente du marché, pour une phase (0 = parfait). */
+function gap(points: number[], ideal: number[]): number {
+  return points.reduce((a, v, i) => a + Math.abs(v - ideal[i]), 0);
+}
+
+/** Note sur 10 : 6 points d'accord par phase moins l'écart, sur 18. */
+export function productNote(d: SegmentDef, points: [number, number, number][]): number {
+  const m = points.reduce((a, p, i) => a + Math.max(0, LAB.points - gap(p, d.ideal[i])), 0);
+  return Math.max(1, Math.round((10 * m) / (LAB.points * STAGES[d.kind].length)));
+}
+
+function hintOf(d: SegmentDef, stage: number, p: number[]): { text: string; axis: string } | null {
+  const axes = STAGES[d.kind][stage].axes;
+  let best = -1;
+  let diff = 0;
+  p.forEach((v, i) => {
+    const x = d.ideal[stage][i] - v;
+    if (Math.abs(x) > Math.abs(diff)) {
+      diff = x;
+      best = i;
+    }
+  });
+  if (best < 0) return null;
+  const a = axes[best];
+  return { text: `${STAGES[d.kind][stage].label} : les clients auraient voulu ${diff > 0 ? 'plus' : 'moins'} de ${a.label.toLowerCase()}.`, axis: a.id };
+}
+
+/** Valide une phase du labo : coûte une semaine de développement. */
+export function confirmStage(s: TycoonState, pid: string, points: number[]): Result {
+  const p0 = productById(s, pid);
+  if (!p0 || p0.status !== 'dev') return fail('Ce produit n’est pas en développement.');
+  if (s.inbox.some((i) => i.kind === 'debrief')) return fail('Lis d’abord le bilan en attente.');
+  if (points.length !== 3 || points.some((v) => !Number.isInteger(v) || v < 0 || v > LAB.maxAxis)) return fail(`Chaque axe reçoit de 0 à ${LAB.maxAxis} points.`);
+  if (points.reduce((a, v) => a + v, 0) !== LAB.points) return fail(`Répartis exactement ${LAB.points} points.`);
+  const cost = LAB.stageCost[p0.kind];
+  if (s.cash < cost) return fail(`Il manque ${eur(cost - s.cash)} pour cette semaine de développement.`);
+  const n = clone(s);
+  const p = productById(n, pid)!;
+  const d = segmentDef(p.segment);
+  const stage = STAGES[p.kind][p.stage];
+  p.points.push(points as [number, number, number]);
+  post(n, `${p.id}:dev${p.stage}`, -cost, 'labo', `Labo · ${p.name} · ${stage.label}`);
+  log(n, `Labo : phase « ${stage.label} » de « ${p.name} » terminée.`);
+  p.stage += 1;
+  if (p.stage >= STAGES[p.kind].length) {
+    p.status = 'ready';
+    p.note = productNote(d, p.points);
+    p.hints = [];
+    p.points.forEach((pts, i) => {
+      const h = hintOf(d, i, pts);
+      if (!h) return;
+      p.hints.push(h.text);
+      const k = n.known[p.segment] ?? [];
+      if (!k.includes(h.axis)) k.push(h.axis);
+      n.known[p.segment] = k;
+    });
+    log(n, `Labo : « ${p.name} » est prêt. Note du prototype : ${p.note}/10.`);
+  }
+  endWeek(n, 'lab');
+  return done(n);
+}
+
+/** Publie le produit prêt : les ventes commencent à la fin de cette semaine. Ne consomme pas de semaine. */
+export function releaseProduct(s: TycoonState, pid: string, price: PriceId): Result {
+  const p0 = productById(s, pid);
+  if (!p0 || p0.status !== 'ready') return fail('Ce produit n’est pas prêt.');
+  if (!PRICES.some((x) => x.id === price)) return fail('Prix inconnu.');
+  const n = clone(s);
+  const p = productById(n, pid)!;
+  p.status = 'market';
+  p.price = price;
+  p.releaseWeek = n.week;
+  const d = segmentDef(p.segment);
+  log(n, `« ${p.name} » est publié (${PRICES.find((x) => x.id === price)!.label.toLowerCase()} : ${eur(unitPrice(d, price))}${p.kind === 'hosting' ? ' par abonné et par semaine' : ' la machine'}).`);
+  return done(n, `« ${p.name} » est en vente.`);
+}
+
+export function unitPrice(d: SegmentDef, price: PriceId): number {
+  // Arrondi à l'euro : un prix affiché sans centimes.
+  return Math.round((d.price * PRICES.find((x) => x.id === price)!.factor) / 100) * 100;
+}
+
+/** Demande attendue d'une semaine, avant arrondi. */
+function demand(s: TycoonState, p: Product, age: number): number {
+  const d = segmentDef(p.segment);
+  const q = ((p.note ?? 1) / 7) ** 2;
+  const curve = p.kind === 'server' ? (SERVER_CURVE[age] ?? 0) : hostingCurve(age);
+  return d.market * curve * q * PRICES.find((x) => x.id === p.price)!.demand * fame(s);
+}
+
+/** Fin de semaine du labo : ventes, abonnés, départs. Écritures uniques par produit et par semaine. */
+function labWeek(n: TycoonState): void {
+  for (const p of n.products.filter((x) => x.status === 'market' && x.releaseWeek !== null && x.releaseWeek <= n.week)) {
+    if (p.history.some((h) => h.week === n.week)) continue;
+    const d = segmentDef(p.segment);
+    const age = n.week - p.releaseWeek!;
+    const price = unitPrice(d, p.price!);
+    p.acc += demand(n, p, age);
+    let units = Math.floor(p.acc + 1e-9);
+    p.acc -= units;
+    let missed = 0;
+    let revenue: number;
+    let cost: number;
+    if (p.kind === 'server') {
+      revenue = units * price;
+      cost = units * d.cost;
+      if (units) {
+        post(n, `${p.id}:w${n.week}:vente`, revenue, 'vente', `Ventes · ${p.name} (${units})`);
+        post(n, `${p.id}:w${n.week}:fab`, -cost, 'fabrication', `Fabrication · ${p.name} (${units})`);
+      }
+    } else {
+      p.churnAcc += p.subs * churnRate(p.note ?? 1);
+      const gone = Math.min(p.subs, Math.floor(p.churnAcc + 1e-9));
+      p.churnAcc -= gone;
+      p.subs -= gone;
+      const room = Math.max(0, hostingCapacity(n) - hostedSubs(n));
+      if (units > room) {
+        missed = units - room;
+        units = room;
+      }
+      p.subs += units;
+      revenue = p.subs * price;
+      cost = p.subs * d.cost;
+      if (p.subs) {
+        post(n, `${p.id}:w${n.week}:abos`, revenue, 'hebergement', `Hébergement · ${p.name} (${p.subs} abonnés)`);
+        post(n, `${p.id}:w${n.week}:exploit`, -cost, 'exploitation', `Exploitation · ${p.name}`);
+      }
+      if (missed) log(n, `« ${p.name} » : ${missed} client${missed > 1 ? 's' : ''} refusé${missed > 1 ? 's' : ''} faute de machines.`);
+    }
+    p.history.push({ week: n.week, units, subs: p.kind === 'hosting' ? p.subs : 0, missed, revenue, cost });
+    if (p.kind === 'server' && age + 1 >= SERVER_CURVE.length) {
+      p.status = 'retired';
+      log(n, `« ${p.name} » quitte le catalogue après ${SERVER_CURVE.length} semaines : ${productTotals(p).units} machines vendues.`);
+    }
+  }
+}
+
+export function productTotals(p: Product): { units: number; revenue: number; cost: number; profit: number; best: number } {
+  const units = p.history.reduce((a, h) => a + h.units, 0);
+  const revenue = p.history.reduce((a, h) => a + h.revenue, 0);
+  const cost = p.history.reduce((a, h) => a + h.cost, 0);
+  const best = p.history.reduce((a, h) => Math.max(a, p.kind === 'hosting' ? h.subs : h.units), 0);
+  return { units, revenue, cost, profit: revenue - cost, best };
+}
+
+/** Bilan d'une semaine passée, d'après le grand livre : entrées, sorties, trésorerie de fin. */
+export function weekLedger(s: TycoonState): { week: number; income: number; spend: number; cash: number }[] {
+  const out: { week: number; income: number; spend: number; cash: number }[] = [];
+  let cash = START_CASH;
+  for (let w = 1; w < s.week; w++) {
+    const es = s.ledger.filter((e) => e.week === w);
+    const income = es.filter((e) => e.amount > 0).reduce((a, e) => a + e.amount, 0);
+    const spend = es.filter((e) => e.amount < 0).reduce((a, e) => a - e.amount, 0);
+    cash += income - spend;
+    out.push({ week: w, income, spend, cash });
+  }
+  return out;
+}
+
+/** Résultat net des produits la semaine dernière (pour l'estimation hebdomadaire). */
+export function productsLastWeek(s: TycoonState): number {
+  return s.products.reduce((a, p) => {
+    const h = p.history.find((x) => x.week === s.week - 1);
+    return a + (h ? h.revenue - h.cost : 0);
+  }, 0);
 }

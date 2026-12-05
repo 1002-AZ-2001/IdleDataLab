@@ -4,7 +4,7 @@
  * ne touche pas au moteur.
  */
 
-export const TYCOON_VERSION = 2;
+export const TYCOON_VERSION = 3;
 export const SEASON_WEEKS = 12;
 export const START_CASH = 800_000;
 /** Jetons d'effort à répartir entre Capacité et Fiabilité à la préparation. */

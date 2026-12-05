@@ -43,12 +43,14 @@ import {
 import { ConfirmDialog, useModal } from '../career/ConfirmDialog';
 import { Icon, type IconName } from '../career/Icon';
 import { Voices } from './Decisions';
+import { Stats } from './Lab';
 import type { TycoonSession } from './useTycoonSession';
 
-export type BureauTab = 'dossier' | 'catalogue' | 'portfolio' | 'equipe' | 'journal' | 'partie';
+export type BureauTab = 'dossier' | 'stats' | 'catalogue' | 'portfolio' | 'equipe' | 'journal' | 'partie';
 
 const TABS: { id: BureauTab; label: string; icon: IconName }[] = [
   { id: 'dossier', label: 'Dossier', icon: 'folder' },
+  { id: 'stats', label: 'Statistiques', icon: 'chart' },
   { id: 'catalogue', label: 'Catalogue', icon: 'tag' },
   { id: 'portfolio', label: 'Portfolio', icon: 'trophy' },
   { id: 'equipe', label: 'Équipe et matériel', icon: 'rack' },
@@ -83,7 +85,7 @@ export function readFirstMs(): number | null {
   }
 }
 
-export function Bureau({ session, tab, offerFrom, onTab, onClose, onHome }: { session: TycoonSession; tab: BureauTab | null; offerFrom: string | null; onTab(t: BureauTab): void; onClose(): void; onHome(): void }) {
+export function Bureau({ session, tab, offerFrom, onTab, onClose, onHome, onLab }: { session: TycoonSession; tab: BureauTab | null; offerFrom: string | null; onTab(t: BureauTab): void; onClose(): void; onHome(): void; onLab(): void }) {
   const ref = useModal(tab !== null);
   const readOnly = session.role !== 'writer';
   return (
@@ -104,6 +106,7 @@ export function Bureau({ session, tab, offerFrom, onTab, onClose, onHome }: { se
       </div>
       <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
         {tab === 'dossier' && <Dossier session={session} />}
+        {tab === 'stats' && <Stats world={session.world} onLab={onLab} />}
         {tab === 'catalogue' && <Catalogue key={offerFrom ?? ''} session={session} readOnly={readOnly} from={offerFrom} />}
         {tab === 'portfolio' && <Portfolio session={session} onOffer={() => onTab('catalogue')} />}
         {tab === 'equipe' && <Team session={session} readOnly={readOnly} />}
