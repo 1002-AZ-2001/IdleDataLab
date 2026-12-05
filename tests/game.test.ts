@@ -1,0 +1,205 @@
+import { describe, expect, it } from 'vitest';
+import { PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR } from '../src/content/hardware';
+import {
+  ack,
+  baseScore,
+  chooseHardware,
+  chooseStyle,
+  createGame,
+  dateLabel,
+  devProduct,
+  nextAction,
+  partsAvailable,
+  productTotals,
+  releaseProduct,
+  startProduct,
+  tick,
+  waitingDecision,
+  weekLedger,
+  type GameState,
+  type Result,
+} from '../src/game/engine';
+import { makeSave, validateSave } from '../src/game/save';
+
+function ok(r: Result): GameState {
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+
+function ticks(s: GameState, k: number): GameState {
+  let n = s;
+  for (let i = 0; i < k; i++) n = ok(tick(n));
+  return n;
+}
+
+function clear(s: GameState): GameState {
+  let n = s;
+  for (const i of n.inbox.filter((x) => x.kind !== 'review')) n = ok(ack(n, i.id));
+  return n;
+}
+
+const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
+
+/** Un PC complet : conception, matériel, prototype, style, finitions. */
+function buildPc(s: GameState, name: string, parts = ['cpu2', 'ram2', 'mb2'], effort = [2, 2, 2], style = { shape: 'tour', finish: 'metal', color: 'noir' }, audience: 'joueurs' | 'bureau' | 'entreprises' = 'joueurs'): GameState {
+  let n = ok(startProduct(s, 'pc', audience, name));
+  const id = devProduct(n)!.id;
+  n = ticks(n, PHASES[0].weeks);
+  n = ok(chooseHardware(n, id, parts, effort));
+  n = ticks(n, PHASES[1].weeks);
+  n = ok(chooseStyle(n, id, style));
+  n = ticks(n, PHASES[2].weeks);
+  return n;
+}
+
+describe('calendrier et charges', () => {
+  it('une semaine coûte le loyer et n’est traitée qu’une fois', () => {
+    const s = createGame();
+    expect(dateLabel(1)).toBe('An 1 · M1 · S1');
+    expect(dateLabel(WEEKS_PER_YEAR + 1)).toBe('An 2 · M1 · S1');
+    const a = ok(tick(s));
+    expect(a.week).toBe(2);
+    expect(a.cash).toBe(START_CASH - WEEKLY_COST);
+    expect(tick({ ...a, week: 1 }).ok).toBe(false);
+  });
+});
+
+describe('développement', () => {
+  it('suit les étapes : architecture → conception → matériel → prototype → style → finitions → testeurs', () => {
+    let s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    const id = devProduct(s)!.id;
+    expect(s.products[0].status).toBe('conception');
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(false);
+    s = ticks(s, PHASES[0].weeks);
+    expect(s.products[0].status).toBe('needHardware');
+    expect(waitingDecision(s)).toBe(true);
+    expect(nextAction(s).kind).toBe('hardware');
+    expect(chooseHardware(s, id, ['cpu3', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(false); // pas encore sorti
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [4, 4, 0]).ok).toBe(false); // 8 crans
+    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]));
+    s = ticks(s, PHASES[1].weeks);
+    expect(nextAction(s).kind).toBe('style');
+    s = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir' }));
+    s = ticks(s, PHASES[2].weeks);
+    const p = s.products[0];
+    expect(p.status).toBe('review');
+    expect(p.reviews).toHaveLength(4);
+    expect(p.dev).toHaveLength(PHASES.reduce((a, x) => a + x.weeks, 0));
+    expect(p.tech).toBe(p.dev.reduce((a, d) => a + d.tech, 0));
+    expect(nextAction(s).kind).toBe('release');
+    expect(sum(s)).toBe(s.cash);
+  });
+
+  it('un seul produit à la fois, et un nom unique', () => {
+    const s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    expect(startProduct(s, 'pc', 'bureau', 'Autre').ok).toBe(false);
+    expect(startProduct(createGame(), 'server', 'entreprises', 'Srv').ok).toBe(false); // pas assez de fans
+  });
+
+  it('la note récompense le bon équilibre, le bon style et la bonne clientèle', () => {
+    const good = buildPc(createGame(), 'Atlas');
+    const bad = buildPc(createGame(), 'Brick', ['cpu1', 'ram1', 'mb1'], [2, 2, 2], { shape: 'rack', finish: 'plastique', color: 'blanc' }, 'entreprises');
+    expect(good.products[0].score!).toBeGreaterThan(bad.products[0].score!);
+    expect(good.products[0].score!).toBeGreaterThanOrEqual(6);
+    expect(baseScore(good, good.products[0]).score).toBeLessThanOrEqual(10);
+  });
+
+  it('les testeurs donnent toujours les mêmes notes pour la même partie', () => {
+    const a = buildPc(createGame(), 'Atlas');
+    const b = buildPc(createGame(), 'Atlas');
+    expect(a.products[0].reviews.map((r) => r.score)).toEqual(b.products[0].reviews.map((r) => r.score));
+  });
+});
+
+describe('sortie et ventes', () => {
+  it('les ventes montent puis baissent, et le produit sort du catalogue avec un rapport', () => {
+    let s = buildPc(createGame(), 'Atlas');
+    s = ok(releaseProduct(s, s.products[0].id, 'juste'));
+    expect(s.fans).toBeGreaterThan(0);
+    for (let i = 0; i < SALES_CURVE.length + 1; i++) s = clear(ok(tick(s)));
+    const p = s.products[0];
+    expect(p.status).toBe('retired');
+    expect(p.history).toHaveLength(SALES_CURVE.length);
+    const u = p.history.map((h) => h.units);
+    const peak = u.indexOf(Math.max(...u));
+    expect(peak).toBeGreaterThan(0);
+    expect(u[u.length - 1]).toBeLessThan(u[peak]);
+    const t = productTotals(p);
+    expect(t.units).toBeGreaterThan(15);
+    expect(t.profit).toBe(t.units * (p.unitPrice - p.unitCost));
+    expect(t.share).toBeGreaterThan(0);
+    expect(new Set(s.ledger.map((e) => e.id)).size).toBe(s.ledger.length);
+    expect(sum(s)).toBe(s.cash);
+    expect(weekLedger(s).at(-1)!.cash).toBe(s.cash);
+  });
+
+  it('un premier PC rentable laisse plus d’argent qu’au départ', () => {
+    let s = buildPc(createGame(), 'Atlas');
+    s = ok(releaseProduct(s, s.products[0].id, 'juste'));
+    for (let i = 0; i < SALES_CURVE.length; i++) s = clear(ok(tick(s)));
+    expect(s.cash).toBeGreaterThan(START_CASH);
+  });
+
+  it('les fans débloquent le serveur ; une nouvelle année débloque des composants', () => {
+    let s = createGame();
+    s = { ...s, fans: 450 };
+    s = ok(tick(s));
+    expect(s.archs).toContain('server');
+    expect(s.inbox.some((i) => i.kind === 'unlock')).toBe(true);
+    let y = createGame();
+    y = ticks(y, WEEKS_PER_YEAR);
+    expect(partsAvailable(y, 'pc', 0).map((c) => c.id)).toContain('cpu3');
+    expect(y.inbox.some((i) => i.title.includes('Année 2'))).toBe(true);
+  });
+
+  it('un OS paie ses modules au développement et coûte peu à produire', () => {
+    let s = { ...createGame(), fans: 2000, archs: ['pc', 'server', 'os'] as GameState['archs'] };
+    s = ok(startProduct(s, 'os', 'bureau', 'Fenêtre'));
+    const id = devProduct(s)!.id;
+    s = ticks(s, PHASES[0].weeks);
+    const before = s.cash;
+    s = ok(chooseHardware(s, id, ['k2', 'd2', 'u2'], [2, 2, 2]));
+    expect(s.cash).toBe(before - 120_000);
+    s = ticks(s, PHASES[1].weeks);
+    s = ok(chooseStyle(s, id, { shape: 'compact', finish: 'plastique', color: 'blanc' }));
+    s = ticks(s, PHASES[2].weeks);
+    s = ok(releaseProduct(s, id, 'juste'));
+    expect(s.products[0].unitCost).toBe(300);
+    expect(s.products[0].unitPrice).toBe(9_000);
+  });
+});
+
+describe('sauvegarde', () => {
+  it('relit une partie avec un produit en vente', () => {
+    let s = buildPc(createGame(), 'Atlas');
+    s = ticks(ok(releaseProduct(s, s.products[0].id, 'juste')), 3);
+    const v = validateSave(JSON.parse(JSON.stringify(makeSave(s, 1))));
+    expect(v.ok).toBe(true);
+  });
+
+  it('refuse une vente comptée deux fois ou une trésorerie truquée', () => {
+    let s = buildPc(createGame(), 'Atlas');
+    s = ticks(ok(releaseProduct(s, s.products[0].id, 'juste')), 3);
+    const a = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    a.world.ledger.push({ ...a.world.ledger.at(-1) });
+    expect(validateSave(a).ok).toBe(false);
+    const b = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    b.world.cash += 100;
+    expect(validateSave(b).ok).toBe(false);
+  });
+
+  it('refuse les anciennes sauvegardes (autre format)', () => {
+    expect(validateSave({ format: 'idledatalab-tycoon', version: 3, savedAt: 1, world: {} }).ok).toBe(false);
+  });
+});
+
+describe('faillite', () => {
+  it('survient sans produit et sans de quoi en lancer un', async () => {
+    const { bankrupt } = await import('../src/game/engine');
+    const s = createGame();
+    expect(bankrupt(s)).toBe(false);
+    expect(bankrupt({ ...s, cash: 1000 })).toBe(true);
+    const dev = ok(startProduct(s, 'pc', 'joueurs', 'Atlas'));
+    expect(bankrupt({ ...dev, cash: -5000 })).toBe(false);
+  });
+});

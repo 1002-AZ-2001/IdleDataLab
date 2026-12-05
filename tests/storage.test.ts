@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { advanceCareer, createCareer } from '../src/career/engine';
-import { makeCareerSave, validateCareerSave } from '../src/career/save';
+import { createGame, startProduct, tick, type GameState } from '../src/game/engine';
+import { makeSave, validateSave } from '../src/game/save';
 import { openDb, readKey, writeKey } from '../src/storage/idb';
 import { releaseLease, tryLease, type KeyValueStore } from '../src/storage/writerLock';
 
@@ -26,13 +26,17 @@ describe('Onglet rédacteur', () => {
 });
 
 describe('IndexedDB', () => {
-  it('écrit puis relit une carrière identique et valide', async () => {
+  it('écrit puis relit une partie identique et valide', async () => {
     const db = await openDb();
-    const save = makeCareerSave(advanceCareer(createCareer(3), 300), 42);
-    await writeKey(db, 'career', save);
-    const back = await readKey(db, 'career');
+    const r = startProduct(createGame(), 'pc', 'joueurs', 'Atlas');
+    if (!r.ok) throw new Error(r.error);
+    const t = tick(r.state);
+    const world: GameState = t.ok ? t.state : r.state;
+    const save = makeSave(world, 42);
+    await writeKey(db, 'hardware-v1', save);
+    const back = await readKey(db, 'hardware-v1');
     expect(back).toEqual(save);
-    expect(validateCareerSave(back).ok).toBe(true);
+    expect(validateSave(back).ok).toBe(true);
     db.close();
   });
 });

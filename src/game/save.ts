@@ -1,0 +1,155 @@
+/**
+ * Sauvegarde : format et version vérifiés avant toute écriture.
+ * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
+ */
+import { ARCHS, AUDIENCES, EFFORT, GAME_VERSION, PRICES, START_CASH, slotsOf, styleOf } from '../content/hardware';
+import type { GameState } from './engine';
+
+export const SAVE_FORMAT = 'idledatalab-hardware';
+
+export interface GameSave {
+  format: typeof SAVE_FORMAT;
+  version: number;
+  savedAt: number;
+  world: GameState;
+}
+
+export function makeSave(world: GameState, savedAt: number): GameSave {
+  return { format: SAVE_FORMAT, version: GAME_VERSION, savedAt, world };
+}
+
+class E extends Error {}
+type O = Record<string, unknown>;
+
+const obj = (x: unknown, p: string): O => {
+  if (typeof x !== 'object' || x === null || Array.isArray(x)) throw new E(`${p} doit être un objet`);
+  return x as O;
+};
+const list = (x: unknown, p: string): unknown[] => {
+  if (!Array.isArray(x)) throw new E(`${p} doit être une liste`);
+  return x;
+};
+const int = (x: unknown, p: string, min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER): number => {
+  if (typeof x !== 'number' || !Number.isInteger(x) || x < min || x > max) throw new E(`${p} invalide`);
+  return x;
+};
+const real = (x: unknown, p: string, min: number, max: number): number => {
+  if (typeof x !== 'number' || !Number.isFinite(x) || x < min || x > max) throw new E(`${p} invalide`);
+  return x;
+};
+const str = (x: unknown, p: string, max = 200): string => {
+  if (typeof x !== 'string' || x.length > max) throw new E(`${p} invalide`);
+  return x;
+};
+const oneOf = <T extends string>(x: unknown, p: string, allowed: readonly T[]): T => {
+  if (typeof x !== 'string' || !allowed.includes(x as T)) throw new E(`${p} inconnu`);
+  return x as T;
+};
+const unique = (ids: unknown[], p: string) => {
+  if (new Set(ids).size !== ids.length) throw new E(`${p} contient des doublons`);
+};
+
+const STATUSES = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review', 'market', 'retired'] as const;
+const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review'];
+
+function checkWorld(raw: unknown): GameState {
+  const w = obj(raw, 'La partie');
+  if (w.version !== GAME_VERSION) throw new E('version de partie inconnue');
+  int(w.week, 'La semaine', 1, 100_000);
+  int(w.cash, 'La trésorerie');
+  int(w.fans, 'Les fans', 0);
+  int(w.best, 'Le record', 0);
+  int(w.nextId, 'Le compteur', 1);
+  const weeks = list(w.weeks, 'Le calendrier').map((x) => int(x, 'Une semaine', 1, 100_000));
+  unique(weeks, 'Le calendrier');
+  list(w.known, 'Les affinités connues').forEach((k) => str(k, 'Une affinité', 40));
+  list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
+  for (const k of ['inbox', 'journal'] as const) list(w[k], `La liste ${k}`);
+
+  const products = list(w.products, 'Les produits').map((x) => {
+    const p = obj(x, 'Un produit');
+    str(p.id, 'Un produit', 40);
+    str(p.name, 'Le nom d’un produit', 40);
+    const arch = oneOf(p.arch, 'L’architecture d’un produit', ARCHS.map((a) => a.id));
+    oneOf(p.audience, 'La clientèle d’un produit', AUDIENCES.map((a) => a.id));
+    const status = oneOf(p.status, 'L’état d’un produit', STATUSES);
+    int(p.phaseWeek, 'L’avancement d’un produit', 0, 10);
+    int(p.tech, 'La technique', 0);
+    int(p.design, 'Le design', 0);
+    int(p.unitPrice, 'Le prix', 0);
+    int(p.unitCost, 'Le coût', 0);
+    int(p.fansGained, 'Les fans gagnés', 0);
+    real(p.acc, 'Un report de ventes', 0, 1_000);
+    const slots = slotsOf(arch);
+    if (p.parts !== null) {
+      const parts = list(p.parts, 'Les composants');
+      if (parts.length !== slots.length || parts.some((id, i) => !slots[i].parts.some((c) => c.id === id))) throw new E('Un composant est inconnu');
+      const effort = list(p.effort, 'L’effort').map((v) => int(v, 'L’effort', 0, EFFORT.max));
+      if (effort.length !== slots.length || effort.reduce((a, v) => a + v, 0) !== EFFORT.total) throw new E('L’effort est invalide');
+    }
+    if (p.style !== null) {
+      const st = obj(p.style, 'Le style');
+      const def = styleOf(arch);
+      oneOf(st.shape, 'La forme', def.shapes.map((x) => x.id));
+      oneOf(st.finish, 'La finition', def.finishes.map((x) => x.id));
+      oneOf(st.color, 'La couleur', def.colors.map((x) => x.id));
+    }
+    const needsParts = !['conception', 'needHardware'].includes(status);
+    const needsStyle = ['finitions', 'review', 'market', 'retired'].includes(status);
+    if (needsParts !== (p.parts !== null) || needsStyle !== (p.style !== null)) throw new E('Les étapes d’un produit sont incohérentes');
+    const sold = status === 'market' || status === 'retired';
+    if (sold !== (p.price !== null) || sold !== (p.releaseWeek !== null)) throw new E('La sortie d’un produit est incohérente');
+    if (p.price !== null) oneOf(p.price, 'Le prix', PRICES.map((x) => x.id));
+    if (p.score !== null) real(p.score, 'La note', 1, 10);
+    list(p.reviews, 'Les critiques');
+    const hist = list(p.history, 'Les ventes').map((h) => int(obj(h, 'Une semaine de ventes').week, 'Une semaine de ventes', 1, 100_000));
+    unique(hist, 'Les ventes');
+    list(p.dev, 'Le développement');
+    return p;
+  });
+  unique(
+    products.map((p) => p.id),
+    'Les produits',
+  );
+  if (products.filter((p) => DEV.includes(p.status as string)).length > 1) throw new E('Deux produits en développement');
+
+  const ledger = list(w.ledger, 'Le grand livre').map((x) => {
+    const e = obj(x, 'Une écriture');
+    str(e.id, 'Une écriture', 80);
+    int(e.amount, 'Une écriture');
+    int(e.week, 'Une écriture', 1, 100_000);
+    return e;
+  });
+  unique(
+    ledger.map((e) => e.id),
+    'Le grand livre',
+  );
+  if (ledger.reduce((a, e) => a + (e.amount as number), START_CASH) !== w.cash) throw new E('La trésorerie ne correspond pas au grand livre');
+  return w as unknown as GameState;
+}
+
+export type Validation = { ok: true; save: GameSave } | { ok: false; error: string };
+
+export function validateSave(raw: unknown): Validation {
+  try {
+    const o = obj(raw, 'Le fichier');
+    if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
+    if (o.version !== GAME_VERSION) throw new E(`version ${String(o.version)} non prise en charge`);
+    int(o.savedAt, 'La date', 0);
+    const world = checkWorld(o.world);
+    return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };
+  } catch (e) {
+    if (e instanceof E) return { ok: false, error: e.message };
+    return { ok: false, error: 'fichier illisible' };
+  }
+}
+
+export function parseImport(text: string): Validation {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'le fichier n’est pas du JSON' };
+  }
+  return validateSave(raw);
+}
