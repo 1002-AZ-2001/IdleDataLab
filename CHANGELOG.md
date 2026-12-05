@@ -2,7 +2,7 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## [Non publié]
+## [0.11.0]
 
 - **Atelier et usine** (icône immeuble, en haut) : avec assez de fans et d'argent, le jeu t'annonce un nouveau lieu. Tu déménages quand tu veux.
   - **Atelier** : 50 000 € et 1 000 fans, loyer 800 €/sem, 4 postes.
