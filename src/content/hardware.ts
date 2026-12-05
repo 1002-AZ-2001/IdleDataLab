@@ -3,10 +3,65 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 1;
+export const GAME_VERSION = 2;
 export const START_CASH = 1_500_000;
 /** Loyer du garage et salaire du fondateur, chaque semaine. */
 export const WEEKLY_COST = 30_000;
+
+export type LocationId = 'garage' | 'atelier' | 'usine';
+
+export interface LocationDef {
+  id: LocationId;
+  label: string;
+  blurb: string;
+  /** Prix d'achat du lieu (payé au déménagement). */
+  price: number;
+  /** Fans requis pour pouvoir déménager. */
+  fans: number;
+  /** Loyer et salaire du fondateur, chaque semaine. */
+  rent: number;
+  /** Places pour les employés (le fondateur en plus). */
+  seats: number;
+  /** Produits développés en même temps. */
+  parallel: number;
+  /** Multiplicateur du coût de fabrication du matériel. */
+  fab: number;
+}
+
+export const LOCATIONS: LocationDef[] = [
+  { id: 'garage', label: 'Garage', blurb: 'Le fondateur, seul, un bureau et un établi.', price: 0, fans: 0, rent: WEEKLY_COST, seats: 0, parallel: 1, fab: 1 },
+  { id: 'atelier', label: 'Atelier', blurb: 'Quatre bureaux pour embaucher une première équipe.', price: 5_000_000, fans: 1_000, rent: 80_000, seats: 4, parallel: 1, fab: 1 },
+  {
+    id: 'usine',
+    label: 'Usine',
+    blurb: 'Huit postes, une chaîne de montage (fabrication −20 %), deux produits en parallèle et les grands projets.',
+    price: 30_000_000,
+    fans: 10_000,
+    rent: 300_000,
+    seats: 8,
+    parallel: 2,
+    fab: 0.8,
+  },
+];
+
+/** Employés : candidats tirés d'une graine, frais de recrutement = quelques semaines de salaire. */
+export const STAFF = {
+  candidates: 3,
+  feeWeeks: 2,
+  /** Salaire hebdomadaire par point (Technique + Design) de l'employé. */
+  salaryPerPoint: 1_000,
+  /** Points d'un candidat : base + par année de jeu, plus un écart tiré de la graine. */
+  base: 6,
+  perYear: 2,
+  spread: 6,
+  /** Effet de la phase sur les points de l'équipe : conception, prototype (technique), finitions (design). */
+  focus: [
+    { tech: 1, design: 1 },
+    { tech: 1.25, design: 0.75 },
+    { tech: 0.75, design: 1.25 },
+  ],
+  names: ['Inès', 'Hugo', 'Léa', 'Malik', 'Chloé', 'Yanis', 'Sarah', 'Noah', 'Camille', 'Adam', 'Jade', 'Lucas', 'Manon', 'Rayan', 'Zoé', 'Théo', 'Nina', 'Samir', 'Lina', 'Tom'],
+};
 /** Une année de jeu : 12 mois de 4 semaines. */
 export const WEEKS_PER_MONTH = 4;
 export const MONTHS_PER_YEAR = 12;
@@ -14,7 +69,7 @@ export const WEEKS_PER_YEAR = WEEKS_PER_MONTH * MONTHS_PER_YEAR;
 /** Durée réelle d'une semaine à la vitesse ×1. */
 export const WEEK_MS = 4000;
 
-export type ArchId = 'pc' | 'server' | 'os';
+export type ArchId = 'pc' | 'server' | 'os' | 'console' | 'supercalc';
 export type AudienceId = 'bureau' | 'joueurs' | 'createurs' | 'entreprises';
 export type Affinity = 3 | 2 | 1 | 0;
 
@@ -37,6 +92,12 @@ export interface ArchDef {
   fans: number;
   /** Logiciel : les composants sont des modules, payés au développement et non à l'unité. */
   software: boolean;
+  /** Lieu requis (grands projets : usine). */
+  location: LocationId;
+  /** Durée des phases et points prévus, multipliés (grands projets plus longs). */
+  weeksMult: number;
+  /** Nombre de jeux de composants par unité (un supercalculateur en contient beaucoup). */
+  unitMult: number;
 }
 
 export const ARCHS: ArchDef[] = [
@@ -52,6 +113,9 @@ export const ARCHS: ArchDef[] = [
     affinity: { bureau: 3, joueurs: 3, createurs: 2, entreprises: 1 },
     fans: 0,
     software: false,
+    location: 'garage',
+    weeksMult: 1,
+    unitMult: 1,
   },
   {
     id: 'server',
@@ -65,6 +129,9 @@ export const ARCHS: ArchDef[] = [
     affinity: { bureau: 1, joueurs: 0, createurs: 2, entreprises: 3 },
     fans: 400,
     software: false,
+    location: 'garage',
+    weeksMult: 1,
+    unitMult: 1,
   },
   {
     id: 'os',
@@ -78,6 +145,41 @@ export const ARCHS: ArchDef[] = [
     affinity: { bureau: 3, joueurs: 2, createurs: 2, entreprises: 2 },
     fans: 1500,
     software: true,
+    location: 'garage',
+    weeksMult: 1,
+    unitMult: 1,
+  },
+  {
+    id: 'console',
+    label: 'Console',
+    icon: 'gpu',
+    blurb: 'Grand projet : une console de jeu, vendue en masse aux joueurs.',
+    devCost: 2_000_000,
+    marketShare: 0.3,
+    market: 12,
+    rivals: 40,
+    affinity: { bureau: 1, joueurs: 3, createurs: 1, entreprises: 0 },
+    fans: 10_000,
+    software: false,
+    location: 'usine',
+    weeksMult: 1.5,
+    unitMult: 1,
+  },
+  {
+    id: 'supercalc',
+    label: 'Supercalculateur',
+    icon: 'rack',
+    blurb: 'Grand projet : des centaines de processeurs, quelques clients très riches.',
+    devCost: 3_000_000,
+    marketShare: 0.05,
+    market: 0.6,
+    rivals: 3,
+    affinity: { bureau: 0, joueurs: 0, createurs: 2, entreprises: 3 },
+    fans: 10_000,
+    software: false,
+    location: 'usine',
+    weeksMult: 1.5,
+    unitMult: 8,
   },
 ];
 
