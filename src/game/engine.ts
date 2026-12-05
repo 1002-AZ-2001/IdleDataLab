@@ -379,7 +379,7 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], effor
   }
   if (effort.reduce((a, v) => a + v, 0) !== EFFORT.total) return fail(`Répartis exactement ${EFFORT.total} crans d’effort.`);
   const extra = modulesCost(p0.arch, parts);
-  if (s.cash < extra) return fail(`Il manque ${eur(extra - s.cash)} pour ces modules.`);
+  if (extra > 0 && s.cash < extra) return fail(`Il manque ${eur(extra - s.cash)} pour ces modules.`);
   const n = clone(s);
   const p = getP(n, pid);
   p.parts = [...parts];
@@ -554,13 +554,15 @@ export function productTotals(p: Product): { units: number; revenue: number; cos
 /** Part de marché de la dernière semaine écoulée, tous produits confondus. */
 export function marketShare(s: GameState): number {
   let ours = 0;
-  let all = 0;
+  // Les concurrents sont propres à chaque architecture : comptés une fois, même avec plusieurs produits en vente.
+  const rivals = new Map<ArchId, number>();
   for (const p of s.products) {
     const h = p.history.find((x) => x.week === s.week - 1);
     if (!h) continue;
     ours += h.units;
-    all += h.units + h.rivals;
+    rivals.set(p.arch, h.rivals);
   }
+  const all = ours + [...rivals.values()].reduce((a, v) => a + v, 0);
   return all ? ours / all : 0;
 }
 

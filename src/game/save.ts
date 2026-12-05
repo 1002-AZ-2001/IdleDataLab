@@ -64,7 +64,20 @@ function checkWorld(raw: unknown): GameState {
   unique(weeks, 'Le calendrier');
   list(w.known, 'Les affinités connues').forEach((k) => str(k, 'Une affinité', 40));
   list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
-  for (const k of ['inbox', 'journal'] as const) list(w[k], `La liste ${k}`);
+  const inboxIds = list(w.inbox, 'Les messages').map((x) => {
+    const i = obj(x, 'Un message');
+    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock'] as const);
+    if (i.ref !== null) str(i.ref, 'La référence d’un message', 40);
+    str(i.title, 'Le titre d’un message');
+    list(i.lines, 'Les lignes d’un message').forEach((l) => str(l, 'Une ligne de message'));
+    return str(i.id, 'Un message', 40);
+  });
+  unique(inboxIds, 'Les messages');
+  list(w.journal, 'Le journal').forEach((x) => {
+    const j = obj(x, 'Une ligne du journal');
+    int(j.week, 'La semaine d’une ligne du journal', 1, 100_000);
+    str(j.text, 'Une ligne du journal', 400);
+  });
 
   const products = list(w.products, 'Les produits').map((x) => {
     const p = obj(x, 'Un produit');

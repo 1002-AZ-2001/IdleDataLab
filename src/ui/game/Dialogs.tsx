@@ -217,7 +217,7 @@ export function HardwareDialog({ world, product, readOnly, onClose, onConfirm }:
       next[i] = Math.max(0, Math.min(EFFORT.max, target, e[i] + (EFFORT.total - e.reduce((a, x) => a + x, 0))));
       return next;
     });
-  const can = !readOnly && left === 0 && world.cash >= mods;
+  const can = !readOnly && left === 0 && (mods === 0 || world.cash >= mods);
   return (
     <Modal
       kicker={`${product.name} · ${archDef(product.arch).label}`}
@@ -293,7 +293,7 @@ export function HardwareDialog({ world, product, readOnly, onClose, onConfirm }:
           <dd>{sw ? eur(mods) : `${eur(unit)}/unité`}</dd>
         </div>
       </dl>
-      {world.cash < mods && (
+      {mods > 0 && world.cash < mods && (
         <p className="g-priority" role="alert">
           <Icon name="alert" size={16} /> Il manque {eur(mods - world.cash)}.
         </p>

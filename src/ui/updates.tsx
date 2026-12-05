@@ -374,13 +374,17 @@ export function UpdateSettings({ updates }: { updates: Updates }) {
         <input type="checkbox" checked={updates.autoCheck} onChange={(e) => updates.setAutoCheck(e.target.checked)} /> Vérifier automatiquement les mises à jour
       </label>
       <p className="muted small">La vérification interroge api.github.com au plus une fois toutes les 6 h. Aucune donnée de partie n'est envoyée.</p>
-      {updates.platform === 'desktop' && (
-        <p className="muted small">
-          {updates.support.available
-            ? 'Quand une version est disponible, « Installer la mise à jour » la télécharge, vérifie sa signature puis l’installe. Rien n’est installé sans ton clic.'
-            : 'Installation en un clic indisponible pour cette installation : télécharge la nouvelle version depuis GitHub.'}
-        </p>
-      )}
+      <label className="check">
+        <input type="checkbox" checked={updates.autoInstall} onChange={(e) => updates.setAutoInstall(e.target.checked)} />{' '}
+        {updates.platform === 'desktop' ? 'Installer automatiquement les mises à jour' : 'Recharger automatiquement la nouvelle version'}
+      </label>
+      <p className="muted small">
+        {updates.platform === 'desktop'
+          ? updates.support.available
+            ? `Coché : une nouvelle version est téléchargée, sa signature vérifiée, puis installée ; le jeu sauvegarde et redémarre après ${AUTO_RESTART_SECONDS} s (bouton « Plus tard » pour attendre). Décoché : rien n’est installé sans ton clic.`
+            : 'Installation automatique indisponible pour cette installation : télécharge la nouvelle version depuis GitHub.'
+          : `Coché : quand le site est mis à jour, la partie est sauvegardée et la page se recharge après ${AUTO_RESTART_SECONDS} s (bouton « Plus tard » pour attendre). Décoché : le rechargement attend ton clic.`}
+      </p>
       <div className="actions">
         <button type="button" className="btn" disabled={updates.checking} onClick={() => void updates.checkNow()}>
           {updates.checking ? 'Vérification…' : 'Vérifier maintenant'}

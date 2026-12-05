@@ -203,3 +203,31 @@ describe('faillite', () => {
     expect(bankrupt({ ...dev, cash: -5000 })).toBe(false);
   });
 });
+
+describe('revue de code', () => {
+  it('refuse un message ou une ligne de journal mal formés', () => {
+    const s = buildPc(createGame(), 'Atlas');
+    const a = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    a.world.inbox = [null];
+    expect(validateSave(a).ok).toBe(false);
+    const b = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    b.world.journal = [{ week: 1 }];
+    expect(validateSave(b).ok).toBe(false);
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(s, 1)))).ok).toBe(true);
+  });
+
+  it('accepte des composants gratuits même avec une trésorerie négative', () => {
+    let s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    s = ticks({ ...s, cash: s.cash - 2_000_000, ledger: [...s.ledger, { id: 'x', week: 1, amount: -2_000_000, kind: 'charges', label: 'test' }] }, PHASES[0].weeks);
+    expect(s.cash).toBeLessThan(0);
+    expect(chooseHardware(s, s.products[0].id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(true);
+  });
+
+  it('compte les concurrents une seule fois par architecture', async () => {
+    const { marketShare } = await import('../src/game/engine');
+    const p = buildPc(createGame(), 'Atlas').products[0];
+    const h = (w: number) => ({ week: w, units: 4, revenue: 0, cost: 0, rivals: 30 });
+    const s = { ...createGame(), week: 6, products: [{ ...p, id: 'a', history: [h(5)] }, { ...p, id: 'b', history: [h(5)] }] };
+    expect(marketShare(s)).toBeCloseTo(8 / 38);
+  });
+});

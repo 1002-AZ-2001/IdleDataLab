@@ -402,7 +402,7 @@ export function GameApp({ session, updates }: Props) {
         onClose={() => setOffice(null)}
         onNew={() => {
           setOffice(null);
-          setDialog('new');
+          if (!devProduct(s)) setDialog('new');
         }}
       />
     </div>

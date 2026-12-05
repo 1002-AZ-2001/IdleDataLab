@@ -4,7 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import { PRICES } from '../../content/hardware';
-import { archDef, audienceDef, dateLabel, devCostOf, eur, marketShare, num, productTotals, weekLedger, type GameState, type Product } from '../../game/engine';
+import { archDef, audienceDef, dateLabel, devCostOf, devProduct, eur, marketShare, num, productTotals, weekLedger, type GameState, type Product } from '../../game/engine';
 import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
 import { Icon, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
@@ -176,8 +176,8 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
       {pub.length === 0 ? (
         <div className="g-empty">
           <Icon name="cube" size={28} />
-          <p>Aucun produit sorti. Conçois ton premier PC pour voir ses ventes ici.</p>
-          <button type="button" className="btn btn-primary" disabled={readOnly} onClick={onNew}>
+          <p>{devProduct(world) ? `Aucun produit sorti. « ${devProduct(world)!.name} » est en développement : ses ventes s’afficheront ici.` : 'Aucun produit sorti. Conçois ton premier PC pour voir ses ventes ici.'}</p>
+          <button type="button" className="btn btn-primary" disabled={readOnly || !!devProduct(world)} onClick={onNew}>
             Nouveau produit
           </button>
         </div>
