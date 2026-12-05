@@ -2,6 +2,18 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.9.0]
+
+- **Le labo** (icône fiole, en haut) : conçois tes propres produits, comme un studio qui développe sa console.
+  - Un **serveur** (mini-serveur PME, puis stockage et calcul) ou, après ton premier serveur, une **offre d'hébergement** (sites, puis sauvegarde en ligne et serveurs de jeu).
+  - Trois phases d'une semaine : à chaque phase, répartis 6 points sur trois axes (processeur, mémoire, refroidissement, sécurité…). Chaque marché attend sa propre répartition.
+  - Une **note sur 10** et des retours du marché (« les clients auraient voulu plus de refroidissement ») qui révèlent l'attente d'un axe pour la fois suivante.
+  - **Publie** à prix bas, juste ou premium. Les ventes d'un serveur montent puis baissent sur 16 semaines. Les abonnés d'un hébergement paient chaque semaine, dans la limite de 12 par machine du garage.
+  - Chaque produit noté 7 ou plus augmente ta notoriété et les ventes des suivants.
+- **Statistiques** : entrées en vert, sorties en rouge et trésorerie semaine par semaine, avec le détail de chaque produit. Les cartes des produits s'affichent à droite du garage.
+- **Barre du haut** : icônes Labo et Statistiques. La mise en page s'adapte jusqu'à 320 px de large.
+- Une partie commencée en 0.8.0 s'ouvre sans perte, avec un labo vide.
+
 ## [0.8.0]
 
 - **Nouveau mode « Ton hébergeur »**, au tour par tour : une saison pilote de 12 semaines, seul dans un garage avec 8 000 € et une baie sur le circuit A.
