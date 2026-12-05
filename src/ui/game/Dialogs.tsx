@@ -462,10 +462,10 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
 
 // ------------------------------------------------------------------ Testeurs et sortie
 
-export function ReleaseDialog({ product, readOnly, onClose, onRelease }: { product: Product; readOnly: boolean; onClose(): void; onRelease(price: PriceId): void }) {
+export function ReleaseDialog({ product, fab = 1, readOnly, onClose, onRelease }: { product: Product; /** Remise de fabrication du lieu (usine). */ fab?: number; readOnly: boolean; onClose(): void; onRelease(price: PriceId): void }) {
   const [price, setPrice] = useState<PriceId>('juste');
   const score = product.score ?? 1;
-  const draftCost = unitCostOf(product);
+  const draftCost = unitCostOf(product, fab);
   return (
     <Modal
       kicker={`${archDef(product.arch).label} · ${audienceDef(product.audience).label}`}

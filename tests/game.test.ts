@@ -321,3 +321,30 @@ describe('lot 2 : lieux, équipe, usine', () => {
     if (v.ok) expect(v.save.world.location).toBe('garage');
   });
 });
+
+describe('revue de code (lot 2)', () => {
+  it('deux produits finis la même semaine sont notés face aux mêmes attentes', async () => {
+    const { moveTo, devProducts, hire } = await import('../src/game/engine');
+    const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
+    let s = ok(moveTo(gift(createGame(), 5_000_000, 1_000), 'atelier'));
+    s = ok(moveTo(gift(s, 32_000_000, 10_000), 'usine'));
+    for (let i = 0; i < 8; i++) s = ok(hire(s, 0));
+    s = ok(startProduct(s, 'pc', 'joueurs', 'A'));
+    s = ok(startProduct(s, 'pc', 'joueurs', 'B'));
+    const ids = devProducts(s).map((p) => p.id);
+    s = ticks(s, PHASES[0].weeks);
+    for (const id of ids) s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]));
+    s = ticks(s, PHASES[1].weeks);
+    for (const id of ids) s = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir' }));
+    s = ticks(s, PHASES[2].weeks - 1);
+    const a = ok(tick(s));
+    const b = ok(tick({ ...s, products: [...s.products].reverse() }));
+    for (const id of ids) {
+      const pa = a.products.find((p) => p.id === id)!;
+      const pb = b.products.find((p) => p.id === id)!;
+      expect(pa.status).toBe('review');
+      expect(pa.reviews).toEqual(pb.reviews);
+    }
+    expect(a.best).toBe(b.best);
+  });
+});

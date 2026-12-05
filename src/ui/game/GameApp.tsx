@@ -405,6 +405,7 @@ export function GameApp({ session, updates }: Props) {
         <ReleaseDialog
           key={target.id}
           product={target}
+          fab={locationDef(s.location).fab}
           readOnly={readOnly}
           onClose={close}
           onRelease={(price) => {
