@@ -2,6 +2,18 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.10.0]
+
+- **Le jeu porte désormais uniquement sur la conception de hardware.** Il s'ouvre directement sur le garage.
+  - **Nouveau produit** : choisis une architecture (PC ; Serveur à 400 fans, OS à 1 500 fans), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité architecture-clientèle (« +++ » à « − ») se révèle après une première sortie.
+  - **Développement** en trois phases : conception, prototype, finitions. Des bulles Technique (bleues) et Design (orange) sortent de l'écran du fondateur.
+  - **Composants** : un par emplacement (processeur, mémoire, carte mère ; noyau, pilotes, interface pour un OS) et 6 crans d'effort à répartir. De nouveaux composants sortent chaque année.
+  - **Esthétique** : forme, finition et couleur, avec un aperçu. Les goûts de la clientèle comptent dans la note.
+  - **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix, puis les ventes montent et redescendent sur 20 semaines en barres vertes et rouges. Fans, part de marché et rapport « Terminé ! » en fin de vie.
+  - **Temps continu** : une semaine toutes les 4 s, pause (Espace), vitesses ×1, ×2, ×4. Le temps s'arrête à chaque décision et quand le jeu est fermé.
+- **Mises à jour automatiques** (option cochée par défaut, bouton Partie) : l'application Linux télécharge, vérifie et installe la nouvelle version, puis redémarre après sauvegarde et un compte à rebours de 10 s (« Plus tard » pour attendre). Le site se recharge de la même façon.
+- **Retirés** : l'ancienne carrière idle 3D, le mode « Ton hébergeur » (projets clients, hébergement, labo) et l'écran d'accueil. Leurs sauvegardes restent dans le navigateur mais ne sont plus lues : une nouvelle partie démarre.
+
 ## [0.9.0]
 
 - **Le labo** (icône fiole, en haut) : conçois tes propres produits, comme un studio qui développe sa console.
