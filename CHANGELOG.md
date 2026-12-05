@@ -2,6 +2,17 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.11.0]
+
+- **Atelier et usine** (icône immeuble, en haut) : avec assez de fans et d'argent, le jeu t'annonce un nouveau lieu. Tu déménages quand tu veux.
+  - **Atelier** : 50 000 € et 1 000 fans, loyer 800 €/sem, 4 postes.
+  - **Usine** : 300 000 € et 10 000 fans, loyer 3 000 €/sem, 8 postes, 2 produits en parallèle, fabrication −20 %.
+- **Équipe** : 3 candidats avec leurs points de Technique et de Design et leur salaire. Chaque employé ajoute ses points à chaque semaine de développement. Licenciement possible.
+- **Grands projets** à l'usine : Console et Supercalculateur, plus longs à concevoir.
+- **Une pièce par lieu** : atelier plus grand, usine avec chaîne de montage ; chaque employé travaille à son bureau avec ses propres bulles.
+- Une partie commencée en 0.10.0 s'ouvre sans perte, au garage.
+- Correctif : les boutons principaux inactifs (« Lancer le développement » sans argent, par exemple) sont de nouveau lisibles.
+
 ## [0.10.0]
 
 - **Le jeu porte désormais uniquement sur la conception de hardware.** Il s'ouvre directement sur le garage.

@@ -5,7 +5,7 @@
  * onglet masqué ou pause. Rien n'avance hors ligne : le jeu fermé, le calendrier est figé.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PHASES, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
+import { PHASES, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
 import {
   archDef,
   audienceDef,
@@ -13,12 +13,14 @@ import {
   chooseHardware,
   chooseStyle,
   dateLabel,
-  devProduct,
+  devProducts,
   eur,
+  locationDef,
   lastWeekNet,
   nextAction,
   num,
   phaseIndex,
+  phaseWeeks,
   releaseProduct,
   seeded,
   startProduct,
@@ -94,7 +96,7 @@ const STEP_LABEL: Record<Product['status'], string> = {
 /** Avancement global (0 à 1) d'un produit en développement. */
 function progressOf(p: Product): number {
   const ph = phaseIndex(p);
-  const inPhase = p.status === 'needHardware' || p.status === 'needStyle' || p.status === 'review' ? 1 : p.phaseWeek / PHASES[ph].weeks;
+  const inPhase = p.status === 'needHardware' || p.status === 'needStyle' || p.status === 'review' ? 1 : p.phaseWeek / phaseWeeks(p, ph);
   return Math.min(1, (ph + inPhase) / PHASES.length);
 }
 
@@ -114,7 +116,10 @@ export function GameApp({ session, updates }: Props) {
   const mainBtn = useRef<HTMLButtonElement>(null);
 
   const action = nextAction(s);
-  const dev = devProduct(s);
+  const devs = devProducts(s);
+  const room = devs.length < locationDef(s.location).parallel;
+  // Produit visé par la décision en cours (composants, esthétique ou sortie).
+  const target = action.kind === 'hardware' || action.kind === 'style' || action.kind === 'release' ? action.product : null;
   const broke = bankrupt(s);
   const actionKey = action.kind === 'inbox' ? `inbox:${action.item.id}` : action.kind === 'new' || action.kind === 'dev' ? action.kind : `${action.kind}:${action.product.id}`;
   const decision = waitingDecision(s) || action.kind === 'inbox';
@@ -200,23 +205,38 @@ export function GameApp({ session, updates }: Props) {
     setPaused(false);
   };
 
-  // Bulles : les points gagnés la semaine écoulée, rejoués pendant la semaine en cours.
-  const last = dev?.dev.at(-1);
-  const working = !!dev && (dev.status === 'conception' || dev.status === 'prototype' || dev.status === 'finitions');
+  // Bulles : les points gagnés la semaine écoulée, rejoués pendant la semaine en cours,
+  // au-dessus de l'écran de chacun (fondateur et employés).
+  const working = devs.some((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions');
+  const lastWeek = s.week - 1;
+  const fresh = devs.filter((p) => p.dev.at(-1)?.week === lastWeek);
+  const freshKey = fresh.map((p) => p.id).join(',');
   const bubbles = useMemo<Bubble[]>(() => {
-    if (!dev || !last || reduced || last.week !== s.week - 1) return [];
-    const make = (kind: 'tech' | 'design', pts: number) =>
-      Array.from({ length: Math.min(6, Math.ceil(pts / 5)) }, (_, i) => ({
-        key: `${last.week}-${kind}-${i}`,
+    if (reduced || !fresh.length) return [];
+    const tot = fresh.reduce((a, p) => ({ tech: a.tech + p.dev.at(-1)!.tech, design: a.design + p.dev.at(-1)!.design }), { tech: 0, design: 0 });
+    // Phase jouée la semaine écoulée : celle du statut, ou la précédente si une décision vient de l'arrêter.
+    const q = fresh[0];
+    const ph = q.status === 'needHardware' ? 0 : q.status === 'needStyle' ? 1 : q.status === 'review' ? 2 : phaseIndex(q);
+    const f = STAFF.focus[ph];
+    const workers = s.staff.map((e, i) => ({ seat: i + 1, tech: Math.round(e.tech * f.tech), design: Math.round(e.design * f.design) }));
+    const founder = {
+      seat: 0,
+      tech: Math.max(0, tot.tech - workers.reduce((a, w) => a + w.tech, 0)),
+      design: Math.max(0, tot.design - workers.reduce((a, w) => a + w.design, 0)),
+    };
+    const make = (seat: number, kind: 'tech' | 'design', pts: number, cap: number) =>
+      Array.from({ length: Math.min(cap, Math.ceil(pts / 5)) }, (_, i) => ({
+        key: `${lastWeek}-${seat}-${kind}-${i}`,
+        seat,
         kind,
-        dx: Math.round((seeded(`${dev.id}:${last.week}:${kind}:${i}`) * 2 - 1) * 26),
-        delay: seeded(`${dev.id}:${last.week}:${kind}:${i}:d`) * 0.7,
+        dx: Math.round((seeded(`${seat}:${lastWeek}:${kind}:${i}`) * 2 - 1) * 26),
+        delay: seeded(`${seat}:${lastWeek}:${kind}:${i}:d`) * 0.7,
       }));
-    return [...make('tech', last.tech), ...make('design', last.design)];
-  }, [dev, last, reduced, s.week]);
+    return [founder, ...workers].flatMap((w) => [...make(w.seat, 'tech', w.tech, w.seat ? 3 : 6), ...make(w.seat, 'design', w.design, w.seat ? 3 : 6)]);
+  }, [freshKey, lastWeek, reduced, s.staff]);
 
   const onGarage = (t: GarageTarget) => {
-    if (t === 'bench' && dev && !readOnly) openMain();
+    if (t === 'bench' && devs.length && !readOnly && action.kind !== 'dev') openMain();
     else setOffice('stats');
   };
 
@@ -246,6 +266,9 @@ export function GameApp({ session, updates }: Props) {
           <button type="button" className="g-icon tip-below" aria-label="Statistiques" data-tip="Statistiques" onClick={() => setOffice('stats')}>
             <Icon name="chart" size={18} />
           </button>
+          <button type="button" className="g-icon tip-below" aria-label="Entreprise : lieu et équipe" data-tip="Entreprise" onClick={() => setOffice('entreprise')}>
+            <Icon name="building" size={18} />
+          </button>
           <button type="button" className="g-icon tip-below" aria-label="Journal" data-tip="Journal" onClick={() => setOffice('journal')}>
             <Icon name="list" size={18} />
           </button>
@@ -253,7 +276,15 @@ export function GameApp({ session, updates }: Props) {
             <Icon name="folder" size={18} />
           </button>
         </div>
-        {dev ? <DevCard product={dev} /> : <IdleCard />}
+        {devs.length ? (
+          <div className={`g-projects${devs.length > 1 ? ' is-two' : ''}`}>
+            {devs.map((p) => (
+              <DevCard key={p.id} product={p} />
+            ))}
+          </div>
+        ) : (
+          <IdleCard place={locationDef(s.location).label} />
+        )}
         <dl className="g-card g-clock">
           <div>
             <dt>Date</dt>
@@ -333,7 +364,7 @@ export function GameApp({ session, updates }: Props) {
         <div className="g-side-actions" />
       </footer>
 
-      {dialog === 'new' && !dev && (
+      {dialog === 'new' && room && (
         <NewProductDialog
           world={s}
           readOnly={readOnly}
@@ -346,38 +377,38 @@ export function GameApp({ session, updates }: Props) {
           }}
         />
       )}
-      {dialog === 'hardware' && dev?.status === 'needHardware' && (
+      {dialog === 'hardware' && target?.status === 'needHardware' && (
         <HardwareDialog
-          key={dev.id}
+          key={target.id}
           world={s}
-          product={dev}
+          product={target}
           readOnly={readOnly}
           onClose={close}
           onConfirm={(parts, effort) => {
-            if (session.run((w) => chooseHardware(w, dev.id, parts, effort))) setDialog('none');
+            if (session.run((w) => chooseHardware(w, target.id, parts, effort))) setDialog('none');
           }}
         />
       )}
-      {dialog === 'style' && dev?.status === 'needStyle' && (
+      {dialog === 'style' && target?.status === 'needStyle' && (
         <StyleDialog
-          key={dev.id}
+          key={target.id}
           world={s}
-          product={dev}
+          product={target}
           readOnly={readOnly}
           onClose={close}
           onConfirm={(style) => {
-            if (session.run((w) => chooseStyle(w, dev.id, style))) setDialog('none');
+            if (session.run((w) => chooseStyle(w, target.id, style))) setDialog('none');
           }}
         />
       )}
-      {dialog === 'release' && dev?.status === 'review' && (
+      {dialog === 'release' && target?.status === 'review' && (
         <ReleaseDialog
-          key={dev.id}
-          product={dev}
+          key={target.id}
+          product={target}
           readOnly={readOnly}
           onClose={close}
           onRelease={(price) => {
-            if (session.run((w) => releaseProduct(w, dev.id, price))) setDialog('none');
+            if (session.run((w) => releaseProduct(w, target.id, price))) setDialog('none');
           }}
         />
       )}
@@ -402,7 +433,7 @@ export function GameApp({ session, updates }: Props) {
         onClose={() => setOffice(null)}
         onNew={() => {
           setOffice(null);
-          if (!devProduct(s)) setDialog('new');
+          if (devProducts(s).length < locationDef(s.location).parallel) setDialog('new');
         }}
       />
     </div>
@@ -436,10 +467,10 @@ function DevCard({ product: p }: { product: Product }) {
   );
 }
 
-function IdleCard() {
+function IdleCard({ place }: { place: string }) {
   return (
     <section className="g-card g-project" aria-label="Produit">
-      <p className="g-kicker">Garage</p>
+      <p className="g-kicker">{place}</p>
       <h2>Aucun produit en développement</h2>
       <p className="g-sub">Lance un nouveau produit : architecture, clientèle, puis composants et style.</p>
     </section>

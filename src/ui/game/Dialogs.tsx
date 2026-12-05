@@ -8,6 +8,8 @@ import {
   affinityKnown,
   archDef,
   archLock,
+  locationDef,
+  phaseWeeks,
   audienceDef,
   eur,
   modulesCost,
@@ -104,10 +106,10 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
   const [touched, setTouched] = useState(false);
   const a = archDef(arch);
   const can = !readOnly && aud !== null && name.trim().length > 0 && world.cash >= a.devCost;
-  const weeks = PHASES.reduce((x, p) => x + p.weeks, 0);
+  const weeks = PHASES.reduce((x, _, i) => x + Math.round(PHASES[i].weeks * a.weeksMult), 0);
   return (
     <Modal
-      kicker="Garage"
+      kicker={locationDef(world.location).label}
       title="Nouveau produit"
       className="g-new"
       onClose={onClose}
@@ -230,7 +232,7 @@ export function HardwareDialog({ world, product, readOnly, onClose, onConfirm }:
           <button type="submit" className="btn btn-primary" data-autofocus disabled={!can}>
             Lancer le prototype
             <small>
-              {PHASES[1].weeks} semaines{mods ? ` · ${eur(mods)}` : ''}
+              {phaseWeeks(product, 1)} semaines{mods ? ` · ${eur(mods)}` : ''}
             </small>
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
@@ -398,7 +400,7 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
         <>
           <button type="submit" className="btn btn-primary" data-autofocus disabled={readOnly}>
             Lancer les finitions
-            <small>{PHASES[2].weeks} semaines</small>
+            <small>{phaseWeeks(product, 2)} semaines</small>
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Plus tard

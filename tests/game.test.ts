@@ -231,3 +231,93 @@ describe('revue de code', () => {
     expect(marketShare(s)).toBeCloseTo(8 / 38);
   });
 });
+
+describe('lot 2 : lieux, équipe, usine', () => {
+  const rich = (s: GameState, cash: number, fans: number): GameState => ({
+    ...s,
+    fans,
+    cash: s.cash + cash,
+    ledger: [...s.ledger, { id: `cadeau${s.ledger.length}`, week: 1, amount: cash, kind: 'vente' as const, label: 'test' }],
+  });
+
+  it('le déménagement demande argent et fans, et s’annonce une seule fois', async () => {
+    const { moveTo } = await import('../src/game/engine');
+    const s = createGame();
+    expect(moveTo(s, 'atelier').ok).toBe(false);
+    expect(moveTo(rich(s, 5_000_000, 0), 'atelier').ok).toBe(false); // fans manquants
+    expect(moveTo(s, 'usine').ok).toBe(false); // pas le lieu suivant
+    let r = ok(tick(rich(s, 5_000_000, 1_000)));
+    expect(r.inbox.filter((i) => i.ref === 'loc:atelier')).toHaveLength(1);
+    r = ok(tick(r));
+    expect(r.inbox.filter((i) => i.ref === 'loc:atelier')).toHaveLength(1);
+    const before = r.cash;
+    r = ok(moveTo(r, 'atelier'));
+    expect(r.location).toBe('atelier');
+    expect(r.cash).toBe(before - 5_000_000);
+    expect(sum(r)).toBe(r.cash);
+  });
+
+  it('recrute au plus 4 personnes à l’atelier ; les salaires sont payés chaque semaine', async () => {
+    const { moveTo, hire, fire, candidates } = await import('../src/game/engine');
+    let s = createGame();
+    expect(hire(s, 0).ok).toBe(false); // garage : aucune place
+    s = ok(moveTo(rich(s, 20_000_000, 1_000), 'atelier'));
+    const c = candidates(s);
+    expect(c).toHaveLength(3);
+    expect(candidates(s)).toEqual(c); // même graine, mêmes candidats
+    for (let i = 0; i < 4; i++) s = ok(hire(s, 0));
+    expect(s.staff).toHaveLength(4);
+    expect(hire(s, 0).ok).toBe(false);
+    const pay = s.staff.reduce((a, e) => a + e.salary, 0);
+    const a = ok(tick(s));
+    expect(s.cash - a.cash).toBe(80_000 + pay);
+    s = ok(fire(a, a.staff[0].id));
+    expect(s.staff).toHaveLength(3);
+    expect(sum(s)).toBe(s.cash);
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(s, 1)))).ok).toBe(true);
+  });
+
+  it('l’équipe ajoute ses points à chaque semaine de développement', async () => {
+    const { moveTo, hire } = await import('../src/game/engine');
+    let s = ok(moveTo(rich(createGame(), 20_000_000, 1_000), 'atelier'));
+    const solo = ok(tick(ok(startProduct(s, 'pc', 'joueurs', 'Solo')))).products[0];
+    s = ok(hire(s, 0));
+    const team = ok(tick(ok(startProduct(s, 'pc', 'joueurs', 'Team')))).products[0];
+    expect(team.tech + team.design).toBeGreaterThan(solo.tech + solo.design);
+  });
+
+  it('l’usine permet deux produits, les grands projets et fabrique moins cher', async () => {
+    const { moveTo, devProducts } = await import('../src/game/engine');
+    let s = ok(moveTo(rich(createGame(), 5_000_000, 1_000), 'atelier'));
+    expect(startProduct(rich(s, 0, 10_000), 'console', 'joueurs', 'Box').ok).toBe(false); // usine requise
+    s = ok(moveTo(rich(s, 32_000_000, 10_000), 'usine'));
+    s = ok(tick(s));
+    expect(s.archs).toContain('console');
+    s = ok(startProduct(s, 'console', 'joueurs', 'Box'));
+    s = ok(startProduct(s, 'pc', 'joueurs', 'Atlas'));
+    expect(devProducts(s)).toHaveLength(2);
+    expect(startProduct(s, 'pc', 'bureau', 'Trois').ok).toBe(false);
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(s, 1)))).ok).toBe(true);
+    // Console : conception 1,5× plus longue.
+    s = ticks(s, PHASES[0].weeks);
+    expect(s.products.find((p) => p.name === 'Atlas')!.status).toBe('needHardware');
+    expect(s.products.find((p) => p.name === 'Box')!.status).toBe('conception');
+    // Fabrication −20 % à l'usine.
+    const pc = buildPc(createGame(), 'Ref');
+    const atFactory = ok(releaseProduct({ ...pc, location: 'usine' }, pc.products[0].id, 'juste')).products[0];
+    const atGarage = ok(releaseProduct(pc, pc.products[0].id, 'juste')).products[0];
+    expect(atFactory.unitCost).toBe(Math.round((atGarage.unitCost * 0.8) / 100) * 100);
+    expect(atFactory.unitPrice).toBe(atGarage.unitPrice);
+  });
+
+  it('relit une sauvegarde du lot 1 (version 1)', () => {
+    const s = buildPc(createGame(), 'Atlas');
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 1;
+    old.world.version = 1;
+    for (const k of ['location', 'staff', 'hires', 'seen']) delete old.world[k];
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (v.ok) expect(v.save.world.location).toBe('garage');
+  });
+});

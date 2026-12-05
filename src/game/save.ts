@@ -2,7 +2,7 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ARCHS, AUDIENCES, EFFORT, GAME_VERSION, PRICES, START_CASH, slotsOf, styleOf } from '../content/hardware';
+import { ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, slotsOf, styleOf } from '../content/hardware';
 import type { GameState } from './engine';
 
 export const SAVE_FORMAT = 'idledatalab-hardware';
@@ -52,9 +52,30 @@ const unique = (ids: unknown[], p: string) => {
 const STATUSES = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review', 'market', 'retired'] as const;
 const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review'];
 
+/** Version 1 (Lot 1) : un garage, pas d'équipe. */
+function migrate(raw: unknown): unknown {
+  const w = obj(raw, 'La partie');
+  if (w.version === 1) return { ...w, version: 2, location: 'garage', staff: [], hires: 0, seen: [] };
+  return w;
+}
+
 function checkWorld(raw: unknown): GameState {
   const w = obj(raw, 'La partie');
   if (w.version !== GAME_VERSION) throw new E('version de partie inconnue');
+  const loc = LOCATIONS.find((l) => l.id === oneOf(w.location, 'Le lieu', LOCATIONS.map((x) => x.id)))!;
+  int(w.hires, 'Les embauches', 0);
+  list(w.seen, 'Les annonces').forEach((x) => str(x, 'Une annonce', 40));
+  const staff = list(w.staff, 'L’équipe').map((x) => {
+    const e = obj(x, 'Un employé');
+    str(e.name, 'Le nom d’un employé', 40);
+    int(e.tech, 'La technique d’un employé', 0, 1_000);
+    int(e.design, 'Le design d’un employé', 0, 1_000);
+    int(e.salary, 'Le salaire d’un employé', 0);
+    int(e.hiredWeek, 'L’arrivée d’un employé', 1, 100_000);
+    return str(e.id, 'Un employé', 40);
+  });
+  unique(staff, 'L’équipe');
+  if (staff.length > loc.seats) throw new E('Trop d’employés pour ce lieu');
   int(w.week, 'La semaine', 1, 100_000);
   int(w.cash, 'La trésorerie');
   int(w.fans, 'Les fans', 0);
@@ -86,7 +107,7 @@ function checkWorld(raw: unknown): GameState {
     const arch = oneOf(p.arch, 'L’architecture d’un produit', ARCHS.map((a) => a.id));
     oneOf(p.audience, 'La clientèle d’un produit', AUDIENCES.map((a) => a.id));
     const status = oneOf(p.status, 'L’état d’un produit', STATUSES);
-    int(p.phaseWeek, 'L’avancement d’un produit', 0, 10);
+    int(p.phaseWeek, 'L’avancement d’un produit', 0, 20);
     int(p.tech, 'La technique', 0);
     int(p.design, 'Le design', 0);
     int(p.unitPrice, 'Le prix', 0);
@@ -124,7 +145,7 @@ function checkWorld(raw: unknown): GameState {
     products.map((p) => p.id),
     'Les produits',
   );
-  if (products.filter((p) => DEV.includes(p.status as string)).length > 1) throw new E('Deux produits en développement');
+  if (products.filter((p) => DEV.includes(p.status as string)).length > loc.parallel) throw new E('Trop de produits en développement');
 
   const ledger = list(w.ledger, 'Le grand livre').map((x) => {
     const e = obj(x, 'Une écriture');
@@ -147,9 +168,9 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (o.version !== GAME_VERSION) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (o.version !== 1 && o.version !== GAME_VERSION) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
-    const world = checkWorld(o.world);
+    const world = checkWorld(migrate(o.world));
     return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };
   } catch (e) {
     if (e instanceof E) return { ok: false, error: e.message };

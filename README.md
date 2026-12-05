@@ -20,7 +20,17 @@ La note dépend de la qualité (Technique + Design face à ce que le marché att
 
 **Le temps** avance seul : une semaine toutes les 4 secondes à ×1, plus vite à ×2 et ×4. Il s'arrête à chaque décision, quand une fenêtre est ouverte, quand l'onglet est masqué ou quand tu appuies sur pause (touche Espace). Rien n'avance quand le jeu est fermé. Entrée ouvre l'action principale.
 
-Plus tard : déménager du garage vers un atelier puis une usine, et embaucher.
+**L'entreprise** (icône immeuble, en haut) : quand tu as assez de fans et d'argent, le jeu t'annonce un nouveau lieu, et tu déménages quand tu veux.
+
+| Lieu | Prix | Fans requis | Loyer | Postes | Ce que ça change |
+| --- | --- | --- | --- | --- | --- |
+| Garage | — | — | 300 €/sem | 0 | Le fondateur, seul. |
+| Atelier | 50 000 € | 1 000 | 800 €/sem | 4 | Recrutement d'une équipe. |
+| Usine | 300 000 € | 10 000 | 3 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
+
+Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (50 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
+
+Les grands projets de l'usine (Console, Supercalculateur) prennent 1,5 fois plus de temps et coûtent plus cher, mais visent de gros marchés ou des machines très chères.
 
 ## Démarrer en local
 
@@ -190,7 +200,7 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 | `src/game/` | Moteur pur : semaines, développement, note des testeurs, ventes, fans, grand livre ; sauvegarde vérifiée. |
 | `src/storage/` | IndexedDB et élection de l'onglet rédacteur. |
 | `src/update/` | Vérification des releases, installation signée (application Linux). |
-| `src/ui/` | Interface React : garage SVG isométrique, fenêtres de décision, bureau, bannière de mise à jour. |
+| `src/ui/` | Interface React : pièces SVG isométriques (garage, atelier, usine), fenêtres de décision, bureau (statistiques, entreprise, journal, partie), bannière de mise à jour. |
 | `tests/` | Tests Vitest : moteur, sauvegardes, stockage, mises à jour. |
 | `src-tauri/` | Application de bureau Tauri. |
 | `packaging/` | Icône source et paquet Arch Linux. |
