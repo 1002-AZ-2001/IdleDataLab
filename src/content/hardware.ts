@@ -49,7 +49,7 @@ export const STAFF = {
   candidates: 3,
   feeWeeks: 2,
   /** Salaire hebdomadaire par point (Technique + Design) de l'employé. */
-  salaryPerPoint: 1_000,
+  salaryPerPoint: 5_000,
   /** Points d'un candidat : base + par année de jeu, plus un écart tiré de la graine. */
   base: 6,
   perYear: 2,

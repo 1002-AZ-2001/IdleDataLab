@@ -1,19 +1,42 @@
 /**
- * Le bureau : statistiques (ventes en barres vertes et rouges), journal et partie.
+ * Le bureau : statistiques (ventes en barres vertes et rouges), entreprise (lieu, équipe, recrutement), journal et partie.
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
 import { useRef, useState } from 'react';
-import { PRICES } from '../../content/hardware';
-import { archDef, audienceDef, dateLabel, devCostOf, devProduct, eur, marketShare, num, productTotals, weekLedger, type GameState, type Product } from '../../game/engine';
+import { PRICES, STAFF } from '../../content/hardware';
+import {
+  archDef,
+  audienceDef,
+  candidates,
+  dateLabel,
+  devCostOf,
+  devProducts,
+  eur,
+  fire,
+  hire,
+  locationDef,
+  marketShare,
+  moveLock,
+  moveTo,
+  nextLocation,
+  num,
+  productTotals,
+  weekLedger,
+  weeklyCosts,
+  type Employee,
+  type GameState,
+  type Product,
+} from '../../game/engine';
 import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
 import { Icon, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import type { GameSession } from './useGameSession';
 
-export type OfficeTab = 'stats' | 'journal' | 'partie';
+export type OfficeTab = 'stats' | 'entreprise' | 'journal' | 'partie';
 
 const TABS: { id: OfficeTab; label: string; icon: IconName }[] = [
   { id: 'stats', label: 'Statistiques', icon: 'chart' },
+  { id: 'entreprise', label: 'Entreprise', icon: 'building' },
   { id: 'journal', label: 'Journal', icon: 'list' },
   { id: 'partie', label: 'Partie', icon: 'folder' },
 ];
@@ -115,6 +138,7 @@ export function Office({ session, updates, tab, onTab, onClose, onNew }: { sessi
       </div>
       <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
         {tab === 'stats' && <Stats world={session.world} onNew={onNew} readOnly={readOnly} />}
+        {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
         {tab === 'journal' && <Journal world={session.world} />}
         {tab === 'partie' && <Game session={session} updates={updates} readOnly={readOnly} />}
       </div>
@@ -176,8 +200,8 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
       {pub.length === 0 ? (
         <div className="g-empty">
           <Icon name="cube" size={28} />
-          <p>{devProduct(world) ? `Aucun produit sorti. « ${devProduct(world)!.name} » est en développement : ses ventes s’afficheront ici.` : 'Aucun produit sorti. Conçois ton premier PC pour voir ses ventes ici.'}</p>
-          <button type="button" className="btn btn-primary" disabled={readOnly || !!devProduct(world)} onClick={onNew}>
+          <p>{devProducts(world).length ? `Aucun produit sorti. « ${devProducts(world)[0].name} » est en développement : ses ventes s’afficheront ici.` : 'Aucun produit sorti. Conçois ton premier PC pour voir ses ventes ici.'}</p>
+          <button type="button" className="btn btn-primary" disabled={readOnly || devProducts(world).length >= locationDef(world.location).parallel} onClick={onNew}>
             Nouveau produit
           </button>
         </div>
@@ -226,6 +250,181 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
           );
         })
       )}
+    </div>
+  );
+}
+
+/** Jauge « valeur / objectif » d'un seuil de déménagement. */
+function Need({ label, have, need, fmt }: { label: string; have: number; need: number; fmt(v: number): string }) {
+  const pct = Math.min(100, Math.round((Math.max(0, have) / need) * 100));
+  return (
+    <div className="g-need">
+      <span>
+        {label} <strong>{fmt(Math.max(0, have))}</strong> / {fmt(need)}
+      </span>
+      <span className="g-meter" role="progressbar" aria-label={`${label} : ${pct} %`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <i className={pct >= 100 ? 'is-full' : ''} style={{ width: `${pct}%` }} />
+      </span>
+    </div>
+  );
+}
+
+function Skill({ tech, design }: { tech: number; design: number }) {
+  return (
+    <span className="g-pills">
+      <span className="g-stat g-stat-tech">
+        Technique <strong>{tech}</strong>
+      </span>
+      <span className="g-stat g-stat-design">
+        Design <strong>{design}</strong>
+      </span>
+    </span>
+  );
+}
+
+/** Lieu, déménagement, équipe et recrutement. */
+function Company({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+  const s = session.world;
+  const loc = locationDef(s.location);
+  const next = nextLocation(s);
+  const lock = next ? moveLock(s, next) : null;
+  const costs = weeklyCosts(s);
+  const [confirmMove, setConfirmMove] = useState(false);
+  const [leaving, setLeaving] = useState<Employee | null>(null);
+  const cands = candidates(s);
+  const full = s.staff.length >= loc.seats;
+  return (
+    <div className="g-stack">
+      <section className="g-chart">
+        <h3>
+          <Icon name="building" size={16} /> {loc.label}
+        </h3>
+        <p>{loc.blurb}</p>
+        <dl className="g-mini">
+          <div>
+            <dt>Loyer</dt>
+            <dd className="neg">{eur(loc.rent)}/sem</dd>
+          </div>
+          <div>
+            <dt>Salaires</dt>
+            <dd className="neg">{eur(costs.salaries)}/sem</dd>
+          </div>
+          <div>
+            <dt>Postes</dt>
+            <dd>
+              {s.staff.length} / {loc.seats}
+            </dd>
+          </div>
+          <div>
+            <dt>Produits en parallèle</dt>
+            <dd>{loc.parallel}</dd>
+          </div>
+          <div>
+            <dt>Fabrication</dt>
+            <dd>{loc.fab < 1 ? `−${Math.round((1 - loc.fab) * 100)} %` : 'prix normal'}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {next && (
+        <section className="g-chart">
+          <h3>
+            Prochain lieu : {next.label}
+          </h3>
+          <p>{next.blurb}</p>
+          <Need label="Fans" have={s.fans} need={next.fans} fmt={num} />
+          <Need label="Trésorerie" have={s.cash} need={next.price} fmt={eur} />
+          <p className="g-sub">
+            Prix {eur(next.price)} · loyer {eur(next.rent)}/sem · {next.seats} postes{next.parallel > 1 ? ` · ${next.parallel} produits en parallèle` : ''}
+            {next.fab < 1 ? ` · fabrication −${Math.round((1 - next.fab) * 100)} %` : ''}
+          </p>
+          <div className="actions">
+            <button type="button" className="btn btn-primary" disabled={readOnly || !!lock} onClick={() => setConfirmMove(true)}>
+              Déménager pour {eur(next.price)}
+            </button>
+            {lock && <span className="g-sub">{lock}</span>}
+          </div>
+        </section>
+      )}
+
+      <section className="g-chart">
+        <h3>
+          <Icon name="users" size={16} /> Équipe
+        </h3>
+        {s.staff.length === 0 ? (
+          <p className="g-sub">{loc.seats ? 'Personne pour l’instant : recrute un premier talent ci-dessous.' : 'Le garage n’a pas de place : déménage dans un atelier pour recruter.'}</p>
+        ) : (
+          <ul className="g-list">
+            {s.staff.map((e) => (
+              <li key={e.id} className="g-row g-person">
+                <span>
+                  <strong>{e.name}</strong> <Skill tech={e.tech} design={e.design} />
+                </span>
+                <span className="g-person-end">
+                  <span className="neg">{eur(e.salary)}/sem</span>
+                  <button type="button" className="btn" disabled={readOnly} onClick={() => setLeaving(e)}>
+                    Licencier
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="g-sub">Chaque semaine de développement, l’équipe ajoute ses points à tes produits : plus de technique au prototype, plus de design aux finitions.</p>
+      </section>
+
+      {loc.seats > 0 && (
+        <section className="g-chart">
+          <h3>Candidats</h3>
+          {full ? (
+            <p className="g-sub">Tous les postes sont pris. {next ? `Le prochain lieu en offre ${next.seats}.` : ''}</p>
+          ) : (
+            <ul className="g-cands">
+              {cands.map((c, i) => {
+                const fee = c.salary * STAFF.feeWeeks;
+                return (
+                  <li key={`${c.name}-${i}`} className="g-cand">
+                    <strong>{c.name}</strong>
+                    <Skill tech={c.tech} design={c.design} />
+                    <span className="g-sub">
+                      Salaire {eur(c.salary)}/sem · recrutement {eur(fee)}
+                    </span>
+                    <button type="button" className="btn" disabled={readOnly || s.cash < fee} onClick={() => session.run((w) => hire(w, i))}>
+                      Recruter {c.name}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {next && (
+        <ConfirmDialog
+          open={confirmMove}
+          title={`Déménager dans un ${next.label.toLowerCase()} ?`}
+          text={`Tu paies ${eur(next.price)} maintenant, puis un loyer de ${eur(next.rent)} chaque semaine (au lieu de ${eur(loc.rent)}). On ne revient pas en arrière.`}
+          confirmLabel={`Déménager pour ${eur(next.price)}`}
+          onConfirm={() => {
+            session.run((w) => moveTo(w, next.id));
+            setConfirmMove(false);
+          }}
+          onClose={() => setConfirmMove(false)}
+        />
+      )}
+      <ConfirmDialog
+        open={!!leaving}
+        title={`Licencier ${leaving?.name ?? ''} ?`}
+        text={`${leaving?.name ?? ''} quitte l’équipe tout de suite : son salaire n’est plus payé, ses points ne s’ajoutent plus. Les frais de recrutement ne sont pas rendus.`}
+        confirmLabel="Licencier"
+        destructive
+        onConfirm={() => {
+          if (leaving) session.run((w) => fire(w, leaving.id));
+          setLeaving(null);
+        }}
+        onClose={() => setLeaving(null)}
+      />
     </div>
   );
 }
