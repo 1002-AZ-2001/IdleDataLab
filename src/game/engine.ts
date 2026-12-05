@@ -6,6 +6,7 @@
  * Le « hasard » (bulles, écarts entre testeurs) est tiré d'une graine fixe : recharger ne change jamais un résultat.
  */
 import {
+  ALL_PARTS,
   ARCHS,
   AUDIENCES,
   EFFORT,
@@ -16,10 +17,12 @@ import {
   OS_BASE_PRICE,
   PHASES,
   PRICES,
+  RESEARCH,
   REVIEWERS,
   SALES_CURVE,
   STAFF,
   START_CASH,
+  UPGRADES,
   WEEKS_PER_MONTH,
   WEEKS_PER_YEAR,
   slotsOf,
@@ -32,6 +35,8 @@ import {
   type LocationDef,
   type LocationId,
   type PriceId,
+  type Role,
+  type UpgradeEffect,
 } from '../content/hardware';
 
 // ------------------------------------------------------------------ État
@@ -73,7 +78,7 @@ export interface Product {
   tech: number;
   design: number;
   /** Points gagnés chaque semaine de développement (bulles de l'animation). */
-  dev: { week: number; tech: number; design: number }[];
+  dev: { week: number; tech: number; design: number; research?: number }[];
   reviews: Review[];
   score: number | null;
   price: PriceId | null;
@@ -106,9 +111,15 @@ export interface InboxItem {
 export interface Employee {
   id: string;
   name: string;
+  /** Ingénieur (Technique, Design) ou chercheur (Recherche). */
+  role: Role;
   /** Points apportés chaque semaine de développement. */
   tech: number;
   design: number;
+  /** Points de recherche par semaine = research × RESEARCH.perStat. */
+  research: number;
+  /** Formations déjà suivies (le coût de la suivante augmente). */
+  trained: number;
   /** Salaire hebdomadaire (centimes). */
   salary: number;
   hiredWeek: number;
@@ -139,6 +150,10 @@ export interface GameState {
   hires: number;
   /** Annonces déjà faites (lieux accessibles). */
   seen: string[];
+  /** Points de recherche disponibles. */
+  rp: number;
+  /** Recherches faites : `part:<id>`, `arch:<id>`, `up:<id>`. */
+  researched: string[];
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -231,12 +246,14 @@ export function createGame(): GameState {
     weeks: [],
     best: 0,
     known: [],
-    archs: ARCHS.filter((a) => a.fans === 0 && a.location === 'garage').map((a) => a.id),
+    archs: ARCHS.filter((a) => a.research === 0 && a.fans === 0 && a.location === 'garage').map((a) => a.id),
     nextId: 1,
     location: 'garage',
     staff: [],
     hires: 0,
     seen: [],
+    rp: 0,
+    researched: [],
   };
   log(n, 'Tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir un PC.');
   return n;
@@ -285,20 +302,139 @@ export function staffPoints(s: GameState): { tech: number; design: number } {
 }
 
 /** Candidats du moment : tirés d'une graine (semaine, embauches) ; recharger ne les change pas. */
-export function candidates(s: GameState): Omit<Employee, 'id' | 'hiredWeek'>[] {
+export type Candidate = Omit<Employee, 'id' | 'hiredWeek' | 'trained'>;
+
+/** Candidats du moment pour un rôle : tirés d'une graine (semaine, embauches) ; recharger ne les change pas. */
+export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] {
   const year = dateOf(s.week).year;
   const used = new Set(s.staff.map((e) => e.name));
   const pool = STAFF.names.filter((x) => !used.has(x));
+  const tag = role === 'ingenieur' ? '' : `${role}:`;
   return Array.from({ length: STAFF.candidates }, (_, i) => {
-    const r = (k: string) => seeded(`cand:${s.week}:${s.hires}:${i}:${k}`);
+    const r = (k: string) => seeded(`cand:${tag}${s.week}:${s.hires}:${i}:${k}`);
     const total = STAFF.base + STAFF.perYear * (year - 1) + Math.floor(r('t') * (STAFF.spread + 1));
-    const share = 0.2 + 0.6 * r('s');
-    const tech = Math.round(total * share);
-    const design = total - tech;
     const salary = Math.round((total * STAFF.salaryPerPoint * (0.85 + 0.3 * r('p'))) / 100) * 100;
     const name = pool.length ? pool[Math.floor(r('n') * pool.length)] : `Recrue ${s.hires + i + 1}`;
-    return { name, tech, design, salary };
+    if (role === 'chercheur') return { name, role, tech: 0, design: 0, research: total, salary };
+    const share = 0.2 + 0.6 * r('s');
+    const tech = Math.round(total * share);
+    return { name, role, tech, design: total - tech, research: 0, salary };
   });
+}
+
+// ------------------------------------------------------------------ Recherche
+
+/** Somme des effets des améliorations recherchées (0,15 = +15 %). */
+export function bonus(s: GameState, effect: UpgradeEffect): number {
+  return UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
+}
+
+/** Multiplicateur de fabrication : lieu (usine) et améliorations. */
+export function fabOf(s: GameState): number {
+  return locationDef(s.location).fab * (1 + bonus(s, 'fab'));
+}
+
+/** Points de recherche attendus cette semaine : développement en cours et chercheurs. */
+export function researchPerWeek(s: GameState): { dev: number; staff: number } {
+  const dev = devProducts(s)
+    .filter((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions')
+    .reduce((a, p) => a + RESEARCH.dev[phaseIndex(p)], 0);
+  return { dev, staff: Math.round(s.staff.reduce((a, e) => a + e.research, 0) * RESEARCH.perStat) };
+}
+
+export type ResearchKind = 'arch' | 'part' | 'upgrade';
+
+export interface ResearchItem {
+  id: string;
+  kind: ResearchKind;
+  label: string;
+  blurb: string;
+  /** Emplacement du composant (Processeur, Noyau…) ; vide sinon. */
+  group: string;
+  cost: number;
+  state: 'done' | 'ready' | 'locked';
+  lock: string | null;
+}
+
+export function partCost(c: ComponentDef): number {
+  return Math.round(c.tech * RESEARCH.partFactor);
+}
+
+/** Toutes les recherches, avec leur état pour cette partie. */
+export function researchItems(s: GameState): ResearchItem[] {
+  const year = dateOf(s.week).year;
+  const order = LOCATIONS.map((l) => l.id);
+  const items: ResearchItem[] = [];
+  for (const a of ARCHS.filter((x) => x.research > 0)) {
+    const lock =
+      order.indexOf(s.location) < order.indexOf(a.location) ? `Il faut l’${locationDef(a.location).label.toLowerCase()}.` : s.fans < a.fans ? `Il faut ${num(a.fans)} fans.` : null;
+    const doneA = s.archs.includes(a.id);
+    items.push({ id: `arch:${a.id}`, kind: 'arch', label: a.label, blurb: a.blurb, group: '', cost: a.research, state: doneA ? 'done' : lock ? 'locked' : 'ready', lock: doneA ? null : lock });
+  }
+  for (const sl of [...slotsOf('pc'), ...slotsOf('os')]) {
+    for (const c of sl.parts.filter((x) => x.year > 1)) {
+      const id = `part:${c.id}`;
+      const doneP = s.researched.includes(id);
+      const lock = c.year > year ? `Disponible en année ${c.year}.` : null;
+      items.push({ id, kind: 'part', label: c.label, blurb: `${sl.label} · Technique ${c.tech}`, group: sl.label, cost: partCost(c), state: doneP ? 'done' : lock ? 'locked' : 'ready', lock: doneP ? null : lock });
+    }
+  }
+  for (const u of UPGRADES) {
+    const id = `up:${u.id}`;
+    const doneU = s.researched.includes(id);
+    const req = u.requires ? UPGRADES.find((x) => x.id === u.requires)! : null;
+    const lock = req && !s.researched.includes(`up:${req.id}`) ? `Après « ${req.label} ».` : null;
+    items.push({ id, kind: 'upgrade', label: u.label, blurb: u.blurb, group: '', cost: u.cost, state: doneU ? 'done' : lock ? 'locked' : 'ready', lock: doneU ? null : lock });
+  }
+  return items;
+}
+
+/** Identifiants de recherche connus (validation des sauvegardes). */
+export const RESEARCH_IDS: string[] = [
+  ...ARCHS.filter((a) => a.research > 0).map((a) => `arch:${a.id}`),
+  ...ALL_PARTS.filter((c) => c.year > 1).map((c) => `part:${c.id}`),
+  ...UPGRADES.map((u) => `up:${u.id}`),
+];
+
+export function research(s: GameState, id: string): Result {
+  const it = researchItems(s).find((x) => x.id === id);
+  if (!it) return fail('Recherche inconnue.');
+  if (it.state === 'done') return fail('Déjà recherché.');
+  if (it.lock) return fail(it.lock);
+  if (s.rp < it.cost) return fail(`Il manque ${num(it.cost - s.rp)} points de recherche.`);
+  const n = clone(s);
+  n.rp -= it.cost;
+  n.researched.push(id);
+  if (it.kind === 'arch') {
+    const aid = id.slice(5) as ArchId;
+    if (!n.archs.includes(aid)) n.archs.push(aid);
+  }
+  log(n, `Recherche terminée : ${it.label}.`);
+  return done(n, `Recherche terminée : ${it.label}.`);
+}
+
+export type TrainStat = 'tech' | 'design' | 'research';
+
+export function trainCost(e: Employee): number {
+  return STAFF.train.base + STAFF.train.step * e.trained;
+}
+
+/** Formation : +2 sur une stat, payée en points de recherche ; le salaire suit. */
+export function train(s: GameState, eid: string, stat: TrainStat): Result {
+  const e0 = s.staff.find((x) => x.id === eid);
+  if (!e0) return fail('Employé inconnu.');
+  if ((e0.role === 'chercheur') !== (stat === 'research')) return fail(e0.role === 'chercheur' ? 'Un chercheur se forme en Recherche.' : 'Un ingénieur se forme en Technique ou en Design.');
+  const cost = trainCost(e0);
+  if (s.rp < cost) return fail(`Il manque ${num(cost - s.rp)} points de recherche.`);
+  const n = clone(s);
+  const e = n.staff.find((x) => x.id === eid)!;
+  e[stat] += STAFF.train.gain;
+  e.trained += 1;
+  e.salary += STAFF.train.gain * STAFF.salaryPerPoint;
+  n.rp -= cost;
+  const name = stat === 'tech' ? 'Technique' : stat === 'design' ? 'Design' : 'Recherche';
+  log(n, `${e.name} suit une formation : ${name} +${STAFF.train.gain}.`);
+  return done(n, `${e.name} : ${name} +${STAFF.train.gain}.`);
 }
 
 /** Semaines d'une phase pour ce produit (grands projets plus longs). */
@@ -318,12 +454,20 @@ export function waitingDecision(s: GameState): boolean {
 export function archLock(s: GameState, a: ArchDef): string | null {
   if (s.archs.includes(a.id)) return null;
   if (a.location !== 'garage' && s.location !== a.location) return `Il faut l’${locationDef(a.location).label.toLowerCase()}.`;
-  return `Il faut ${num(a.fans)} fans.`;
+  if (s.fans < a.fans) return `Il faut ${num(a.fans)} fans.`;
+  return `À rechercher : ${num(a.research)} points.`;
 }
 
+/** Composants utilisables : sortis cette année ou avant, et recherchés (sauf ceux de l'année 1). */
 export function partsAvailable(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
   const year = dateOf(s.week).year;
-  return slotsOf(arch)[slot].parts.filter((c) => c.year <= year);
+  return slotsOf(arch)[slot].parts.filter((c) => c.year <= year && (c.year === 1 || s.researched.includes(`part:${c.id}`)));
+}
+
+/** Composants sortis mais pas encore recherchés, pour un emplacement. */
+export function partsToResearch(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
+  const year = dateOf(s.week).year;
+  return slotsOf(arch)[slot].parts.filter((c) => c.year > 1 && c.year <= year && !s.researched.includes(`part:${c.id}`));
 }
 
 export function partById(arch: ArchId, slot: number, id: string): ComponentDef | undefined {
@@ -500,16 +644,16 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   const p = getP(n, pid);
   p.status = 'market';
   p.price = price;
-  p.unitCost = unitCostOf(p, locationDef(n.location).fab);
+  p.unitCost = unitCostOf(p, fabOf(n));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
-  const bonus = Math.round((p.score ?? 1) ** 2 * 6);
-  p.fansGained += bonus;
-  n.fans += bonus;
+  const gain = Math.round((p.score ?? 1) ** 2 * 6 * (1 + bonus(n, 'fans')));
+  p.fansGained += gain;
+  n.fans += gain;
   const k = `${p.arch}:${p.audience}`;
   if (!n.known.includes(k)) n.known.push(k);
   n.inbox = n.inbox.filter((i) => !(i.kind === 'review' && i.ref === pid));
-  log(n, `« ${p.name} » sort à ${eur(p.unitPrice)} : +${num(bonus)} fans.`);
+  log(n, `« ${p.name} » sort à ${eur(p.unitPrice)} : +${num(gain)} fans.`);
   unlockArchs(n);
   return done(n, `« ${p.name} » est en vente.`);
 }
@@ -523,13 +667,19 @@ export function ack(s: GameState, iid: string): Result {
   return done(n);
 }
 
+/** Annonce (une fois) chaque architecture devenue recherchable ; celles sans coût se débloquent seules. */
 function unlockArchs(n: GameState): void {
   const order = LOCATIONS.map((l) => l.id);
   for (const a of ARCHS) {
-    if (!n.archs.includes(a.id) && n.fans >= a.fans && order.indexOf(n.location) >= order.indexOf(a.location)) {
+    if (n.archs.includes(a.id) || n.fans < a.fans || order.indexOf(n.location) < order.indexOf(a.location)) continue;
+    if (a.research === 0) {
       n.archs.push(a.id);
       log(n, `Nouvelle architecture : ${a.label}.`);
       inbox(n, 'unlock', a.id, `Nouvelle architecture : ${a.label}`, [a.blurb]);
+    } else if (!n.seen.includes(`arch:${a.id}`)) {
+      n.seen.push(`arch:${a.id}`);
+      log(n, `${a.label} peut être recherché (${num(a.research)} points).`);
+      inbox(n, 'unlock', `arch:${a.id}`, `${a.label} à rechercher`, [a.blurb, `Coût : ${num(a.research)} points de recherche.`, 'Recherche-le depuis l’onglet Recherche du bureau.']);
     }
   }
   // Annonce (une fois) qu'un nouveau lieu est à portée.
@@ -560,19 +710,19 @@ export function moveTo(s: GameState, loc: LocationId): Result {
   return done(n, `Bienvenue dans ton ${next.label.toLowerCase()} : ${next.seats} postes pour ton équipe.`);
 }
 
-export function hire(s: GameState, index: number): Result {
+export function hire(s: GameState, index: number, role: Role = 'ingenieur'): Result {
   const loc = locationDef(s.location);
   if (s.staff.length >= loc.seats) return fail(loc.seats ? `Plus de place : ${loc.seats} postes au maximum.` : 'Pas de place au garage : déménage dans un atelier.');
-  const c = candidates(s)[index];
+  const c = candidates(s, role)[index];
   if (!c) return fail('Candidat inconnu.');
   const fee = c.salary * STAFF.feeWeeks;
   if (s.cash < fee) return fail(`Il manque ${eur(fee - s.cash)} pour les frais de recrutement.`);
   const n = clone(s);
   const id = newId(n, 'e');
-  n.staff.push({ id, name: c.name, tech: c.tech, design: c.design, salary: c.salary, hiredWeek: n.week });
+  n.staff.push({ id, name: c.name, role: c.role, tech: c.tech, design: c.design, research: c.research, trained: 0, salary: c.salary, hiredWeek: n.week });
   n.hires += 1;
   post(n, `${id}:recrutement`, -fee, 'charges', `Recrutement · ${c.name}`);
-  log(n, `${c.name} rejoint l’équipe (Technique ${c.tech}, Design ${c.design}).`);
+  log(n, c.role === 'chercheur' ? `${c.name} rejoint l’équipe comme chercheur (Recherche ${c.research}).` : `${c.name} rejoint l’équipe (Technique ${c.tech}, Design ${c.design}).`);
   return done(n, `${c.name} rejoint l’équipe.`);
 }
 
@@ -598,6 +748,9 @@ export function tick(s: GameState): Result {
   // Développement : une semaine de travail dans la phase en cours ; l'équipe se partage entre les produits actifs.
   const active = devProducts(n).filter((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions');
   const team = staffPoints(n);
+  const devMult = 1 + bonus(n, 'dev');
+  // Les chercheurs travaillent chaque semaine, même sans produit en cours.
+  n.rp += researchPerWeek(n).staff;
   // Les produits finis la même semaine sont notés face aux mêmes attentes ; le record est mis à jour après.
   const finished: Product[] = [];
   for (const p of active) {
@@ -607,11 +760,13 @@ export function tick(s: GameState): Result {
     const last = p.phaseWeek === weeks - 1;
     const share = (v: number) => (last ? v - Math.floor(v / weeks) * (weeks - 1) : Math.floor(v / weeks));
     const f = STAFF.focus[ph];
-    const t = share(tot.tech) + Math.round((team.tech * f.tech) / active.length);
-    const d = share(tot.design) + Math.round((team.design * f.design) / active.length);
+    const t = Math.round((share(tot.tech) + (team.tech * f.tech) / active.length) * devMult);
+    const d = Math.round((share(tot.design) + (team.design * f.design) / active.length) * devMult);
+    const r = RESEARCH.dev[ph];
     p.tech += t;
     p.design += d;
-    p.dev.push({ week: n.week, tech: t, design: d });
+    n.rp += r;
+    p.dev.push({ week: n.week, tech: t, design: d, research: r });
     p.phaseWeek += 1;
     if (p.phaseWeek >= weeks) {
       p.phaseWeek = 0;
@@ -631,7 +786,7 @@ export function tick(s: GameState): Result {
     const age = n.week - q.releaseWeek!;
     const pr = PRICES.find((x) => x.id === q.price)!;
     const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
-    const fanBoost = 1 + Math.min(2, n.fans / 3000);
+    const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
     q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
@@ -664,10 +819,9 @@ export function tick(s: GameState): Result {
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
     const y = dateOf(n.week).year;
-    const fresh = ARCHS.flatMap((a) => (a.id !== 'pc' && a.id !== 'os' ? [] : slotsOf(a.id).flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label}`))));
-    const uniq = [...new Set(fresh)];
-    log(n, `Année ${y}.${uniq.length ? ` Nouveaux composants : ${uniq.join(', ')}.` : ''}`);
-    if (uniq.length) inbox(n, 'unlock', null, `Année ${y} : nouveaux composants`, uniq);
+    const fresh = [...slotsOf('pc'), ...slotsOf('os')].flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
+    log(n, `Année ${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);
+    if (fresh.length) inbox(n, 'unlock', null, `Année ${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
   }
   return done(n);
 }

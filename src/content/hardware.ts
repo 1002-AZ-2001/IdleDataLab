@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 2;
+export const GAME_VERSION = 3;
 export const START_CASH = 1_500_000;
 /** Loyer du garage et salaire du fondateur, chaque semaine. */
 export const WEEKLY_COST = 30_000;
@@ -60,8 +60,49 @@ export const STAFF = {
     { tech: 1.25, design: 0.75 },
     { tech: 0.75, design: 1.25 },
   ],
+  /** Rôles proposés au recrutement : ingénieurs (Technique, Design) ou chercheurs (Recherche). */
+  roles: ['ingenieur', 'chercheur'] as const,
+  /** Formation : +2 points sur une stat ; coût en points de recherche (base + par formation déjà suivie). */
+  train: { gain: 2, base: 20, step: 10 },
   names: ['Inès', 'Hugo', 'Léa', 'Malik', 'Chloé', 'Yanis', 'Sarah', 'Noah', 'Camille', 'Adam', 'Jade', 'Lucas', 'Manon', 'Rayan', 'Zoé', 'Théo', 'Nina', 'Samir', 'Lina', 'Tom'],
 };
+export type Role = (typeof STAFF.roles)[number];
+
+/**
+ * Recherche : points gagnés à chaque semaine de développement (selon la phase) et par les chercheurs.
+ * Ils débloquent les composants (à partir de l'année 2), les architectures, la formation et les améliorations.
+ */
+export const RESEARCH = {
+  /** Points par produit actif et par semaine : conception, prototype, finitions. */
+  dev: [4, 2, 2],
+  /** Points par semaine pour chaque point de Recherche d'un chercheur. */
+  perStat: 0.5,
+  /** Coût d'un composant = sa Technique × ce facteur. */
+  partFactor: 0.6,
+};
+
+export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans';
+
+export interface UpgradeDef {
+  id: string;
+  label: string;
+  blurb: string;
+  cost: number;
+  effect: UpgradeEffect;
+  /** +0,15 = +15 % (points de dev, ventes, fans) ; −0,1 = −10 % (fabrication). */
+  value: number;
+  requires?: string;
+}
+
+export const UPGRADES: UpgradeDef[] = [
+  { id: 'communaute', label: 'Communauté', blurb: 'Un forum et des lettres d’information : +25 % de fans à chaque sortie.', cost: 40, effect: 'fans', value: 0.25 },
+  { id: 'sav', label: 'Service après-vente', blurb: 'Des clients rassurés achètent plus : ventes +10 %.', cost: 50, effect: 'sales', value: 0.1 },
+  { id: 'outils', label: 'Outils de conception', blurb: 'Logiciels de CAO : +15 % de points de développement.', cost: 60, effect: 'dev', value: 0.15 },
+  { id: 'chaine', label: 'Chaîne optimisée', blurb: 'Moins de rebuts : fabrication −10 %.', cost: 80, effect: 'fab', value: -0.1 },
+  { id: 'simulation', label: 'Simulation numérique', blurb: 'Prototypes virtuels : encore +15 % de points de développement.', cost: 200, effect: 'dev', value: 0.15, requires: 'outils' },
+  { id: 'marketing', label: 'Campagnes ciblées', blurb: 'Publicité au bon endroit : ventes +15 %.', cost: 160, effect: 'sales', value: 0.15, requires: 'sav' },
+];
+
 /** Une année de jeu : 12 mois de 4 semaines. */
 export const WEEKS_PER_MONTH = 4;
 export const MONTHS_PER_YEAR = 12;
@@ -88,8 +129,10 @@ export interface ArchDef {
   rivals: number;
   /** Affinité avec chaque clientèle : 3 = +++, 0 = à éviter. */
   affinity: Record<AudienceId, Affinity>;
-  /** Fans requis pour débloquer la carte. */
+  /** Fans requis pour pouvoir rechercher l'architecture. */
   fans: number;
+  /** Points de recherche pour la débloquer (0 = disponible d'emblée). */
+  research: number;
   /** Logiciel : les composants sont des modules, payés au développement et non à l'unité. */
   software: boolean;
   /** Lieu requis (grands projets : usine). */
@@ -112,6 +155,7 @@ export const ARCHS: ArchDef[] = [
     rivals: 30,
     affinity: { bureau: 3, joueurs: 3, createurs: 2, entreprises: 1 },
     fans: 0,
+    research: 0,
     software: false,
     location: 'garage',
     weeksMult: 1,
@@ -128,6 +172,7 @@ export const ARCHS: ArchDef[] = [
     rivals: 10,
     affinity: { bureau: 1, joueurs: 0, createurs: 2, entreprises: 3 },
     fans: 400,
+    research: 25,
     software: false,
     location: 'garage',
     weeksMult: 1,
@@ -144,6 +189,7 @@ export const ARCHS: ArchDef[] = [
     rivals: 90,
     affinity: { bureau: 3, joueurs: 2, createurs: 2, entreprises: 2 },
     fans: 1500,
+    research: 50,
     software: true,
     location: 'garage',
     weeksMult: 1,
@@ -160,6 +206,7 @@ export const ARCHS: ArchDef[] = [
     rivals: 40,
     affinity: { bureau: 1, joueurs: 3, createurs: 1, entreprises: 0 },
     fans: 10_000,
+    research: 150,
     software: false,
     location: 'usine',
     weeksMult: 1.5,
@@ -176,6 +223,7 @@ export const ARCHS: ArchDef[] = [
     rivals: 3,
     affinity: { bureau: 0, joueurs: 0, createurs: 2, entreprises: 3 },
     fans: 10_000,
+    research: 200,
     software: false,
     location: 'usine',
     weeksMult: 1.5,
@@ -230,6 +278,9 @@ const HW_SLOTS: SlotDef[] = [
       { id: 'cpu2', label: 'Double cœur 2 GHz', tech: 35, cost: 11_000, year: 1 },
       { id: 'cpu3', label: 'Quatre cœurs 3 GHz', tech: 55, cost: 18_000, year: 2 },
       { id: 'cpu4', label: 'Huit cœurs 4 GHz', tech: 80, cost: 26_000, year: 3 },
+      { id: 'cpu5', label: 'Douze cœurs 4,5 GHz', tech: 105, cost: 35_000, year: 4 },
+      { id: 'cpu6', label: 'Seize cœurs 5 GHz', tech: 135, cost: 46_000, year: 5 },
+      { id: 'cpu7', label: 'Vingt-quatre cœurs', tech: 175, cost: 60_000, year: 6 },
     ],
   },
   {
@@ -241,6 +292,9 @@ const HW_SLOTS: SlotDef[] = [
       { id: 'ram2', label: '4 Go', tech: 28, cost: 5_500, year: 1 },
       { id: 'ram3', label: '8 Go', tech: 45, cost: 9_000, year: 2 },
       { id: 'ram4', label: '16 Go', tech: 65, cost: 14_000, year: 3 },
+      { id: 'ram5', label: '32 Go', tech: 85, cost: 19_000, year: 4 },
+      { id: 'ram6', label: '64 Go', tech: 110, cost: 25_000, year: 5 },
+      { id: 'ram7', label: '128 Go', tech: 140, cost: 33_000, year: 6 },
     ],
   },
   {
@@ -252,6 +306,9 @@ const HW_SLOTS: SlotDef[] = [
       { id: 'mb2', label: 'Standard', tech: 22, cost: 7_000, year: 1 },
       { id: 'mb3', label: 'Avancée', tech: 36, cost: 11_000, year: 2 },
       { id: 'mb4', label: 'Pro', tech: 52, cost: 16_000, year: 3 },
+      { id: 'mb5', label: 'Gaming', tech: 68, cost: 21_000, year: 4 },
+      { id: 'mb6', label: 'Station', tech: 88, cost: 28_000, year: 5 },
+      { id: 'mb7', label: 'Bi-processeur', tech: 112, cost: 37_000, year: 6 },
     ],
   },
 ];
@@ -266,6 +323,9 @@ const OS_SLOTS: SlotDef[] = [
       { id: 'k2', label: 'Multitâche', tech: 35, cost: 50_000, year: 1 },
       { id: 'k3', label: 'Multicœur', tech: 55, cost: 120_000, year: 2 },
       { id: 'k4', label: 'Temps réel', tech: 80, cost: 250_000, year: 3 },
+      { id: 'k5', label: 'Distribué', tech: 105, cost: 400_000, year: 4 },
+      { id: 'k6', label: 'Virtualisé', tech: 135, cost: 600_000, year: 5 },
+      { id: 'k7', label: 'Micro-noyau sûr', tech: 175, cost: 850_000, year: 6 },
     ],
   },
   {
@@ -277,6 +337,9 @@ const OS_SLOTS: SlotDef[] = [
       { id: 'd2', label: 'Étendus', tech: 28, cost: 40_000, year: 1 },
       { id: 'd3', label: 'Universels', tech: 45, cost: 100_000, year: 2 },
       { id: 'd4', label: 'Certifiés', tech: 65, cost: 200_000, year: 3 },
+      { id: 'd5', label: 'Prêts à l’emploi', tech: 85, cost: 320_000, year: 4 },
+      { id: 'd6', label: 'Auto-réparants', tech: 110, cost: 480_000, year: 5 },
+      { id: 'd7', label: 'Avec IA embarquée', tech: 140, cost: 700_000, year: 6 },
     ],
   },
   {
@@ -288,9 +351,15 @@ const OS_SLOTS: SlotDef[] = [
       { id: 'u2', label: 'Fenêtres', tech: 22, cost: 30_000, year: 1 },
       { id: 'u3', label: 'Bureau 3D', tech: 36, cost: 80_000, year: 2 },
       { id: 'u4', label: 'Tactile', tech: 52, cost: 160_000, year: 3 },
+      { id: 'u5', label: 'Vocale', tech: 68, cost: 250_000, year: 4 },
+      { id: 'u6', label: 'Réalité mixte', tech: 88, cost: 380_000, year: 5 },
+      { id: 'u7', label: 'Neuronale', tech: 112, cost: 550_000, year: 6 },
     ],
   },
 ];
+
+/** Tous les composants (matériel et modules logiciels), pour la recherche. */
+export const ALL_PARTS: ComponentDef[] = [...HW_SLOTS, ...OS_SLOTS].flatMap((x) => x.parts);
 
 export function slotsOf(arch: ArchId): SlotDef[] {
   return arch === 'os' ? OS_SLOTS : HW_SLOTS;

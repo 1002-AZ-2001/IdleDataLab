@@ -2,8 +2,8 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, slotsOf, styleOf } from '../content/hardware';
-import type { GameState } from './engine';
+import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { RESEARCH_IDS, type GameState } from './engine';
 
 export const SAVE_FORMAT = 'idledatalab-hardware';
 
@@ -52,10 +52,24 @@ const unique = (ids: unknown[], p: string) => {
 const STATUSES = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review', 'market', 'retired'] as const;
 const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review'];
 
-/** Version 1 (Lot 1) : un garage, pas d'équipe. */
+/**
+ * Version 1 (0.10) : un garage, pas d'équipe.
+ * Version 2 (0.11) : pas de recherche ; on garde les composants et architectures déjà disponibles.
+ */
 function migrate(raw: unknown): unknown {
-  const w = obj(raw, 'La partie');
-  if (w.version === 1) return { ...w, version: 2, location: 'garage', staff: [], hires: 0, seen: [] };
+  let w = obj(raw, 'La partie');
+  if (w.version === 1) w = { ...w, version: 2, location: 'garage', staff: [], hires: 0, seen: [] };
+  if (w.version === 2) {
+    const week = typeof w.week === 'number' ? w.week : 1;
+    const year = Math.floor((week - 1) / WEEKS_PER_YEAR) + 1;
+    const archs = Array.isArray(w.archs) ? (w.archs as string[]) : [];
+    const researched = [
+      ...ARCHS.filter((a) => a.research > 0 && archs.includes(a.id)).map((a) => `arch:${a.id}`),
+      ...ALL_PARTS.filter((c) => c.year > 1 && c.year <= year).map((c) => `part:${c.id}`),
+    ];
+    const staff = Array.isArray(w.staff) ? w.staff.map((e) => (typeof e === 'object' && e ? { role: 'ingenieur', research: 0, trained: 0, ...e } : e)) : w.staff;
+    w = { ...w, version: 3, rp: 0, researched, staff };
+  }
   return w;
 }
 
@@ -64,10 +78,16 @@ function checkWorld(raw: unknown): GameState {
   if (w.version !== GAME_VERSION) throw new E('version de partie inconnue');
   const loc = LOCATIONS.find((l) => l.id === oneOf(w.location, 'Le lieu', LOCATIONS.map((x) => x.id)))!;
   int(w.hires, 'Les embauches', 0);
+  int(w.rp, 'Les points de recherche', 0);
+  const researched = list(w.researched, 'Les recherches').map((x) => oneOf(x, 'Une recherche', RESEARCH_IDS));
+  unique(researched, 'Les recherches');
   list(w.seen, 'Les annonces').forEach((x) => str(x, 'Une annonce', 40));
   const staff = list(w.staff, 'L’équipe').map((x) => {
     const e = obj(x, 'Un employé');
     str(e.name, 'Le nom d’un employé', 40);
+    oneOf(e.role, 'Le rôle d’un employé', STAFF.roles);
+    int(e.research, 'La recherche d’un employé', 0, 1_000);
+    int(e.trained, 'Les formations d’un employé', 0, 1_000);
     int(e.tech, 'La technique d’un employé', 0, 1_000);
     int(e.design, 'Le design d’un employé', 0, 1_000);
     int(e.salary, 'Le salaire d’un employé', 0);
@@ -168,7 +188,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (o.version !== 1 && o.version !== GAME_VERSION) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (o.version !== 1 && o.version !== 2 && o.version !== GAME_VERSION) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const world = checkWorld(migrate(o.world));
     return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };
