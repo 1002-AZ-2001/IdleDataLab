@@ -2,6 +2,11 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.11.1]
+
+- Correctif : deux produits terminés la même semaine à l'usine sont notés face aux mêmes attentes du marché ; le second n'est plus pénalisé.
+- Correctif : à la sortie d'un produit fabriqué à l'usine, la marge affichée tient compte de la remise de fabrication de −20 %.
+
 ## [0.11.0]
 
 - **Atelier et usine** (icône immeuble, en haut) : avec assez de fans et d'argent, le jeu t'annonce un nouveau lieu. Tu déménages quand tu veux.
