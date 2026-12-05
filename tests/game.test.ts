@@ -140,16 +140,24 @@ describe('sortie et ventes', () => {
     expect(s.cash).toBeGreaterThan(START_CASH);
   });
 
-  it('les fans débloquent le serveur ; une nouvelle année débloque des composants', () => {
+  it('les fans rendent le serveur recherchable ; une nouvelle année apporte des composants à rechercher', async () => {
+    const { research } = await import('../src/game/engine');
     let s = createGame();
     s = { ...s, fans: 450 };
     s = ok(tick(s));
+    expect(s.archs).not.toContain('server');
+    expect(s.inbox.filter((i) => i.ref === 'arch:server')).toHaveLength(1);
+    expect(research(s, 'arch:server').ok).toBe(false); // pas assez de points
+    s = ok(research({ ...s, rp: 30 }, 'arch:server'));
     expect(s.archs).toContain('server');
-    expect(s.inbox.some((i) => i.kind === 'unlock')).toBe(true);
+    expect(s.rp).toBe(5);
     let y = createGame();
     y = ticks(y, WEEKS_PER_YEAR);
-    expect(partsAvailable(y, 'pc', 0).map((c) => c.id)).toContain('cpu3');
+    expect(partsAvailable(y, 'pc', 0).map((c) => c.id)).not.toContain('cpu3');
     expect(y.inbox.some((i) => i.title.includes('Année 2'))).toBe(true);
+    expect(research(y, 'part:cpu4').ok).toBe(false); // année 3
+    y = ok(research({ ...y, rp: 100 }, 'part:cpu3'));
+    expect(partsAvailable(y, 'pc', 0).map((c) => c.id)).toContain('cpu3');
   });
 
   it('un OS paie ses modules au développement et coûte peu à produire', () => {
@@ -292,6 +300,8 @@ describe('lot 2 : lieux, équipe, usine', () => {
     expect(startProduct(rich(s, 0, 10_000), 'console', 'joueurs', 'Box').ok).toBe(false); // usine requise
     s = ok(moveTo(rich(s, 32_000_000, 10_000), 'usine'));
     s = ok(tick(s));
+    expect(s.archs).not.toContain('console');
+    s = ok((await import('../src/game/engine')).research({ ...s, rp: 150 }, 'arch:console'));
     expect(s.archs).toContain('console');
     s = ok(startProduct(s, 'console', 'joueurs', 'Box'));
     s = ok(startProduct(s, 'pc', 'joueurs', 'Atlas'));
@@ -346,5 +356,89 @@ describe('revue de code (lot 2)', () => {
       expect(pa.reviews).toEqual(pb.reviews);
     }
     expect(a.best).toBe(b.best);
+  });
+});
+
+describe('lot 3 : recherche', () => {
+  const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
+
+  it('le développement rapporte des points, plus en conception', () => {
+    let s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    s = ok(tick(s));
+    expect(s.rp).toBe(4);
+    const built = buildPc(createGame(), 'Atlas');
+    expect(built.rp).toBe(2 * 4 + 3 * 2 + 2 * 2);
+    expect(built.products[0].dev.every((d) => (d.research ?? 0) > 0)).toBe(true);
+  });
+
+  it('un chercheur produit des points chaque semaine, même sans produit', async () => {
+    const { moveTo, hire, candidates } = await import('../src/game/engine');
+    let s = ok(moveTo(gift(createGame(), 6_000_000, 1_000), 'atelier'));
+    const c = candidates(s, 'chercheur')[0];
+    expect(c.role).toBe('chercheur');
+    expect(c.tech + c.design).toBe(0);
+    expect(c.research).toBeGreaterThan(0);
+    s = ok(hire(s, 0, 'chercheur'));
+    const a = ok(tick(s));
+    expect(a.rp - s.rp).toBe(Math.round(c.research * 0.5));
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(a, 1)))).ok).toBe(true);
+  });
+
+  it('la formation coûte des points, augmente la stat et le salaire', async () => {
+    const { moveTo, hire, train } = await import('../src/game/engine');
+    let s = ok(moveTo(gift(createGame(), 6_000_000, 1_000), 'atelier'));
+    s = ok(hire(s, 0));
+    const e = s.staff[0];
+    expect(train(s, e.id, 'tech').ok).toBe(false); // pas de points
+    expect(train({ ...s, rp: 100 }, e.id, 'research').ok).toBe(false); // ingénieur
+    let t = ok(train({ ...s, rp: 100 }, e.id, 'tech'));
+    expect(t.staff[0].tech).toBe(e.tech + 2);
+    expect(t.staff[0].salary).toBe(e.salary + 10_000);
+    expect(t.rp).toBe(80);
+    t = ok(train(t, e.id, 'design'));
+    expect(t.rp).toBe(50); // 20 puis 30
+  });
+
+  it('les améliorations agissent : fabrication, fans, points de développement', async () => {
+    const { research, fabOf } = await import('../src/game/engine');
+    const base = buildPc(createGame(), 'Ref');
+    const up = ok(research(ok(research(ok(research({ ...base, rp: 500 }, 'up:chaine')), 'up:communaute')), 'up:outils'));
+    expect(fabOf(up)).toBeCloseTo(0.9);
+    const a = ok(releaseProduct(base, base.products[0].id, 'juste'));
+    const b = ok(releaseProduct(up, up.products[0].id, 'juste'));
+    expect(b.products[0].unitCost).toBe(Math.round((a.products[0].unitCost * 0.9) / 100) * 100);
+    expect(b.fans).toBeGreaterThan(a.fans);
+    expect(research({ ...base, rp: 500 }, 'up:simulation').ok).toBe(false); // après « Outils »
+    const p1 = ok(tick(ok(startProduct(createGame(), 'pc', 'joueurs', 'X')))).products[0];
+    const g = ok(research({ ...createGame(), rp: 60 }, 'up:outils'));
+    const p2 = ok(tick(ok(startProduct(g, 'pc', 'joueurs', 'X')))).products[0];
+    expect(p2.tech).toBeGreaterThan(p1.tech);
+  });
+
+  it('relit une sauvegarde 0.11 (version 2) en gardant composants et architectures', () => {
+    let s = createGame();
+    s = { ...s, week: WEEKS_PER_YEAR * 2 + 1, archs: ['pc', 'server'] };
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 2;
+    old.world.version = 2;
+    delete old.world.rp;
+    delete old.world.researched;
+    old.world.staff = [];
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.researched).toEqual(expect.arrayContaining(['arch:server', 'part:cpu3', 'part:cpu4', 'part:k4']));
+    expect(v.save.world.researched).not.toContain('part:cpu5');
+    expect(partsAvailable(v.save.world, 'pc', 0).map((c) => c.id)).toContain('cpu4');
+  });
+
+  it('refuse une recherche inconnue ou des points négatifs', () => {
+    const s = createGame();
+    const a = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    a.world.researched = ['up:inconnu'];
+    expect(validateSave(a).ok).toBe(false);
+    const b = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    b.world.rp = -1;
+    expect(validateSave(b).ok).toBe(false);
   });
 });

@@ -14,6 +14,8 @@ import {
   eur,
   modulesCost,
   num,
+  dateOf,
+  partCost,
   partsAvailable,
   phasePoints,
   unitCostOf,
@@ -201,7 +203,22 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
 
 // ------------------------------------------------------------------ Matériel
 
-export function HardwareDialog({ world, product, readOnly, onClose, onConfirm }: { world: GameState; product: Product; readOnly: boolean; onClose(): void; onConfirm(parts: string[], effort: number[]): void }) {
+export function HardwareDialog({
+  world,
+  product,
+  readOnly,
+  onClose,
+  onConfirm,
+  onResearch,
+}: {
+  world: GameState;
+  product: Product;
+  readOnly: boolean;
+  onClose(): void;
+  onConfirm(parts: string[], effort: number[]): void;
+  /** Recherche un composant depuis la fenêtre (vrai si c'est fait). */
+  onResearch?(id: string): boolean;
+}) {
   const slots = slotsOf(product.arch);
   const sw = archDef(product.arch).software;
   const [parts, setParts] = useState<string[]>(() => slots.map((_, i) => partsAvailable(world, product.arch, i).at(-1)!.id));
@@ -249,20 +266,26 @@ export function HardwareDialog({ world, product, readOnly, onClose, onConfirm }:
               <Icon name={ic(sl.icon)} size={18} /> {sl.label}
             </h3>
             <div className="g-parts" role="group" aria-label={`${sl.label} : choix`}>
-              {slotsOf(product.arch)[i].parts.map((c) => {
+              {slotsOf(product.arch)[i]
+                .parts.filter((c) => c.year <= dateOf(world.week).year + 1)
+                .map((c) => {
                 const ok = partsAvailable(world, product.arch, i).some((x) => x.id === c.id);
+                const toResearch = !ok && c.year <= dateOf(world.week).year;
                 return (
                   <button
                     key={c.id}
                     type="button"
                     className="g-part"
                     aria-pressed={parts[i] === c.id}
-                    disabled={!ok || readOnly}
-                    onClick={() => setParts((p) => p.map((x, k) => (k === i ? c.id : x)))}
-                    title={ok ? undefined : `Disponible en année ${c.year}`}
+                    disabled={readOnly || (!ok && !(toResearch && onResearch && world.rp >= partCost(c)))}
+                    onClick={() => {
+                      if (!ok && !onResearch?.(`part:${c.id}`)) return;
+                      setParts((p) => p.map((x, k) => (k === i ? c.id : x)));
+                    }}
+                    title={ok ? undefined : toResearch ? (world.rp >= partCost(c) ? `Rechercher pour ${partCost(c)} points` : `Il faut ${partCost(c)} points de recherche (tu en as ${world.rp})`) : `Disponible en année ${c.year}`}
                   >
                     <strong>{c.label}</strong>
-                    <span>{ok ? `Tech ${c.tech} · ${sw ? (c.cost ? eur(c.cost) : 'gratuit') : `${eur(c.cost)}/u`}` : `Année ${c.year}`}</span>
+                    <span>{ok ? `Tech ${c.tech} · ${sw ? (c.cost ? eur(c.cost) : 'gratuit') : `${eur(c.cost)}/u`}` : toResearch ? `Rechercher · ${partCost(c)} pts` : `Année ${c.year}`}</span>
                   </button>
                 );
               })}

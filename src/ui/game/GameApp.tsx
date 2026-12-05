@@ -5,7 +5,7 @@
  * onglet masqué ou pause. Rien n'avance hors ligne : le jeu fermé, le calendrier est figé.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PHASES, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
+import { PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
 import {
   archDef,
   audienceDef,
@@ -22,6 +22,7 @@ import {
   phaseIndex,
   phaseWeeks,
   releaseProduct,
+  research,
   seeded,
   startProduct,
   tick,
@@ -212,27 +213,35 @@ export function GameApp({ session, updates }: Props) {
   const fresh = devs.filter((p) => p.dev.at(-1)?.week === lastWeek);
   const freshKey = fresh.map((p) => p.id).join(',');
   const bubbles = useMemo<Bubble[]>(() => {
-    if (reduced || !fresh.length) return [];
-    const tot = fresh.reduce((a, p) => ({ tech: a.tech + p.dev.at(-1)!.tech, design: a.design + p.dev.at(-1)!.design }), { tech: 0, design: 0 });
-    // Phase jouée la semaine écoulée : celle du statut, ou la précédente si une décision vient de l'arrêter.
-    const q = fresh[0];
-    const ph = q.status === 'needHardware' ? 0 : q.status === 'needStyle' ? 1 : q.status === 'review' ? 2 : phaseIndex(q);
-    const f = STAFF.focus[ph];
-    const workers = s.staff.map((e, i) => ({ seat: i + 1, tech: Math.round(e.tech * f.tech), design: Math.round(e.design * f.design) }));
-    const founder = {
-      seat: 0,
-      tech: Math.max(0, tot.tech - workers.reduce((a, w) => a + w.tech, 0)),
-      design: Math.max(0, tot.design - workers.reduce((a, w) => a + w.design, 0)),
-    };
-    const make = (seat: number, kind: 'tech' | 'design', pts: number, cap: number) =>
-      Array.from({ length: Math.min(cap, Math.ceil(pts / 5)) }, (_, i) => ({
+    if (reduced) return [];
+    const make = (seat: number, kind: Bubble['kind'], pts: number, cap: number, per = 5) =>
+      Array.from({ length: Math.min(cap, Math.ceil(pts / per)) }, (_, i) => ({
         key: `${lastWeek}-${seat}-${kind}-${i}`,
         seat,
         kind,
         dx: Math.round((seeded(`${seat}:${lastWeek}:${kind}:${i}`) * 2 - 1) * 26),
         delay: seeded(`${seat}:${lastWeek}:${kind}:${i}:d`) * 0.7,
       }));
-    return [founder, ...workers].flatMap((w) => [...make(w.seat, 'tech', w.tech, w.seat ? 3 : 6), ...make(w.seat, 'design', w.design, w.seat ? 3 : 6)]);
+    // Les chercheurs font sortir des bulles R chaque semaine, même sans produit en cours.
+    const lab = s.staff.flatMap((e, i) => (e.role === 'chercheur' ? make(i + 1, 'research', e.research * RESEARCH.perStat, 3, 2) : []));
+    if (!fresh.length) return lab;
+    const tot = fresh.reduce((a, p) => ({ tech: a.tech + p.dev.at(-1)!.tech, design: a.design + p.dev.at(-1)!.design }), { tech: 0, design: 0 });
+    const rp = fresh.reduce((a, p) => a + (p.dev.at(-1)!.research ?? 0), 0);
+    // Phase jouée la semaine écoulée : celle du statut, ou la précédente si une décision vient de l'arrêter.
+    const q = fresh[0];
+    const ph = q.status === 'needHardware' ? 0 : q.status === 'needStyle' ? 1 : q.status === 'review' ? 2 : phaseIndex(q);
+    const f = STAFF.focus[ph];
+    const workers = s.staff.map((e, i) => ({ seat: i + 1, tech: Math.round(e.tech * f.tech), design: Math.round(e.design * f.design) })).filter((w) => w.tech + w.design > 0);
+    const founder = {
+      seat: 0,
+      tech: Math.max(0, tot.tech - workers.reduce((a, w) => a + w.tech, 0)),
+      design: Math.max(0, tot.design - workers.reduce((a, w) => a + w.design, 0)),
+    };
+    return [
+      ...[founder, ...workers].flatMap((w) => [...make(w.seat, 'tech', w.tech, w.seat ? 3 : 6), ...make(w.seat, 'design', w.design, w.seat ? 3 : 6)]),
+      ...make(0, 'research', rp, 3, 2),
+      ...lab,
+    ];
   }, [freshKey, lastWeek, reduced, s.staff]);
 
   const onGarage = (t: GarageTarget) => {
@@ -268,6 +277,9 @@ export function GameApp({ session, updates }: Props) {
           </button>
           <button type="button" className="g-icon tip-below" aria-label="Entreprise : lieu et équipe" data-tip="Entreprise" onClick={() => setOffice('entreprise')}>
             <Icon name="building" size={18} />
+          </button>
+          <button type="button" className="g-icon tip-below" aria-label="Recherche" data-tip="Recherche" onClick={() => setOffice('recherche')}>
+            <Icon name="test" size={18} />
           </button>
           <button type="button" className="g-icon tip-below" aria-label="Journal" data-tip="Journal" onClick={() => setOffice('journal')}>
             <Icon name="list" size={18} />
@@ -309,6 +321,14 @@ export function GameApp({ session, updates }: Props) {
             <dt>Fans</dt>
             <dd>
               <strong>{num(s.fans)}</strong>
+            </dd>
+          </div>
+          <div>
+            <dt>Recherche</dt>
+            <dd>
+              <button type="button" className="g-rp" aria-label={`${num(s.rp)} points de recherche : ouvrir la recherche`} onClick={() => setOffice('recherche')}>
+                {num(s.rp)} pts
+              </button>
             </dd>
           </div>
         </dl>
@@ -387,6 +407,7 @@ export function GameApp({ session, updates }: Props) {
           onConfirm={(parts, effort) => {
             if (session.run((w) => chooseHardware(w, target.id, parts, effort))) setDialog('none');
           }}
+          onResearch={(id) => session.run((w) => research(w, id))}
         />
       )}
       {dialog === 'style' && target?.status === 'needStyle' && (
