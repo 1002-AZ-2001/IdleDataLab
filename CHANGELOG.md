@@ -2,6 +2,18 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [Non publié]
+
+- **Recherche** (icône fiole, en haut) : des points de recherche s'accumulent pendant le développement, en bulles R violettes.
+  - **Chercheurs** : un nouveau rôle au recrutement, dès l'atelier. Ils produisent des points chaque semaine, même sans produit en cours, et portent une blouse blanche.
+  - **Composants** : de nouveaux composants sortent chaque année jusqu'à l'an 6 ; il faut les rechercher. Possible aussi depuis la fenêtre Composants.
+  - **Architectures** : Serveur, OS, Console et Supercalculateur se recherchent une fois les fans atteints.
+  - **Améliorations** : communauté, service après-vente, outils de conception, chaîne optimisée, simulation numérique, campagnes ciblées.
+  - **Formation** : +2 points sur une stat d'un employé.
+- Une partie de la 0.11 s'ouvre sans perte : ce qui était déjà débloqué reste acquis.
+- Correctif : les bulles Technique et Design ont retrouvé leurs couleurs (bleu et orange).
+- L'horloge passe sur deux lignes sur téléphone et écrans moyens.
+
 ## [0.11.1]
 
 - Correctif : deux produits terminés la même semaine à l'usine sont notés face aux mêmes attentes du marché ; le second n'est plus pénalisé.

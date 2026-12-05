@@ -8,9 +8,9 @@ Tu démarres seul dans un garage avec 15 000 €. Le loyer et ton salaire coûte
 
 Chaque produit suit les mêmes étapes :
 
-1. **Nouveau produit** : choisis une architecture (PC au départ ; Serveur à 400 fans, OS à 1 500 fans), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
+1. **Nouveau produit** : choisis une architecture (PC au départ ; Serveur à 400 fans et OS à 1 500 fans, après recherche), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
 2. **Conception** (2 semaines) : des bulles bleues (Technique) et orange (Design) sortent de l'écran du fondateur.
-3. **Composants** : un composant par emplacement (processeur, mémoire, carte mère ; pour un OS : noyau, pilotes, interface) et 6 crans d'effort à répartir. De meilleurs composants sortent chaque année.
+3. **Composants** : un composant par emplacement (processeur, mémoire, carte mère ; pour un OS : noyau, pilotes, interface) et 6 crans d'effort à répartir. De meilleurs composants sortent chaque année ; il faut les rechercher.
 4. **Prototype** (3 semaines).
 5. **Esthétique** : forme, finition et couleur, avec un aperçu. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
 6. **Finitions** (2 semaines).
@@ -31,6 +31,15 @@ La note dépend de la qualité (Technique + Design face à ce que le marché att
 Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (50 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
 
 Les grands projets de l'usine (Console, Supercalculateur) prennent 1,5 fois plus de temps et coûtent plus cher, mais visent de gros marchés ou des machines très chères.
+
+**La recherche** (icône fiole, en haut, ou le compteur violet de l'horloge) : chaque semaine de développement rapporte des points de recherche, en bulles R violettes (4 points en conception, 2 au prototype et aux finitions). Les chercheurs, recrutés dès l'atelier, en produisent chaque semaine, même sans produit en cours (0,5 point par point de Recherche). Ils occupent un poste comme les ingénieurs.
+
+| Ce que la recherche débloque | Coût |
+| --- | --- |
+| Composants : ceux de l'année 1 sont offerts ; les nouveaux sortent chaque année jusqu'à l'an 6 et se recherchent (aussi depuis la fenêtre Composants). | Technique du composant × 0,6 |
+| Architectures, une fois les fans atteints : Serveur (400 fans), OS (1 500), Console et Supercalculateur (10 000, usine). | 25, 50, 150, 200 |
+| Améliorations : Communauté (fans +25 %), Service après-vente (ventes +10 %), Outils de conception (développement +15 %), Chaîne optimisée (fabrication −10 %), puis Simulation numérique (+15 %) et Campagnes ciblées (ventes +15 %). | 40 à 200 |
+| Formation : +2 points sur une stat d'un employé ; son salaire suit. | 20, puis +10 par formation |
 
 ## Démarrer en local
 

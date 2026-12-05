@@ -26,4 +26,15 @@ Règles communes :
 
 Équilibrage simulé (bot qui joue parfaitement) : atelier vers la semaine 89, usine vers l'an 4. Un joueur réel ira moins vite.
 
-Limite connue : après 7 ans environ, les notes baissent, car les attentes montent de 30 % par an alors que l'équipe ne progresse pas. Pistes pour un lot suivant : formation des employés, recherche, renouvellement des candidats plus forts.
+Limite du lot 2 (après 7 ans, les notes baissaient faute de progression de l'équipe) : traitée par le lot 3.
+
+## Lot 3 — Recherche (fait)
+
+- Points de recherche : bulles R violettes pendant le développement (plus en conception) et chercheurs, rôle à part dès l'atelier, qui produisent chaque semaine.
+- Onglet Recherche du bureau : composants (nouveaux chaque année jusqu'à l'an 6), architectures (après les fans), améliorations d'entreprise, formation des employés.
+- Recherche d'un composant directement depuis la fenêtre Composants.
+- Sauvegarde v3, migration des parties du lot 2 (ce qui était déjà débloqué reste acquis).
+
+Équilibrage simulé sur 10 ans (bot qui achète les composants, recrute un chercheur pour 4 postes et forme les ingénieurs) : notes moyennes de 5 la première année, 8 à 9 en usine ; Console vers l'an 8, Supercalculateur vers l'an 10. Le même bot sans recherche s'effondre (notes sous 3 dès l'an 3) : la recherche est indispensable.
+
+Limite connue : une Console très bien notée relève les attentes pour tous les produits (le record), donc un serveur sorti juste après plafonne vers 6. C'est voulu, mais à surveiller.
