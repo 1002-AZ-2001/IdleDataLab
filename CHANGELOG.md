@@ -2,7 +2,7 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## [Non publié]
+## [0.12.0]
 
 - **Recherche** (icône fiole, en haut) : des points de recherche s'accumulent pendant le développement, en bulles R violettes.
   - **Chercheurs** : un nouveau rôle au recrutement, dès l'atelier. Ils produisent des points chaque semaine, même sans produit en cours, et portent une blouse blanche.
