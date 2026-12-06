@@ -8,7 +8,8 @@
 import type { KeyboardEvent } from 'react';
 import { styleOf, type LocationId } from '../../content/hardware';
 import { activeContracts, calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../game/engine';
-import { P, TH, TW, pts } from './iso';
+import { P, TH, TW, pts, wallMatrix } from './iso';
+import { PreviewArt } from './Preview';
 import { faceColors, protoVolumes } from './protoVolumes';
 
 export type GarageTarget = 'desk' | 'bench' | 'wall';
@@ -351,20 +352,25 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       <circle cx={P(0, door + 0.15, 50)[0]} cy={P(0, door + 0.15, 50)[1]} r={2.2} fill="#8c6b43" />
 
       {/* affiches des produits sortis (mur droit) */}
-      <g role="button" tabIndex={0} aria-label={`Mur des produits : ${released.length} produit(s). Ouvrir les statistiques.`} className="g-hit" onClick={() => onOpen('wall')} onKeyDown={key(() => onOpen('wall'))}>
+      <g role="button" tabIndex={0} aria-label={`Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`} className="g-hit" onClick={() => onOpen('wall')} onKeyDown={key(() => onOpen('wall'))}>
         {[0, 1, 2].map((i) => {
           const p = released[i];
-          const x0 = (L.line ? 2.6 : 0.6) + i * 0.85;
+          const x0 = (L.line ? 2.6 : 0.6) + i * 1.45;
           const z0 = L.line ? 92 : 72;
-          const [cx, cy] = P(x0 + 0.34, 0, z0 + 54);
+          const [cx, cy] = P(x0 + 0.65, 0, z0 + 70);
           const fresh = p && p.releaseWeek !== null && world.week - p.releaseWeek <= 1;
           const sold = p?.history.find((h) => h.week === world.week - 1)?.units ?? 0;
           return p ? (
             <g key={p.id}>
               <g className={fresh ? 'g-poster is-new' : 'g-poster'}>
-                <WallR x0={x0} x1={x0 + 0.68} z0={z0} z1={z0 + 54} fill={['#b0412d', '#2f5e9e', '#5f45a3'][i]} stroke="#fdf6e3" />
-                <WallR x0={x0 + 0.08} x1={x0 + 0.6} z0={z0 + 10} z1={z0 + 40} fill="#fdf6e3" />
-                <text x={P(x0 + 0.34, 0, z0 + 25)[0]} y={P(x0 + 0.34, 0, z0 + 25)[1] + 3} fontSize={6} textAnchor="middle" fill="#2b2a33">
+                <WallR x0={x0} x1={x0 + 1.3} z0={z0} z1={z0 + 70} fill={['#b0412d', '#2f5e9e', '#5f45a3'][i]} stroke="#fdf6e3" />
+                <WallR x0={x0 + 0.08} x1={x0 + 1.22} z0={z0 + 6} z1={z0 + 66} fill="#fdf6e3" />
+                {p.style && (
+                  <g transform={wallMatrix(x0 + 0.1, 1.1, z0 + 64, 27)}>
+                    <PreviewArt arch={p.arch} style={p.style} />
+                  </g>
+                )}
+                <text x={P(x0 + 0.65, 0, z0 + 18)[0]} y={P(x0 + 0.65, 0, z0 + 18)[1] + 3} fontSize={7} textAnchor="middle" fill="#2b2a33">
                   {p.score}/10
                 </text>
               </g>
@@ -379,7 +385,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
               )}
             </g>
           ) : (
-            <WallR key={i} x0={x0} x1={x0 + 0.68} z0={z0} z1={z0 + 54} fill="none" stroke="#ffffff55" dash />
+            <WallR key={i} x0={x0} x1={x0 + 1.3} z0={z0} z1={z0 + 70} fill="none" stroke="#ffffff55" dash />
           );
         })}
       </g>

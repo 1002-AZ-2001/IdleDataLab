@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { styleOf, type ArchId } from '../src/content/hardware';
+import { P, wallMatrix } from '../src/ui/game/iso';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
 const HW: ArchId[] = ['calc', 'pc', 'console', 'server', 'supercalc', 'portable', 'mobile'];
@@ -34,5 +35,14 @@ describe('lot 10 : prototype en volumes', () => {
     expect(faceColors('#c8443a', 'translucide', 'body').opacity).toBeLessThan(1);
     expect(faceColors('#c8443a', 'plastique', 'body').opacity).toBe(1);
     expect(faceColors('#808080', 'alu', 'body').top).not.toBe(faceColors('#808080', 'plastique', 'body').top);
+  });
+});
+
+describe('lot 10 : affiches', () => {
+  it('wallMatrix projette le dessin sur le mur droit', () => {
+    const m = wallMatrix(0.7, 1.1, 136, 27).match(/matrix\(([^)]+)\)/)![1].split(/[ ,]+/).map(Number);
+    const at = (u: number, v: number) => [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]];
+    for (const [u, v, x, z] of [[0, 0, 0.7, 136], [160, 0, 1.8, 136], [0, 120, 0.7, 109]] as const)
+      at(u, v).forEach((n, i) => expect(n).toBeCloseTo(P(x, 0, z)[i], 6));
   });
 });
