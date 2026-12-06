@@ -1248,15 +1248,15 @@ describe('lot 8 : atelier', () => {
   it('esthétique : options datées, détail connu, accord sur 4 axes', async () => {
     const { styleOptions } = await import('../src/game/engine');
     const s0 = newGame();
-    expect(styleOptions(s0, 'pc').shapes.map((x) => x.id)).not.toContain('ultrafin');
+    expect(styleOptions(s0, 'pc').shapes.map((x) => x.id)).not.toContain('mini');
     expect(styleOptions(s0, 'pc').details.map((x) => x.id)).not.toContain('led');
-    expect(styleOptions({ ...s0, week: 40 * WEEKS_PER_YEAR + 1 }, 'pc').shapes.map((x) => x.id)).toContain('ultrafin');
+    expect(styleOptions({ ...s0, week: 44 * WEEKS_PER_YEAR + 1 }, 'pc').shapes.map((x) => x.id)).toContain('mini');
     let s = ok(startProduct(s0, 'pc', 'joueurs', 'Atlas'));
     const id = devProduct(s)!.id;
     s = ticks(s, PHASES[0].weeks);
     s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]));
     s = ticks(s, PHASES[1].weeks);
-    expect(chooseStyle(s, id, { shape: 'ultrafin', finish: 'metal', color: 'noir', detail: 'aucun' }).ok).toBe(false);
+    expect(chooseStyle(s, id, { shape: 'mini', finish: 'metal', color: 'noir', detail: 'aucun' }).ok).toBe(false);
     expect(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir', detail: 'paillettes' }).ok).toBe(false);
     const a = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir', detail: 'bandes' }));
     const p = a.products.find((x) => x.id === id)!;
@@ -1285,5 +1285,84 @@ describe('lot 8 : atelier', () => {
     const b = buildPc({ ...newGame(), companyName: 'Atari' }, 'Atlas');
     const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
     expect(s.journal.some((j) => j.text.startsWith('Atari sort « Atlas »'))).toBe(true);
+  });
+});
+
+describe('lot 9 : vitrine', () => {
+  const HW = ['calc', 'server', 'console', 'pc', 'supercalc', 'portable', 'mobile'] as const;
+  const BASE = {
+    shapes: { tour: [15, 3_000], compact: [22, 4_500], rack: [18, 6_000] },
+    finishes: { plastique: [10, 0], metal: [20, 4_000], alu: [32, 11_000] },
+    details: { aucun: [0, 0], bandes: [6, 500], logo: [10, 1_500] },
+  } as const;
+
+  it('chaque produit matériel garde les options de base, sans date et aux valeurs 0.17', async () => {
+    const { styleOf } = await import('../src/content/hardware');
+    for (const a of HW) {
+      const st = styleOf(a);
+      for (const axis of ['shapes', 'finishes', 'details'] as const)
+        for (const [id, [design, cost]] of Object.entries(BASE[axis])) {
+          const o = st[axis].find((x) => x.id === id);
+          expect(o, `${a} ${axis} ${id}`).toBeDefined();
+          expect(o!.year).toBeUndefined();
+          expect(o!.hidden).toBeFalsy();
+          expect([o!.design, o!.cost]).toEqual([design, cost]);
+        }
+    }
+  });
+
+  it('catalogues propres : libellés, dates et Design des options propres', async () => {
+    const { styleOf } = await import('../src/content/hardware');
+    const lab = (a: (typeof HW)[number], id: string) => styleOf(a).shapes.find((x) => x.id === id)?.label;
+    expect(lab('calc', 'compact')).toBe('De poche');
+    expect(lab('calc', 'tour')).toBe('À imprimante');
+    expect(lab('console', 'rack')).toBe('Borne d’arcade');
+    expect(lab('server', 'rack')).toBe('Baie 19 pouces');
+    expect(lab('mobile', 'compact')).toBe('Tactile');
+    const year = (a: (typeof HW)[number], label: string) =>
+      [...styleOf(a).shapes, ...styleOf(a).finishes, ...styleOf(a).details].find((x) => x.label === label && !x.hidden)?.year;
+    expect(year('calc', 'Scientifique')).toBe(1972);
+    expect(year('calc', 'Graphique')).toBe(1985);
+    expect(year('calc', 'Cellule solaire')).toBe(1976);
+    expect(year('pc', 'Tour')).toBe(1987);
+    expect(year('pc', 'Mini PC')).toBe(2013);
+    expect(year('console', 'À cartouches')).toBe(1976);
+    expect(year('console', 'Hybride')).toBe(2017);
+    expect(year('server', 'Lames')).toBe(2001);
+    expect(year('supercalc', 'Grappe de PC')).toBe(1994);
+    expect(year('portable', 'Notebook')).toBe(1989);
+    expect(year('mobile', 'Pliable')).toBe(2018);
+    expect(year('mobile', 'Lecteur d’empreintes')).toBe(2013);
+    for (const a of HW) {
+      const st = styleOf(a);
+      expect(st.shapes.filter((x) => !x.hidden).length).toBeGreaterThanOrEqual(4);
+      const base = new Set(['tour', 'compact', 'rack', 'plastique', 'metal', 'alu', 'aucun', 'bandes', 'logo']);
+      for (const o of [...st.shapes, ...st.finishes, ...st.details].filter((x) => !x.hidden && !base.has(x.id))) {
+        expect(o.design, `${a} ${o.id}`).toBeGreaterThanOrEqual(12);
+        expect(o.design, `${a} ${o.id}`).toBeLessThanOrEqual(34);
+      }
+      for (const axis of ['shapes', 'finishes', 'details'] as const) expect(new Set(st[axis].map((x) => x.id)).size).toBe(st[axis].length);
+    }
+  });
+
+  it('options 0.17 absentes : cachées, reconnues par la sauvegarde, refusées au choix', async () => {
+    const { styleOf } = await import('../src/content/hardware');
+    const { styleOptions } = await import('../src/game/engine');
+    const old = styleOf('calc').shapes.find((x) => x.id === 'ultrafin');
+    expect(old?.hidden).toBe(true);
+    expect(old?.design).toBe(30);
+    const late = { ...newGame(), week: 40 * WEEKS_PER_YEAR + 1 };
+    expect(styleOptions(late, 'calc').shapes.map((x) => x.id)).not.toContain('ultrafin');
+    expect(styleOptions(newGame(), 'calc').shapes.map((x) => x.id)).toEqual(expect.arrayContaining(['tour', 'compact', 'rack']));
+    let s = ok(startProduct(late, 'calc', 'bureau', 'Calc'));
+    const id = devProduct(s)!.id;
+    s = ticks(s, PHASES[0].weeks);
+    const parts = slotsOf('calc').map((sl) => sl.parts[0].id);
+    s = ok(chooseHardware(s, id, parts, parts.map(() => 2)));
+    s = ticks(s, PHASES[1].weeks);
+    expect(chooseStyle(s, id, { shape: 'ultrafin', finish: 'plastique', color: 'blanc', detail: 'aucun' }).ok).toBe(false);
+    const a = ok(chooseStyle(s, id, { shape: 'compact', finish: 'plastique', color: 'blanc', detail: 'aucun' }));
+    const legacy = { ...a, products: a.products.map((p) => (p.id === id ? { ...p, style: { ...p.style!, shape: 'ultrafin' } } : p)) };
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(legacy, 1)))).ok).toBe(true);
   });
 });
