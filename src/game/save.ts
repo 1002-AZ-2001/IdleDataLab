@@ -2,7 +2,7 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, effortTotal, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, EFFORT, GAME_VERSION, effortTotal, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { INVESTMENTS, MILESTONES } from '../content/career';
@@ -63,6 +63,8 @@ const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions'
  * Version 4 (0.13) : ni contrats, ni salons, ni hype.
  * Version 5 (0.14) : ni concurrents, ni gammes ; chaque produit devient sa propre gamme.
  * Version 6 (0.15) : ni jalons, ni investissements ; les jalons déjà atteints sont marqués au chargement, sans récompense.
+ * Version 7 (0.16) : pas de nom d'entreprise.
+ * Version 8 (0.19) : ni soldes, ni successeurs.
  */
 function migrate(raw: unknown): unknown {
   let w = obj(raw, 'La partie');
@@ -95,6 +97,10 @@ function migrate(raw: unknown): unknown {
   }
   if (w.version === 6) w = { ...w, version: 7, milestones: [], investments: [], bought: {} };
   if (w.version === 7) w = { ...w, version: 8, companyName: 'Mon entreprise' };
+  if (w.version === 8) {
+    const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { discount: 0, prev: null, ...p } : p)) : w.products;
+    w = { ...w, version: 9, products };
+  }
   return w;
 }
 
@@ -141,7 +147,7 @@ function checkWorld(raw: unknown): GameState {
   list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
   const inboxIds = list(w.inbox, 'Les messages').map((x) => {
     const i = obj(x, 'Un message');
-    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival', 'milestone'] as const);
+    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival', 'milestone', 'line'] as const);
     if (i.ref !== null) str(i.ref, 'La référence d’un message', 40);
     str(i.title, 'Le titre d’un message');
     list(i.lines, 'Les lignes d’un message').forEach((l) => str(l, 'Une ligne de message'));
@@ -202,12 +208,16 @@ function checkWorld(raw: unknown): GameState {
     const line = str(p.line, 'La gamme d’un produit', 32);
     if (!line.trim()) throw new E('La gamme d’un produit invalide');
     real(p.lineBonus, 'L’effet de gamme', LINE.min, LINE.max);
+    if (!DISCOUNTS.some((d) => d.pct === p.discount)) throw new E('Le solde d’un produit est invalide');
+    if (p.prev !== null) str(p.prev, 'Le prédécesseur d’un produit', 40);
     return p;
   });
   unique(
     products.map((p) => p.id),
     'Les produits',
   );
+  const ids = new Set(products.map((p) => p.id));
+  for (const p of products) if (p.prev !== null && (p.prev === p.id || !ids.has(p.prev))) throw new E('Le prédécesseur d’un produit est inconnu');
   const lineArch = new Map<string, unknown>();
   for (const p of products) {
     const k = (p.line as string).toLowerCase();
@@ -292,7 +302,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

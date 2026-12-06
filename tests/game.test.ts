@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { EFFORT, PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
+  cannibalizedBy,
+  discountProduct,
+  retireProduct,
+  salePrice,
+  prefillHardware,
+  prefillStyle,
+  successorName,
   baseScore,
   chooseHardware,
   chooseStyle,
@@ -561,7 +568,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(8);
+    expect(v.save.world.version).toBe(9);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -764,7 +771,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(8);
+    expect(v.save.world.version).toBe(9);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -910,7 +917,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(8);
+    expect(g.version).toBe(9);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -932,7 +939,7 @@ describe('lot 7 : carrière', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(8);
+    expect(w.version).toBe(9);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1136,7 +1143,7 @@ describe('lot 8 : atelier', () => {
   });
 
   it('nom d’entreprise : par défaut ou choisi à la création', () => {
-    expect(createGame().version).toBe(8);
+    expect(createGame().version).toBe(9);
     expect(createGame().companyName).toBe('Mon entreprise');
     expect(createGame('Atari').companyName).toBe('Atari');
   });
@@ -1161,7 +1168,7 @@ describe('lot 8 : atelier', () => {
     const v = validateSave(v7Save());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(8);
+    expect(v.save.world.version).toBe(9);
     expect(v.save.world.companyName).toBe('Mon entreprise');
     expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
   });
@@ -1364,5 +1371,176 @@ describe('lot 9 : vitrine', () => {
     const a = ok(chooseStyle(s, id, { shape: 'compact', finish: 'plastique', color: 'blanc', detail: 'aucun' }));
     const legacy = { ...a, products: a.products.map((p) => (p.id === id ? { ...p, style: { ...p.style!, shape: 'ultrafin' } } : p)) };
     expect(validateSave(JSON.parse(JSON.stringify(makeSave(legacy, 1)))).ok).toBe(true);
+  });
+});
+
+describe('lot 11 : générations', () => {
+  const released = (name = 'Atlas') => {
+    const b = buildPc(newGame(), name);
+    return ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+  };
+
+  it('nouvelle partie en version 9 ; un produit neuf n’est ni soldé ni successeur', () => {
+    const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
+    expect(n.version).toBe(9);
+    expect(n.products[0].discount).toBe(0);
+    expect(n.products[0].prev).toBeNull();
+  });
+
+  it('relit une sauvegarde 0.19 (version 8) : discount 0, prev null, chiffres inchangés', () => {
+    const w = released();
+    const old = JSON.parse(JSON.stringify(w)) as Record<string, unknown>;
+    old.version = 8;
+    old.products = (old.products as Record<string, unknown>[]).map(({ discount: _d, prev: _p, ...rest }) => rest);
+    const v = validateSave({ ...makeSave(w, 1), version: 8, world: old });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.products[0]).toMatchObject({ discount: 0, prev: null, unitPrice: w.products[0].unitPrice });
+    expect(v.save.world.cash).toBe(w.cash);
+  });
+
+  it('refuse un solde hors paliers ou un prédécesseur inconnu', () => {
+    const w = released();
+    const check = (patch: object) => validateSave(JSON.parse(JSON.stringify(makeSave({ ...w, products: w.products.map((p) => ({ ...p, ...patch })) }, 1))));
+    expect(check({ discount: 30 }).ok).toBe(false);
+    expect(check({ prev: 'p999' }).ok).toBe(false);
+    expect(check({ discount: 40 }).ok).toBe(true);
+  });
+  it('nom du successeur : romain, nombre, sans numéro, déjà pris', () => {
+    const s = { ...newGame(), products: [{ name: 'CALC II' }] } as unknown as GameState;
+    expect(successorName(s, 'CALC I')).toBe('CALC III');
+    expect(successorName(s, 'CALC XIX')).toBe('CALC XX');
+    expect(successorName(s, 'CALC XX')).toBe('CALC XXI');
+    expect(successorName(s, 'Box 2')).toBe('Box 3');
+    expect(successorName(s, 'Dream')).toBe('Dream II');
+    const huge = { ...newGame(), products: [{ name: 'Box 9007199254740992' }] } as unknown as GameState;
+    expect(successorName(huge, 'Box 9007199254740992')).toBe('Box 9007199254740993');
+    expect(successorName(s, 'Box 99999999999999999999999999')).toBe('Box 100000000000000000000000000');
+    expect(successorName(s, 'calc ii')).toBe('calc III');
+    const long = successorName(s, 'A'.repeat(32));
+    expect(long.length).toBeLessThanOrEqual(32);
+    expect(long.endsWith(' II')).toBe(true);
+  });
+
+  it('successeur : même gamme, lien prev ; refusé hors gamme ou sur un produit non sorti', () => {
+    const w = released();
+    const a = w.products[0];
+    const n = ok(startProduct(w, 'pc', 'joueurs', 'Atlas II', 'Atlas', a.id));
+    expect(n.products.at(-1)).toMatchObject({ prev: a.id, line: 'Atlas', status: 'conception' });
+    const r = startProduct(w, 'pc', 'joueurs', 'X', undefined, a.id);
+    expect(!r.ok && r.error).toBe('Un successeur reste dans la gamme de son prédécesseur.');
+    expect(startProduct(w, 'pc', 'joueurs', 'X', 'Atlas', 'p999').ok).toBe(false);
+    const dev = ok(startProduct(newGame(), 'pc', 'joueurs', 'Proto'));
+    expect(startProduct(dev, 'pc', 'joueurs', 'Proto II', 'Proto', dev.products[0].id).ok).toBe(false);
+  });
+
+  it('préremplissage : choix du prédécesseur gardés, options invalides remplacées', () => {
+    const w = released();
+    const a = w.products[0];
+    let n = ok(startProduct(w, 'pc', 'joueurs', 'Atlas II', 'Atlas', a.id));
+    const sid = n.products.at(-1)!.id;
+    n = ticks(n, PHASES[0].weeks);
+    const succ = () => n.products.find((p) => p.id === sid)!;
+    expect(prefillHardware(n, succ())).toEqual({ parts: a.parts, effort: a.effort });
+    // Prédécesseur hérité : pièce inconnue en tête et effort à 3 crans.
+    const odd = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, parts: ['zzz', ...p.parts!.slice(1)], effort: [2, 2, 2] } : p)) };
+    const fresh = prefillHardware(odd, odd.products.find((p) => p.id === sid)!);
+    const plain = prefillHardware(n, { ...succ(), prev: null });
+    expect(fresh.parts[0]).toBe(plain.parts[0]);
+    expect(fresh.parts.slice(1)).toEqual(a.parts!.slice(1));
+    expect(fresh.effort).toEqual(slotsOf('pc').map(() => EFFORT.perSlot));
+    const hw = prefillHardware(n, succ());
+    n = ok(chooseHardware(n, sid, hw.parts, hw.effort));
+    n = ticks(n, PHASES[1].weeks);
+    expect(prefillStyle(n, succ())).toMatchObject(a.style!);
+    const gone = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, style: { ...p.style!, shape: 'zzz' } } : p)) };
+    const st = prefillStyle(gone, gone.products.find((p) => p.id === sid)!);
+    expect(st.shape).toBe(prefillStyle(n, { ...succ(), prev: null }).shape);
+    expect(st.finish).toBe(a.style!.finish);
+    expect(st.color).toBe(a.style!.color);
+    expect(chooseStyle(n, sid, prefillStyle(n, succ())).ok).toBe(true);
+  });
+  /** Ventes brutes (unités + report) de « Atlas » sur la semaine suivante. */
+  const gain = (w: GameState, id = w.products[0].id) => {
+    const n = ok(tick(w));
+    const q = n.products.find((p) => p.id === id)!;
+    return (q.history.at(-1)?.units ?? 0) + q.acc - w.products.find((p) => p.id === id)!.acc;
+  };
+
+  it('soldes : 0 → 20 → 40 puis refus ; refusé hors vente', () => {
+    const w = released();
+    const id = w.products[0].id;
+    const a = ok(discountProduct(w, id));
+    expect(a.products[0].discount).toBe(20);
+    const b = ok(discountProduct(a, id));
+    expect(b.products[0].discount).toBe(40);
+    expect(discountProduct(b, id).ok).toBe(false);
+    const dev = ok(startProduct(newGame(), 'pc', 'joueurs', 'Proto'));
+    expect(discountProduct(dev, dev.products[0].id).ok).toBe(false);
+    expect(discountProduct(ok(retireProduct(w, id)), id).ok).toBe(false);
+  });
+
+  it('soldes : prix réduit, coût inchangé, demande ×1,35 puis ×1,8', () => {
+    const w = released();
+    const id = w.products[0].id;
+    const w20 = ok(discountProduct(w, id));
+    const w40 = ok(discountProduct(w20, id));
+    expect(gain(w20) / gain(w)).toBeCloseTo(1.35, 2);
+    expect(gain(w40) / gain(w)).toBeCloseTo(1.8, 2);
+    const p = w20.products[0];
+    expect(salePrice(p)).toBe(Math.round((p.unitPrice * 80) / 100));
+    const h = ticks(w20, 3).products[0].history.filter((x) => x.units > 0);
+    expect(h.length).toBeGreaterThan(0);
+    for (const x of h) {
+      expect(x.revenue).toBe(x.units * salePrice(p));
+      expect(x.cost).toBe(x.units * p.unitCost);
+    }
+  });
+
+  it('retrait : statut retired, un rapport, plus de ventes', () => {
+    const w = released();
+    const id = w.products[0].id;
+    const r = ok(retireProduct(w, id));
+    expect(r.products[0].status).toBe('retired');
+    expect(r.inbox.filter((i) => i.kind === 'report' && i.ref === id)).toHaveLength(1);
+    const later = ticks(r, 3);
+    expect(later.products[0].history).toHaveLength(r.products[0].history.length);
+    expect(retireProduct(r, id).ok).toBe(false);
+    const dev = ok(startProduct(newGame(), 'pc', 'joueurs', 'Proto'));
+    expect(retireProduct(dev, dev.products[0].id).ok).toBe(false);
+  });
+
+  it('cannibalisation : même gamme, note au moins égale, déjà sorti, effet unique', () => {
+    const w0 = released();
+    const a0 = { ...w0.products[0], releaseWeek: w0.week - 1, score: 7 };
+    const w = { ...w0, products: [a0] };
+    const b = { ...a0, id: 'pB', name: 'Atlas II', history: [], acc: 0, releaseWeek: w.week, prev: a0.id };
+    const withB = (...bs: object[]) => ({ ...w, products: [a0, ...bs.map((x, i) => ({ ...b, id: `pB${i}`, name: `Atlas ${i + 2}`, ...x }))] }) as GameState;
+    expect(cannibalizedBy(withB({}), a0)?.id).toBe('pB0');
+    expect(gain(withB({})) / gain(w)).toBeCloseTo(0.6, 2);
+    expect(gain(withB({}, {})) / gain(w)).toBeCloseTo(0.6, 2);
+    expect(cannibalizedBy(withB({ score: 6.9 }), a0)).toBeNull();
+    expect(cannibalizedBy(withB({ line: 'Autre' }), a0)).toBeNull();
+    expect(cannibalizedBy(withB({ releaseWeek: w.week + 2 }), a0)).toBeNull();
+    expect(cannibalizedBy(withB({ status: 'retired' }), a0)).toBeNull();
+    expect(cannibalizedBy(withB({ releaseWeek: a0.releaseWeek - 1 }), a0)).toBeNull();
+  });
+
+  it('sortie d’un successeur : nouvelle pour chaque ancien modèle touché', () => {
+    const w = released();
+    const a = w.products[0];
+    const n = ok(startProduct(w, 'pc', 'joueurs', 'Atlas II', 'Atlas', a.id));
+    const bid = n.products.at(-1)!.id;
+    const later = { ...n, week: n.week + 1, products: n.products.map((p) => (p.id === bid ? { ...p, status: 'review' as const, score: a.score, parts: a.parts, effort: a.effort, style: a.style } : p)) };
+    const r = ok(releaseProduct(later, bid, 'juste'));
+    const note = r.inbox.filter((i) => i.kind === 'line' && i.ref === a.id);
+    expect(note).toHaveLength(1);
+    expect(r.inbox.some((i) => i.kind === 'report' && i.ref === a.id)).toBe(false);
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(r, 1)))).ok).toBe(true);
+    expect(note[0].title).toContain('Atlas');
+    expect(note[0].lines.join(' ')).toContain('Atlas II');
+    const weaker = { ...later, products: later.products.map((p) => (p.id === bid ? { ...p, score: (a.score ?? 5) - 1 } : p)) };
+    expect(ok(releaseProduct(weaker, bid, 'juste')).inbox.some((i) => i.ref === a.id)).toBe(false);
   });
 });

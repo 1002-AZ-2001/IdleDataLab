@@ -41,12 +41,14 @@ import {
   type StyleDef,
   type LocationDef,
   type LocationId,
+  DISCOUNTS,
+  type DiscountPct,
   type PriceId,
   type Role,
   type UpgradeEffect,
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
-import { COMPANIES, LINE, RIVAL } from '../content/rivals';
+import { CANNIBAL, COMPANIES, LINE, RIVAL } from '../content/rivals';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -110,6 +112,10 @@ export interface Product {
   line: string;
   /** Effet de la réputation de la gamme sur les ventes, figé à la sortie. */
   lineBonus: number;
+  /** Solde en cours (lot 11) : 0, 20 ou 40 %. */
+  discount: DiscountPct;
+  /** Produit dont celui-ci est le successeur (lot 11). */
+  prev: string | null;
 }
 
 /** Produit sorti (ou annoncé, si `week` est dans le futur) par une entreprise concurrente. */
@@ -166,7 +172,7 @@ export interface LedgerEntry {
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone';
+  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone' | 'line';
   ref: string | null;
   title: string;
   lines: string[];
@@ -713,9 +719,14 @@ function reviewText(score: number, p: Product, parts: { quality: number; balance
 
 // ------------------------------------------------------------------ Commandes
 
-export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string, line?: string): Result {
+export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string, line?: string, prev?: string): Result {
   const busy = projectLock(s);
   if (busy) return fail(busy);
+  if (prev !== undefined) {
+    const before = s.products.find((p) => p.id === prev);
+    if (!before || (before.status !== 'market' && before.status !== 'retired')) return fail('Ce produit n’est pas encore sorti.');
+    if (before.arch !== arch || line === undefined || line.trim().toLowerCase() !== before.line.toLowerCase()) return fail('Un successeur reste dans la gamme de son prédécesseur.');
+  }
   const a = ARCHS.find((x) => x.id === arch);
   if (!a) return fail('Architecture inconnue.');
   const lock = archLock(s, a);
@@ -764,6 +775,8 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     campaigns: [],
     line: lineName,
     lineBonus: 1,
+    discount: 0,
+    prev: prev ?? null,
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
@@ -791,6 +804,51 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], effor
   p.phaseWeek = 0;
   if (extra) post(n, `${pid}:modules`, -extra, 'dev', `Modules · ${p.name}`);
   return done(n);
+}
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX'];
+
+/** Nom numéroté d'un successeur (lot 11) : « CALC I » → « CALC II », « Box 2 » → « Box 3 », « Dream » → « Dream II ». */
+export function successorName(s: GameState, name: string): string {
+  const taken = (x: string) => s.products.some((p) => p.name.toLowerCase() === x.toLowerCase());
+  const m = /^(.*\S)\s+(\S+)$/.exec(name.trim());
+  let base = name.trim();
+  // Entiers exacts : un suffixe au-delà de Number.MAX_SAFE_INTEGER ne doit pas bloquer la boucle.
+  let k = 1n;
+  const arabic = !!m && /^\d+$/.test(m[2]);
+  if (m && arabic) {
+    base = m[1];
+    k = BigInt(m[2]);
+  } else if (m && ROMAN.includes(m[2].toUpperCase())) {
+    base = m[1];
+    k = BigInt(ROMAN.indexOf(m[2].toUpperCase()) + 1);
+  }
+  for (let i = k + 1n; ; i++) {
+    const suffix = arabic || i > BigInt(ROMAN.length) ? String(i) : ROMAN[Number(i) - 1];
+    const cand = `${base.slice(0, Math.max(0, 31 - suffix.length)).trimEnd()} ${suffix}`.trim();
+    if (!taken(cand)) return cand;
+  }
+}
+
+/** Matériel proposé à l'ouverture de la fenêtre : celui du prédécesseur s'il est encore valable, sinon le choix par défaut. */
+export function prefillHardware(s: GameState, p: Product): { parts: string[]; effort: number[] } {
+  const slots = slotsOf(p.arch);
+  const before = p.prev ? s.products.find((x) => x.id === p.prev) : undefined;
+  const parts = slots.map((_, i) => {
+    const avail = partsAvailable(s, p.arch, i);
+    const old = before?.parts?.[i];
+    return old && avail.some((c) => c.id === old) ? old : avail.at(-1)!.id;
+  });
+  const keep = before?.effort && before.effort.length === slots.length;
+  return { parts, effort: keep ? [...before.effort!] : slots.map(() => EFFORT.perSlot) };
+}
+
+/** Esthétique proposée à l'ouverture de la fenêtre : celle du prédécesseur, axe par axe, si elle est encore proposée. */
+export function prefillStyle(s: GameState, p: Product): Style {
+  const st = styleOptions(s, p.arch);
+  const old = p.prev ? s.products.find((x) => x.id === p.prev)?.style : undefined;
+  const pick = (list: { id: string }[], id: string | undefined) => (id && list.some((x) => x.id === id) ? id : list[0].id);
+  return { shape: pick(st.shapes, old?.shape), finish: pick(st.finishes, old?.finish), color: pick(st.colors, old?.color), detail: pick(st.details, old?.detail) };
 }
 
 /** Options d'esthétique déjà apparues cette année-là. */
@@ -846,9 +904,52 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
     log(n, `Déception : « ${p.name} » était très attendu, ${num(lost)} fans s’en vont.`);
     msg += ` Déception : le public l’attendait mieux, −${num(lost)} fans.`;
   }
+  for (const a of n.products.filter((x) => x.status === 'market' && x.id !== p.id && cannibalizedBy(n, x)?.id === p.id)) {
+    inbox(n, 'line', a.id, `${a.name} vend moins`, [`Depuis la sortie de « ${p.name} ».`, 'Tu peux le solder ou le retirer.']);
+  }
   unlockArchs(n);
   checkMilestones(n);
   return done(n, msg);
+}
+
+/** Prix de vente effectif, solde compris (centimes). */
+export function salePrice(p: Product): number {
+  return Math.round((p.unitPrice * (100 - p.discount)) / 100);
+}
+
+/** Successeur de la même gamme, en vente et au moins aussi bien noté, qui fait baisser les ventes de `p` (lot 11). */
+export function cannibalizedBy(s: GameState, p: Product): Product | null {
+  if (p.releaseWeek === null) return null;
+  const line = p.line.toLowerCase();
+  return (
+    s.products.find(
+      (b) => b.id !== p.id && b.status === 'market' && b.line.toLowerCase() === line && b.releaseWeek !== null && b.releaseWeek > p.releaseWeek! && b.releaseWeek <= s.week && (b.score ?? 0) >= (p.score ?? 0),
+    ) ?? null
+  );
+}
+
+/** Solde un produit en vente : 0 → 20 %, puis 20 → 40 %. */
+export function discountProduct(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.status !== 'market') return fail('Ce produit n’est pas en vente.');
+  const next = DISCOUNTS.find((d) => d.pct > p0.discount);
+  if (!next) return fail('Ce produit est déjà soldé au maximum.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.discount = next.pct;
+  log(n, `« ${p.name} » soldé à −${next.pct} %.`);
+  return done(n);
+}
+
+/** Retire un produit du catalogue avant la fin de sa courbe de ventes. */
+export function retireProduct(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.status !== 'market') return fail('Ce produit n’est pas en vente.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  log(n, `« ${p.name} » retiré du catalogue.`);
+  retire(n, p);
+  return done(n);
 }
 
 export function ack(s: GameState, iid: string): Result {
@@ -987,10 +1088,12 @@ export function tick(s: GameState): Result {
     const pr = PRICES.find((x) => x.id === q.price)!;
     const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
-    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus;
+    const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
+    const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
+    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus;
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
-    const revenue = units * q.unitPrice;
+    const revenue = units * salePrice(q);
     const cost = units * q.unitCost;
     const r = anonRivals(a, year) + n.rivals.filter((x) => x.arch === q.arch).reduce((t, x) => t + rivalUnits(x, n.week), 0);
     if (units) {
@@ -1001,16 +1104,7 @@ export function tick(s: GameState): Result {
     const f = Math.round(units * Math.max(0, (q.score ?? 0) - 5) * 0.5);
     q.fansGained += f;
     n.fans += f;
-    if (age + 1 >= SALES_CURVE.length) {
-      q.status = 'retired';
-      const t = productTotals(q);
-      log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-      inbox(n, 'report', q.id, `${q.name} : terminé !`, [
-        `${num(t.units)} unités vendues`,
-        `Bénéfice : ${eur(t.profit - devCostOf(n, q))}`,
-        `+${num(q.fansGained)} fans`,
-      ]);
-    }
+    if (age + 1 >= SALES_CURVE.length) retire(n, q);
   }
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
@@ -1031,6 +1125,14 @@ export function tick(s: GameState): Result {
     if (fresh.length) inbox(n, 'unlock', null, `${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
   }
   return done(n);
+}
+
+/** Fin de vie d'un produit (fin de la courbe de ventes ou retrait manuel) : statut, journal et rapport. */
+function retire(n: GameState, q: Product): void {
+  q.status = 'retired';
+  const t = productTotals(q);
+  log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues`, `Bénéfice : ${eur(t.profit - devCostOf(n, q))}`, `+${num(q.fansGained)} fans`]);
 }
 
 function review(n: GameState, p: Product): void {

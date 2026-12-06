@@ -86,6 +86,8 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 
 **Les gammes** : à la création d'un produit, choisis une nouvelle gamme ou une gamme existante de la même architecture (le nom « Atlas 2 » est proposé). La réputation d'une gamme est la moyenne pondérée des notes de ses 3 derniers produits sortis (poids 3, 2, 1). Elle change les ventes de 5 % par point au-dessus ou au-dessous de 6 (entre −20 % et +20 %). À partir de 7, elle donne aussi de la hype de départ (jusqu'à +15). Un produit mal noté abîme la gamme.
 
+**Les générations** (bureau, onglet Statistiques) : chaque produit sorti a un bouton « Successeur » qui prépare sa suite (même gamme, nom numéroté, composants et esthétique repris). Un produit en vente peut être soldé (−20 %, puis −40 % : plus de ventes, moins de marge) ou retiré du catalogue. Quand un successeur de la même gamme, au moins aussi bien noté, sort, l'ancien modèle vend 40 % de moins.
+
 **La carrière** (bureau, onglet Carrière) : la partie n'a pas de fin, mais 27 jalons donnent des buts à long terme, du premier produit sorti aux 100 M€ en caisse, en passant par les fans, les parts de marché, les gammes et l'équipe. Chaque jalon rapporte une petite récompense (fans ou argent) et une nouvelle en haut de l'écran, sans arrêter le temps. L'onglet montre le prochain jalon et la progression de chacun.
 
 **Les investissements de prestige** (onglet Carrière) : 7 achats chers donnent un bonus permanent, contre un entretien chaque semaine (0,1 % du prix) :

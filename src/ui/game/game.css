@@ -2239,3 +2239,53 @@
   hyphens: auto;
   overflow-wrap: break-word;
 }
+
+/* Lot 11 : générations (successeur, soldes, retrait). */
+.g-product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.g-product-actions .btn {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+}
+.g-tag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.g-tag-warn {
+  margin: 0 0 0.4rem;
+  border-color: var(--warn);
+  white-space: normal;
+}
+
+/* Boîtes de confirmation (ConfirmDialog) : marges propres dans le jeu. */
+.g-root .dialog:not(.g-dialog):not(.g-bureau) {
+  width: min(440px, calc(100vw - 32px));
+  padding: 1.25rem;
+}
+.g-root .dialog:not(.g-dialog):not(.g-bureau) h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+.g-root .dialog:not(.g-dialog):not(.g-bureau) p {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.g-root .dialog:not(.g-dialog):not(.g-bureau) .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

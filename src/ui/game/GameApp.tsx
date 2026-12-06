@@ -31,6 +31,7 @@ import {
   research,
   seeded,
   startProduct,
+  successorName,
   releasedRivals,
   companyDef,
   tick,
@@ -42,7 +43,7 @@ import {
 } from '../../game/engine';
 import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
-import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, ShowDialog, StyleDialog } from './Dialogs';
+import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
 import { Office, ProductCards, type OfficeTab } from './Office';
 import type { GameSession } from './useGameSession';
@@ -117,6 +118,7 @@ export function GameApp({ session, updates }: Props) {
   const reduced = useReducedMotion();
   const hidden = useHidden();
   const [dialog, setDialog] = useState<Dialog>('none');
+  const [preset, setPreset] = useState<ProductPreset | null>(null);
   const [office, setOffice] = useState<OfficeTab | null>(null);
   const [paused, setPaused] = useState(false);
   const [later, setLater] = useState<string | null>(null);
@@ -203,8 +205,10 @@ export function GameApp({ session, updates }: Props) {
   const openMain = () => {
     if (readOnly && action.kind !== 'inbox') return;
     setLater(null);
-    if (action.kind === 'new') setDialog('new');
-    else if (action.kind === 'hardware') setDialog('hardware');
+    if (action.kind === 'new') {
+      setPreset(null);
+      setDialog('new');
+    } else if (action.kind === 'hardware') setDialog('hardware');
     else if (action.kind === 'style') setDialog('style');
     else if (action.kind === 'release') setDialog('release');
     else if (action.kind === 'inbox') setDialog('inbox');
@@ -459,12 +463,18 @@ export function GameApp({ session, updates }: Props) {
 
       {dialog === 'new' && room && (
         <NewProductDialog
+          key={preset?.prev ?? 'new'}
           world={s}
           readOnly={readOnly}
-          onClose={close}
-          onStart={(arch: ArchId, aud: AudienceId, name: string, line?: string) => {
-            if (session.run((w) => startProduct(w, arch, aud, name, line))) {
+          preset={preset ?? undefined}
+          onClose={() => {
+            setPreset(null);
+            close();
+          }}
+          onStart={(arch: ArchId, aud: AudienceId, name: string, line?: string, prev?: string) => {
+            if (session.run((w) => startProduct(w, arch, aud, name, line, prev))) {
               setDialog('none');
+              setPreset(null);
               setPaused(false);
             }
           }}
@@ -575,7 +585,15 @@ export function GameApp({ session, updates }: Props) {
         onClose={() => setOffice(null)}
         onNew={() => {
           setOffice(null);
+          setPreset(null);
           if (projectCount(s) < locationDef(s.location).parallel) setDialog('new');
+        }}
+        onSuccessor={(pid) => {
+          const p = s.products.find((x) => x.id === pid);
+          if (!p || projectCount(s) >= locationDef(s.location).parallel) return;
+          setOffice(null);
+          setPreset({ arch: p.arch, audience: p.audience, name: successorName(s, p.name), line: p.line, prev: p.id, prevName: p.name });
+          setDialog('new');
         }}
       />
     </div>
