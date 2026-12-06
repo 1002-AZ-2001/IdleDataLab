@@ -78,7 +78,7 @@ Le joueur a laissé le choix du thème. Proposition retenue : donner des buts à
 | Argent | 100 k€ en caisse ; 1 M€ ; 10 M€ ; 100 M€ |
 | Fans | 10 000 fans ; 100 000 ; 1 000 000 |
 | Marché | 25 % de part d'une architecture (12 dernières semaines, fenêtre de l'onglet Marché) ; 50 % ; produits sortis sur 5 architectures |
-| Entreprise | atelier ; usine ; 10 employés ; 25 recherches faites ; 10 contrats livrés ; 5 salons |
+| Entreprise | atelier ; usine ; 10 employés ; 25 recherches faites ; 10 contrats livrés ; 5 stands réservés aux salons |
 | Gammes | une gamme de 3 produits ; une gamme de 5 produits ; une gamme de réputation ≥ 8 |
 | Investissements | premier investissement ; tous les investissements actifs en même temps |
 
