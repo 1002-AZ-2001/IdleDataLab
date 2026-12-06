@@ -30,6 +30,8 @@ import {
   nextPartYear,
   partCost,
   partsAvailable,
+  prefillHardware,
+  prefillStyle,
   phasePoints,
   unitCostOf,
   unitPriceOf,
@@ -191,19 +193,37 @@ const AFF_TEXT = ['à éviter', 'moyen', 'bon', 'excellent'];
 
 // ------------------------------------------------------------------ Nouveau produit
 
-export function NewProductDialog({ world, readOnly, onClose, onStart }: { world: GameState; readOnly: boolean; onClose(): void; onStart(arch: ArchId, audience: AudienceId, name: string, line?: string): void }) {
+/** Successeur d'un produit sorti (lot 11) : fenêtre préremplie. */
+export type ProductPreset = { arch: ArchId; audience: AudienceId; name: string; line: string; prev: string; prevName: string };
+
+export function NewProductDialog({
+  world,
+  readOnly,
+  preset,
+  onClose,
+  onStart,
+}: {
+  world: GameState;
+  readOnly: boolean;
+  preset?: ProductPreset;
+  onClose(): void;
+  onStart(arch: ArchId, audience: AudienceId, name: string, line?: string, prev?: string): void;
+}) {
   // Dernière architecture utilisée si elle est toujours disponible, sinon la plus récente débloquée.
   const first = ((): ArchId => {
+    if (preset) return preset.arch;
     const last = world.products.at(-1)?.arch;
     if (last && !archLock(world, archDef(last))) return last;
     return [...ARCHS].reverse().find((d) => !archLock(world, d))?.id ?? 'calc';
   })();
   const [arch, setArch] = useState<ArchId>(first);
-  const [aud, setAud] = useState<AudienceId | null>(null);
+  const [aud, setAud] = useState<AudienceId | null>(preset?.audience ?? null);
   const defName = (a: ArchId) => `${archDef(a).label} ${world.products.filter((p) => p.arch === a).length + 1}`;
-  const [name, setName] = useState(() => defName(first));
-  const [touched, setTouched] = useState(false);
-  const [line, setLine] = useState('');
+  const [name, setName] = useState(() => preset?.name ?? defName(first));
+  const [touched, setTouched] = useState(!!preset);
+  const [line, setLine] = useState(preset?.line ?? '');
+  // Le lien de succession tient tant que l'architecture et la gamme restent celles du prédécesseur.
+  const prev = preset && arch === preset.arch && line.toLowerCase() === preset.line.toLowerCase() ? preset.prev : undefined;
   const a = archDef(arch);
   const lines = linesFor(world, arch);
   const picked = lines.find((l) => l.line === line);
@@ -214,11 +234,11 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
   return (
     <Modal
       kicker={locationDef(world.location).label}
-      title="Nouveau produit"
+      title={prev ? `Successeur de « ${preset!.prevName} »` : 'Nouveau produit'}
       className="g-new"
       onClose={onClose}
       onDigit={(n) => AUDIENCES[n - 1] && setAud(AUDIENCES[n - 1].id)}
-      onSubmit={() => can && onStart(arch, aud!, name.trim(), line || undefined)}
+      onSubmit={() => can && onStart(arch, aud!, name.trim(), line || undefined, prev)}
       footer={
         <>
           <button type="submit" className="btn btn-primary" data-autofocus disabled={!can}>
@@ -359,9 +379,10 @@ export function HardwareDialog({
 }) {
   const slots = slotsOf(product.arch);
   const sw = archDef(product.arch).software;
-  const [parts, setParts] = useState<string[]>(() => slots.map((_, i) => partsAvailable(world, product.arch, i).at(-1)!.id));
+  const [init] = useState(() => prefillHardware(world, product));
+  const [parts, setParts] = useState<string[]>(init.parts);
   const total = effortTotal(slots.length);
-  const [effort, setEffort] = useState<number[]>(() => slots.map(() => EFFORT.perSlot));
+  const [effort, setEffort] = useState<number[]>(init.effort);
   const year = calYear(world);
   const next = nextPartYear(world);
   const locks = new Map(researchItems(world).map((x) => [x.id, x.state === 'locked' ? x.lock : null]));
@@ -485,7 +506,7 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
   const st = styleOptions(world, product.arch);
   const all = styleOf(product.arch);
   const aud = audienceDef(product.audience);
-  const [style, setStyle] = useState<Style>({ shape: st.shapes[0].id, finish: st.finishes[0].id, color: st.colors[0].id, detail: st.details[0].id });
+  const [style, setStyle] = useState<Style>(() => prefillStyle(world, product));
   const year = calYear(world);
   /** Options qui sortiront plus tard (affichées grisées, pour donner envie). */
   const soon = (list: StyleOption[]) => list.filter((o) => !o.hidden && (o.year ?? 0) > year).slice(0, 1);

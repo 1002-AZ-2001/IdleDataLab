@@ -5,8 +5,13 @@
 import { useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardware';
+import { CANNIBAL } from '../../content/rivals';
 import {
   renameCompany,
+  cannibalizedBy,
+  discountProduct,
+  retireProduct,
+  salePrice,
   abandonContract,
   acceptContract,
   activeContracts,
@@ -133,6 +138,7 @@ export function ProductCards({ world, onOpen }: { world: GameState; onOpen(): vo
             <span className="g-product-head">
               <Icon name={archDef(p.arch).icon as IconName} size={16} />
               <strong>{p.name}</strong>
+              {p.discount > 0 && p.status === 'market' ? <span className="g-tag">−{p.discount} %</span> : null}
               <span className="g-sub">{p.score}/10</span>
             </span>
             <span className="g-product-line">
@@ -152,7 +158,23 @@ export function ProductCards({ world, onOpen }: { world: GameState; onOpen(): vo
 
 // ------------------------------------------------------------------ Bureau
 
-export function Office({ session, updates, tab, onTab, onClose, onNew }: { session: GameSession; updates: Updates; tab: OfficeTab | null; onTab(t: OfficeTab): void; onClose(): void; onNew(): void }) {
+export function Office({
+  session,
+  updates,
+  tab,
+  onTab,
+  onClose,
+  onNew,
+  onSuccessor,
+}: {
+  session: GameSession;
+  updates: Updates;
+  tab: OfficeTab | null;
+  onTab(t: OfficeTab): void;
+  onClose(): void;
+  onNew(): void;
+  onSuccessor(pid: string): void;
+}) {
   const ref = useModal(tab !== null);
   const readOnly = session.role !== 'writer';
   return (
@@ -172,7 +194,7 @@ export function Office({ session, updates, tab, onTab, onClose, onNew }: { sessi
         ))}
       </div>
       <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
-        {tab === 'stats' && <Stats world={session.world} onNew={onNew} readOnly={readOnly} />}
+        {tab === 'stats' && <Stats session={session} onNew={onNew} onSuccessor={onSuccessor} readOnly={readOnly} />}
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
         {tab === 'contrats' && <Contracts session={session} readOnly={readOnly} />}
         {tab === 'marche' && <Market world={session.world} />}
@@ -185,7 +207,10 @@ export function Office({ session, updates, tab, onTab, onClose, onNew }: { sessi
   );
 }
 
-function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; readOnly: boolean }) {
+function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
+  const world = session.world;
+  const [retiring, setRetiring] = useState<Product | null>(null);
+  const full = devProducts(world).length >= locationDef(world.location).parallel;
   const weeks = weekLedger(world).slice(-32);
   const pub = world.products.filter((p) => p.status === 'market' || p.status === 'retired').reverse();
   const sold = world.products.reduce((a, p) => a + productTotals(p).units, 0);
@@ -253,10 +278,33 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
               <h3>
                 <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
                 <span className="g-sub g-h3-sub">
-                  {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()} {eur(p.unitPrice)}
+                  {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()}{' '}
+                  {p.discount ? (
+                    <>
+                      <s>{eur(p.unitPrice)}</s> {eur(salePrice(p))} (−{p.discount} %)
+                    </>
+                  ) : (
+                    eur(p.unitPrice)
+                  )}
                   {p.status === 'retired' ? ' · terminé' : ''}
                 </span>
               </h3>
+              {p.status === 'market' && cannibalizedBy(world, p) && <p className="g-tag g-tag-warn">Remplacé par « {cannibalizedBy(world, p)!.name} » : ventes −{Math.round((1 - CANNIBAL) * 100)} %</p>}
+              <div className="g-product-actions">
+                <button type="button" className="btn" disabled={readOnly || full} title={full ? 'Tous les emplacements de projet sont pris.' : undefined} onClick={() => onSuccessor(p.id)}>
+                  <Icon name="forward" size={16} /> Successeur
+                </button>
+                {p.status === 'market' && p.discount < 40 && (
+                  <button type="button" className="btn" disabled={readOnly} onClick={() => session.run((w) => discountProduct(w, p.id))}>
+                    Solder −{p.discount ? 40 : 20} %
+                  </button>
+                )}
+                {p.status === 'market' && (
+                  <button type="button" className="btn btn-ghost" disabled={readOnly} onClick={() => setRetiring(p)}>
+                    Retirer
+                  </button>
+                )}
+              </div>
               <Bars data={productBars(p, world.startYear)} label={`${p.name} : recettes en vert, fabrication en rouge, par semaine.`} height={80} />
               <dl className="g-mini">
                 <div>
@@ -288,6 +336,15 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
           );
         })
       )}
+      <ConfirmDialog
+        open={retiring !== null}
+        title={`Retirer « ${retiring?.name ?? ''} » ?`}
+        text="Les ventes s’arrêtent tout de suite. Le produit ne revient pas en vente."
+        confirmLabel={`Retirer « ${retiring?.name ?? ''} »`}
+        destructive
+        onConfirm={() => retiring && session.run((w) => retireProduct(w, retiring.id))}
+        onClose={() => setRetiring(null)}
+      />
     </div>
   );
 }
