@@ -981,5 +981,87 @@ describe('lot 7 : carrière', () => {
     expect(milestoneProgress(newGame(), 'cash-1m')).toEqual({ value: START_CASH, target: 100_000_000 });
     expect(nextMilestone(newGame())).not.toBeNull();
   });
+  const rich = (g: GameState, amount: number): GameState => {
+    const gift = { id: `test:don:${amount}`, week: g.week, amount, kind: 'vente' as const, label: 'Don' };
+    return { ...g, ledger: [...g.ledger, gift], cash: g.cash + amount };
+  };
+
+  it('investir : prix payé, bonus actif, jalon immédiat', async () => {
+    const { buyInvestment, bonus } = await import('../src/game/engine');
+    const s = rich({ ...createGame(), location: 'atelier' }, 400_000_000);
+    const n = ok(buyInvestment(s, 'bureau-etudes'));
+    expect(n.cash).toBe(s.cash - 150_000_000);
+    expect(n.ledger.find((e) => e.id === 'inv:bureau-etudes')).toMatchObject({ amount: -150_000_000, kind: 'investissement' });
+    expect(n.investments).toEqual(['bureau-etudes']);
+    expect(bonus(n, 'dev')).toBeCloseTo(bonus(s, 'dev') + 0.1);
+    expect(n.milestones.map((m) => m.id)).toContain('invest-1');
+    expect(validateSave(makeSave(n, 1)).ok).toBe(true);
+  });
+
+  it('investir : refus clairs', async () => {
+    const { buyInvestment } = await import('../src/game/engine');
+    const g = rich(createGame(), 400_000_000);
+    const err = (r: Result) => (r.ok ? '' : r.error);
+    expect(err(buyInvestment(g, 'bureau-etudes'))).toBe('Il faut l’atelier.');
+    expect(err(buyInvestment(g, 'zzz'))).toBe('Investissement inconnu.');
+    const a = { ...g, location: 'atelier' as const };
+    expect(err(buyInvestment(ok(buyInvestment(a, 'bureau-etudes')), 'bureau-etudes'))).toBe('Déjà acquis.');
+    expect(err(buyInvestment({ ...createGame(), location: 'atelier' }, 'bureau-etudes'))).toBe('Pas assez d’argent.');
+    expect(err(buyInvestment({ ...a, location: 'usine' }, 'musee'))).toBe('Apparaît en 1990.');
+  });
+
+  it('entretien chaque semaine, rien sans investissement', async () => {
+    const { buyInvestment, weeklyUpkeep } = await import('../src/game/engine');
+    const g = rich({ ...createGame(), location: 'atelier' }, 400_000_000);
+    expect(ok(tick(g)).ledger.some((e) => e.id.endsWith(':entretien'))).toBe(false);
+    const s = ok(buyInvestment(g, 'labo-rd'));
+    expect(weeklyUpkeep(s)).toBe(300_000);
+    const t = ok(tick(s));
+    expect(t.ledger.find((e) => e.id === `w${s.week}:entretien`)?.amount).toBe(-300_000);
+  });
+
+  it('l’entretien est prélevé même sans argent', async () => {
+    const { buyInvestment } = await import('../src/game/engine');
+    const g = createGame();
+    const s = ok(buyInvestment(rich({ ...g, location: 'atelier' }, 150_000_000 - g.cash + 1), 'bureau-etudes'));
+    const t = ticks(s, 30);
+    expect(t.cash).toBeLessThan(0);
+    expect(validateSave(makeSave(t, 1)).ok).toBe(true);
+  });
+
+  it('arrêter puis racheter : pas de remboursement, ids uniques', async () => {
+    const { buyInvestment, stopInvestment, bonus } = await import('../src/game/engine');
+    const s = ok(buyInvestment(rich({ ...createGame(), location: 'atelier' }, 400_000_000), 'bureau-etudes'));
+    const off = ok(stopInvestment(s, 'bureau-etudes'));
+    expect(off.investments).toEqual([]);
+    expect(off.cash).toBe(s.cash);
+    expect(bonus(off, 'dev')).toBe(0);
+    expect(stopInvestment(off, 'bureau-etudes').ok).toBe(false);
+    const again = ok(buyInvestment(off, 'bureau-etudes'));
+    expect(again.ledger.some((e) => e.id === 'inv:bureau-etudes:2')).toBe(true);
+    expect(again.bought['bureau-etudes']).toBe(2);
+    expect(validateSave(makeSave(again, 1)).ok).toBe(true);
+  });
+
+  it('effets recherche et notes', async () => {
+    const { researchPerWeek } = await import('../src/game/engine');
+    const { INVESTMENTS } = await import('../src/content/career');
+    const s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
+    const base = researchPerWeek(s).dev;
+    expect(base).toBeGreaterThan(0);
+    expect(researchPerWeek({ ...s, investments: ['labo-rd'] }).dev).toBe(Math.round(base * 1.25));
+    const def = INVESTMENTS.find((i) => i.id === 'centre-design')!;
+    const keep = def.value;
+    def.value = 1;
+    try {
+      const plain = buildPc(newGame(), 'Atlas');
+      const boosted = buildPc({ ...newGame(), investments: ['centre-design'] }, 'Atlas');
+      const total = (g: GameState) => devProduct(g)!.reviews.reduce((a, r) => a + r.score, 0);
+      expect(total(boosted)).toBeGreaterThan(total(plain));
+    } finally {
+      def.value = keep;
+    }
+  });
 });
+
 

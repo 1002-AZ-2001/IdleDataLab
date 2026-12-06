@@ -41,7 +41,7 @@ import {
   type Role,
   type UpgradeEffect,
 } from '../content/hardware';
-import { CAREER, MILESTONES, type MilestoneDef } from '../content/career';
+import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { COMPANIES, LINE, RIVAL } from '../content/rivals';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -422,7 +422,8 @@ export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] 
 
 /** Somme des effets des améliorations recherchées (0,15 = +15 %). */
 export function bonus(s: GameState, effect: UpgradeEffect): number {
-  return UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
+  const up = UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
+  return up + INVESTMENTS.filter((i) => i.effect === effect && s.investments.includes(i.id)).reduce((a, i) => a + i.value, 0);
 }
 
 /** Multiplicateur de fabrication : lieu (usine) et améliorations. */
@@ -434,8 +435,8 @@ export function fabOf(s: GameState): number {
 export function researchPerWeek(s: GameState): { dev: number; staff: number } {
   const dev = devProducts(s)
     .filter((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions')
-    .reduce((a, p) => a + RESEARCH.dev[phaseIndex(p)], 0);
-  return { dev, staff: Math.round(s.staff.reduce((a, e) => a + e.research, 0) * RESEARCH.perStat) };
+    .reduce((a, p) => a + Math.round(RESEARCH.dev[phaseIndex(p)] * (1 + bonus(s, 'rp'))), 0);
+  return { dev, staff: Math.round(s.staff.reduce((a, e) => a + e.research, 0) * RESEARCH.perStat * (1 + bonus(s, 'rp'))) };
 }
 
 export type ResearchKind = 'arch' | 'part' | 'upgrade';
@@ -916,7 +917,7 @@ export function tick(s: GameState): Result {
     const f = STAFF.focus[ph];
     const t = Math.round((share(tot.tech) + (team.tech * f.tech) / projects) * devMult);
     const d = Math.round((share(tot.design) + (team.design * f.design) / projects) * devMult);
-    const r = RESEARCH.dev[ph];
+    const r = Math.round(RESEARCH.dev[ph] * (1 + bonus(n, 'rp')));
     p.tech += t;
     p.design += d;
     n.rp += r;
@@ -972,6 +973,8 @@ export function tick(s: GameState): Result {
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
+  const upkeep = weeklyUpkeep(n);
+  if (upkeep) post(n, `w${n.week}:entretien`, -upkeep, 'charges', `Entretien · ${n.investments.length} investissement(s)`);
   checkMilestones(n);
   n.week += 1;
   if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
@@ -992,7 +995,7 @@ function review(n: GameState, p: Product): void {
   const { score, parts } = baseScore(n, p);
   p.reviews = REVIEWERS.map((r) => {
     const off = Math.round((seeded(`${p.id}:${r.id}`) * 2 - 1) * 1.2);
-    const v = Math.max(1, Math.min(10, Math.round(score) + off));
+    const v = Math.max(1, Math.min(10, Math.round(score + bonus(n, 'review')) + off));
     return { reviewer: r.name, score: v, text: reviewText(v, p, parts) };
   });
   p.score = Math.round((p.reviews.reduce((a, r) => a + r.score, 0) / p.reviews.length) * 10) / 10;
@@ -1540,6 +1543,51 @@ function checkMilestones(n: GameState): void {
 /** Jalons déjà vrais au chargement d'une partie d'avant la 0.16 : marqués, sans récompense. */
 export function retroMilestones(s: GameState): GameState['milestones'] {
   return MILESTONES.filter((m) => milestoneReached(s, m.id)).map((m) => ({ id: m.id, week: s.week, retro: true }));
+}
+
+export function investmentDef(id: string): InvestmentDef | undefined {
+  return INVESTMENTS.find((i) => i.id === id);
+}
+
+/** Pourquoi un investissement n'est pas encore possible (null : possible, hors argent). */
+export function investmentLock(s: GameState, def: InvestmentDef): string | null {
+  const order: LocationId[] = ['garage', 'atelier', 'usine'];
+  if (order.indexOf(s.location) < order.indexOf(def.location)) return `Il faut l’${locationDef(def.location).label.toLowerCase()}.`;
+  if (def.year && calYear(s) < def.year) return `Apparaît en ${def.year}.`;
+  if (def.fans && s.fans < def.fans) return `Il faut ${num(def.fans)} fans.`;
+  return null;
+}
+
+/** Entretien hebdomadaire des investissements actifs. */
+export function weeklyUpkeep(s: GameState): number {
+  return INVESTMENTS.filter((i) => s.investments.includes(i.id)).reduce((a, i) => a + i.upkeep, 0);
+}
+
+export function buyInvestment(s: GameState, id: string): Result {
+  const def = investmentDef(id);
+  if (!def) return fail('Investissement inconnu.');
+  if (s.investments.includes(id)) return fail('Déjà acquis.');
+  const lock = investmentLock(s, def);
+  if (lock) return fail(lock);
+  if (s.cash < def.price) return fail('Pas assez d’argent.');
+  const n = clone(s);
+  const k = (n.bought[id] ?? 0) + 1;
+  n.bought[id] = k;
+  post(n, k === 1 ? `inv:${id}` : `inv:${id}:${k}`, -def.price, 'investissement', `Investissement · ${def.label}`);
+  n.investments.push(id);
+  log(n, `Investissement : ${def.label} (${eur(def.price)}, entretien ${eur(def.upkeep)} par semaine).`);
+  checkMilestones(n);
+  return done(n, `${def.label} : c’est fait. Entretien : ${eur(def.upkeep)} par semaine.`);
+}
+
+/** Arrête un investissement : plus d'entretien ni de bonus, le prix n'est pas remboursé. */
+export function stopInvestment(s: GameState, id: string): Result {
+  const def = investmentDef(id);
+  if (!def || !s.investments.includes(id)) return fail('Investissement inactif.');
+  const n = clone(s);
+  n.investments = n.investments.filter((x) => x !== id);
+  log(n, `Investissement arrêté : ${def.label}.`);
+  return done(n, `${def.label} arrêté.`);
 }
 
 /** Nouvelles de jalon (non bloquantes), la plus récente d'abord. */
