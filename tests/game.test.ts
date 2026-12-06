@@ -557,7 +557,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(5);
+    expect(v.save.world.version).toBe(6);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -740,5 +740,45 @@ describe('lot 5 : contrats, marketing et salons', () => {
     expect(devProduct(s)!.hype).toBe(10);
     expect(s.shows[0].done).toBe(true);
     expect(validateSave(makeSave(s, 1)).ok).toBe(true);
+  });
+});
+
+describe('lot 6 : concurrents et gammes', () => {
+  it('relit une sauvegarde 0.14 (version 5) avec un produit en vente et un contrat', async () => {
+    const { acceptContract, contractOffers } = await import('../src/game/engine');
+    const base = buildPc(newGame(), 'Atlas');
+    let s = ok(releaseProduct(base, devProduct(base)!.id, 'juste'));
+    s = ok(acceptContract(s, contractOffers(s)[0].id));
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 5;
+    old.world.version = 5;
+    delete old.world.rivals;
+    for (const p of old.world.products) {
+      delete p.line;
+      delete p.lineBonus;
+    }
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.version).toBe(6);
+    expect(v.save.world.rivals).toEqual([]);
+    expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
+    expect(v.save.world.contracts).toEqual(s.contracts);
+  });
+
+  it('refuse une gamme sur deux architectures', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const a = ok(startProduct(ok(releaseProduct(b, devProduct(b)!.id, 'juste')), 'calc', 'bureau', 'Abaque'));
+    expect(validateSave(makeSave(a, 1)).ok).toBe(true);
+    const mixed = { ...a, products: a.products.map((p) => (p.arch === 'calc' ? { ...p, line: 'ATLAS' } : p)) };
+    expect(validateSave(makeSave(mixed, 1)).ok).toBe(false);
+  });
+
+  it('refuse une sortie concurrente inconnue ou mal notée', () => {
+    const g = newGame();
+    const r = { id: 'r1', company: 'ibn', arch: 'server' as const, name: 'IBN Système', score: 6, week: 3 };
+    expect(validateSave(makeSave({ ...g, rivals: [r] }, 1)).ok).toBe(true);
+    expect(validateSave(makeSave({ ...g, rivals: [{ ...r, company: 'zzz' }] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, rivals: [{ ...r, score: 11 }] }, 1)).ok).toBe(false);
   });
 });

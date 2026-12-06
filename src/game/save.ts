@@ -4,6 +4,7 @@
  */
 import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, STANDS } from '../content/business';
+import { COMPANIES, LINE } from '../content/rivals';
 import { RESEARCH_IDS, type GameState } from './engine';
 
 export const SAVE_FORMAT = 'idledatalab-hardware';
@@ -59,6 +60,7 @@ const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions'
  * Version 3 (0.12) : années numérotées (An 1, An 2…) ; le calendrier commence à 1970, décalé si besoin
  * pour que les composants déjà recherchés soient sortis.
  * Version 4 (0.13) : ni contrats, ni salons, ni hype.
+ * Version 5 (0.14) : ni concurrents, ni gammes ; chaque produit devient sa propre gamme.
  */
 function migrate(raw: unknown): unknown {
   let w = obj(raw, 'La partie');
@@ -84,6 +86,10 @@ function migrate(raw: unknown): unknown {
   if (w.version === 4) {
     const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { hype: 0, campaigns: [], ...p } : p)) : w.products;
     w = { ...w, version: 5, products, contracts: [], shows: [] };
+  }
+  if (w.version === 5) {
+    const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { line: (p as O).name, lineBonus: 1, ...p } : p)) : w.products;
+    w = { ...w, version: 6, products, rivals: [] };
   }
   return w;
 }
@@ -129,7 +135,7 @@ function checkWorld(raw: unknown): GameState {
   list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
   const inboxIds = list(w.inbox, 'Les messages').map((x) => {
     const i = obj(x, 'Un message');
-    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show'] as const);
+    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival'] as const);
     if (i.ref !== null) str(i.ref, 'La référence d’un message', 40);
     str(i.title, 'Le titre d’un message');
     list(i.lines, 'Les lignes d’un message').forEach((l) => str(l, 'Une ligne de message'));
@@ -184,12 +190,31 @@ function checkWorld(raw: unknown): GameState {
     int(p.hype, 'La hype', 0, HYPE.max);
     const camps = list(p.campaigns, 'Les campagnes').map((c) => oneOf(c, 'Une campagne', CAMPAIGNS.map((x) => x.id)));
     unique(camps, 'Les campagnes');
+    const line = str(p.line, 'La gamme d’un produit', 32);
+    if (!line.trim()) throw new E('La gamme d’un produit invalide');
+    real(p.lineBonus, 'L’effet de gamme', LINE.min, LINE.max);
     return p;
   });
   unique(
     products.map((p) => p.id),
     'Les produits',
   );
+  const lineArch = new Map<string, unknown>();
+  for (const p of products) {
+    const k = (p.line as string).toLowerCase();
+    if (lineArch.has(k) && lineArch.get(k) !== p.arch) throw new E('Une gamme mélange deux architectures');
+    lineArch.set(k, p.arch);
+  }
+  const rivals = list(w.rivals, 'Les concurrents').map((x) => {
+    const r = obj(x, 'Une sortie concurrente');
+    const co = COMPANIES.find((c) => c.id === oneOf(r.company, 'Une entreprise', COMPANIES.map((c) => c.id)))!;
+    oneOf(r.arch, 'L’architecture d’une sortie concurrente', co.archs.map((a) => a.arch));
+    str(r.name, 'Le nom d’une sortie concurrente', 60);
+    real(r.score, 'La note d’une sortie concurrente', 1, 10);
+    int(r.week, 'La semaine d’une sortie concurrente', 1, 100_000);
+    return str(r.id, 'Une sortie concurrente', 40);
+  });
+  unique(rivals, 'Les concurrents');
   const contracts = list(w.contracts, 'Les contrats').map((x) => {
     const c = obj(x, 'Un contrat');
     str(c.id, 'Un contrat', 40);
@@ -245,7 +270,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const world = checkWorld(migrate(o.world));
     return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };

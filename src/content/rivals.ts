@@ -1,0 +1,109 @@
+/**
+ * Contenu du lot 6 : entreprises concurrentes datées et gammes de produits.
+ * Noms parodiques, dates inspirées de la vraie chronologie (Atari 1972, Microsoft 1975, Apple 1976,
+ * Compaq 1982-2002, Famicom 1983, PlayStation 1994).
+ */
+import type { ArchId } from './hardware';
+
+export interface CompanyDef {
+  id: string;
+  label: string;
+  /** Première et dernière année d'activité (null : toujours là). */
+  from: number;
+  to: number | null;
+  /** Architectures jouées, chacune à partir d'une année, avec le nom de ses modèles. */
+  archs: { arch: ArchId; from: number; model: string }[];
+  /** Note moyenne de ses produits (sur 10, relative aux attentes de l'époque). */
+  quality: number;
+  /** Semaines moyennes entre deux sorties. */
+  every: number;
+}
+
+export const COMPANIES: CompanyDef[] = [
+  {
+    id: 'ibn',
+    label: 'IBN',
+    from: 1970,
+    to: null,
+    archs: [
+      { arch: 'server', from: 1970, model: 'IBN Système' },
+      { arch: 'supercalc', from: 1976, model: 'IBN Colosse' },
+      { arch: 'pc', from: 1981, model: 'IBN PC' },
+    ],
+    quality: 6.5,
+    every: 26,
+  },
+  { id: 'texas', label: 'Texas Instrumentos', from: 1970, to: null, archs: [{ arch: 'calc', from: 1970, model: 'TI-Calc' }], quality: 6, every: 22 },
+  {
+    id: 'atarix',
+    label: 'Atarix',
+    from: 1972,
+    to: 1996,
+    archs: [
+      { arch: 'console', from: 1972, model: 'Atarix VCS' },
+      { arch: 'pc', from: 1979, model: 'Atarix Micro' },
+    ],
+    quality: 6,
+    every: 30,
+  },
+  { id: 'microdur', label: 'Microdur', from: 1975, to: null, archs: [{ arch: 'os', from: 1975, model: 'Fenêtres' }], quality: 6.5, every: 40 },
+  {
+    id: 'pomme',
+    label: 'Pomme',
+    from: 1976,
+    to: null,
+    archs: [
+      { arch: 'pc', from: 1976, model: 'Pomme' },
+      { arch: 'portable', from: 1989, model: 'PommeBook' },
+      { arch: 'mobile', from: 2007, model: 'jePhone' },
+    ],
+    quality: 7.5,
+    every: 40,
+  },
+  { id: 'craie', label: 'Craie Research', from: 1976, to: 1996, archs: [{ arch: 'supercalc', from: 1976, model: 'Craie' }], quality: 7.5, every: 60 },
+  {
+    id: 'compac',
+    label: 'Compac',
+    from: 1982,
+    to: 2002,
+    archs: [
+      { arch: 'pc', from: 1982, model: 'Compac Deskpro' },
+      { arch: 'portable', from: 1983, model: 'Compac Portable' },
+    ],
+    quality: 6,
+    every: 30,
+  },
+  { id: 'nintendou', label: 'Nintendou', from: 1983, to: null, archs: [{ arch: 'console', from: 1983, model: 'Famicône' }], quality: 7.5, every: 50 },
+  { id: 'sonix', label: 'Sonix', from: 1994, to: null, archs: [{ arch: 'console', from: 1994, model: 'JouStation' }], quality: 7.5, every: 60 },
+  { id: 'samsong', label: 'Samsong', from: 2009, to: null, archs: [{ arch: 'mobile', from: 2009, model: 'Galaxie' }], quality: 7, every: 30 },
+];
+
+export const RIVAL = {
+  /** Semaines d'avance de l'annonce d'une sortie. */
+  notice: 4,
+  /** Écart de note autour de la qualité de l'entreprise. */
+  spread: 1.5,
+  /** Poids de la pression d'un produit concurrent sur tes ventes. */
+  weight: 0.35,
+  /** Multiplicateur minimal de tes ventes : un concurrent ne coupe jamais plus de la moitié. */
+  floor: 0.5,
+  /** Sorties anciennes gardées pour l'historique. */
+  keep: 30,
+  /** Note d'un « gros produit » annoncé dans l'inbox. */
+  bigScore: 8,
+  /** Semaines comptées pour les parts de marché par entreprise. */
+  shareWeeks: 12,
+};
+
+export const LINE = {
+  /** Effet de la réputation sur les ventes, par point au-dessus ou au-dessous de 6. */
+  sales: 0.08,
+  min: 0.8,
+  max: 1.3,
+  /** Hype de départ à partir de cette réputation. */
+  hypeFrom: 7,
+  hypePerPoint: 10,
+  hypeMax: 30,
+  /** Poids des derniers produits sortis de la gamme, du plus récent au plus ancien. */
+  weights: [3, 2, 1],
+};

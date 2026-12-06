@@ -98,6 +98,20 @@ export interface Product {
   hype: number;
   /** Campagnes déjà achetées pour ce produit. */
   campaigns: string[];
+  /** Nom de la gamme (une seule architecture par gamme). */
+  line: string;
+  /** Effet de la réputation de la gamme sur les ventes, figé à la sortie. */
+  lineBonus: number;
+}
+
+/** Produit sorti (ou annoncé, si `week` est dans le futur) par une entreprise concurrente. */
+export interface RivalRelease {
+  id: string;
+  company: string;
+  arch: ArchId;
+  name: string;
+  score: number;
+  week: number;
 }
 
 export type ContractStatus = 'offer' | 'active' | 'done' | 'failed';
@@ -144,7 +158,7 @@ export interface LedgerEntry {
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock' | 'show';
+  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival';
   ref: string | null;
   title: string;
   lines: string[];
@@ -202,6 +216,8 @@ export interface GameState {
   contracts: Contract[];
   /** Stands réservés aux salons. */
   shows: ShowBooking[];
+  /** Sorties concurrentes : annoncées, en vente et dernières passées. */
+  rivals: RivalRelease[];
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -320,6 +336,7 @@ export function createGame(): GameState {
     startYear: START_YEAR,
     contracts: [],
     shows: [],
+    rivals: [],
   };
   refreshOffers(n);
   log(n, `${START_YEAR} : tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir une calculatrice.`);
@@ -689,6 +706,8 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     fansGained: 0,
     hype: 0,
     campaigns: [],
+    line: name,
+    lineBonus: 1,
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
