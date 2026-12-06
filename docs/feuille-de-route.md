@@ -75,6 +75,17 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 11 — Générations de produits (fait, 0.20)
+
+- Bouton « Successeur » sur un produit sorti : fenêtre préremplie (architecture, clientèle, gamme, nom numéroté), composants, effort et esthétique repris s'ils sont toujours valables.
+- Soldes −20 % puis −40 % (demande ×1,35 et ×1,8, coût de fabrication inchangé) et retrait manuel avec confirmation.
+- Cannibalisation dans la gamme : ventes ×0,6 quand un successeur au moins aussi bien noté est en vente ; nouvelle à sa sortie.
+- Sauvegarde v9 (solde, prédécesseur), migration des parties 0.19.
+
+Équilibrage simulé (même bot, 40 ans, une gamme par architecture, sans solder ni retirer) :
+- sans investissement : 53,0 M€ en 2000 contre 55,3 M€ en 0.19 (−4 %), 103,8 M€ en 2010 (−5 %) ;
+- avec les investissements productifs : 58,9 M€ en 2000 contre 59,6 M€ (−1 %).
+
 ## Lot 10 — Garage dessiné (fait, 0.19)
 
 - Le prototype de l'établi est construit en volumes selon le produit et sa forme, à sa couleur et avec sa finition ; il reste en carton avant le choix de l'esthétique.

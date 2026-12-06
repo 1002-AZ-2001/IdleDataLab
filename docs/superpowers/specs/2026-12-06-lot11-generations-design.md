@@ -139,3 +139,16 @@ Le joueur veut vivre le passage d'une génération à l'autre : lancer la suite 
 
 - Disposition exacte des boutons dans la fiche produit.
 - Libellés des journaux et des nouvelles, dans le ton du jeu.
+
+## Résultat (après construction)
+
+- Moteur (`src/game/engine.ts`) : `successorName`, `prefillHardware`, `prefillStyle`, `startProduct(…, prev)`, `discountProduct`, `retireProduct`, `salePrice`, `cannibalizedBy`. Fin de vie commune (`retire`) pour le retrait naturel et manuel.
+- Valeurs : `DISCOUNTS` (`src/content/hardware.ts`) 0/20/40 % → demande ×1 / ×1,35 / ×1,8 ; `CANNIBAL` (`src/content/rivals.ts`) = 0,6, gardé tel quel.
+- Sauvegarde v9 : `discount` et `prev` ; une partie v8 migre sans changement de chiffres.
+- Interface : boutons Successeur, Solder et Retirer dans les fiches de l'onglet Statistiques, prix barré, étiquette « Remplacé par », étiquette de solde sur les cartes produits, confirmation nommée pour le retrait. Vérifié à 1280 et 375 px, sans débordement.
+- Choix du constructeur :
+  - le lien de succession est abandonné si le joueur change d'architecture ou de gamme dans la fenêtre préremplie ;
+  - le retrait manuel ouvre le rapport de fin de vie, comme un retrait naturel ;
+  - les fenêtres de confirmation du jeu, qui n'avaient pas de marge (défaut antérieur), sont recadrées.
+- Robot 40 ans (une gamme par architecture, sans solder ni retirer) : 53,0 M€ en 2000 contre 55,3 M€ en 0.19 (−4 %) ; 58,9 M€ contre 59,6 M€ avec les investissements productifs (−1 %).
+- Tests : 11 nouveaux, 132 au total.

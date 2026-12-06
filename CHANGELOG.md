@@ -2,6 +2,15 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.20.0]
+
+- **Successeur** : depuis la fiche d'un produit sorti (bureau, onglet Statistiques), lance sa suite en un clic. La fenêtre arrive préremplie : même architecture, même clientèle, même gamme, nom numéroté (« Atlas II », « Box 3 »). Les composants, l'effort et l'esthétique de l'ancien modèle sont repris s'ils sont toujours proposés.
+- **Soldes** : solde un produit en vente à −20 %, puis −40 %. Il se vend plus (×1,35 puis ×1,8), mais la marge baisse : le coût de fabrication ne change pas.
+- **Retrait** : retire un produit du catalogue quand tu veux, après confirmation. Tu reçois son rapport de fin de vie.
+- **Cannibalisation** : quand un successeur de la même gamme, au moins aussi bien noté, sort, l'ancien modèle vend 40 % de moins. Une nouvelle te prévient : à toi de le solder, de le retirer ou de le laisser finir.
+- Les fenêtres de confirmation (déménager, licencier, abandonner un contrat, arrêter un investissement, retirer un produit) ont des marges propres.
+- Les parties 0.19 se chargent sans changement.
+
 ## [0.19.0]
 
 - **Le produit dans la pièce** : sur l'établi, le prototype prend la forme du produit (calculatrice à imprimante ou de poche, micro-ordinateur en tour ou à clavier intégré, console et manette, borne d'arcade, baie de serveurs, supercalculateur, portable ouvert, téléphone debout…), à sa couleur et avec sa finition. Avant le choix de l'esthétique, il reste en carton.
