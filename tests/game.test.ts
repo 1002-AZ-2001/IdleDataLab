@@ -693,7 +693,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
   it('un mauvais produit très attendu fait perdre des fans', () => {
     const base = buildPc(newGame(), 'Atlas');
     const id = devProduct(base)!.id;
-    const s = { ...base, fans: 1000, products: base.products.map((p) => (p.id === id ? { ...p, hype: 50, score: 4 } : p)) };
+    const s = { ...base, fans: 1000, milestones: [{ id: 'premier-produit', week: 1 }], products: base.products.map((p) => (p.id === id ? { ...p, hype: 50, score: 4 } : p)) };
     const r = releaseProduct(s, id, 'juste');
     expect(r.ok && r.message).toContain('Déception');
     // +48 fans à la sortie (note 4), −500 de déception.
@@ -943,4 +943,43 @@ describe('lot 7 : carrière', () => {
     expect(validateSave(makeSave({ ...g, investments: ['zzz'] }, 1)).ok).toBe(false);
     expect(validateSave(makeSave({ ...g, bought: { 'labo-rd': -1 } }, 1)).ok).toBe(false);
   });
+  it('premier produit : jalon, récompense et nouvelle non bloquante', async () => {
+    const { milestoneNews } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const fans = b.fans;
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    expect(s.milestones).toContainEqual({ id: 'premier-produit', week: s.week });
+    expect(s.fans).toBeGreaterThanOrEqual(fans + 100);
+    expect(milestoneNews(s).length).toBeGreaterThan(0);
+    const a = nextAction(s);
+    expect(a.kind === 'inbox' && a.item.kind === 'milestone').toBe(false);
+    expect(waitingDecision(s)).toBe(waitingDecision({ ...s, inbox: s.inbox.filter((i) => i.kind !== 'milestone') }));
+  });
+
+  it('un jalon ne se gagne qu’une fois', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ticks(ok(releaseProduct(b, devProduct(b)!.id, 'juste')), 5);
+    expect(s.milestones.filter((m) => m.id === 'premier-produit')).toHaveLength(1);
+  });
+
+  it('plusieurs jalons la même semaine : récompenses uniques, 3 nouvelles au plus', async () => {
+    const { milestoneNews } = await import('../src/game/engine');
+    const g = createGame();
+    const gift = { id: 'test:don', week: 1, amount: 200_000_000, kind: 'vente' as const, label: 'Don' };
+    const s = ok(tick({ ...g, ledger: [...g.ledger, gift], cash: g.cash + gift.amount, fans: 20_000 }));
+    const ids = s.milestones.map((m) => m.id);
+    expect(ids).toEqual(expect.arrayContaining(['cash-100k', 'cash-1m', 'fans-10k']));
+    expect(s.ledger.filter((e) => e.id === 'ms:fans-10k')).toHaveLength(1);
+    expect(milestoneNews(s).length).toBeLessThanOrEqual(3);
+    expect(validateSave(makeSave(s, 1)).ok).toBe(true);
+    const t = ok(tick(s));
+    expect(t.ledger.filter((e) => e.id === 'ms:fans-10k')).toHaveLength(1);
+  });
+
+  it('progression et prochain jalon', async () => {
+    const { milestoneProgress, nextMilestone } = await import('../src/game/engine');
+    expect(milestoneProgress(newGame(), 'cash-1m')).toEqual({ value: START_CASH, target: 100_000_000 });
+    expect(nextMilestone(newGame())).not.toBeNull();
+  });
 });
+
