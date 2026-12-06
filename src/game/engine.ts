@@ -41,6 +41,7 @@ import {
   type Role,
   type UpgradeEffect,
 } from '../content/hardware';
+import { COMPANIES, LINE, RIVAL } from '../content/rivals';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -339,6 +340,7 @@ export function createGame(): GameState {
     rivals: [],
   };
   refreshOffers(n);
+  for (let w = 1; w <= RIVAL.notice; w++) drawRivals(n, w);
   log(n, `${START_YEAR} : tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir une calculatrice.`);
   return n;
 }
@@ -667,7 +669,7 @@ function reviewText(score: number, p: Product, parts: { quality: number; balance
 
 // ------------------------------------------------------------------ Commandes
 
-export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string): Result {
+export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string, line?: string): Result {
   const busy = projectLock(s);
   if (busy) return fail(busy);
   const a = ARCHS.find((x) => x.id === arch);
@@ -678,6 +680,16 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
   const name = rawName.trim();
   if (!name || name.length > 32) return fail('Donne au produit un nom de 1 à 32 caractères.');
   if (s.products.some((p) => p.name.toLowerCase() === name.toLowerCase())) return fail('Un produit porte déjà ce nom.');
+  let lineName = name;
+  if (line === undefined) {
+    if (s.products.some((p) => p.line.toLowerCase() === name.toLowerCase())) return fail('Une gamme porte déjà ce nom.');
+  } else {
+    const ex = s.products.find((p) => p.line.toLowerCase() === line.trim().toLowerCase());
+    if (!ex) return fail('Gamme inconnue.');
+    if (ex.arch !== arch) return fail('Cette gamme est sur une autre architecture.');
+    lineName = ex.line;
+  }
+  const lineHype = lineEffect(lineReputation(s, lineName)).hype;
   if (s.cash < a.devCost) return fail(`Il manque ${eur(a.devCost - s.cash)}.`);
   const n = clone(s);
   const id = newId(n, 'p');
@@ -704,9 +716,9 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     acc: 0,
     history: [],
     fansGained: 0,
-    hype: 0,
+    hype: lineHype,
     campaigns: [],
-    line: name,
+    line: lineName,
     lineBonus: 1,
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
@@ -768,6 +780,12 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   n.inbox = n.inbox.filter((i) => !(i.kind === 'review' && i.ref === pid));
   log(n, `« ${p.name} » sort à ${eur(p.unitPrice)} : +${num(gain)} fans.`);
   let msg = `« ${p.name} » est en vente.`;
+  const rep = lineReputation(n, p.line, p.id);
+  p.lineBonus = lineEffect(rep).sales;
+  if (rep !== null) {
+    const pct = Math.round((p.lineBonus - 1) * 100);
+    msg += ` Gamme ${p.line} : réputation ${rep.toLocaleString('fr-FR')}, ventes ${pct >= 0 ? '+' : '−'}${Math.abs(pct)} %.`;
+  }
   if ((p.score ?? 0) < HYPE.letdownScore && p.hype >= HYPE.letdownHype) {
     const lost = Math.min(n.fans, p.hype * HYPE.letdownFans);
     n.fans -= lost;
@@ -912,12 +930,12 @@ export function tick(s: GameState): Result {
     const pr = PRICES.find((x) => x.id === q.price)!;
     const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
-    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age);
+    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus;
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * q.unitPrice;
     const cost = units * q.unitCost;
-    const r = Math.round(a.rivals * (1 + RIVALS_GROWTH * (year - 1)));
+    const r = anonRivals(a, year) + n.rivals.filter((x) => x.arch === q.arch).reduce((t, x) => t + rivalUnits(x, n.week), 0);
     if (units) {
       post(n, `${q.id}:w${n.week}:vente`, revenue, 'vente', `Ventes · ${q.name} (${units})`);
       if (cost) post(n, `${q.id}:w${n.week}:fab`, -cost, 'fabrication', `Fabrication · ${q.name}`);
@@ -942,6 +960,8 @@ export function tick(s: GameState): Result {
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
   n.week += 1;
   if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
+  drawRivals(n, n.week + RIVAL.notice);
+  releaseRivals(n);
   announceShows(n);
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
@@ -1238,6 +1258,152 @@ function holdShows(n: GameState): void {
   }
 }
 
+// ------------------------------------------------------------------ Concurrents et gammes (lot 6)
+
+/** Année du calendrier d'une semaine de la partie. */
+function yearOfWeek(s: GameState, week: number): number {
+  return s.startYear + dateOf(week).year - 1;
+}
+
+/** Ventes hebdomadaires des fabricants sans nom (fond du marché) pour une architecture. */
+function anonRivals(a: ArchDef, gameYear: number): number {
+  return Math.round(a.rivals * (1 + RIVALS_GROWTH * (gameYear - 1)));
+}
+
+export function companyDef(id: string) {
+  return COMPANIES.find((c) => c.id === id)!;
+}
+
+/** Tire les sorties concurrentes d'une semaine (une fois par semaine et par entreprise). */
+function drawRivals(n: GameState, week: number): void {
+  const year = yearOfWeek(n, week);
+  for (const co of COMPANIES) {
+    if (year < co.from || (co.to !== null && year > co.to)) continue;
+    const id = `rv:${co.id}:${week}`;
+    if (n.rivals.some((r) => r.id === id) || seeded(`rival:${co.id}:${week}`) >= 1 / co.every) continue;
+    const archs = co.archs.filter((a) => a.from <= year && archDef(a.arch).year <= year);
+    if (!archs.length) continue;
+    const a = archs[Math.floor(seeded(`${id}:a`) * archs.length)];
+    const raw = co.quality + (2 * seeded(`${id}:s`) - 1) * RIVAL.spread;
+    const score = Math.round(Math.max(1, Math.min(10, raw)) * 10) / 10;
+    let name = `${a.model} ${year - Math.max(a.from, archDef(a.arch).year) + 1}`;
+    for (const extra of ['Plus', 'Pro', 'Max']) {
+      if (!n.rivals.some((r) => r.name === name)) break;
+      name = `${name.replace(/ (Plus|Pro)$/, '')} ${extra}`;
+    }
+    n.rivals.push({ id, company: co.id, arch: a.arch, name, score, week });
+  }
+  n.rivals.sort((x, y) => x.week - y.week || x.id.localeCompare(y.id));
+}
+
+/** Sorties de la semaine : message pour les gros produits et ceux qui te concernent ; ménage des anciennes. */
+function releaseRivals(n: GameState): void {
+  for (const r of n.rivals.filter((x) => x.week === n.week)) {
+    const mine = n.products.some((p) => p.arch === r.arch && (DEV.includes(p.status) || p.status === 'market'));
+    if (r.score < RIVAL.bigScore && !mine) continue;
+    const co = companyDef(r.company);
+    const a = archDef(r.arch);
+    log(n, `${co.label} sort ${r.name} (${a.label}) : ${r.score.toLocaleString('fr-FR')}/10.`);
+    inbox(n, 'rival', `rival:${r.id}`, `${co.label} sort ${r.name}`, [
+      `${a.label} · note ${r.score.toLocaleString('fr-FR')}/10`,
+      mine ? 'Il prendra des ventes à tes produits sur cette architecture, surtout s’il est mieux noté.' : 'Un gros produit : le marché de cette architecture sera plus disputé.',
+    ]);
+  }
+  const live = (r: RivalRelease) => r.week > n.week - SALES_CURVE.length;
+  const past = n.rivals
+    .filter((r) => !live(r))
+    .sort((x, y) => y.week - x.week)
+    .slice(0, RIVAL.keep);
+  n.rivals = n.rivals.filter((r) => live(r) || past.includes(r));
+}
+
+/** Multiplicateur de tes ventes face aux produits concurrents en vente sur la même architecture (0,5 à 1). */
+export function rivalPressure(s: GameState, p: Product, week: number): number {
+  let sum = 0;
+  for (const r of s.rivals) {
+    const k = week - r.week;
+    if (r.arch !== p.arch || k < 0 || k >= SALES_CURVE.length) continue;
+    sum += SALES_CURVE[k] * (r.score / Math.max(1, p.score ?? 1)) ** 2 * RIVAL.weight;
+  }
+  return Math.max(RIVAL.floor, 1 / (1 + sum));
+}
+
+/** Unités vendues par un produit concurrent une semaine donnée. */
+export function rivalUnits(r: RivalRelease, week: number): number {
+  const k = week - r.week;
+  if (k < 0 || k >= SALES_CURVE.length) return 0;
+  return Math.round(archDef(r.arch).market * (r.score / 6) ** 2 * SALES_CURVE[k]);
+}
+
+/** Sorties annoncées (pas encore parues), les plus proches d'abord. */
+export function announcedRivals(s: GameState): RivalRelease[] {
+  return s.rivals.filter((r) => r.week > s.week).sort((x, y) => x.week - y.week);
+}
+
+/** Sorties parues, les plus récentes d'abord. */
+export function releasedRivals(s: GameState): RivalRelease[] {
+  return s.rivals.filter((r) => r.week <= s.week).sort((x, y) => y.week - x.week);
+}
+
+/** Parts de tout le marché (toutes architectures) sur les dernières semaines : toi, les entreprises, les autres. */
+export function companyShares(s: GameState): { id: string; label: string; share: number }[] {
+  const units = new Map<string, number>();
+  const add = (k: string, v: number) => units.set(k, (units.get(k) ?? 0) + v);
+  for (let w = Math.max(1, s.week - RIVAL.shareWeeks); w < s.week; w++) {
+    const year = yearOfWeek(s, w);
+    for (const p of s.products) add('toi', p.history.find((h) => h.week === w)?.units ?? 0);
+    for (const r of s.rivals) add(r.company, rivalUnits(r, w));
+    for (const a of ARCHS.filter((x) => x.year <= year)) add('autres', anonRivals(a, dateOf(w).year));
+  }
+  const total = [...units.values()].reduce((a, v) => a + v, 0);
+  const label = (id: string) => (id === 'toi' ? 'Toi' : id === 'autres' ? 'Autres fabricants' : companyDef(id).label);
+  return [...units.entries()]
+    .filter(([id, v]) => v > 0 || id === 'toi')
+    .map(([id, v]) => ({ id, label: label(id), share: total ? v / total : 0 }))
+    .sort((x, y) => y.share - x.share);
+}
+
+/** Réputation d'une gamme : moyenne pondérée (3, 2, 1) des derniers produits sortis ; null si aucun. */
+export function lineReputation(s: GameState, line: string, exclude?: string): number | null {
+  const k = line.toLowerCase();
+  const sold = s.products
+    .filter((p) => p.id !== exclude && p.line.toLowerCase() === k && (p.status === 'market' || p.status === 'retired') && p.score !== null)
+    .sort((x, y) => (y.releaseWeek ?? 0) - (x.releaseWeek ?? 0))
+    .slice(0, LINE.weights.length);
+  if (!sold.length) return null;
+  const w = LINE.weights.slice(0, sold.length);
+  return Math.round((sold.reduce((a, p, i) => a + p.score! * w[i], 0) / w.reduce((a, v) => a + v, 0)) * 10) / 10;
+}
+
+/** Effet d'une réputation : multiplicateur de ventes et hype de départ. */
+export function lineEffect(rep: number | null): { sales: number; hype: number } {
+  if (rep === null) return { sales: 1, hype: 0 };
+  const sales = Math.round(Math.max(LINE.min, Math.min(LINE.max, 1 + (rep - 6) * LINE.sales)) * 100) / 100;
+  const hype = rep >= LINE.hypeFrom ? Math.min(LINE.hypeMax, Math.round((rep - 6) * LINE.hypePerPoint)) : 0;
+  return { sales, hype };
+}
+
+/** Gammes d'une architecture, avec leur réputation et leur nombre de produits. */
+export function linesFor(s: GameState, arch?: ArchId): { line: string; arch: ArchId; reputation: number | null; count: number }[] {
+  const out = new Map<string, { line: string; arch: ArchId; reputation: number | null; count: number }>();
+  for (const p of s.products) {
+    if (arch && p.arch !== arch) continue;
+    const k = p.line.toLowerCase();
+    const cur = out.get(k);
+    if (cur) cur.count += 1;
+    else out.set(k, { line: p.line, arch: p.arch, reputation: lineReputation(s, p.line), count: 1 });
+  }
+  return [...out.values()];
+}
+
+/** Nom proposé pour le produit suivant d'une gamme : « Atlas 2 », « Atlas 3 »… */
+export function nextLineName(s: GameState, line: string): string {
+  const taken = (x: string) => s.products.some((p) => p.name.toLowerCase() === x.toLowerCase());
+  let k = s.products.filter((p) => p.line.toLowerCase() === line.toLowerCase()).length + 1;
+  while (taken(`${line} ${k}`)) k += 1;
+  return `${line} ${k}`;
+}
+
 // ------------------------------------------------------------------ Statistiques
 
 export function devCostOf(s: GameState, p: Product): number {
@@ -1301,12 +1467,15 @@ export function nextAction(s: GameState): NextAction {
   const ps = devProducts(s);
   const rel = ps.find((p) => p.status === 'review');
   if (rel) return { kind: 'release', product: rel };
-  const item = s.inbox.find((i) => i.kind !== 'review');
+  const item = s.inbox.find((i) => i.kind !== 'review' && i.kind !== 'rival');
   if (item) return { kind: 'inbox', item };
   const hw = ps.find((p) => p.status === 'needHardware');
   if (hw) return { kind: 'hardware', product: hw };
   const st = ps.find((p) => p.status === 'needStyle');
   if (st) return { kind: 'style', product: st };
+  // Les nouvelles des concurrents passent après les décisions de développement.
+  const news = s.inbox.find((i) => i.kind === 'rival');
+  if (news) return { kind: 'inbox', item: news };
   if (projectCount(s) >= locationDef(s.location).parallel) return ps[0] ? { kind: 'dev', product: ps[0] } : { kind: 'contract', contract: activeContracts(s)[0] };
   return { kind: 'new' };
 }
