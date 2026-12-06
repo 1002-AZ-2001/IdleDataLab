@@ -29,12 +29,16 @@ import {
   WEEKS_PER_MONTH,
   WEEKS_PER_YEAR,
   slotsOf,
+  CORE_SLOT_DEFS,
+  RESEARCH_FAMILIES,
+  effortTotal,
   styleOf,
   type ArchDef,
   type ArchId,
   type AudienceDef,
   type AudienceId,
   type ComponentDef,
+  type StyleDef,
   type LocationDef,
   type LocationId,
   type PriceId,
@@ -53,6 +57,8 @@ export interface Style {
   shape: string;
   finish: string;
   color: string;
+  /** Détail (lot 8) ; absent sur les produits plus anciens. */
+  detail?: string;
 }
 
 export interface Review {
@@ -185,6 +191,8 @@ export interface Employee {
 
 export interface GameState {
   version: number;
+  /** Nom de l’entreprise du joueur (lot 8), modifiable à tout moment. */
+  companyName: string;
   week: number;
   cash: number;
   fans: number;
@@ -266,7 +274,7 @@ export function calYear(s: GameState): number {
 
 /** Technique des meilleurs composants sortis cette année-là (processeur + mémoire + carte mère). */
 export function eraTech(year: number): number {
-  return slotsOf('pc').reduce((a, sl) => a + Math.max(...sl.parts.filter((c) => c.year <= year).map((c) => c.tech)), 0);
+  return CORE_SLOT_DEFS.reduce((a, sl) => a + Math.max(...sl.parts.filter((c) => c.year <= year).map((c) => c.tech)), 0);
 }
 
 /** Composants offerts : ceux qui existent déjà au début de la chronologie. */
@@ -320,9 +328,10 @@ function getP(n: GameState, id: string): Product {
 
 // ------------------------------------------------------------------ Création
 
-export function createGame(): GameState {
+export function createGame(name = 'Mon entreprise'): GameState {
   const n: GameState = {
     version: GAME_VERSION,
+    companyName: name,
     week: 1,
     cash: START_CASH,
     fans: 0,
@@ -453,6 +462,10 @@ export interface ResearchItem {
   lock: string | null;
   /** Année de sortie (composants). */
   year?: number;
+  /** Famille du composant (cpu, storage…) pour l'arbre. */
+  slot?: string;
+  /** Recherche à faire avant (composant précédent de la famille). */
+  requires?: string;
 }
 
 export function partCost(c: ComponentDef): number {
@@ -476,12 +489,15 @@ export function researchItems(s: GameState): ResearchItem[] {
     const doneA = s.archs.includes(a.id);
     items.push({ id: `arch:${a.id}`, kind: 'arch', label: a.label, blurb: a.blurb, group: '', cost: a.research, state: doneA ? 'done' : lock ? 'locked' : 'ready', lock: doneA ? null : lock });
   }
-  for (const sl of [...slotsOf('pc'), ...slotsOf('os')]) {
+  for (const sl of RESEARCH_FAMILIES) {
+    let prev: ComponentDef | null = null;
     for (const c of sl.parts.filter((x) => !freePart(x))) {
       const id = `part:${c.id}`;
       const doneP = s.researched.includes(id);
-      const lock = c.year > year ? `Sort en ${c.year}.` : null;
-      items.push({ id, kind: 'part', label: c.label, blurb: `${sl.label} · ${c.year} · Technique ${c.tech}`, group: sl.label, cost: partCost(c), state: doneP ? 'done' : lock ? 'locked' : 'ready', lock: doneP ? null : lock, year: c.year });
+      const req = prev ? `part:${prev.id}` : undefined;
+      const lock = c.year > year ? `Sort en ${c.year}.` : req && !s.researched.includes(req) ? `Il faut d’abord : ${prev!.label}.` : null;
+      items.push({ id, kind: 'part', label: c.label, blurb: `${sl.label} · ${c.year} · Technique ${c.tech}`, group: sl.label, slot: sl.id, requires: req, cost: partCost(c), state: doneP ? 'done' : lock ? 'locked' : 'ready', lock: doneP ? null : lock, year: c.year });
+      prev = c;
     }
   }
   for (const u of UPGRADES) {
@@ -517,6 +533,16 @@ export function research(s: GameState, id: string): Result {
   log(n, `Recherche terminée : ${it.label}.`);
   checkMilestones(n);
   return done(n, `Recherche terminée : ${it.label}.`);
+}
+
+/** Nouveau nom de l'entreprise : gratuit, à tout moment. */
+export function renameCompany(s: GameState, name: string): Result {
+  const v = name.trim();
+  if (!v || v.length > 30 || /[\r\n]/.test(v)) return fail('Le nom doit faire 1 à 30 caractères.');
+  const n = clone(s);
+  n.companyName = v;
+  log(n, `L’entreprise s’appelle désormais ${v}.`);
+  return done(n, `L’entreprise s’appelle désormais ${v}.`);
 }
 
 export type TrainStat = 'tech' | 'design' | 'research';
@@ -610,7 +636,10 @@ export function phasePoints(p: Product, phase: number, era = 1): { tech: number;
   const scale = (v: { tech: number; design: number }) => ({ tech: Math.round(v.tech * k), design: Math.round(v.design * k) });
   if (phase === 0) return scale({ tech: 12 * era, design: 12 * era });
   if (phase === 1) {
-    const tech = (p.parts ?? []).reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * EFFORT.mult[p.effort?.[i] ?? 2], 0);
+    const parts = p.parts ?? [];
+    const raw = parts.reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * EFFORT.mult[p.effort?.[i] ?? 2], 0);
+    // Lot 8 : plus d'emplacements ne donnent pas plus de points, la Technique est ramenée à 3 emplacements.
+    const tech = parts.length ? (raw * 3) / parts.length : 0;
     return scale({ tech: Math.round(tech), design: 6 * era });
   }
   const st = styleOf(p.arch);
@@ -618,7 +647,8 @@ export function phasePoints(p: Product, phase: number, era = 1): { tech: number;
   const shape = st.shapes.find((x) => x.id === p.style?.shape)?.design ?? 0;
   const finish = st.finishes.find((x) => x.id === p.style?.finish)?.design ?? 0;
   const color = p.style && aud.colors.includes(p.style.color) ? 8 : 2;
-  return scale({ tech: 6 * era, design: (shape + finish + color) * era });
+  const detail = st.details.find((x) => x.id === p.style?.detail)?.design ?? 0;
+  return scale({ tech: 6 * era, design: (shape + finish + color + detail) * era });
 }
 
 /** Multiplicateur d'époque d'un produit : le style et la conception valent plus quand la technique progresse. */
@@ -630,7 +660,7 @@ export function eraOf(s: GameState, p: Product): number {
 export function unitCostOf(p: Product, fab = 1): number {
   const st = styleOf(p.arch);
   const a = archDef(p.arch);
-  const finish = st.finishes.find((x) => x.id === p.style?.finish)?.cost ?? 0;
+  const finish = (st.finishes.find((x) => x.id === p.style?.finish)?.cost ?? 0) + (st.details.find((x) => x.id === p.style?.detail)?.cost ?? 0);
   if (a.software) return finish;
   const shape = st.shapes.find((x) => x.id === p.style?.shape)?.cost ?? 0;
   const parts = (p.parts ?? []).reduce((a2, id, i) => a2 + (partById(p.arch, i, id)?.cost ?? 0), 0) * a.unitMult;
@@ -661,8 +691,10 @@ export function baseScore(s: GameState, p: Product): { score: number; parts: { q
   const aud = audienceDef(p.audience);
   const ratio = total ? p.tech / total : 0.5;
   const balance = Math.max(0.5, 1 - 1.6 * Math.abs(ratio - aud.tech));
-  const m = p.style ? Number(p.style.shape === aud.shape) + Number(p.style.finish === aud.finish) + Number(aud.colors.includes(p.style.color)) : 0;
-  const style = 0.85 + 0.05 * m;
+  const m = p.style ? Number(p.style.shape === aud.shape) + Number(p.style.finish === aud.finish) + Number(aud.colors.includes(p.style.color)) + Number(p.style.detail === aud.detail) : 0;
+  // Un produit d'avant le lot 8 (sans détail) est jugé sur 3 axes.
+  const axes = p.style?.detail === undefined ? 3 : 4;
+  const style = 0.85 + (0.15 * m) / axes;
   const fit = AFF[archDef(p.arch).affinity[p.audience]];
   const score = Math.max(1, Math.min(10, Math.round(100 * quality * balance * style * fit) / 10));
   return { score, parts: { quality, balance, style, fit } };
@@ -747,7 +779,8 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], effor
     if (!partsAvailable(s, p0.arch, i).some((c) => c.id === parts[i])) return fail(`${slots[i].label} : composant indisponible.`);
     if (!Number.isInteger(effort[i]) || effort[i] < 0 || effort[i] > EFFORT.max) return fail(`Effort de 0 à ${EFFORT.max} par emplacement.`);
   }
-  if (effort.reduce((a, v) => a + v, 0) !== EFFORT.total) return fail(`Répartis exactement ${EFFORT.total} crans d’effort.`);
+  const total = effortTotal(slots.length);
+  if (effort.reduce((a, v) => a + v, 0) !== total) return fail(`Répartis exactement ${total} crans d’effort.`);
   const extra = modulesCost(p0.arch, parts);
   if (extra > 0 && s.cash < extra) return fail(`Il manque ${eur(extra - s.cash)} pour ces modules.`);
   const n = clone(s);
@@ -760,14 +793,23 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], effor
   return done(n);
 }
 
+/** Options d'esthétique déjà apparues cette année-là. */
+export function styleOptions(s: GameState, arch: ArchId): StyleDef {
+  const y = calYear(s);
+  const st = styleOf(arch);
+  const ok = (o: { year?: number }) => (o.year ?? START_YEAR) <= y;
+  return { shapes: st.shapes.filter(ok), finishes: st.finishes.filter(ok), colors: st.colors, details: st.details.filter(ok) };
+}
+
 export function chooseStyle(s: GameState, pid: string, style: Style): Result {
   const p0 = s.products.find((p) => p.id === pid);
   if (!p0 || p0.status !== 'needStyle') return fail('Ce produit n’attend pas son style.');
-  const st = styleOf(p0.arch);
+  const st = styleOptions(s, p0.arch);
   if (!st.shapes.some((x) => x.id === style.shape) || !st.finishes.some((x) => x.id === style.finish) || !st.colors.some((x) => x.id === style.color)) return fail('Style inconnu.');
+  if (style.detail !== undefined && !st.details.some((x) => x.id === style.detail)) return fail('Style inconnu.');
   const n = clone(s);
   const p = getP(n, pid);
-  p.style = { shape: style.shape, finish: style.finish, color: style.color };
+  p.style = { shape: style.shape, finish: style.finish, color: style.color, ...(style.detail !== undefined ? { detail: style.detail } : {}) };
   p.status = 'finitions';
   p.phaseWeek = 0;
   return done(n);
@@ -790,7 +832,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   const k = `${p.arch}:${p.audience}`;
   if (!n.known.includes(k)) n.known.push(k);
   n.inbox = n.inbox.filter((i) => !(i.kind === 'review' && i.ref === pid));
-  log(n, `« ${p.name} » sort à ${eur(p.unitPrice)} : +${num(gain)} fans.`);
+  log(n, `${n.companyName} sort « ${p.name} » à ${eur(p.unitPrice)} : +${num(gain)} fans.`);
   let msg = `« ${p.name} » est en vente.`;
   const rep = lineReputation(n, p.line, p.id);
   p.lineBonus = lineEffect(rep).sales;
@@ -984,7 +1026,7 @@ export function tick(s: GameState): Result {
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
     const y = calYear(n);
-    const fresh = [...slotsOf('pc'), ...slotsOf('os')].flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
+    const fresh = RESEARCH_FAMILIES.flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
     log(n, `${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);
     if (fresh.length) inbox(n, 'unlock', null, `${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
   }
@@ -1382,7 +1424,7 @@ export function companyShares(s: GameState): { id: string; label: string; share:
     for (const r of s.rivals) add(r.company, rivalUnits(r, w));
   }
   const total = [...units.values()].reduce((a, v) => a + v, 0);
-  const label = (id: string) => (id === 'toi' ? 'Toi' : companyDef(id).label);
+  const label = (id: string) => (id === 'toi' ? s.companyName : companyDef(id).label);
   return [...units.entries()]
     .filter(([id, v]) => v > 0 || id === 'toi')
     .map(([id, v]) => ({ id, label: label(id), share: total ? v / total : 0 }))

@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 7;
+export const GAME_VERSION = 8;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 export const START_CASH = 1_500_000;
@@ -300,17 +300,18 @@ export interface AudienceDef {
   icon: string;
   /** Part de Technique attendue dans le total Technique + Design (0 à 1). */
   tech: number;
-  /** Goûts : forme, finition et couleurs préférées. */
+  /** Goûts : forme, finition, couleurs et détail préférés. */
   shape: string;
   finish: string;
   colors: string[];
+  detail: string;
 }
 
 export const AUDIENCES: AudienceDef[] = [
-  { id: 'bureau', label: 'Bureau', icon: 'briefcase', tech: 0.45, shape: 'compact', finish: 'plastique', colors: ['blanc', 'gris'] },
-  { id: 'joueurs', label: 'Joueurs', icon: 'bolt', tech: 0.65, shape: 'tour', finish: 'metal', colors: ['noir', 'rouge'] },
-  { id: 'createurs', label: 'Créateurs', icon: 'sliders', tech: 0.4, shape: 'compact', finish: 'alu', colors: ['blanc', 'bleu'] },
-  { id: 'entreprises', label: 'Entreprises', icon: 'building', tech: 0.7, shape: 'rack', finish: 'metal', colors: ['noir', 'gris'] },
+  { id: 'bureau', label: 'Bureau', icon: 'briefcase', tech: 0.45, shape: 'compact', finish: 'plastique', colors: ['blanc', 'gris'], detail: 'aucun' },
+  { id: 'joueurs', label: 'Joueurs', icon: 'bolt', tech: 0.65, shape: 'tour', finish: 'metal', colors: ['noir', 'rouge'], detail: 'bandes' },
+  { id: 'createurs', label: 'Créateurs', icon: 'sliders', tech: 0.4, shape: 'compact', finish: 'alu', colors: ['blanc', 'bleu'], detail: 'logo' },
+  { id: 'entreprises', label: 'Entreprises', icon: 'building', tech: 0.7, shape: 'rack', finish: 'metal', colors: ['noir', 'gris'], detail: 'aucun' },
 ];
 
 export interface ComponentDef {
@@ -351,11 +352,11 @@ const gui = sw(30_000, 22);
  * Processeurs : 4004 (1971), 8080 (1974), Z80 (1976), 68000 (1979), 386 (1985), Pentium (1993), Athlon (1999),
  * Core 2 (2006), Core i7 (2008), Ryzen (2017), M1 (2020). Mémoire et cartes : capacités et bus typiques de l'époque.
  */
-const HW_SLOTS: SlotDef[] = [
+const CORE_SLOTS: SlotDef[] = [
   {
     id: 'cpu',
     label: 'Processeur',
-    icon: 'gpu',
+    icon: 'cpu',
     parts: [
       cpu('cpu1', 'Logique TTL câblée', 1970, 20),
       cpu('cpu2', 'Carte logique MSI', 1970, 35),
@@ -375,7 +376,7 @@ const HW_SLOTS: SlotDef[] = [
   {
     id: 'ram',
     label: 'Mémoire',
-    icon: 'blade',
+    icon: 'ram',
     parts: [
       ram('ram1', 'Tores magnétiques 4 Ko', 1970, 15),
       ram('ram2', 'Tores magnétiques 16 Ko', 1970, 28),
@@ -394,7 +395,7 @@ const HW_SLOTS: SlotDef[] = [
   {
     id: 'board',
     label: 'Carte mère',
-    icon: 'plug',
+    icon: 'board',
     parts: [
       mb('mb1', 'Câblage wrapping', 1970, 12),
       mb('mb2', 'Fond de panier', 1970, 22),
@@ -410,6 +411,143 @@ const HW_SLOTS: SlotDef[] = [
     ],
   },
 ];
+
+const sto = hw(700, 22);
+const gfx = hw(800, 22);
+const snd = hw(500, 22);
+const pwr = hw(600, 22);
+const bat = hw(700, 22);
+const scr = hw(800, 22);
+const port = hw(500, 22);
+
+/**
+ * Familles du lot 8 (noms parodiques). Dates sourcées dans docs/superpowers/specs/2026-12-06-lot8-atelier-design.md :
+ * disquette 8" (1971), 5¼ (1976), disque dur 5 Mo (1980), CD-ROM (1985), SSD dans les portables (2007) ;
+ * accélérateur 3D (1996), puce T&L (1999) ; synthé 3 voix (1982), carte FM (1987), carte son numérique (1989) ;
+ * NiMH (1989), lithium-ion (1991) ; LCD couleur passif (1989), TFT couleur (1991) ; port série (années 1960), USB (1996) ;
+ * EGA (1984), VGA (1987), ATX (1995), Ethernet gigabit (1999), USB 3.0 (2008), USB-C (2014). Les autres années sont des repères d'époque.
+ */
+const EXTRA_SLOTS: SlotDef[] = [
+  {
+    id: 'storage',
+    label: 'Stockage',
+    icon: 'storage',
+    parts: [
+      sto('st1', 'Bande magnétique', 1970, 26),
+      sto('st2', 'Disquette 8 pouces', 1971, 34),
+      sto('st3', 'Disquette 5¼', 1976, 48),
+      sto('st4', 'Disque dur 5 Mo', 1980, 65),
+      sto('st5', 'Lecteur CD-ROM', 1985, 90),
+      sto('st6', 'Disque dur 1 Go', 1995, 130),
+      sto('st7', 'Disque dur 80 Go', 2002, 180),
+      sto('st8', 'SSD 32 Go', 2007, 230),
+      sto('st9', 'SSD rapide', 2013, 280),
+      sto('st10', 'SSD 1 To', 2020, 400),
+    ],
+  },
+  {
+    id: 'gpu',
+    label: 'Graphique',
+    icon: 'gpu',
+    parts: [
+      gfx('g1', 'Sortie texte', 1970, 26),
+      gfx('g2', 'Graphismes couleur', 1977, 52),
+      gfx('g3', 'Carte EGO', 1984, 72),
+      gfx('g3b', 'Carte VGO', 1987, 95),
+      gfx('g4', 'Accélérateur 3D Vaudou', 1996, 135),
+      gfx('g5', 'Puce GeForge (T&L)', 1999, 165),
+      gfx('g6', 'Shaders programmables', 2001, 180),
+      gfx('g7', 'GPU de calcul', 2006, 215),
+      gfx('g8', 'Tracé de rayons', 2018, 360),
+    ],
+  },
+  {
+    id: 'sound',
+    label: 'Son',
+    icon: 'speaker',
+    parts: [
+      snd('so1', 'Bip haut-parleur', 1970, 26),
+      snd('so2', 'Puce SOD 3 voix', 1982, 68),
+      snd('so3', 'Carte FM AdLube', 1987, 95),
+      snd('so4', 'Sound Blastor', 1989, 100),
+      snd('so5', 'Son 16 bits', 1992, 110),
+      snd('so6', 'Son 3D', 1998, 150),
+      snd('so7', 'Audio HD', 2004, 190),
+      snd('so8', 'Audio spatial', 2016, 320),
+    ],
+  },
+  {
+    id: 'psu',
+    label: 'Alimentation',
+    icon: 'power',
+    parts: [
+      pwr('ps1', 'Alimentation linéaire', 1970, 26),
+      pwr('ps2', 'Alimentation à découpage', 1977, 52),
+      pwr('ps2b', 'Format AT', 1984, 72),
+      pwr('ps3', 'Format ATX', 1995, 130),
+      pwr('ps4', 'Haut rendement', 2004, 190),
+      pwr('ps5', 'Titane', 2012, 270),
+    ],
+  },
+  {
+    id: 'battery',
+    label: 'Batterie',
+    icon: 'battery',
+    parts: [
+      bat('b1', 'Piles', 1970, 18),
+      bat('b2', 'Accus NiCd', 1970, 28),
+      bat('b3', 'Accus NiMH', 1989, 100),
+      bat('b4', 'Lithium-ion', 1991, 108),
+      bat('b5', 'Lithium-polymère', 1997, 150),
+      bat('b6', 'Charge rapide', 2013, 280),
+    ],
+  },
+  {
+    id: 'screen',
+    label: 'Écran',
+    icon: 'screen',
+    parts: [
+      scr('sc1', 'Afficheur LED', 1970, 26),
+      scr('sc2', 'LCD monochrome', 1973, 38),
+      scr('sc3', 'LCD couleur passif', 1989, 100),
+      scr('sc4', 'TFT couleur', 1991, 108),
+      scr('sc5', 'Tactile multipoint', 2007, 230),
+      scr('sc6', 'Rétroéclairage LED', 2008, 260),
+      scr('sc7', 'OLED', 2010, 270),
+      scr('sc8', 'Haute fréquence', 2019, 360),
+    ],
+  },
+  {
+    id: 'io',
+    label: 'Connectique',
+    icon: 'port',
+    parts: [
+      port('io1', 'Port série', 1970, 26),
+      port('io2', 'Port parallèle', 1981, 68),
+      port('io3', 'SCSI', 1986, 92),
+      port('io4', 'USB', 1996, 135),
+      port('io5', 'Ethernet gigabit', 1999, 165),
+      port('io6', 'USB 3', 2008, 260),
+      port('io7', 'USB-C', 2014, 290),
+    ],
+  },
+];
+
+export type SlotId = 'cpu' | 'ram' | 'board' | 'storage' | 'gpu' | 'sound' | 'psu' | 'battery' | 'screen' | 'io';
+
+/** Familles de composants matériels, par identifiant. */
+export const SLOT_DEFS = Object.fromEntries([...CORE_SLOTS, ...EXTRA_SLOTS].map((x) => [x.id, x])) as Record<SlotId, SlotDef>;
+
+/** Emplacements de chaque architecture matérielle : processeur, mémoire et carte mère toujours en tête. */
+export const ARCH_SLOTS: Record<Exclude<ArchId, 'os'>, SlotId[]> = {
+  calc: ['cpu', 'ram', 'board', 'screen', 'battery'],
+  server: ['cpu', 'ram', 'board', 'storage', 'psu', 'io'],
+  console: ['cpu', 'ram', 'board', 'gpu', 'sound', 'storage'],
+  pc: ['cpu', 'ram', 'board', 'storage', 'gpu', 'sound'],
+  supercalc: ['cpu', 'ram', 'board', 'storage', 'psu'],
+  portable: ['cpu', 'ram', 'board', 'storage', 'screen', 'battery'],
+  mobile: ['cpu', 'ram', 'board', 'storage', 'screen', 'battery'],
+};
 
 /** Modules d'un OS : Onix (1971), CP/N (1974), MS-DOZ (1981), Lunix (1991), fenêtres et souris (1984), écran tactile (2007). */
 const OS_SLOTS: SlotDef[] = [
@@ -466,14 +604,25 @@ const OS_SLOTS: SlotDef[] = [
 ];
 
 /** Tous les composants (matériel et modules logiciels), pour la recherche. */
-export const ALL_PARTS: ComponentDef[] = [...HW_SLOTS, ...OS_SLOTS].flatMap((x) => x.parts);
+export const ALL_PARTS: ComponentDef[] = [...CORE_SLOTS, ...EXTRA_SLOTS, ...OS_SLOTS].flatMap((x) => x.parts);
+
+/** Les trois emplacements historiques (époque des testeurs, anciennes sauvegardes). */
+export const CORE_SLOT_DEFS: SlotDef[] = CORE_SLOTS;
+
+/** Familles affichées dans la recherche : matériel puis modules logiciels. */
+export const RESEARCH_FAMILIES: SlotDef[] = [...CORE_SLOTS, ...EXTRA_SLOTS, ...OS_SLOTS];
 
 export function slotsOf(arch: ArchId): SlotDef[] {
-  return arch === 'os' ? OS_SLOTS : HW_SLOTS;
+  return arch === 'os' ? OS_SLOTS : ARCH_SLOTS[arch].map((id) => SLOT_DEFS[id]);
 }
 
-/** Effort par emplacement (0 à 4 crans, 6 crans au total) : multiplicateur de Technique. */
-export const EFFORT = { total: 6, max: 4, mult: [0.6, 0.85, 1, 1.15, 1.3] };
+/** Effort par emplacement (0 à 4 crans, 2 crans par emplacement au total) : multiplicateur de Technique. */
+export const EFFORT = { perSlot: 2, max: 4, mult: [0.6, 0.85, 1, 1.15, 1.3] };
+
+/** Crans d'effort à répartir pour `n` emplacements. */
+export function effortTotal(n: number): number {
+  return EFFORT.perSlot * n;
+}
 
 export interface StyleOption {
   id: string;
@@ -482,49 +631,82 @@ export interface StyleOption {
   design: number;
   /** Coût ajouté par unité vendue. */
   cost: number;
+  /** Année (calendrier) où l'option apparaît ; absente = dès le début. */
+  year?: number;
 }
 
 export interface StyleDef {
   shapes: StyleOption[];
   finishes: StyleOption[];
   colors: { id: string; label: string; hex: string }[];
+  /** Petit détail qui signe le produit (lot 8). */
+  details: StyleOption[];
 }
 
-/** Pour un OS : « forme » = thème de l'interface, « finition » = boîte de vente. */
+const COLORS = [
+  { id: 'blanc', label: 'Blanc', hex: '#f4f1ea' },
+  { id: 'gris', label: 'Gris', hex: '#9aa1a9' },
+  { id: 'noir', label: 'Noir', hex: '#2b2a33' },
+  { id: 'rouge', label: 'Rouge', hex: '#c8443a' },
+  { id: 'bleu', label: 'Bleu', hex: '#2f6fb3' },
+  { id: 'beige', label: 'Beige', hex: '#d9c9a3' },
+  { id: 'vert', label: 'Vert', hex: '#3f8a5a' },
+  { id: 'orange', label: 'Orange', hex: '#d9822b' },
+  { id: 'violet', label: 'Violet', hex: '#6d4bb3' },
+  { id: 'jaune', label: 'Jaune', hex: '#e2b93b' },
+];
+
+/** Pour un OS : « forme » = thème de l'interface, « finition » = boîte de vente, « détail » = petite touche. */
 export function styleOf(arch: ArchId): StyleDef {
-  const colors = [
-    { id: 'blanc', label: 'Blanc', hex: '#f4f1ea' },
-    { id: 'gris', label: 'Gris', hex: '#9aa1a9' },
-    { id: 'noir', label: 'Noir', hex: '#2b2a33' },
-    { id: 'rouge', label: 'Rouge', hex: '#c8443a' },
-    { id: 'bleu', label: 'Bleu', hex: '#2f6fb3' },
-  ];
   if (arch === 'os')
     return {
       shapes: [
         { id: 'compact', label: 'Épuré', design: 22, cost: 0 },
         { id: 'tour', label: 'Ludique', design: 18, cost: 0 },
         { id: 'rack', label: 'Classique', design: 15, cost: 0 },
+        { id: 'verre', label: 'Effets de verre', design: 26, cost: 0, year: 2007 },
+        { id: 'plat', label: 'Design plat', design: 30, cost: 0, year: 2012 },
       ],
       finishes: [
         { id: 'plastique', label: 'Boîte carton', design: 10, cost: 300 },
         { id: 'metal', label: 'Coffret', design: 20, cost: 800 },
         { id: 'alu', label: 'Collector', design: 32, cost: 2_000 },
+        { id: 'cd', label: 'Boîtier CD', design: 16, cost: 200, year: 1985 },
+        { id: 'telechargement', label: 'Téléchargement', design: 24, cost: 0, year: 2005 },
       ],
-      colors,
+      colors: COLORS,
+      details: [
+        { id: 'aucun', label: 'Aucun', design: 0, cost: 0 },
+        { id: 'bandes', label: 'Mascotte', design: 6, cost: 100 },
+        { id: 'logo', label: 'Son de démarrage', design: 10, cost: 200, year: 1985 },
+        { id: 'led', label: 'Animations', design: 16, cost: 300, year: 1995 },
+      ],
     };
   return {
     shapes: [
       { id: 'tour', label: 'Tour', design: 15, cost: 3_000 },
       { id: 'compact', label: 'Compact', design: 22, cost: 4_500 },
       { id: 'rack', label: 'Rack', design: 18, cost: 6_000 },
+      { id: 'toutenun', label: 'Tout-en-un', design: 20, cost: 5_000, year: 1977 },
+      { id: 'mini', label: 'Mini', design: 24, cost: 4_000, year: 1990 },
+      { id: 'ultrafin', label: 'Ultra-fin', design: 30, cost: 9_000, year: 2008 },
     ],
     finishes: [
       { id: 'plastique', label: 'Plastique', design: 10, cost: 0 },
       { id: 'metal', label: 'Métal brossé', design: 20, cost: 4_000 },
       { id: 'alu', label: 'Aluminium', design: 32, cost: 11_000 },
+      { id: 'bois', label: 'Bois', design: 14, cost: 2_500 },
+      { id: 'translucide', label: 'Translucide', design: 26, cost: 3_000, year: 1998 },
+      { id: 'carbone', label: 'Carbone', design: 30, cost: 9_000, year: 2005 },
+      { id: 'verre', label: 'Verre', design: 34, cost: 12_000, year: 2012 },
     ],
-    colors,
+    colors: COLORS,
+    details: [
+      { id: 'aucun', label: 'Aucun', design: 0, cost: 0 },
+      { id: 'bandes', label: 'Bandes', design: 6, cost: 500 },
+      { id: 'logo', label: 'Logo gravé', design: 10, cost: 1_500 },
+      { id: 'led', label: 'Éclairage LED', design: 16, cost: 3_000, year: 2010 },
+    ],
   };
 }
 

@@ -85,6 +85,7 @@
 .g-brand {
   grid-area: brand;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -1986,5 +1987,214 @@
   .g-goal-next .g-goal .g-res-text,
   .g-goal-next .g-goal .g-goal-bar {
     grid-column: 1 / -1;
+  }
+}
+
+/* Lot 8 : pastille teintée d'une famille (composants, recherche, onglets). */
+.g-fam {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--fam, var(--accent));
+  background: color-mix(in srgb, var(--fam, var(--accent)) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fam, var(--accent)) 24%, transparent);
+}
+.g-fam.is-sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+/* Lot 8 : arbre de recherche par famille. */
+.g-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.g-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.g-chip .icon {
+  color: var(--fam, var(--accent));
+}
+.g-chip b {
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--fam, var(--accent));
+  color: #fff;
+  font-size: 0.7rem;
+  text-align: center;
+}
+.g-chip[aria-pressed='true'] {
+  border-color: var(--fam, var(--accent));
+  box-shadow: inset 0 0 0 1px var(--fam, var(--accent));
+  background: color-mix(in srgb, var(--fam, var(--accent)) 10%, var(--panel));
+}
+.g-tree {
+  border-left: 3px solid var(--fam, var(--accent));
+}
+.g-tree > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+  min-height: 2.25rem;
+}
+.g-tree > summary::-webkit-details-marker {
+  display: none;
+}
+.g-tree > summary::after {
+  content: '▸';
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 120ms ease-out;
+}
+.g-tree[open] > summary::after {
+  transform: rotate(90deg);
+}
+.g-tree-title {
+  font-weight: 600;
+}
+.g-tree-list {
+  gap: 0;
+  margin-top: 0.5rem;
+}
+.g-node {
+  position: relative;
+  padding: 0.45rem 0 0.45rem 1.9rem;
+}
+.g-node::before {
+  content: '';
+  position: absolute;
+  left: 0.6rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--fam, var(--accent)) 30%, transparent);
+}
+.g-node:first-child::before {
+  top: 50%;
+}
+.g-node:last-child::before {
+  bottom: 50%;
+}
+.g-node-dot {
+  position: absolute;
+  left: 0.1rem;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 2px solid var(--fam, var(--accent));
+  background: var(--panel);
+  color: var(--fam, var(--accent));
+}
+.g-node.is-done .g-node-dot {
+  background: var(--fam, var(--accent));
+  color: #fff;
+}
+.g-node.is-locked .g-node-dot {
+  border-color: var(--line-2);
+  color: var(--muted);
+}
+.g-node.is-ready .g-node-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fam, var(--accent)) 25%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-tree > summary::after {
+    transition: none;
+  }
+}
+
+/* Lot 8 : nom de l'entreprise. */
+.g-company {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 11rem;
+  min-height: 2.25rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.g-company span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-company .icon {
+  flex: none;
+  color: var(--muted);
+}
+.g-company:hover:not(:disabled) {
+  border-color: var(--line-2);
+  background: var(--panel);
+}
+.g-company-name {
+  display: block;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.g-field {
+  display: block;
+  margin: 0.5rem 0 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.g-field-error {
+  margin: 0.35rem 0 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+.g-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* Lot 8 : icônes d'onglets teintées. */
+.g-tab .icon {
+  color: var(--fam, currentColor);
+}
+@media (max-width: 620px) {
+  /* Une seule ligne de filtres qui défile dans son cadre (la page ne défile pas). */
+  .g-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: thin;
+  }
+  .g-chip {
+    flex: none;
+  }
+}
+/* Lot 8 : l'aperçu reste visible pendant qu'on fait défiler les options. */
+@media (min-width: 621px) {
+  .g-style-preview {
+    position: sticky;
+    top: 0;
   }
 }

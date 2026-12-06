@@ -38,10 +38,11 @@ import {
   ack,
   type Contract,
   type Product,
+  renameCompany,
 } from '../../game/engine';
 import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
-import { BankruptDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, ShowDialog, StyleDialog } from './Dialogs';
+import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, ShowDialog, StyleDialog } from './Dialogs';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
 import { Office, ProductCards, type OfficeTab } from './Office';
 import type { GameSession } from './useGameSession';
@@ -51,7 +52,7 @@ interface Props {
   updates: Updates;
 }
 
-type Dialog = 'none' | 'new' | 'hardware' | 'style' | 'release' | 'inbox' | 'marketing';
+type Dialog = 'none' | 'new' | 'hardware' | 'style' | 'release' | 'inbox' | 'marketing' | 'rename';
 
 const SPEED_KEY = 'idledatalab-speed';
 
@@ -303,7 +304,12 @@ export function GameApp({ session, updates }: Props) {
           <span className="logo" aria-hidden="true">
             <Icon name="cube" size={20} />
           </span>
-          <h1>IdleDataLab</h1>
+          <h1 className="g-company-h">
+            <button type="button" className="g-company tip-below" aria-label={`${s.companyName} : renommer l’entreprise`} data-tip="Renommer" disabled={readOnly} onClick={() => setDialog('rename')}>
+              <span>{s.companyName}</span>
+              <Icon name="pencil" size={14} />
+            </button>
+          </h1>
           <button type="button" className="g-icon tip-below" aria-label="Statistiques" data-tip="Statistiques" onClick={() => setOffice('stats')}>
             <Icon name="chart" size={18} />
           </button>
@@ -505,6 +511,20 @@ export function GameApp({ session, updates }: Props) {
           }}
         />
       )}
+      {dialog === 'rename' && (
+        <CompanyNameDialog
+          kicker="IdleDataLab"
+          title="Renommer l’entreprise"
+          text="Le nouveau nom s’affiche partout : en-tête, parts de marché, journal. C’est gratuit."
+          initial={s.companyName}
+          confirmLabel="Renommer"
+          onClose={() => setDialog('none')}
+          onConfirm={(name) => {
+            session.run((w) => renameCompany(w, name));
+            setDialog('none');
+          }}
+        />
+      )}
       {dialog === 'marketing' && mkt && devs.some((p) => p.id === mkt) && (
         <MarketingDialog
           world={s}
@@ -546,7 +566,7 @@ export function GameApp({ session, updates }: Props) {
           }}
         />
       )}
-      {broke && dialog === 'none' && !office && session.role === 'writer' && <BankruptDialog world={s} readOnly={readOnly} onRestart={session.newGame} onExport={session.exportSave} />}
+      {broke && dialog === 'none' && !office && session.role === 'writer' && <BankruptDialog world={s} readOnly={readOnly} onRestart={() => session.newGame(s.companyName)} onExport={session.exportSave} />}
       <Office
         session={session}
         updates={updates}

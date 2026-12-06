@@ -10,11 +10,22 @@ Chaque produit suit les mêmes étapes :
 
 1. **Nouveau produit** : choisis une architecture (Calculatrice au départ ; les autres arrivent avec la chronologie, voir plus bas), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
 2. **Conception** (2 semaines) : des bulles bleues (Technique) et orange (Design) sortent de l'écran du fondateur.
-3. **Composants** : un composant par emplacement (processeur, mémoire, carte mère ; pour un OS : noyau, pilotes, interface) et 6 crans d'effort à répartir. De meilleurs composants sortent au fil des ans ; il faut les rechercher.
+3. **Composants** : un composant par emplacement et 2 crans d'effort par emplacement à répartir. Toutes les machines ont un processeur, une mémoire et une carte mère ; chaque architecture ajoute les siens (voir le tableau ci-dessous). Pour un OS : noyau, pilotes, interface. De meilleurs composants sortent au fil des ans ; il faut les rechercher.
 4. **Prototype** (3 semaines).
-5. **Esthétique** : forme, finition et couleur, avec un aperçu. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
+5. **Esthétique** : forme, finition, couleur et détail (bandes, logo gravé, éclairage LED…), avec un aperçu. De nouvelles options apparaissent selon l'époque. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
 6. **Finitions** (2 semaines).
 7. **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix (bas, juste, premium), puis les ventes montent et redescendent pendant 20 semaines, en barres vertes (recettes) et rouges (fabrication). Un rapport « Terminé ! » résume les ventes, le bénéfice et les fans gagnés.
+
+| Architecture | Emplacements en plus de processeur, mémoire, carte mère |
+| --- | --- |
+| Calculatrice | écran, batterie |
+| Serveur | stockage, alimentation, connectique |
+| Console | graphique, son, stockage |
+| Micro-ordinateur | stockage, graphique, son |
+| Supercalculateur | stockage, alimentation |
+| Portable, Smartphone | stockage, écran, batterie |
+
+Le nom de ton entreprise (« Mon entreprise » au départ) se change à tout moment en touchant le nom en haut à gauche ou depuis l'onglet Partie.
 
 La note dépend de la qualité (Technique + Design face à ce que le marché attend cette année-là), de l'équilibre Technique/Design voulu par la clientèle, du style et de l'affinité. Les attentes suivent les meilleurs composants déjà sortis, la taille des équipes de l'époque et ton meilleur produit : sans recherche, les notes baissent vite. Les fans augmentent les ventes et débloquent de nouvelles architectures.
 
@@ -36,7 +47,7 @@ Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1
 
 | Ce que la recherche débloque | Coût |
 | --- | --- |
-| Composants : ceux de 1970 sont offerts ; les suivants sortent à leur date et se recherchent (aussi depuis la fenêtre Composants). | Technique du composant × 0,6 |
+| Composants : ceux de 1970 sont offerts ; les suivants sortent à leur date et se recherchent dans l'ordre de leur famille (aussi depuis la fenêtre Composants). L'onglet Recherche les range en arbre, une branche par famille. | Technique du composant × 0,6 |
 | Architectures, une fois leur année et les fans atteints (voir la chronologie). | 25 à 250 |
 | Améliorations : Communauté (fans +25 %), Service après-vente (ventes +10 %), Outils de conception (développement +15 %), Chaîne optimisée (fabrication −10 %), puis Simulation numérique (+15 %) et Campagnes ciblées (ventes +15 %). | 40 à 200 |
 | Formation : +2 points sur une stat d'un employé ; son salaire suit. | 20, puis +10 par formation |
@@ -242,8 +253,10 @@ Pour publier : augmente la version dans `package.json` **et** `src-tauri/Cargo.t
 La mise à jour en un clic n'installe que des paquets signés avec la clé minisign du projet. Une seule fois, sur ta machine (jamais dans le dépôt) :
 
 ```bash
-npx tauri signer generate -w ~/.tauri/idledatalab.key
+npx --yes --package=@tauri-apps/cli@2.13.0 -- tauri signer generate -w ~/.tauri/idledatalab.key
 ```
+
+Hors du dépôt, `npx tauri` seul télécharge un autre paquet npm nommé `tauri` et échoue (« could not determine executable to run ») : il faut nommer `@tauri-apps/cli`.
 
 - Contenu de `~/.tauri/idledatalab.key` : secret GitHub `TAURI_SIGNING_PRIVATE_KEY` (Settings, Secrets and variables, Actions).
 - Mot de passe choisi : secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
