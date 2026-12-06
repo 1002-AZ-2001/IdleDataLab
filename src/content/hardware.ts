@@ -1,9 +1,11 @@
 /**
- * Contenu du jeu : concevoir du hardware (PC, serveur, OS), le sortir et le vendre.
+ * Contenu du jeu : concevoir du hardware de 1970 à nos jours, le sortir et le vendre.
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 3;
+export const GAME_VERSION = 4;
+/** Année de départ d'une nouvelle partie. */
+export const START_YEAR = 1970;
 export const START_CASH = 1_500_000;
 /** Loyer du garage et salaire du fondateur, chaque semaine. */
 export const WEEKLY_COST = 30_000;
@@ -30,13 +32,13 @@ export interface LocationDef {
 
 export const LOCATIONS: LocationDef[] = [
   { id: 'garage', label: 'Garage', blurb: 'Le fondateur, seul, un bureau et un établi.', price: 0, fans: 0, rent: WEEKLY_COST, seats: 0, parallel: 1, fab: 1 },
-  { id: 'atelier', label: 'Atelier', blurb: 'Quatre bureaux pour embaucher une première équipe.', price: 5_000_000, fans: 1_000, rent: 80_000, seats: 4, parallel: 1, fab: 1 },
+  { id: 'atelier', label: 'Atelier', blurb: 'Quatre bureaux pour embaucher une première équipe.', price: 5_000_000, fans: 2_000, rent: 80_000, seats: 4, parallel: 1, fab: 1 },
   {
     id: 'usine',
     label: 'Usine',
     blurb: 'Huit postes, une chaîne de montage (fabrication −20 %), deux produits en parallèle et les grands projets.',
     price: 30_000_000,
-    fans: 10_000,
+    fans: 25_000,
     rent: 300_000,
     seats: 8,
     parallel: 2,
@@ -52,7 +54,7 @@ export const STAFF = {
   salaryPerPoint: 5_000,
   /** Points d'un candidat : base + par année de jeu, plus un écart tiré de la graine. */
   base: 6,
-  perYear: 2,
+  perYear: 0.6,
   spread: 6,
   /** Effet de la phase sur les points de l'équipe : conception, prototype (technique), finitions (design). */
   focus: [
@@ -110,7 +112,7 @@ export const WEEKS_PER_YEAR = WEEKS_PER_MONTH * MONTHS_PER_YEAR;
 /** Durée réelle d'une semaine à la vitesse ×1. */
 export const WEEK_MS = 4000;
 
-export type ArchId = 'pc' | 'server' | 'os' | 'console' | 'supercalc';
+export type ArchId = 'calc' | 'pc' | 'server' | 'os' | 'console' | 'supercalc' | 'portable' | 'mobile';
 export type AudienceId = 'bureau' | 'joueurs' | 'createurs' | 'entreprises';
 export type Affinity = 3 | 2 | 1 | 0;
 
@@ -129,6 +131,8 @@ export interface ArchDef {
   rivals: number;
   /** Affinité avec chaque clientèle : 3 = +++, 0 = à éviter. */
   affinity: Record<AudienceId, Affinity>;
+  /** Année (calendrier) où l'architecture apparaît. */
+  year: number;
   /** Fans requis pour pouvoir rechercher l'architecture. */
   fans: number;
   /** Points de recherche pour la débloquer (0 = disponible d'emblée). */
@@ -145,15 +149,16 @@ export interface ArchDef {
 
 export const ARCHS: ArchDef[] = [
   {
-    id: 'pc',
-    label: 'PC',
-    icon: 'cube',
-    blurb: 'Un ordinateur de bureau, le cœur du marché.',
-    devCost: 300_000,
-    marketShare: 0.56,
-    market: 4,
-    rivals: 30,
-    affinity: { bureau: 3, joueurs: 3, createurs: 2, entreprises: 1 },
+    id: 'calc',
+    label: 'Calculatrice',
+    icon: 'calc',
+    blurb: 'Une calculatrice électronique : le premier marché de masse des puces (vers 1970).',
+    devCost: 150_000,
+    marketShare: 0.15,
+    market: 6,
+    rivals: 25,
+    affinity: { bureau: 3, joueurs: 0, createurs: 2, entreprises: 2 },
+    year: 1970,
     fans: 0,
     research: 0,
     software: false,
@@ -165,12 +170,13 @@ export const ARCHS: ArchDef[] = [
     id: 'server',
     label: 'Serveur',
     icon: 'server',
-    blurb: 'Une machine robuste, vendue cher à peu de clients.',
+    blurb: 'Un mini-ordinateur puis un serveur : robuste, vendu cher à peu de clients.',
     devCost: 600_000,
-    marketShare: 0.24,
+    marketShare: 0.2,
     market: 1.6,
     rivals: 10,
     affinity: { bureau: 1, joueurs: 0, createurs: 2, entreprises: 3 },
+    year: 1970,
     fans: 400,
     research: 25,
     software: false,
@@ -179,32 +185,16 @@ export const ARCHS: ArchDef[] = [
     unitMult: 1,
   },
   {
-    id: 'os',
-    label: 'OS',
-    icon: 'globe',
-    blurb: 'Un système d’exploitation : peu coûteux à produire, vendu en masse.',
-    devCost: 400_000,
-    marketShare: 0.2,
-    market: 14,
-    rivals: 90,
-    affinity: { bureau: 3, joueurs: 2, createurs: 2, entreprises: 2 },
-    fans: 1500,
-    research: 50,
-    software: true,
-    location: 'garage',
-    weeksMult: 1,
-    unitMult: 1,
-  },
-  {
     id: 'console',
     label: 'Console',
     icon: 'gpu',
-    blurb: 'Grand projet : une console de jeu, vendue en masse aux joueurs.',
+    blurb: 'Grand projet : une console de jeu de salon (la première sort en 1972), vendue en masse aux joueurs.',
     devCost: 2_000_000,
-    marketShare: 0.3,
+    marketShare: 0.25,
     market: 12,
     rivals: 40,
     affinity: { bureau: 1, joueurs: 3, createurs: 1, entreprises: 0 },
+    year: 1972,
     fans: 10_000,
     research: 150,
     software: false,
@@ -213,21 +203,94 @@ export const ARCHS: ArchDef[] = [
     unitMult: 1,
   },
   {
+    id: 'os',
+    label: 'OS',
+    icon: 'globe',
+    blurb: 'Un système d’exploitation (les premiers pour micro-ordinateurs datent de 1974) : peu coûteux à produire, vendu en masse.',
+    devCost: 400_000,
+    marketShare: 0.2,
+    market: 14,
+    rivals: 90,
+    affinity: { bureau: 3, joueurs: 2, createurs: 2, entreprises: 2 },
+    year: 1974,
+    fans: 1500,
+    research: 50,
+    software: true,
+    location: 'garage',
+    weeksMult: 1,
+    unitMult: 1,
+  },
+  {
+    id: 'pc',
+    label: 'Micro-ordinateur',
+    icon: 'cube',
+    blurb: 'Un ordinateur personnel : en kit en 1975, puis le cœur du marché.',
+    devCost: 300_000,
+    marketShare: 0.45,
+    market: 4,
+    rivals: 30,
+    affinity: { bureau: 3, joueurs: 3, createurs: 2, entreprises: 1 },
+    year: 1975,
+    fans: 0,
+    research: 0,
+    software: false,
+    location: 'garage',
+    weeksMult: 1,
+    unitMult: 1,
+  },
+  {
     id: 'supercalc',
     label: 'Supercalculateur',
     icon: 'rack',
-    blurb: 'Grand projet : des centaines de processeurs, quelques clients très riches.',
+    blurb: 'Grand projet (le premier grand succès date de 1976) : des centaines de processeurs, quelques clients très riches.',
     devCost: 3_000_000,
     marketShare: 0.05,
     market: 0.6,
     rivals: 3,
     affinity: { bureau: 0, joueurs: 0, createurs: 2, entreprises: 3 },
+    year: 1976,
     fans: 10_000,
     research: 200,
     software: false,
     location: 'usine',
     weeksMult: 1.5,
     unitMult: 8,
+  },
+  {
+    id: 'portable',
+    label: 'Portable',
+    icon: 'laptop',
+    blurb: 'Un ordinateur transportable (le premier sort en 1981) : prisé des créateurs et des entreprises.',
+    devCost: 500_000,
+    marketShare: 0.2,
+    market: 3,
+    rivals: 20,
+    affinity: { bureau: 2, joueurs: 1, createurs: 3, entreprises: 3 },
+    year: 1981,
+    fans: 3000,
+    research: 80,
+    software: false,
+    location: 'garage',
+    weeksMult: 1,
+    unitMult: 1,
+  },
+  {
+    id: 'mobile',
+    label: 'Smartphone',
+    icon: 'phone',
+    blurb: 'Grand projet : un téléphone intelligent (le grand public l’adopte en 2007), vendu en masse à tout le monde.',
+    devCost: 2_500_000,
+    marketShare: 0.35,
+    market: 25,
+    rivals: 60,
+    affinity: { bureau: 3, joueurs: 3, createurs: 2, entreprises: 1 },
+    year: 2007,
+    fans: 20_000,
+    research: 250,
+    software: false,
+    location: 'usine',
+    weeksMult: 1.2,
+    unitMult: 1,
   },
 ];
 
@@ -257,7 +320,7 @@ export interface ComponentDef {
   tech: number;
   /** Coût par unité vendue (matériel) ou coût de développement (module logiciel). */
   cost: number;
-  /** Année de jeu où le composant devient disponible. */
+  /** Année (calendrier) où le composant sort ; ceux de l'année de départ sont offerts. */
   year: number;
 }
 
@@ -268,19 +331,45 @@ export interface SlotDef {
   parts: ComponentDef[];
 }
 
+/** Fabrique d'un composant matériel : le coût unitaire monte moins vite que la Technique. */
+function hw(base: number, t0: number) {
+  return (id: string, label: string, year: number, tech: number): ComponentDef => ({ id, label, tech, year, cost: Math.round((base * (tech / t0) ** 0.55) / 100) * 100 });
+}
+/** Fabrique d'un module logiciel : payé une fois au développement (le premier est gratuit). */
+function sw(base: number, t0: number) {
+  return (id: string, label: string, year: number, tech: number, free = false): ComponentDef => ({ id, label, tech, year, cost: free ? 0 : Math.round((base * tech) / t0 / 1000) * 1000 });
+}
+const cpu = hw(11_000, 35);
+const ram = hw(5_500, 28);
+const mb = hw(7_000, 22);
+const ker = sw(50_000, 35);
+const drv = sw(40_000, 28);
+const gui = sw(30_000, 22);
+
+/**
+ * Composants datés selon l'histoire de l'informatique (noms parodiques).
+ * Processeurs : 4004 (1971), 8080 (1974), Z80 (1976), 68000 (1979), 386 (1985), Pentium (1993), Athlon (1999),
+ * Core 2 (2006), Core i7 (2008), Ryzen (2017), M1 (2020). Mémoire et cartes : capacités et bus typiques de l'époque.
+ */
 const HW_SLOTS: SlotDef[] = [
   {
     id: 'cpu',
     label: 'Processeur',
     icon: 'gpu',
     parts: [
-      { id: 'cpu1', label: 'Mono-cœur 1 GHz', tech: 20, cost: 6_000, year: 1 },
-      { id: 'cpu2', label: 'Double cœur 2 GHz', tech: 35, cost: 11_000, year: 1 },
-      { id: 'cpu3', label: 'Quatre cœurs 3 GHz', tech: 55, cost: 18_000, year: 2 },
-      { id: 'cpu4', label: 'Huit cœurs 4 GHz', tech: 80, cost: 26_000, year: 3 },
-      { id: 'cpu5', label: 'Douze cœurs 4,5 GHz', tech: 105, cost: 35_000, year: 4 },
-      { id: 'cpu6', label: 'Seize cœurs 5 GHz', tech: 135, cost: 46_000, year: 5 },
-      { id: 'cpu7', label: 'Vingt-quatre cœurs', tech: 175, cost: 60_000, year: 6 },
+      cpu('cpu1', 'Logique TTL câblée', 1970, 20),
+      cpu('cpu2', 'Carte logique MSI', 1970, 35),
+      cpu('cpu3', 'Intol 4004 (4 bits)', 1971, 45),
+      cpu('cpu4', 'Intol 8080 (8 bits)', 1974, 60),
+      cpu('cpu5', 'Zylog Z80', 1976, 78),
+      cpu('cpu6', 'Motorala 68000 (16 bits)', 1979, 100),
+      cpu('cpu7', 'Intol 80386 (32 bits)', 1985, 135),
+      cpu('cpu8', 'Intol Pentiom', 1993, 180),
+      cpu('cpu9', 'AMB Athlan', 1999, 235),
+      cpu('cpu10', 'Intol Core 2 Duon', 2006, 300),
+      cpu('cpu11', 'Intol Core i7 (Nehalom)', 2008, 360),
+      cpu('cpu12', 'AMB Ryzan', 2017, 450),
+      cpu('cpu13', 'Pomme M1', 2020, 540),
     ],
   },
   {
@@ -288,13 +377,18 @@ const HW_SLOTS: SlotDef[] = [
     label: 'Mémoire',
     icon: 'blade',
     parts: [
-      { id: 'ram1', label: '2 Go', tech: 15, cost: 3_000, year: 1 },
-      { id: 'ram2', label: '4 Go', tech: 28, cost: 5_500, year: 1 },
-      { id: 'ram3', label: '8 Go', tech: 45, cost: 9_000, year: 2 },
-      { id: 'ram4', label: '16 Go', tech: 65, cost: 14_000, year: 3 },
-      { id: 'ram5', label: '32 Go', tech: 85, cost: 19_000, year: 4 },
-      { id: 'ram6', label: '64 Go', tech: 110, cost: 25_000, year: 5 },
-      { id: 'ram7', label: '128 Go', tech: 140, cost: 33_000, year: 6 },
+      ram('ram1', 'Tores magnétiques 4 Ko', 1970, 15),
+      ram('ram2', 'Tores magnétiques 16 Ko', 1970, 28),
+      ram('ram3', 'Puce Intol 1103 (DRAM)', 1971, 36),
+      ram('ram4', '32 Ko', 1977, 48),
+      ram('ram5', '64 Ko', 1981, 62),
+      ram('ram6', '1 Mo', 1985, 85),
+      ram('ram7', '4 Mo', 1990, 110),
+      ram('ram8', '32 Mo', 1996, 145),
+      ram('ram9', '256 Mo', 2001, 190),
+      ram('ram10', '2 Go', 2007, 245),
+      ram('ram11', '8 Go', 2013, 300),
+      ram('ram12', '32 Go', 2020, 380),
     ],
   },
   {
@@ -302,30 +396,38 @@ const HW_SLOTS: SlotDef[] = [
     label: 'Carte mère',
     icon: 'plug',
     parts: [
-      { id: 'mb1', label: 'Basique', tech: 12, cost: 4_000, year: 1 },
-      { id: 'mb2', label: 'Standard', tech: 22, cost: 7_000, year: 1 },
-      { id: 'mb3', label: 'Avancée', tech: 36, cost: 11_000, year: 2 },
-      { id: 'mb4', label: 'Pro', tech: 52, cost: 16_000, year: 3 },
-      { id: 'mb5', label: 'Gaming', tech: 68, cost: 21_000, year: 4 },
-      { id: 'mb6', label: 'Station', tech: 88, cost: 28_000, year: 5 },
-      { id: 'mb7', label: 'Bi-processeur', tech: 112, cost: 37_000, year: 6 },
+      mb('mb1', 'Câblage wrapping', 1970, 12),
+      mb('mb2', 'Fond de panier', 1970, 22),
+      mb('mb3', 'Bus S-100', 1975, 32),
+      mb('mb4', 'Carte 16 bits', 1979, 42),
+      mb('mb5', 'Bus ISA', 1984, 55),
+      mb('mb6', 'Bus PCI', 1992, 80),
+      mb('mb7', 'Chipset intégré', 1999, 105),
+      mb('mb8', 'Bus série rapide', 2004, 140),
+      mb('mb9', 'Contrôleur mémoire intégré', 2008, 175),
+      mb('mb10', 'Carte multi-cœurs', 2017, 230),
+      mb('mb11', 'Puce système unifiée', 2020, 280),
     ],
   },
 ];
 
+/** Modules d'un OS : Onix (1971), CP/N (1974), MS-DOZ (1981), Lunix (1991), fenêtres et souris (1984), écran tactile (2007). */
 const OS_SLOTS: SlotDef[] = [
   {
     id: 'kernel',
     label: 'Noyau',
     icon: 'cube',
     parts: [
-      { id: 'k1', label: 'Monotâche', tech: 20, cost: 0, year: 1 },
-      { id: 'k2', label: 'Multitâche', tech: 35, cost: 50_000, year: 1 },
-      { id: 'k3', label: 'Multicœur', tech: 55, cost: 120_000, year: 2 },
-      { id: 'k4', label: 'Temps réel', tech: 80, cost: 250_000, year: 3 },
-      { id: 'k5', label: 'Distribué', tech: 105, cost: 400_000, year: 4 },
-      { id: 'k6', label: 'Virtualisé', tech: 135, cost: 600_000, year: 5 },
-      { id: 'k7', label: 'Micro-noyau sûr', tech: 175, cost: 850_000, year: 6 },
+      ker('k1', 'Moniteur résident', 1970, 20, true),
+      ker('k2', 'Traitement par lots', 1970, 35),
+      ker('k3', 'Onix (temps partagé)', 1971, 45),
+      ker('k4', 'CP/N', 1974, 60),
+      ker('k5', 'MS-DOZ', 1981, 100),
+      ker('k6', 'Lunix', 1991, 160),
+      ker('k7', 'Multitâche préemptif', 1995, 190),
+      ker('k8', 'Multicœur', 2006, 300),
+      ker('k9', 'Virtualisé', 2013, 400),
+      ker('k10', 'Micro-noyau sûr', 2020, 540),
     ],
   },
   {
@@ -333,13 +435,16 @@ const OS_SLOTS: SlotDef[] = [
     label: 'Pilotes',
     icon: 'plug',
     parts: [
-      { id: 'd1', label: 'Essentiels', tech: 15, cost: 0, year: 1 },
-      { id: 'd2', label: 'Étendus', tech: 28, cost: 40_000, year: 1 },
-      { id: 'd3', label: 'Universels', tech: 45, cost: 100_000, year: 2 },
-      { id: 'd4', label: 'Certifiés', tech: 65, cost: 200_000, year: 3 },
-      { id: 'd5', label: 'Prêts à l’emploi', tech: 85, cost: 320_000, year: 4 },
-      { id: 'd6', label: 'Auto-réparants', tech: 110, cost: 480_000, year: 5 },
-      { id: 'd7', label: 'Avec IA embarquée', tech: 140, cost: 700_000, year: 6 },
+      drv('d1', 'Pilotes câblés', 1970, 15, true),
+      drv('d2', 'Pilotes de terminal', 1970, 28),
+      drv('d3', 'Disquette', 1977, 48),
+      drv('d4', 'Disque dur', 1984, 85),
+      drv('d5', 'Réseau local', 1990, 110),
+      drv('d6', 'Prêts à l’emploi', 1996, 145),
+      drv('d7', 'Sans fil', 2001, 190),
+      drv('d8', 'Écran tactile', 2007, 245),
+      drv('d9', 'Mises à jour automatiques', 2013, 300),
+      drv('d10', 'Avec IA embarquée', 2020, 380),
     ],
   },
   {
@@ -347,13 +452,15 @@ const OS_SLOTS: SlotDef[] = [
     label: 'Interface',
     icon: 'sliders',
     parts: [
-      { id: 'u1', label: 'Ligne de commande', tech: 12, cost: 0, year: 1 },
-      { id: 'u2', label: 'Fenêtres', tech: 22, cost: 30_000, year: 1 },
-      { id: 'u3', label: 'Bureau 3D', tech: 36, cost: 80_000, year: 2 },
-      { id: 'u4', label: 'Tactile', tech: 52, cost: 160_000, year: 3 },
-      { id: 'u5', label: 'Vocale', tech: 68, cost: 250_000, year: 4 },
-      { id: 'u6', label: 'Réalité mixte', tech: 88, cost: 380_000, year: 5 },
-      { id: 'u7', label: 'Neuronale', tech: 112, cost: 550_000, year: 6 },
+      gui('u1', 'Télétype', 1970, 12, true),
+      gui('u2', 'Terminal texte', 1970, 22),
+      gui('u3', 'Écran plein texte', 1979, 42),
+      gui('u4', 'Fenêtres et souris', 1984, 55),
+      gui('u5', 'Fenêtres 95', 1995, 105),
+      gui('u6', 'Bureau 3D', 2004, 140),
+      gui('u7', 'Tactile multipoint', 2007, 175),
+      gui('u8', 'Vocale', 2013, 230),
+      gui('u9', 'Réalité mixte', 2020, 280),
     ],
   },
 ];
@@ -428,8 +535,22 @@ export const PHASES = [
   { id: 'finitions', label: 'Finitions', weeks: 2 },
 ] as const;
 
-/** Total Technique + Design attendu en année 1 ; il monte de 30 % par an et suit ton meilleur produit. */
-export const EXPECTED = { base: 220, growth: 1.3, record: 0.95 };
+/**
+ * Total Technique + Design attendu : un multiple de la Technique des meilleurs composants sortis
+ * (processeur + mémoire + carte mère), plus ce qu'apporte une équipe de l'époque ; il suit aussi ton meilleur produit.
+ */
+export const EXPECTED = {
+  perTech: 2.6,
+  /** Points qu'une équipe « normale » ajoute aux attentes, par année depuis `teamFrom`, plafonnés. */
+  team: 45,
+  teamFrom: 1972,
+  teamMax: 1500,
+  record: 0.95,
+};
+/** Fans gagnés à une sortie : note² × ce facteur. */
+export const FANS_PER_SCORE2 = 3;
+/** Croissance des concurrents par année écoulée. */
+export const RIVALS_GROWTH = 0.03;
 
 export const PRICES = [
   { id: 'bas', label: 'Prix bas', icon: '€', markup: 1.5, demand: 1.35 },

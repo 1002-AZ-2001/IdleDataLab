@@ -15,6 +15,7 @@ import {
   modulesCost,
   num,
   dateOf,
+  eraOf,
   partCost,
   partsAvailable,
   phasePoints,
@@ -226,7 +227,7 @@ export function HardwareDialog({
   const used = effort.reduce((a, v) => a + v, 0);
   const left = EFFORT.total - used;
   const draft = { ...product, parts, effort, style: null };
-  const tech = phasePoints(draft, 1).tech;
+  const tech = phasePoints(draft, 1, eraOf(world, draft)).tech;
   const mods = modulesCost(product.arch, parts);
   const unit = sw ? 0 : unitCostOf(draft);
   const set = (i: number, v: number) =>
@@ -408,7 +409,7 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
   const aud = audienceDef(product.audience);
   const [style, setStyle] = useState<Style>({ shape: st.shapes[0].id, finish: st.finishes[0].id, color: st.colors[0].id });
   const draft = { ...product, style };
-  const design = phasePoints(draft, 2).design;
+  const design = phasePoints(draft, 2, eraOf(world, draft)).design;
   const sw = archDef(product.arch).software;
   const tastes = world.products.some((p) => p.audience === product.audience && (p.status === 'market' || p.status === 'retired'));
   const label = (list: { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label.toLowerCase();
