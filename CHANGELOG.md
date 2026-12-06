@@ -6,7 +6,7 @@ Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la releas
 
 - **Concurrents** (bureau, onglet Marché) : 10 entreprises parodiques datées (IBN, Texas Instrumentos, Atarix, Microdur, Pomme, Craie Research, Compac, Nintendou, Sonix, Samsong) sortent des produits notés sur tes architectures.
   - Chaque sortie est annoncée 4 semaines avant. En vente, elle prend une part de tes ventes sur la même architecture, plus fort si elle est mieux notée, jamais plus de la moitié.
-  - Un message prévient des gros produits (note 8 ou plus) et des sorties sur tes architectures. La fenêtre de création avertit d'une sortie annoncée ; la fenêtre de sortie liste les concurrents en vente.
+  - Une nouvelle en haut de l'écran prévient des gros produits (note 8 ou plus) et des sorties sur tes architectures, sans arrêter le temps. La fenêtre de création avertit d'une sortie annoncée ; la fenêtre de sortie liste les concurrents en vente.
 - **Gammes** : un nouveau produit peut rejoindre une gamme existante de la même architecture. La réputation (notes des 3 derniers produits) change ses ventes de −20 % à +20 % et donne de la hype de départ dès 7.
 - Corrige un débordement de 8 px à 320 px dans le choix d'architecture.
 - Une partie de la 0.14 s'ouvre sans perte : chaque produit devient sa propre gamme.

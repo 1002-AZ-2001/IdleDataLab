@@ -91,6 +91,8 @@ export const RIVAL = {
   keep: 30,
   /** Note d'un « gros produit » annoncé dans l'inbox. */
   bigScore: 8,
+  /** Nouvelles des concurrents gardées (elles ne bloquent jamais le temps). */
+  news: 3,
   /** Semaines comptées pour les parts de marché par entreprise. */
   shareWeeks: 12,
 };

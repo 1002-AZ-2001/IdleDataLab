@@ -836,6 +836,17 @@ describe('lot 6 : concurrents et gammes', () => {
     expect(s.inbox.filter((i) => i.kind === 'rival' && i.ref === 'rival:big')).toHaveLength(1);
   });
 
+  it('les nouvelles des concurrents ne bloquent jamais le temps', async () => {
+    const { rivalNews } = await import('../src/game/engine');
+    const g = newGame();
+    const big = [1, 2, 3, 4, 5].map((i) => rv({ id: `big${i}`, company: 'ibn', arch: 'server', name: `IBN Système ${i}`, score: 9, week: g.week + i }));
+    const s = ticks({ ...g, rivals: big }, 6);
+    expect(rivalNews(s)).toHaveLength(3);
+    expect(rivalNews(s)[0].ref).toBe('rival:big5');
+    expect(nextAction(s).kind).toBe('new');
+    expect(waitingDecision(s)).toBe(false);
+  });
+
   it('une nouvelle gamme refuse un nom déjà pris', () => {
     const b = buildPc(newGame(), 'Atlas');
     const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));

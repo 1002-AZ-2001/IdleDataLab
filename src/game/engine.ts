@@ -1304,6 +1304,9 @@ function releaseRivals(n: GameState): void {
     const co = companyDef(r.company);
     const a = archDef(r.arch);
     log(n, `${co.label} sort ${r.name} (${a.label}) : ${r.score.toLocaleString('fr-FR')}/10.`);
+    // Nouvelle non bloquante : on n'en garde que les plus récentes.
+    const old = n.inbox.filter((i) => i.kind === 'rival');
+    if (old.length >= RIVAL.news) n.inbox = n.inbox.filter((i) => i !== old[0]);
     inbox(n, 'rival', `rival:${r.id}`, `${co.label} sort ${r.name}`, [
       `${a.label} · note ${r.score.toLocaleString('fr-FR')}/10`,
       mine ? 'Il prendra des ventes à tes produits sur cette architecture, surtout s’il est mieux noté.' : 'Un gros produit : le marché de cette architecture sera plus disputé.',
@@ -1333,6 +1336,11 @@ export function rivalUnits(r: RivalRelease, week: number): number {
   const k = week - r.week;
   if (k < 0 || k >= SALES_CURVE.length) return 0;
   return Math.round(archDef(r.arch).market * (r.score / 6) ** 2 * SALES_CURVE[k]);
+}
+
+/** Nouvelles des concurrents (non bloquantes), la plus récente d'abord. */
+export function rivalNews(s: GameState): InboxItem[] {
+  return s.inbox.filter((i) => i.kind === 'rival').reverse();
 }
 
 /** Sorties annoncées (pas encore parues), les plus proches d'abord. */
@@ -1471,9 +1479,6 @@ export function nextAction(s: GameState): NextAction {
   if (hw) return { kind: 'hardware', product: hw };
   const st = ps.find((p) => p.status === 'needStyle');
   if (st) return { kind: 'style', product: st };
-  // Les nouvelles des concurrents passent après les décisions de développement.
-  const news = s.inbox.find((i) => i.kind === 'rival');
-  if (news) return { kind: 'inbox', item: news };
   if (projectCount(s) >= locationDef(s.location).parallel) return ps[0] ? { kind: 'dev', product: ps[0] } : { kind: 'contract', contract: activeContracts(s)[0] };
   return { kind: 'new' };
 }
