@@ -8,15 +8,11 @@
 import type { KeyboardEvent } from 'react';
 import { styleOf, type LocationId } from '../../content/hardware';
 import { activeContracts, calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../game/engine';
+import { P, TH, TW, pts } from './iso';
+import { faceColors, protoVolumes } from './protoVolumes';
 
 export type GarageTarget = 'desk' | 'bench' | 'wall';
 
-const TW = 32;
-const TH = 16;
-function P(x: number, y: number, z = 0): [number, number] {
-  return [(x - y) * TW, (x + y) * TH - z];
-}
-const pts = (...ps: [number, number][]) => ps.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ');
 
 interface Layout {
   w: number;
@@ -175,31 +171,31 @@ function Founder({ look = FOUNDER, delay = 0 }: { look?: Look; delay?: number })
   );
 }
 
-/** Prototype posé sur l'établi : boîtier aux couleurs choisies, ou carton tant que le style n'est pas fixé. */
+/** Libellé du prototype : nom et forme choisie (lot 10). */
+function protoLabel(p: Product): string {
+  const shape = p.style && styleOf(p.arch).shapes.find((o) => o.id === p.style!.shape)?.label;
+  return shape ? `prototype de « ${p.name} », ${shape.toLowerCase()}` : `prototype de « ${p.name} »`;
+}
+
+/** Prototype posé sur l'établi : volumes du produit aux couleurs choisies, ou en carton tant que le style n'est pas fixé. */
 function Prototype({ p, bx, by }: { p: Product; bx: number; by: number }) {
   if (p.status === 'conception' || p.status === 'needHardware') return null;
   const st = styleOf(p.arch);
-  const color = p.style ? st.colors.find((c) => c.id === p.style!.color)?.hex ?? '#9aa1a9' : '#c9c2b6';
-  const shape = p.style?.shape ?? 'tour';
-  // Taille selon l'architecture (boîte d'OS, calculatrice, portable, téléphone), sinon selon la forme.
-  const [w, d, h] =
-    p.arch === 'os'
-      ? [0.5, 0.12, 30]
-      : p.arch === 'calc'
-        ? [0.3, 0.42, 6]
-        : p.arch === 'portable'
-          ? [0.6, 0.45, 5]
-          : p.arch === 'mobile'
-            ? [0.08, 0.22, 24]
-            : shape === 'rack'
-              ? [0.9, 0.55, 14]
-              : shape === 'compact'
-                ? [0.45, 0.45, 22]
-                : [0.4, 0.7, 40];
+  const hex = p.style ? st.colors.find((c) => c.id === p.style!.color)?.hex ?? '#9aa1a9' : '#c9c2b6';
+  const finish = p.style?.finish ?? 'plastique';
+  const vols = protoVolumes(p.arch, p.style?.shape ?? 'compact');
+  const top = Math.max(...vols.map((v) => v.z + v.h));
   return (
     <g className="g-proto" key={`${p.id}:${p.style ? 'style' : 'proto'}`}>
-      <Box x={bx - w / 2} y={by - d / 2} z={34} w={w} d={d} h={h} top={color} left={color} right={color} stroke="#00000055" />
-      {!p.style && <text x={P(bx, by, 34 + h + 10)[0]} y={P(bx, by, 34 + h + 10)[1]} fontSize={8} textAnchor="middle" fill="#5b4632">prototype</text>}
+      {vols.map((v, i) => {
+        const f = faceColors(hex, finish, v.tone);
+        return (
+          <g key={i} opacity={f.opacity < 1 ? f.opacity : undefined}>
+            <Box x={bx + v.x} y={by + v.y} z={34 + v.z} w={v.w} d={v.d} h={v.h} top={f.top} left={f.left} right={f.right} stroke="#00000055" />
+          </g>
+        );
+      })}
+      {!p.style && <text x={P(bx, by, 34 + top + 10)[0]} y={P(bx, by, 34 + top + 10)[1]} fontSize={8} textAnchor="middle" fill="#5b4632">prototype</text>}
     </g>
   );
 }
@@ -421,14 +417,14 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       ))}
 
       {/* établi et prototypes */}
-      <g role="button" tabIndex={0} aria-label={devs.length ? `Établi : ${devs.map((p) => `prototype de « ${p.name} »`).join(', ')}.` : 'Établi vide.'} className="g-hit" onClick={() => onOpen('bench')} onKeyDown={key(() => onOpen('bench'))}>
+      <g role="button" tabIndex={0} aria-label={devs.length ? `Établi : ${devs.slice(0, 2).map(protoLabel).join(', ')}.` : 'Établi vide.'} className="g-hit" onClick={() => onOpen('bench')} onKeyDown={key(() => onOpen('bench'))}>
         <Box x={bx} y={by} w={1.6} d={1.1} h={4} z={30} top={C.woodTop} left={C.wood} right={C.woodSide} />
         <Box x={bx + 0.05} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
         <Box x={bx + 1.45} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
         <Box x={bx + 1.45} y={by + 0.05} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
-        <Box x={bx + 0.15} y={by + 0.15} w={0.35} d={0.25} h={6} z={34} top="#9aa1a9" left="#7d848c" right="#656b72" />
+        {devs.length < 2 && <Box x={bx + 0.15} y={by + 0.15} w={0.35} d={0.25} h={6} z={34} top="#9aa1a9" left="#7d848c" right="#656b72" />}
         {devs.slice(0, 2).map((p, i) => (
-          <Prototype key={p.id} p={p} bx={bx + (devs.length > 1 ? 0.75 + i * 0.55 : 0.9)} by={by + 0.55} />
+          <Prototype key={p.id} p={p} bx={bx + (devs.length > 1 ? 0.45 + i * 0.7 : 0.9)} by={by + 0.55} />
         ))}
       </g>
 

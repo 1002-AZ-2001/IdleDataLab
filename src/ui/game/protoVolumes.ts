@@ -82,11 +82,11 @@ const RECIPES: Partial<Record<ArchId, Record<string, () => Vol[]>>> = {
     ultrafin: () => laptop(0.6, 0.38, 1.5, 28, false),
   },
   mobile: {
-    tour: () => phone(0.16, 0.04, 34, 0.01),
-    compact: () => phone(0.14, 0.04, 28, 0.01, [B(-0.02, 0.02, 1, 0.04, 0.01, 2, 'dark')]),
-    rack: () => phone(0.2, 0.08, 30, 0.03),
-    phablette: () => phone(0.2, 0.04, 38, 0.01),
-    pliable: () => phone(0.32, 0.04, 30, 0.01, [B(-0.01, 0.025, 0, 0.02, 0.01, 30, 'dark')]),
+    tour: () => phone(0.3, 0.07, 46, 0.045),
+    compact: () => phone(0.26, 0.07, 40, 0.04, [B(-0.02, 0.035, 2, 0.04, 0.01, 3, 'dark')]),
+    rack: () => phone(0.32, 0.12, 42, 0.06),
+    phablette: () => phone(0.34, 0.07, 50, 0.04),
+    pliable: () => phone(0.56, 0.07, 42, 0.045, [B(-0.01, 0.045, 0, 0.02, 0.01, 42, 'dark')]),
   },
 };
 
