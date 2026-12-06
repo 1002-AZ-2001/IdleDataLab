@@ -71,6 +71,10 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 
 **Les salons** sont annoncés 4 semaines avant : CEX chaque janvier, COMDIX chaque novembre de 1979 à 2003, E4 chaque juin de 1995 à 2021. Un stand (petit au garage, moyen à l'atelier, grand à l'usine) donne de la hype aux produits en cours et des fans.
 
+**Les concurrents** (bureau, onglet Marché) : des entreprises parodiques datées sortent leurs propres produits notés sur les mêmes architectures que toi. Par exemple, IBN et Texas Instrumentos dès 1970, Atarix (1972-1996), Microdur (1975), Pomme (1976), Compac (1982-2002), Nintendou (1983), Sonix (1994) et Samsong (2009). Chaque sortie est annoncée 4 semaines avant, note cachée. En vente, un produit concurrent prend une part de tes ventes sur la même architecture, plus fort s'il est mieux noté que le tien, mais jamais plus de la moitié. L'onglet Marché montre les parts entre marques, les sorties annoncées et les dernières sorties.
+
+**Les gammes** : à la création d'un produit, choisis une nouvelle gamme ou une gamme existante de la même architecture (le nom « Atlas 2 » est proposé). La réputation d'une gamme est la moyenne pondérée des notes de ses 3 derniers produits sortis (poids 3, 2, 1). Elle change les ventes de 5 % par point au-dessus ou au-dessous de 6 (entre −20 % et +20 %). À partir de 7, elle donne aussi de la hype de départ (jusqu'à +15). Un produit mal noté abîme la gamme.
+
 **Les animations** : le fondateur et l'équipe hochent la tête et clignent des yeux, le prototype se monte sur l'établi, une sortie lance des confettis et « +N fans », une pièce tombe chaque semaine de ventes, les écrans restent en phosphore vert avant 1984, un dossier attend sur le bureau pendant un contrat et un mégaphone s'agite après une campagne.
 
 ## Démarrer en local

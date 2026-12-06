@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 5;
+export const GAME_VERSION = 6;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 export const START_CASH = 1_500_000;

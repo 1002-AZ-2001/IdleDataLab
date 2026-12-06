@@ -557,7 +557,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(5);
+    expect(v.save.world.version).toBe(6);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -742,3 +742,152 @@ describe('lot 5 : contrats, marketing et salons', () => {
     expect(validateSave(makeSave(s, 1)).ok).toBe(true);
   });
 });
+
+describe('lot 6 : concurrents et gammes', () => {
+  it('relit une sauvegarde 0.14 (version 5) avec un produit en vente et un contrat', async () => {
+    const { acceptContract, contractOffers } = await import('../src/game/engine');
+    const base = buildPc(newGame(), 'Atlas');
+    let s = ok(releaseProduct(base, devProduct(base)!.id, 'juste'));
+    s = ok(acceptContract(s, contractOffers(s)[0].id));
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 5;
+    old.world.version = 5;
+    delete old.world.rivals;
+    for (const p of old.world.products) {
+      delete p.line;
+      delete p.lineBonus;
+    }
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.version).toBe(6);
+    expect(v.save.world.rivals).toEqual([]);
+    expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
+    expect(v.save.world.contracts).toEqual(s.contracts);
+  });
+
+  it('refuse une gamme sur deux architectures', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const a = ok(startProduct(ok(releaseProduct(b, devProduct(b)!.id, 'juste')), 'calc', 'bureau', 'Abaque'));
+    expect(validateSave(makeSave(a, 1)).ok).toBe(true);
+    const mixed = { ...a, products: a.products.map((p) => (p.arch === 'calc' ? { ...p, line: 'ATLAS' } : p)) };
+    expect(validateSave(makeSave(mixed, 1)).ok).toBe(false);
+  });
+
+  it('refuse une sortie concurrente inconnue ou mal notée', () => {
+    const g = newGame();
+    const r = { id: 'r1', company: 'ibn', arch: 'server' as const, name: 'IBN Système', score: 6, week: 3 };
+    expect(validateSave(makeSave({ ...g, rivals: [r] }, 1)).ok).toBe(true);
+    expect(validateSave(makeSave({ ...g, rivals: [{ ...r, company: 'zzz' }] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, rivals: [{ ...r, score: 11 }] }, 1)).ok).toBe(false);
+  });
+
+  const rv = (o: Partial<GameState['rivals'][number]> = {}) => ({ id: 'rx', company: 'pomme', arch: 'pc' as const, name: 'Pomme 1', score: 6, week: 1, ...o });
+
+  it('annonce des sorties concurrentes dès le début', async () => {
+    const { companyDef } = await import('../src/game/engine');
+    const g = createGame();
+    expect(g.rivals.length).toBeGreaterThan(0);
+    for (const r of g.rivals) {
+      expect(r.week).toBeLessThanOrEqual(4);
+      expect(companyDef(r.company).from).toBeLessThanOrEqual(1970);
+    }
+  });
+
+  it('une sortie annoncée ne pèse pas avant sa semaine', async () => {
+    const { rivalPressure } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const s = { ...b, rivals: [rv({ week: b.week + 3, score: 9 })] };
+    expect(rivalPressure(s, devProduct(s)!, s.week)).toBe(1);
+    expect(rivalPressure(s, devProduct(s)!, s.week + 3)).toBeLessThan(1);
+  });
+
+  it('un rival mieux noté prend plus de ventes', async () => {
+    const { rivalPressure } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const p = { ...devProduct(b)!, score: 6 };
+    const strong = rivalPressure({ ...b, rivals: [rv({ week: b.week, score: 9 })] }, p, b.week + 2);
+    const weak = rivalPressure({ ...b, rivals: [rv({ week: b.week, score: 5 })] }, p, b.week + 2);
+    expect(strong).toBeLessThan(weak);
+    expect(weak).toBeLessThan(1);
+  });
+
+  it('la perte face aux concurrents est plafonnée à la moitié', async () => {
+    const { rivalPressure } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const rivals = [1, 2, 3, 4, 5].map((i) => rv({ id: `r${i}`, week: b.week, score: 10 }));
+    expect(rivalPressure({ ...b, rivals }, { ...devProduct(b)!, score: 1 }, b.week + 2)).toBe(0.5);
+  });
+
+  it('les parts des entreprises somment à 1', async () => {
+    const { companyShares } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ticks(ok(releaseProduct(b, devProduct(b)!.id, 'juste')), 30);
+    const shares = companyShares(s);
+    expect(shares.reduce((a, x) => a + x.share, 0)).toBeCloseTo(1, 3);
+    expect(shares.some((x) => x.id === 'toi' && x.share > 0)).toBe(true);
+    expect(validateSave(makeSave(s, 1)).ok).toBe(true);
+    expect(s.rivals.every((r) => r.week > s.week - 20 || s.rivals.filter((x) => x.week <= s.week - 20).length <= 30)).toBe(true);
+  });
+
+  it('un gros produit concurrent est annoncé une seule fois dans l’inbox', () => {
+    const g = newGame();
+    const s = ticks({ ...g, rivals: [rv({ id: 'big', company: 'ibn', arch: 'server', name: 'IBN Système 9', score: 8.5, week: g.week + 1 })] }, 3);
+    expect(s.inbox.filter((i) => i.kind === 'rival' && i.ref === 'rival:big')).toHaveLength(1);
+  });
+
+  it('les nouvelles des concurrents ne bloquent jamais le temps', async () => {
+    const { rivalNews } = await import('../src/game/engine');
+    const g = newGame();
+    const big = [1, 2, 3, 4, 5].map((i) => rv({ id: `big${i}`, company: 'ibn', arch: 'server', name: `IBN Système ${i}`, score: 9, week: g.week + i }));
+    const s = ticks({ ...g, rivals: big }, 6);
+    expect(rivalNews(s)).toHaveLength(3);
+    expect(rivalNews(s)[0].ref).toBe('rival:big5');
+    expect(nextAction(s).kind).toBe('new');
+    expect(waitingDecision(s)).toBe(false);
+  });
+
+  it('une nouvelle gamme refuse un nom déjà pris', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    const r = startProduct(s, 'pc', 'joueurs', 'atlas');
+    expect(r.ok).toBe(false);
+  });
+
+  it('une gamme d’une autre architecture est refusée', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    const r = startProduct(s, 'calc', 'bureau', 'Abaque', 'Atlas');
+    expect(!r.ok && r.error).toBe('Cette gamme est sur une autre architecture.');
+    expect(startProduct(s, 'pc', 'joueurs', 'Atlas 2', 'Zorg').ok).toBe(false);
+    expect(ok(startProduct(s, 'pc', 'joueurs', 'Atlas 2', 'atlas')).products.at(-1)!.line).toBe('Atlas');
+  });
+
+  it('la réputation pondère les derniers produits et l’effet est borné', async () => {
+    const { lineReputation, lineEffect, nextLineName } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const base = devProduct(b)!;
+    const mk = (id: string, score: number, week: number) => ({ ...base, id, name: id, line: 'Atlas', status: 'retired' as const, score, releaseWeek: week, price: 'juste' as const });
+    const s = { ...b, products: [mk('a', 3, 10), mk('b', 6, 20), mk('c', 9, 30)] };
+    expect(lineReputation(s, 'atlas')).toBe(7);
+    expect(lineEffect(8)).toEqual({ sales: 1.1, hype: 12 });
+    expect(lineEffect(3)).toEqual({ sales: 0.85, hype: 0 });
+    expect(lineEffect(1)).toEqual({ sales: 0.8, hype: 0 });
+    expect(lineEffect(10)).toEqual({ sales: 1.2, hype: 15 });
+    expect(lineEffect(null)).toEqual({ sales: 1, hype: 0 });
+    expect(nextLineName(s, 'Atlas')).toBe('Atlas 4');
+  });
+
+  it('le bonus de gamme est figé à la sortie et donne de la hype au suivant', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const pid = devProduct(b)!.id;
+    const first = ok(releaseProduct({ ...b, products: b.products.map((p) => (p.id === pid ? { ...p, score: 8 } : p)) }, pid, 'juste'));
+    expect(first.products[0].lineBonus).toBe(1);
+    const second = ok(startProduct(first, 'pc', 'joueurs', 'Atlas 2', 'Atlas'));
+    const p2 = second.products.at(-1)!;
+    expect(p2.hype).toBe(12);
+    const done = ok(releaseProduct({ ...second, products: second.products.map((p) => (p.id === p2.id ? { ...p, status: 'review' as const, score: 7, parts: first.products[0].parts, effort: first.products[0].effort, style: first.products[0].style } : p)) }, p2.id, 'juste'));
+    expect(done.products.at(-1)!.lineBonus).toBe(1.1);
+  });
+});
+

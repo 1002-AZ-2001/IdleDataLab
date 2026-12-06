@@ -1871,3 +1871,71 @@
 .is-reduced .g-mega-wave {
   animation: none;
 }
+
+/* ---------------------------------------------------------------- Marché (lot 6) */
+.g-shares {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.375rem;
+}
+.g-share {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(4rem, 1fr) 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.g-share-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-share-bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.g-share-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted, #888);
+}
+.g-share.is-me .g-share-name {
+  font-weight: 600;
+}
+.g-share.is-me .g-share-bar span {
+  background: var(--accent);
+}
+.g-share-pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.g-line-pick {
+  display: grid;
+  gap: 0.25rem;
+}
+.g-line-pick select {
+  max-width: 100%;
+}
+.g-rival-warn {
+  color: var(--warn, inherit);
+}
+.g-arch strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.g-rival-warn svg {
+  vertical-align: -2px;
+  margin-right: 0.25rem;
+}
+.g-row.g-mrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+

@@ -31,6 +31,9 @@ import {
   research,
   seeded,
   startProduct,
+  releasedRivals,
+  rivalNews,
+  companyDef,
   tick,
   waitingDecision,
   ack,
@@ -393,6 +396,20 @@ export function GameApp({ session, updates }: Props) {
         </div>
       )}
 
+      {rivalNews(s)
+        .slice(0, 1)
+        .map((n) => (
+          <div key={n.id} className="notice notice-info g-news" role="status">
+            <span>
+              <strong>{n.title}</strong> · {n.lines.join(' ')}
+              {rivalNews(s).length > 1 ? ` (+${rivalNews(s).length - 1})` : ''}
+            </span>
+            <button type="button" className="g-icon" aria-label="Fermer la nouvelle" disabled={readOnly} onClick={() => session.run((w) => ack(w, n.id))}>
+              ✕
+            </button>
+          </div>
+        ))}
+
       <main className="g-stage">
         <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />
         {era !== null && !reduced && (
@@ -435,8 +452,8 @@ export function GameApp({ session, updates }: Props) {
           world={s}
           readOnly={readOnly}
           onClose={close}
-          onStart={(arch: ArchId, aud: AudienceId, name: string) => {
-            if (session.run((w) => startProduct(w, arch, aud, name))) {
+          onStart={(arch: ArchId, aud: AudienceId, name: string, line?: string) => {
+            if (session.run((w) => startProduct(w, arch, aud, name, line))) {
               setDialog('none');
               setPaused(false);
             }
@@ -473,6 +490,10 @@ export function GameApp({ session, updates }: Props) {
           key={target.id}
           product={target}
           fab={locationDef(s.location).fab}
+          rivals={releasedRivals(s)
+            .filter((r) => r.arch === target.arch && s.week - r.week < 20)
+            .slice(0, 3)
+            .map((r) => `${r.name} (${companyDef(r.company).label}, ${r.score.toLocaleString('fr-FR')}/10)`)}
           readOnly={readOnly}
           onClose={close}
           onRelease={(price) => {
