@@ -75,6 +75,22 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 
 **Les gammes** : à la création d'un produit, choisis une nouvelle gamme ou une gamme existante de la même architecture (le nom « Atlas 2 » est proposé). La réputation d'une gamme est la moyenne pondérée des notes de ses 3 derniers produits sortis (poids 3, 2, 1). Elle change les ventes de 5 % par point au-dessus ou au-dessous de 6 (entre −20 % et +20 %). À partir de 7, elle donne aussi de la hype de départ (jusqu'à +15). Un produit mal noté abîme la gamme.
 
+**La carrière** (bureau, onglet Carrière) : la partie n'a pas de fin, mais 27 jalons donnent des buts à long terme, du premier produit sorti aux 100 M€ en caisse, en passant par les fans, les parts de marché, les gammes et l'équipe. Chaque jalon rapporte une petite récompense (fans ou argent) et une nouvelle en haut de l'écran, sans arrêter le temps. L'onglet montre le prochain jalon et la progression de chacun.
+
+**Les investissements de prestige** (onglet Carrière) : 7 achats chers donnent un bonus permanent, contre un entretien chaque semaine (0,1 % du prix) :
+
+| Investissement | Condition | Prix | Effet |
+| --- | --- | --- | --- |
+| Bureau d'études | atelier | 500 000 € | développement +15 % |
+| Laboratoire R&D | atelier | 800 000 € | recherche +25 % |
+| Centre de design | atelier | 600 000 € | +0,2 point sur chaque test |
+| Réseau de boutiques | usine | 1,5 M€ | ventes +15 % |
+| Usine automatisée | usine | 2,5 M€ | fabrication −15 % |
+| Siège emblématique | usine, 100 000 fans | 3 M€ | fans +20 % à chaque sortie |
+| Musée de l'informatique | usine, dès 1990 | 6 M€ | fans +30 % à chaque sortie |
+
+Un investissement peut être arrêté : le bonus et l'entretien s'arrêtent, le prix n'est pas remboursé.
+
 **Les animations** : le fondateur et l'équipe hochent la tête et clignent des yeux, le prototype se monte sur l'établi, une sortie lance des confettis et « +N fans », une pièce tombe chaque semaine de ventes, les écrans restent en phosphore vert avant 1984, un dossier attend sur le bureau pendant un contrat et un mégaphone s'agite après une campagne.
 
 ## Démarrer en local

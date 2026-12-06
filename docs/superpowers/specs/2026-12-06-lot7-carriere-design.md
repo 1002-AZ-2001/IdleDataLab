@@ -117,6 +117,7 @@ Le joueur a laissé le choix du thème. Proposition retenue : donner des buts à
 | Musée de l'informatique | usine, 1990 | 20 M€ | 20 000 € | fans +30 % |
 
 - Entretien ≈ 0,1 % du prix par semaine (5,2 % par an).
+- Chiffres retenus après le bot d'équilibrage (`src/content/career.ts`) : prix divisés par 2,5 à 3 (de 500 000 € à 6 M€), développement, ventes et fabrication à 15 %. Le jalon « 50 % de part » devient « 75 % », et « note de 10 » devient « trois produits notés 10 ». Le jalon « 10 employés » devient « 8 employés », car l'usine n'a que 8 postes.
 - `GameState.investments: string[]` : ids actifs.
 - `bonus(s, effect)` additionne les améliorations de recherche faites et les investissements actifs.
 - `buyInvestment(s, id)` :

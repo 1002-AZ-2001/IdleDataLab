@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [Non publié]
+
+- **Carrière** (bureau, nouvel onglet Carrière) : pas de fin de partie, mais 27 jalons à atteindre (produits, argent, fans, marché, entreprise, gammes, investissements), chacun avec une petite récompense. Une nouvelle en haut de l'écran annonce chaque jalon, sans arrêter le temps. Le prochain jalon et la progression de chacun sont affichés.
+- **Investissements de prestige** : bureau d'études, laboratoire R&D, centre de design, réseau de boutiques, usine automatisée, siège emblématique et musée de l'informatique. Chacun coûte un prix d'achat et un entretien chaque semaine, et donne un bonus permanent (développement, recherche, notes, ventes, fabrication ou fans). Il peut être arrêté, sans remboursement.
+- Une partie de la 0.15 s'ouvre sans perte : les jalons déjà atteints sont marqués « avant la 0.16 », sans récompense.
+
 ## [0.15.0]
 
 - **Concurrents** (bureau, onglet Marché) : 10 entreprises parodiques datées (IBN, Texas Instrumentos, Atarix, Microdur, Pomme, Craie Research, Compac, Nintendou, Sonix, Samsong) sortent des produits notés sur tes architectures.

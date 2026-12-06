@@ -1467,8 +1467,9 @@ function milestoneValue(s: GameState, id: string): number {
       return out.length;
     case 'note-8':
     case 'note-9':
-    case 'note-10':
       return Math.max(0, ...out.map((p) => p.score ?? 0));
+    case 'note-10':
+      return out.filter((p) => (p.score ?? 0) >= 10).length;
     case 'cash-100k':
     case 'cash-1m':
     case 'cash-10m':
@@ -1479,7 +1480,7 @@ function milestoneValue(s: GameState, id: string): number {
     case 'fans-1m':
       return s.fans;
     case 'part-25':
-    case 'part-50':
+    case 'part-75':
       return Math.floor(Math.max(0, ...archShares(s).values()) * 100);
     case 'archs-5':
       return new Set(out.map((p) => p.arch)).size;

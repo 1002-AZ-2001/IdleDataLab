@@ -923,7 +923,7 @@ function Market({ world: s }: { world: GameState }) {
 function goalValue(def: MilestoneDef, v: number): string {
   if (def.group === 'argent') return eur(v);
   if (def.id === 'gamme-rep-8') return score1(v / 10);
-  if (def.id.startsWith('note-')) return score1(v);
+  if (def.id === 'note-8' || def.id === 'note-9') return score1(v);
   if (def.id.startsWith('part-')) return `${v} %`;
   return num(v);
 }

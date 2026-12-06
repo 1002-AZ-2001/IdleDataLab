@@ -990,10 +990,11 @@ describe('lot 7 : carrière', () => {
     const { buyInvestment, bonus } = await import('../src/game/engine');
     const s = rich({ ...createGame(), location: 'atelier' }, 400_000_000);
     const n = ok(buyInvestment(s, 'bureau-etudes'));
-    expect(n.cash).toBe(s.cash - 150_000_000);
-    expect(n.ledger.find((e) => e.id === 'inv:bureau-etudes')).toMatchObject({ amount: -150_000_000, kind: 'investissement' });
+    const def = (await import('../src/content/career')).INVESTMENTS.find((i) => i.id === 'bureau-etudes')!;
+    expect(n.cash).toBe(s.cash - def.price);
+    expect(n.ledger.find((e) => e.id === 'inv:bureau-etudes')).toMatchObject({ amount: -def.price, kind: 'investissement' });
     expect(n.investments).toEqual(['bureau-etudes']);
-    expect(bonus(n, 'dev')).toBeCloseTo(bonus(s, 'dev') + 0.1);
+    expect(bonus(n, 'dev')).toBeCloseTo(bonus(s, 'dev') + def.value);
     expect(n.milestones.map((m) => m.id)).toContain('invest-1');
     expect(validateSave(makeSave(n, 1)).ok).toBe(true);
   });
@@ -1015,15 +1016,17 @@ describe('lot 7 : carrière', () => {
     const g = rich({ ...createGame(), location: 'atelier' }, 400_000_000);
     expect(ok(tick(g)).ledger.some((e) => e.id.endsWith(':entretien'))).toBe(false);
     const s = ok(buyInvestment(g, 'labo-rd'));
-    expect(weeklyUpkeep(s)).toBe(300_000);
+    const up = (await import('../src/content/career')).INVESTMENTS.find((i) => i.id === 'labo-rd')!.upkeep;
+    expect(weeklyUpkeep(s)).toBe(up);
     const t = ok(tick(s));
-    expect(t.ledger.find((e) => e.id === `w${s.week}:entretien`)?.amount).toBe(-300_000);
+    expect(t.ledger.find((e) => e.id === `w${s.week}:entretien`)?.amount).toBe(-up);
   });
 
   it('l’entretien est prélevé même sans argent', async () => {
     const { buyInvestment } = await import('../src/game/engine');
     const g = createGame();
-    const s = ok(buyInvestment(rich({ ...g, location: 'atelier' }, 150_000_000 - g.cash + 1), 'bureau-etudes'));
+    const price = (await import('../src/content/career')).INVESTMENTS.find((i) => i.id === 'bureau-etudes')!.price;
+    const s = ok(buyInvestment(rich({ ...g, location: 'atelier' }, price - g.cash + 1), 'bureau-etudes'));
     const t = ticks(s, 30);
     expect(t.cash).toBeLessThan(0);
     expect(validateSave(makeSave(t, 1)).ok).toBe(true);
