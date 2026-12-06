@@ -3,6 +3,7 @@
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
 import { useRef, useState } from 'react';
+import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { PRICES, STAFF, type Role } from '../../content/hardware';
 import {
   abandonContract,
@@ -13,6 +14,13 @@ import {
   companyDef,
   companyShares,
   audienceDef,
+  buyInvestment,
+  investmentLock,
+  milestoneProgress,
+  nextMilestone,
+  rewardText,
+  stopInvestment,
+  weeklyUpkeep,
   candidates,
   clientDef,
   contractLock,
@@ -52,13 +60,14 @@ import { Icon, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import type { GameSession } from './useGameSession';
 
-export type OfficeTab = 'stats' | 'entreprise' | 'contrats' | 'marche' | 'recherche' | 'journal' | 'partie';
+export type OfficeTab = 'stats' | 'entreprise' | 'contrats' | 'marche' | 'carriere' | 'recherche' | 'journal' | 'partie';
 
 const TABS: { id: OfficeTab; label: string; icon: IconName }[] = [
   { id: 'stats', label: 'Statistiques', icon: 'chart' },
   { id: 'entreprise', label: 'Entreprise', icon: 'building' },
   { id: 'contrats', label: 'Contrats', icon: 'briefcase' },
   { id: 'marche', label: 'Marché', icon: 'trophy' },
+  { id: 'carriere', label: 'Carrière', icon: 'star' },
   { id: 'recherche', label: 'Recherche', icon: 'test' },
   { id: 'journal', label: 'Journal', icon: 'list' },
   { id: 'partie', label: 'Partie', icon: 'folder' },
@@ -164,6 +173,7 @@ export function Office({ session, updates, tab, onTab, onClose, onNew }: { sessi
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
         {tab === 'contrats' && <Contracts session={session} readOnly={readOnly} />}
         {tab === 'marche' && <Market world={session.world} />}
+        {tab === 'carriere' && <Career session={session} readOnly={readOnly} />}
         {tab === 'recherche' && <Research session={session} readOnly={readOnly} />}
         {tab === 'journal' && <Journal world={session.world} />}
         {tab === 'partie' && <Game session={session} updates={updates} readOnly={readOnly} />}
@@ -907,3 +917,138 @@ function Market({ world: s }: { world: GameState }) {
   );
 }
 
+// ------------------------------------------------------------------ Carrière (lot 7)
+
+/** Valeur d'un jalon dans son unité : euros, note, pourcentage ou nombre. */
+function goalValue(def: MilestoneDef, v: number): string {
+  if (def.group === 'argent') return eur(v);
+  if (def.id === 'gamme-rep-8') return score1(v / 10);
+  if (def.id.startsWith('note-')) return score1(v);
+  if (def.id.startsWith('part-')) return `${v} %`;
+  return num(v);
+}
+
+function GoalBar({ value, target }: { value: number; target: number }) {
+  const pct = Math.max(0, Math.min(100, (value / target) * 100));
+  return (
+    <span className="g-share-bar g-goal-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <span style={{ width: `${pct}%` }} />
+    </span>
+  );
+}
+
+function Career({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+  const s = session.world;
+  const [stopping, setStopping] = useState<string | null>(null);
+  const next = nextMilestone(s);
+  const reached = new Map(s.milestones.map((m) => [m.id, m]));
+  const upkeep = weeklyUpkeep(s);
+  const stopDef = INVESTMENTS.find((i) => i.id === stopping);
+  return (
+    <div className="g-stack">
+      <p className="g-sub">
+        Jalons atteints : {s.milestones.length} sur {MILESTONES.length}. Chaque jalon rapporte une petite récompense. Les investissements de prestige donnent un bonus permanent, contre un entretien chaque semaine.
+      </p>
+
+      {next && (
+        <section className="g-chart g-goal-next">
+          <h3>Prochain jalon</h3>
+          <div className="g-goal">
+            <span className="g-res-text">
+              <strong>{next.def.label}</strong>
+              <span className="g-sub">
+                {next.def.blurb} {rewardText(next.def) && `Récompense : ${rewardText(next.def)}.`}
+              </span>
+            </span>
+            <GoalBar value={next.value} target={next.target} />
+            <span className="g-sub g-goal-num">
+              {goalValue(next.def, next.value)} / {goalValue(next.def, next.target)}
+            </span>
+          </div>
+        </section>
+      )}
+
+      <section className="g-chart">
+        <h3>Jalons</h3>
+        {MILESTONE_GROUPS.map((g) => (
+          <div key={g.id} className="g-goal-group">
+            <h4>{g.label}</h4>
+            <ul className="g-list">
+              {MILESTONES.filter((m) => m.group === g.id).map((m) => {
+                const got = reached.get(m.id);
+                const p = milestoneProgress(s, m.id);
+                return (
+                  <li key={m.id} className={`g-row g-goal${got ? ' is-done' : ''}`}>
+                    <span className="g-res-text">
+                      <strong className="g-goal-title">
+                        {got && <Icon name="check" size={14} />}
+                        {m.label}
+                      </strong>
+                      <span className="g-sub">
+                        {got ? `${dateLabel(got.week, s.startYear)}${got.retro ? ' (avant la 0.16)' : ''}` : `${m.blurb}${rewardText(m) ? ` ${rewardText(m)}.` : ''}`}
+                      </span>
+                    </span>
+                    {!got && (
+                      <>
+                        <GoalBar value={p.value} target={p.target} />
+                        <span className="g-sub g-goal-num">
+                          {goalValue(m, p.value)} / {goalValue(m, p.target)}
+                        </span>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section className="g-chart">
+        <h3>Investissements</h3>
+        <ul className="g-list">
+          {INVESTMENTS.map((i) => {
+            const on = s.investments.includes(i.id);
+            const lock = investmentLock(s, i);
+            return (
+              <li key={i.id} className={`g-row g-mrow g-invest${on ? ' is-on' : ''}`}>
+                <span className="g-res-text">
+                  <strong className="g-goal-title">
+                    {on && <Icon name="check" size={14} />}
+                    {i.label}
+                  </strong>
+                  <span className="g-sub">{i.blurb}</span>
+                  <span className="g-sub">
+                    {eur(i.price)} · entretien {eur(i.upkeep)} par semaine
+                  </span>
+                </span>
+                {on ? (
+                  <button type="button" className="btn" disabled={readOnly} onClick={() => setStopping(i.id)}>
+                    Arrêter
+                  </button>
+                ) : lock ? (
+                  <span className="g-sub g-res-lock">{lock}</span>
+                ) : (
+                  <button type="button" className="btn" disabled={readOnly || s.cash < i.price} onClick={() => session.run((w) => buyInvestment(w, i.id))}>
+                    Investir
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="g-sub">{upkeep ? `Entretien total : ${eur(upkeep)} par semaine.` : 'Aucun investissement actif.'}</p>
+      </section>
+
+      <ConfirmDialog
+        open={stopDef !== undefined}
+        title={`Arrêter ${stopDef?.label ?? ''} ?`}
+        text="Le bonus et l’entretien s’arrêtent. Le prix payé n’est pas remboursé : le reprendre plus tard coûtera le prix complet."
+        confirmLabel={`Arrêter ${stopDef?.label ?? ''}`}
+        destructive
+        onConfirm={() => stopping && session.run((w) => stopInvestment(w, stopping))}
+        onClose={() => setStopping(null)}
+      />
+    </div>
+  );
+}

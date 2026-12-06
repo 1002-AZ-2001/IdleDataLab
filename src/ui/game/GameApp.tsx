@@ -32,7 +32,6 @@ import {
   seeded,
   startProduct,
   releasedRivals,
-  rivalNews,
   companyDef,
   tick,
   waitingDecision,
@@ -396,19 +395,24 @@ export function GameApp({ session, updates }: Props) {
         </div>
       )}
 
-      {rivalNews(s)
-        .slice(0, 1)
-        .map((n) => (
+      {(() => {
+        // Nouvelles non bloquantes (concurrents et jalons) : la plus récente, dans l'ordre d'arrivée.
+        const news = s.inbox.filter((i) => i.kind === 'rival' || i.kind === 'milestone').reverse();
+        const n = news[0];
+        if (!n) return null;
+        return (
           <div key={n.id} className="notice notice-info g-news" role="status">
             <span>
-              <strong>{n.title}</strong> · {n.lines.join(' ')}
-              {rivalNews(s).length > 1 ? ` (+${rivalNews(s).length - 1})` : ''}
+              <strong>{n.title}</strong>
+              {n.lines.length > 0 && ` · ${n.lines.join(' ')}`}
+              {news.length > 1 ? ` (+${news.length - 1})` : ''}
             </span>
             <button type="button" className="g-icon" aria-label="Fermer la nouvelle" disabled={readOnly} onClick={() => session.run((w) => ack(w, n.id))}>
               ✕
             </button>
           </div>
-        ))}
+        );
+      })()}
 
       <main className="g-stage">
         <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />
