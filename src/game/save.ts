@@ -3,6 +3,7 @@
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
 import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, STANDS } from '../content/business';
 import { RESEARCH_IDS, type GameState } from './engine';
 
 export const SAVE_FORMAT = 'idledatalab-hardware';
@@ -57,6 +58,7 @@ const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions'
  * Version 2 (0.11) : pas de recherche ; on garde les composants et architectures déjà disponibles.
  * Version 3 (0.12) : années numérotées (An 1, An 2…) ; le calendrier commence à 1970, décalé si besoin
  * pour que les composants déjà recherchés soient sortis.
+ * Version 4 (0.13) : ni contrats, ni salons, ni hype.
  */
 function migrate(raw: unknown): unknown {
   let w = obj(raw, 'La partie');
@@ -78,6 +80,10 @@ function migrate(raw: unknown): unknown {
     const done = Array.isArray(w.researched) ? (w.researched as string[]) : [];
     const latest = Math.max(START_YEAR, ...ALL_PARTS.filter((c) => done.includes(`part:${c.id}`)).map((c) => c.year));
     w = { ...w, version: 4, startYear: Math.max(START_YEAR, latest - (year - 1)) };
+  }
+  if (w.version === 4) {
+    const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { hype: 0, campaigns: [], ...p } : p)) : w.products;
+    w = { ...w, version: 5, products, contracts: [], shows: [] };
   }
   return w;
 }
@@ -123,7 +129,7 @@ function checkWorld(raw: unknown): GameState {
   list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
   const inboxIds = list(w.inbox, 'Les messages').map((x) => {
     const i = obj(x, 'Un message');
-    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock'] as const);
+    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show'] as const);
     if (i.ref !== null) str(i.ref, 'La référence d’un message', 40);
     str(i.title, 'Le titre d’un message');
     list(i.lines, 'Les lignes d’un message').forEach((l) => str(l, 'Une ligne de message'));
@@ -175,13 +181,48 @@ function checkWorld(raw: unknown): GameState {
     const hist = list(p.history, 'Les ventes').map((h) => int(obj(h, 'Une semaine de ventes').week, 'Une semaine de ventes', 1, 100_000));
     unique(hist, 'Les ventes');
     list(p.dev, 'Le développement');
+    int(p.hype, 'La hype', 0, HYPE.max);
+    const camps = list(p.campaigns, 'Les campagnes').map((c) => oneOf(c, 'Une campagne', CAMPAIGNS.map((x) => x.id)));
+    unique(camps, 'Les campagnes');
     return p;
   });
   unique(
     products.map((p) => p.id),
     'Les produits',
   );
-  if (products.filter((p) => DEV.includes(p.status as string)).length > loc.parallel) throw new E('Trop de produits en développement');
+  const contracts = list(w.contracts, 'Les contrats').map((x) => {
+    const c = obj(x, 'Un contrat');
+    str(c.id, 'Un contrat', 40);
+    oneOf(c.client, 'Le client d’un contrat', CLIENTS.map((k) => k.id));
+    oneOf(c.size, 'La taille d’un contrat', CONTRACT_SIZES.map((k) => k.id));
+    const status = oneOf(c.status, 'L’état d’un contrat', ['offer', 'active', 'done', 'failed'] as const);
+    for (const k of ['tech', 'design', 'techDone', 'designDone', 'pay', 'penalty'] as const) int(c[k], 'Un contrat', 0);
+    int(c.weeks, 'La durée d’un contrat', 1, 100);
+    int(c.offeredWeek, 'Un contrat', 1, 100_000);
+    const started = status !== 'offer';
+    if (started) {
+      const start = int(c.startWeek, 'Le début d’un contrat', 1, 100_000);
+      if (int(c.dueWeek, 'L’échéance d’un contrat', 1, 100_000) !== start + (c.weeks as number)) throw new E('L’échéance d’un contrat est incohérente');
+    } else if (c.startWeek !== null || c.dueWeek !== null) throw new E('Une offre de contrat est incohérente');
+    list(c.dev, 'Le travail d’un contrat');
+    return c;
+  });
+  unique(
+    contracts.map((c) => c.id),
+    'Les contrats',
+  );
+  const busy = products.filter((p) => DEV.includes(p.status as string)).length + contracts.filter((c) => c.status === 'active').length;
+  if (busy > loc.parallel) throw new E('Trop de projets en cours');
+  const shows = list(w.shows, 'Les salons').map((x) => {
+    const b = obj(x, 'Un salon');
+    const key = str(b.key, 'Un salon', 40);
+    if (!/^show:[a-z0-9]+:\d{4}$/.test(key)) throw new E('Un salon invalide');
+    int(b.week, 'La semaine d’un salon', 1, 100_000);
+    oneOf(b.stand, 'Le stand d’un salon', STANDS.map((k) => k.id));
+    if (typeof b.done !== 'boolean') throw new E('Un salon invalide');
+    return key;
+  });
+  unique(shows, 'Les salons');
 
   const ledger = list(w.ledger, 'Le grand livre').map((x) => {
     const e = obj(x, 'Une écriture');
@@ -204,7 +245,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const world = checkWorld(migrate(o.world));
     return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };

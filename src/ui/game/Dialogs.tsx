@@ -7,6 +7,9 @@ import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, slotsOf, styleOf, type ArchId
 import {
   affinityKnown,
   archDef,
+  campaignsFor,
+  showOf,
+  standsFor,
   archLock,
   locationDef,
   phaseWeeks,
@@ -27,6 +30,7 @@ import {
   type Product,
   type Style,
 } from '../../game/engine';
+import { HYPE, type StandId } from '../../content/business';
 import { useModal } from '../common/ConfirmDialog';
 import { Icon, type IconName } from '../common/Icon';
 
@@ -557,10 +561,11 @@ export function ReleaseDialog({ product, fab = 1, readOnly, onClose, onRelease }
 // ------------------------------------------------------------------ Messages
 
 export function InboxDialog({ item, readOnly, onAck }: { item: InboxItem; readOnly: boolean; onAck(): void }) {
-  const report = item.kind === 'report';
+  const deal = item.kind === 'report' && !!item.ref?.startsWith('c');
+  const report = item.kind === 'report' && (!deal || item.title === 'Contrat livré');
   return (
     <Modal
-      kicker={report ? 'Fin de vie' : 'Nouveauté'}
+      kicker={deal ? 'Contrat' : report ? 'Fin de vie' : 'Nouveauté'}
       title={item.title}
       className="g-inbox"
       onClose={onAck}
@@ -614,3 +619,119 @@ export function BankruptDialog({ world, readOnly, onRestart, onExport }: { world
   );
 }
 
+
+// ------------------------------------------------------------------ Marketing et salons
+
+/** Jauge de hype (0 à 100). */
+export function HypeMeter({ hype, label = 'Hype' }: { hype: number; label?: string }) {
+  return (
+    <div className="g-hype">
+      <span className="g-hype-label">
+        <Icon name="megaphone" size={16} /> {label} <strong>{hype}</strong>/{HYPE.max}
+      </span>
+      <span className="g-hype-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={HYPE.max} aria-valuenow={hype}>
+        <i style={{ width: `${(hype / HYPE.max) * 100}%` }} />
+      </span>
+    </div>
+  );
+}
+
+export function MarketingDialog({ world, product, readOnly, onClose, onBuy }: { world: GameState; product: Product; readOnly: boolean; onClose(): void; onBuy(id: string): void }) {
+  const list = campaignsFor(world, product);
+  return (
+    <Modal
+      kicker={`${product.name} · ${archDef(product.arch).label}`}
+      title="Marketing"
+      className="g-marketing"
+      onClose={onClose}
+      onDigit={(n) => {
+        const c = list[n - 1];
+        if (c && !c.lock && !readOnly) onBuy(c.def.id);
+      }}
+      footer={
+        <button type="button" className="btn btn-primary" data-autofocus onClick={onClose}>
+          Fermer
+        </button>
+      }
+    >
+      <HypeMeter hype={product.hype} />
+      <p className="g-sub">
+        La hype augmente les ventes des {HYPE.weeks} premières semaines. Attention : un produit très attendu (hype {HYPE.letdownHype} ou plus) mais noté sous {HYPE.letdownScore} déçoit et fait perdre des fans.
+      </p>
+      <ul className="g-list">
+        {list.map((c, i) => {
+          const owned = product.campaigns.includes(c.def.id);
+          return (
+            <li key={c.def.id} className={`g-row g-res${owned ? ' is-done' : ''}`}>
+              <span className="g-res-text">
+                <strong>
+                  <kbd aria-hidden="true">{i + 1}</kbd> {c.def.label} <span className="g-sub">· hype +{c.def.hype}</span>
+                </strong>
+                <span className="g-sub">{c.def.blurb}</span>
+              </span>
+              {owned ? (
+                <span className="g-res-done">
+                  <Icon name="check" size={16} /> Faite
+                </span>
+              ) : c.lock && c.lock.startsWith('Apparaît') ? (
+                <span className="g-sub g-res-lock">{c.lock}</span>
+              ) : (
+                <button type="button" className="btn" disabled={readOnly || !!c.lock} title={c.lock ?? undefined} onClick={() => onBuy(c.def.id)}>
+                  Lancer · {eur(c.cost)}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Modal>
+  );
+}
+
+export function ShowDialog({ world, item, readOnly, onBook, onSkip }: { world: GameState; item: InboxItem; readOnly: boolean; onBook(stand: StandId): void; onSkip(): void }) {
+  const sh = item.ref ? showOf(world, item.ref) : null;
+  const stands = standsFor(world);
+  const first = [...stands].reverse().find((x) => !x.lock)?.def.id ?? null;
+  const [pick, setPick] = useState<StandId | null>(first);
+  const dev = world.products.filter((p) => ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review'].includes(p.status));
+  return (
+    <Modal
+      kicker="Salon"
+      title={item.title}
+      className="g-show"
+      onClose={onSkip}
+      onSubmit={() => pick && !readOnly && onBook(pick)}
+      onDigit={(n) => {
+        const st = stands[n - 1];
+        if (st && !st.lock) setPick(st.def.id);
+      }}
+      footer={
+        <>
+          <button type="submit" className="btn btn-primary" data-autofocus disabled={readOnly || !pick}>
+            Réserver le stand
+          </button>
+          <button type="button" className="btn" onClick={onSkip}>
+            Ne pas y aller
+          </button>
+        </>
+      }
+    >
+      <ul className="g-lines">
+        {item.lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <p className="g-sub">
+        {dev.length ? `Produit${dev.length > 1 ? 's' : ''} qui en profitera${dev.length > 1 ? 'ont' : ''} : ${dev.map((p) => `« ${p.name} »`).join(' et ')}.` : 'Aucun produit en développement : le stand ne rapportera que des fans.'}
+        {sh ? '' : ' Ce salon est passé.'}
+      </p>
+      <div className="g-choices g-prices" role="group" aria-label="Stand">
+        {stands.map((st, i) => (
+          <Choice key={st.def.id} n={i + 1} selected={pick === st.def.id} disabled={!!st.lock} title={st.def.label} meta={eur(st.cost)} onPick={() => setPick(st.def.id)}>
+            {st.lock ?? `Hype +${st.def.hype} · +${num(st.def.fans)} fans`}
+          </Choice>
+        ))}
+      </div>
+    </Modal>
+  );
+}

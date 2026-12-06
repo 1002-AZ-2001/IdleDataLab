@@ -41,6 +41,7 @@ import {
   type Role,
   type UpgradeEffect,
 } from '../content/hardware';
+import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
 
@@ -93,6 +94,44 @@ export interface Product {
   acc: number;
   history: SalesWeek[];
   fansGained: number;
+  /** Attente du public (0 à 100) : campagnes et salons ; augmente les premières ventes. */
+  hype: number;
+  /** Campagnes déjà achetées pour ce produit. */
+  campaigns: string[];
+}
+
+export type ContractStatus = 'offer' | 'active' | 'done' | 'failed';
+
+/** Commande de développement : des points de Technique et de Design à livrer avant une date. */
+export interface Contract {
+  id: string;
+  client: string;
+  size: ContractSize;
+  /** Points demandés. */
+  tech: number;
+  design: number;
+  /** Points déjà faits. */
+  techDone: number;
+  designDone: number;
+  weeks: number;
+  /** Paiement à la livraison et pénalité si raté (centimes). */
+  pay: number;
+  penalty: number;
+  status: ContractStatus;
+  offeredWeek: number;
+  startWeek: number | null;
+  /** Semaine limite : la livraison doit être faite avant son traitement. */
+  dueWeek: number | null;
+  dev: { week: number; tech: number; design: number; research: number }[];
+}
+
+/** Stand réservé à un salon : payé à la réservation, effet la semaine du salon. */
+export interface ShowBooking {
+  /** `show:<salon>:<année>`. */
+  key: string;
+  week: number;
+  stand: StandId;
+  done: boolean;
 }
 
 export interface LedgerEntry {
@@ -105,7 +144,7 @@ export interface LedgerEntry {
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock';
+  kind: 'review' | 'report' | 'unlock' | 'show';
   ref: string | null;
   title: string;
   lines: string[];
@@ -159,6 +198,10 @@ export interface GameState {
   researched: string[];
   /** Année du calendrier à la semaine 1 (1970 ; décalée pour les parties d'avant le lot 4). */
   startYear: number;
+  /** Offres de contrats, contrat en cours et derniers contrats finis. */
+  contracts: Contract[];
+  /** Stands réservés aux salons. */
+  shows: ShowBooking[];
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -275,7 +318,10 @@ export function createGame(): GameState {
     rp: 0,
     researched: [],
     startYear: START_YEAR,
+    contracts: [],
+    shows: [],
   };
+  refreshOffers(n);
   log(n, `${START_YEAR} : tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir une calculatrice.`);
   return n;
 }
@@ -605,8 +651,8 @@ function reviewText(score: number, p: Product, parts: { quality: number; balance
 // ------------------------------------------------------------------ Commandes
 
 export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string): Result {
-  const par = locationDef(s.location).parallel;
-  if (devProducts(s).length >= par) return fail(par > 1 ? `Déjà ${par} produits en développement.` : 'Un produit est déjà en développement.');
+  const busy = projectLock(s);
+  if (busy) return fail(busy);
   const a = ARCHS.find((x) => x.id === arch);
   if (!a) return fail('Architecture inconnue.');
   const lock = archLock(s, a);
@@ -641,6 +687,8 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     acc: 0,
     history: [],
     fansGained: 0,
+    hype: 0,
+    campaigns: [],
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
@@ -700,8 +748,15 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   if (!n.known.includes(k)) n.known.push(k);
   n.inbox = n.inbox.filter((i) => !(i.kind === 'review' && i.ref === pid));
   log(n, `« ${p.name} » sort à ${eur(p.unitPrice)} : +${num(gain)} fans.`);
+  let msg = `« ${p.name} » est en vente.`;
+  if ((p.score ?? 0) < HYPE.letdownScore && p.hype >= HYPE.letdownHype) {
+    const lost = Math.min(n.fans, p.hype * HYPE.letdownFans);
+    n.fans -= lost;
+    log(n, `Déception : « ${p.name} » était très attendu, ${num(lost)} fans s’en vont.`);
+    msg += ` Déception : le public l’attendait mieux, −${num(lost)} fans.`;
+  }
   unlockArchs(n);
-  return done(n, `« ${p.name} » est en vente.`);
+  return done(n, msg);
 }
 
 export function ack(s: GameState, iid: string): Result {
@@ -793,6 +848,8 @@ export function tick(s: GameState): Result {
 
   // Développement : une semaine de travail dans la phase en cours ; l'équipe se partage entre les produits actifs.
   const active = devProducts(n).filter((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions');
+  const deals = activeContracts(n);
+  const projects = active.length + deals.length;
   const team = staffPoints(n);
   const devMult = 1 + bonus(n, 'dev');
   // Les chercheurs travaillent chaque semaine, même sans produit en cours.
@@ -806,8 +863,8 @@ export function tick(s: GameState): Result {
     const last = p.phaseWeek === weeks - 1;
     const share = (v: number) => (last ? v - Math.floor(v / weeks) * (weeks - 1) : Math.floor(v / weeks));
     const f = STAFF.focus[ph];
-    const t = Math.round((share(tot.tech) + (team.tech * f.tech) / active.length) * devMult);
-    const d = Math.round((share(tot.design) + (team.design * f.design) / active.length) * devMult);
+    const t = Math.round((share(tot.tech) + (team.tech * f.tech) / projects) * devMult);
+    const d = Math.round((share(tot.design) + (team.design * f.design) / projects) * devMult);
     const r = RESEARCH.dev[ph];
     p.tech += t;
     p.design += d;
@@ -822,6 +879,8 @@ export function tick(s: GameState): Result {
     }
   }
   for (const p of finished) review(n, p);
+  workContracts(n, deals, projects, team, devMult);
+  holdShows(n);
   // Record ramené à la taille d'un projet normal : un grand projet ne pénalise pas le produit suivant.
   for (const p of finished) n.best = Math.max(n.best, Math.round((p.tech + p.design) / archDef(p.arch).weeksMult));
 
@@ -834,7 +893,7 @@ export function tick(s: GameState): Result {
     const pr = PRICES.find((x) => x.id === q.price)!;
     const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
-    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0);
+    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * q.unitPrice;
@@ -863,6 +922,8 @@ export function tick(s: GameState): Result {
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
   n.week += 1;
+  if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
+  announceShows(n);
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
     const y = calYear(n);
@@ -886,10 +947,283 @@ function review(n: GameState, p: Product): void {
   inbox(n, 'review', p.id, `${p.name} est prêt !`);
 }
 
+// ------------------------------------------------------------------ Contrats, marketing, salons (lot 5)
+
+/** Multiplicateur d'époque du moment (1 en 1970). */
+function eraNow(s: GameState): number {
+  return eraTech(calYear(s)) / eraTech(START_YEAR);
+}
+
+/** Montant de base (1970) mis à l'échelle de l'époque, arrondi à l'euro. */
+export function money(s: GameState, base: number): number {
+  return Math.round((base * eraNow(s) ** 0.6) / 100) * 100;
+}
+
+export function contractOffers(s: GameState): Contract[] {
+  return s.contracts.filter((c) => c.status === 'offer');
+}
+
+export function activeContracts(s: GameState): Contract[] {
+  return s.contracts.filter((c) => c.status === 'active');
+}
+
+/** Projets en cours : produits en développement et contrats acceptés. */
+export function projectCount(s: GameState): number {
+  return devProducts(s).length + activeContracts(s).length;
+}
+
+/** Raison pour laquelle aucun nouveau projet ne peut démarrer (null : c'est possible). */
+export function projectLock(s: GameState): string | null {
+  const par = locationDef(s.location).parallel;
+  if (projectCount(s) < par) return null;
+  return par > 1 ? `Déjà ${par} projets en cours.` : 'Un projet est déjà en cours.';
+}
+
+export function clientDef(id: string) {
+  return CLIENTS.find((c) => c.id === id)!;
+}
+
+const LOC_ORDER: LocationId[] = ['garage', 'atelier', 'usine'];
+const locAtLeast = (s: GameState, loc: LocationId) => LOC_ORDER.indexOf(s.location) >= LOC_ORDER.indexOf(loc);
+
+/** Nouvelles offres : remplacent les anciennes, tirées d'une graine (semaine). */
+function refreshOffers(n: GameState): void {
+  n.contracts = n.contracts.filter((c) => c.status !== 'offer');
+  const year = calYear(n);
+  const clients = CLIENTS.filter((c) => c.year <= year);
+  const sizes = CONTRACT_SIZES.filter((z) => locAtLeast(n, z.location));
+  const era = eraNow(n);
+  const first = Math.floor(seeded(`offer:${n.week}`) * clients.length);
+  for (let i = 0; i < Math.min(CONTRACT.offers, clients.length); i++) {
+    const cl = clients[(first + i * 3) % clients.length];
+    const z = sizes[Math.floor(seeded(`offer:${n.week}:${i}`) * sizes.length)];
+    const pay = money(n, z.pay);
+    n.contracts.push({
+      id: newId(n, 'c'),
+      client: cl.id,
+      size: z.id,
+      tech: Math.round(z.points * cl.tech * era),
+      design: Math.round(z.points * cl.design * era),
+      techDone: 0,
+      designDone: 0,
+      weeks: z.weeks,
+      pay,
+      penalty: Math.round((pay * CONTRACT.penalty) / 100) * 100,
+      status: 'offer',
+      offeredWeek: n.week,
+      startWeek: null,
+      dueWeek: null,
+      dev: [],
+    });
+  }
+}
+
+/** Semaines nécessaires pour livrer ce contrat avec l'équipe actuelle (partagée avec les autres projets). */
+export function contractWeeks(s: GameState, c: Contract): number {
+  const team = staffPoints(s);
+  const share = Math.max(1, projectCount(s) + (c.status === 'offer' ? 1 : 0));
+  const mult = 1 + bonus(s, 'dev');
+  const era = eraNow(s);
+  const t = Math.max(1, Math.round((CONTRACT.founder * era + team.tech / share) * mult));
+  const d = Math.max(1, Math.round((CONTRACT.founder * era + team.design / share) * mult));
+  return Math.max(Math.ceil(Math.max(0, c.tech - c.techDone) / t), Math.ceil(Math.max(0, c.design - c.designDone) / d));
+}
+
+/** Raison pour laquelle une offre ne peut pas être acceptée (null : c'est possible). */
+export function contractLock(s: GameState, c: Contract): string | null {
+  if (c.status !== 'offer') return 'Cette offre n’est plus disponible.';
+  const z = CONTRACT_SIZES.find((x) => x.id === c.size)!;
+  if (!locAtLeast(s, z.location)) return `Il faut l’${locationDef(z.location).label.toLowerCase()}.`;
+  return projectLock(s);
+}
+
+export function acceptContract(s: GameState, cid: string): Result {
+  const c0 = s.contracts.find((c) => c.id === cid);
+  if (!c0) return fail('Contrat inconnu.');
+  const lock = contractLock(s, c0);
+  if (lock) return fail(lock);
+  const n = clone(s);
+  const c = n.contracts.find((x) => x.id === cid)!;
+  c.status = 'active';
+  c.startWeek = n.week;
+  c.dueWeek = n.week + c.weeks;
+  const cl = clientDef(c.client);
+  log(n, `Contrat signé avec ${cl.label} : ${cl.job}, en ${c.weeks} semaines.`);
+  return done(n, `Contrat signé : ${cl.job} pour ${cl.label}.`);
+}
+
+export function abandonContract(s: GameState, cid: string): Result {
+  const c0 = s.contracts.find((c) => c.id === cid);
+  if (!c0 || c0.status !== 'active') return fail('Ce contrat n’est pas en cours.');
+  const n = clone(s);
+  failContract(n, n.contracts.find((x) => x.id === cid)!, 'abandonné');
+  return done(n, `Contrat abandonné : pénalité de ${eur(c0.penalty)}.`);
+}
+
+function failContract(n: GameState, c: Contract, why: string): void {
+  const cl = clientDef(c.client);
+  c.status = 'failed';
+  post(n, `${c.id}:penalite`, -c.penalty, 'charges', `Pénalité · ${cl.label}`);
+  log(n, `Contrat ${why} (${cl.label}) : pénalité de ${eur(c.penalty)}.`);
+  inbox(n, 'report', c.id, `Contrat ${why}`, [`${cl.label} : ${cl.job}.`, `Pénalité : ${eur(c.penalty)}.`]);
+  trimContracts(n);
+}
+
+function trimContracts(n: GameState): void {
+  const ended = n.contracts.filter((c) => c.status === 'done' || c.status === 'failed');
+  const drop = new Set(ended.slice(0, Math.max(0, ended.length - CONTRACT.keep)).map((c) => c.id));
+  if (drop.size) n.contracts = n.contracts.filter((c) => !drop.has(c.id));
+}
+
+/** Une semaine de travail sur chaque contrat : le fondateur et sa part de l'équipe. */
+function workContracts(n: GameState, deals: Contract[], projects: number, team: { tech: number; design: number }, devMult: number): void {
+  const era = eraNow(n);
+  for (const c of deals) {
+    const t = Math.round((CONTRACT.founder * era + team.tech / projects) * devMult);
+    const d = Math.round((CONTRACT.founder * era + team.design / projects) * devMult);
+    c.techDone += t;
+    c.designDone += d;
+    n.rp += CONTRACT.research;
+    c.dev.push({ week: n.week, tech: t, design: d, research: CONTRACT.research });
+    if (c.dev.length > 20) c.dev.splice(0, c.dev.length - 20);
+    const cl = clientDef(c.client);
+    if (c.techDone >= c.tech && c.designDone >= c.design) {
+      c.status = 'done';
+      const fans = CONTRACT.fans[c.size];
+      post(n, `${c.id}:paie`, c.pay, 'vente', `Contrat · ${cl.label}`);
+      n.fans += fans;
+      log(n, `Contrat livré à ${cl.label} : ${eur(c.pay)}, +${num(fans)} fans.`);
+      inbox(n, 'report', c.id, 'Contrat livré', [`${cl.label} : ${cl.job}.`, `Paiement : ${eur(c.pay)}`, `+${num(fans)} fans`]);
+      trimContracts(n);
+    } else if (n.week + 1 >= (c.dueWeek ?? 0)) {
+      failContract(n, c, 'raté');
+    }
+  }
+}
+
+/** Effet de la hype sur une semaine de ventes : fort à la sortie, nul après `HYPE.weeks` semaines. */
+export function hypeBoost(p: Product, age: number): number {
+  if (age >= HYPE.weeks) return 1;
+  return 1 + (p.hype / 100) * (1 - age / HYPE.weeks);
+}
+
+function campaignLock(s: GameState, p: Product, def: CampaignDef, cost: number): string | null {
+  if (!DEV.includes(p.status)) return 'Seulement pendant le développement.';
+  if (p.status === 'review') return 'Trop tard : le produit est déjà noté.';
+  if (calYear(s) < def.year) return `Apparaît en ${def.year}.`;
+  if (p.campaigns.includes(def.id)) return 'Déjà faite pour ce produit.';
+  if (p.hype >= HYPE.max) return 'La hype est déjà au maximum.';
+  if (s.cash < cost) return `Il manque ${eur(cost - s.cash)}.`;
+  return null;
+}
+
+export function campaignsFor(s: GameState, p: Product): { def: CampaignDef; cost: number; lock: string | null }[] {
+  return CAMPAIGNS.map((def) => {
+    const cost = money(s, def.cost);
+    return { def, cost, lock: campaignLock(s, p, def, cost) };
+  });
+}
+
+export function buyCampaign(s: GameState, pid: string, cid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  const def = CAMPAIGNS.find((c) => c.id === cid);
+  if (!p0 || !def) return fail('Campagne inconnue.');
+  const cost = money(s, def.cost);
+  const lock = campaignLock(s, p0, def, cost);
+  if (lock) return fail(lock);
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.campaigns.push(def.id);
+  p.hype = Math.min(HYPE.max, p.hype + def.hype);
+  post(n, `${pid}:pub:${def.id}`, -cost, 'dev', `${def.label} · ${p.name}`);
+  log(n, `${def.label} pour « ${p.name} » : hype ${p.hype}.`);
+  return done(n, `${def.label} lancée : hype ${p.hype}/100.`);
+}
+
+/** Semaine de jeu du salon cette année-là (null : pas d'édition, ou avant le début de la partie). */
+export function showWeek(s: GameState, showId: string, year: number): number | null {
+  const sh = SHOWS.find((x) => x.id === showId);
+  if (!sh || year < sh.from || (sh.to !== null && year > sh.to)) return null;
+  const w = (year - s.startYear) * WEEKS_PER_YEAR + (sh.month - 1) * WEEKS_PER_MONTH + 1;
+  return w >= 1 ? w : null;
+}
+
+/** Annonce les salons qui ont lieu dans `HYPE.showNotice` semaines (une fois chacun). */
+function announceShows(n: GameState): void {
+  const target = n.week + HYPE.showNotice;
+  const year = n.startYear + dateOf(target).year - 1;
+  for (const sh of SHOWS) {
+    if (showWeek(n, sh.id, year) !== target) continue;
+    const key = `show:${sh.id}:${year}`;
+    if (n.seen.includes(key)) continue;
+    n.seen.push(key);
+    inbox(n, 'show', key, `Salon ${sh.label} ${year}`, [
+      sh.blurb,
+      `Il ouvre dans ${HYPE.showNotice} semaines (${dateLabel(target, n.startYear)}).`,
+      'Un stand fait monter la hype de tes produits en cours et t’apporte des fans.',
+    ]);
+  }
+}
+
+/** Salon et semaine d'une clé `show:<salon>:<année>`. */
+export function showOf(s: GameState, key: string): { label: string; week: number } | null {
+  const [, id, y] = key.split(':');
+  const sh = SHOWS.find((x) => x.id === id);
+  const week = sh ? showWeek(s, sh.id, Number(y)) : null;
+  return sh && week !== null ? { label: `${sh.label} ${y}`, week } : null;
+}
+
+function standLock(s: GameState, def: StandDef, cost: number): string | null {
+  if (!locAtLeast(s, def.location)) return `Il faut l’${locationDef(def.location).label.toLowerCase()}.`;
+  if (s.cash < cost) return `Il manque ${eur(cost - s.cash)}.`;
+  return null;
+}
+
+export function standsFor(s: GameState): { def: StandDef; cost: number; lock: string | null }[] {
+  return STANDS.map((def) => {
+    const cost = money(s, def.cost);
+    return { def, cost, lock: standLock(s, def, cost) };
+  });
+}
+
+/** Réserve un stand pour le salon annoncé par ce message ; l'effet a lieu la semaine du salon. */
+export function bookShow(s: GameState, iid: string, standId: StandId): Result {
+  const item = s.inbox.find((i) => i.id === iid && i.kind === 'show');
+  const def = STANDS.find((x) => x.id === standId);
+  if (!item || !item.ref || !def) return fail('Salon inconnu.');
+  const sh = showOf(s, item.ref);
+  if (!sh || sh.week <= s.week) return fail('Ce salon est passé.');
+  if (s.shows.some((b) => b.key === item.ref)) return fail('Un stand est déjà réservé.');
+  const cost = money(s, def.cost);
+  const lock = standLock(s, def, cost);
+  if (lock) return fail(lock);
+  const n = clone(s);
+  post(n, `${item.ref}:stand`, -cost, 'dev', `${def.label} · ${sh.label}`);
+  n.shows.push({ key: item.ref, week: sh.week, stand: def.id, done: false });
+  if (n.shows.length > 30) n.shows.splice(0, n.shows.length - 30);
+  n.inbox = n.inbox.filter((i) => i.id !== iid);
+  log(n, `${def.label} réservé au salon ${sh.label}.`);
+  return done(n, `${def.label} réservé : rendez-vous au salon ${sh.label}.`);
+}
+
+/** Les salons de la semaine : hype pour les produits en cours, fans pour l'entreprise. */
+function holdShows(n: GameState): void {
+  for (const b of n.shows.filter((x) => x.week === n.week && !x.done)) {
+    const def = STANDS.find((x) => x.id === b.stand)!;
+    const sh = showOf(n, b.key);
+    const dev = devProducts(n);
+    for (const p of dev) p.hype = Math.min(HYPE.max, p.hype + def.hype);
+    n.fans += def.fans;
+    b.done = true;
+    log(n, `Salon ${sh?.label ?? ''} : +${num(def.fans)} fans${dev.length ? `, hype +${def.hype} pour ${dev.map((p) => `« ${p.name} »`).join(' et ')}` : ''}.`);
+  }
+}
+
 // ------------------------------------------------------------------ Statistiques
 
 export function devCostOf(s: GameState, p: Product): number {
-  return -s.ledger.filter((e) => e.kind === 'dev' && (e.id === `${p.id}:dev` || e.id === `${p.id}:modules`)).reduce((a, e) => a + e.amount, 0);
+  const mine = (id: string) => id === `${p.id}:dev` || id === `${p.id}:modules` || id.startsWith(`${p.id}:pub:`);
+  return -s.ledger.filter((e) => e.kind === 'dev' && mine(e.id)).reduce((a, e) => a + e.amount, 0);
 }
 
 export function productTotals(p: Product): { units: number; revenue: number; cost: number; profit: number; share: number } {
@@ -937,7 +1271,12 @@ export function lastWeekNet(s: GameState): number {
 }
 
 /** Ce que propose le bouton principal. */
-export type NextAction = { kind: 'inbox'; item: InboxItem } | { kind: 'hardware' | 'style' | 'release'; product: Product } | { kind: 'dev'; product: Product } | { kind: 'new' };
+export type NextAction =
+  | { kind: 'inbox'; item: InboxItem }
+  | { kind: 'hardware' | 'style' | 'release'; product: Product }
+  | { kind: 'dev'; product: Product }
+  | { kind: 'contract'; contract: Contract }
+  | { kind: 'new' };
 
 export function nextAction(s: GameState): NextAction {
   const ps = devProducts(s);
@@ -949,13 +1288,14 @@ export function nextAction(s: GameState): NextAction {
   if (hw) return { kind: 'hardware', product: hw };
   const st = ps.find((p) => p.status === 'needStyle');
   if (st) return { kind: 'style', product: st };
-  if (ps.length >= locationDef(s.location).parallel) return { kind: 'dev', product: ps[0] };
+  if (projectCount(s) >= locationDef(s.location).parallel) return ps[0] ? { kind: 'dev', product: ps[0] } : { kind: 'contract', contract: activeContracts(s)[0] };
   return { kind: 'new' };
 }
 
-/** Faillite : rien en vente ni en développement, et plus de quoi lancer le moins cher des produits. */
+/** Faillite : rien en vente ni en développement, aucun contrat possible, et plus de quoi lancer le moins cher des produits. */
 export function bankrupt(s: GameState): boolean {
-  if (devProduct(s) || s.products.some((p) => p.status === 'market')) return false;
+  if (devProduct(s) || activeContracts(s).length || s.products.some((p) => p.status === 'market')) return false;
+  if (contractOffers(s).some((c) => !contractLock(s, c))) return false;
   const cheapest = Math.min(...ARCHS.filter((a) => s.archs.includes(a.id)).map((a) => a.devCost));
   return s.cash < cheapest;
 }

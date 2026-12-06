@@ -7,7 +7,7 @@
  */
 import type { KeyboardEvent } from 'react';
 import { styleOf, type LocationId } from '../../content/hardware';
-import { calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../game/engine';
+import { activeContracts, calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../game/engine';
 
 export type GarageTarget = 'desk' | 'bench' | 'wall';
 
@@ -305,8 +305,11 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
     }
   };
   const devs = devProducts(world);
+  const deal = activeContracts(world)[0];
+  // Campagne ou stand payé la semaine écoulée ou celle-ci.
+  const promo = world.ledger.some((e) => e.week >= world.week - 1 && (e.id.includes(':pub:') || e.id.endsWith(':stand')));
   const label = locationDef(world.location).label;
-  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.`;
+  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.`;
   const [bx, by] = L.bench;
   const door = ROOM.d - 1.3;
 
@@ -399,6 +402,12 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
             <g role="button" tabIndex={0} aria-label="Bureau : statistiques, journal et partie" className="g-hit" onClick={() => onOpen('desk')} onKeyDown={key(() => onOpen('desk'))}>
               <Desk x={d.x} y={d.y} working={working} retro={retro} />
               <Box x={d.x + 0.5} y={d.y + 1.3} w={0.2} d={0.2} h={10} z={34} top="#e85d4a" left="#c94a39" right="#a83c2e" />
+              {deal && (
+                <g className="g-folder">
+                  <Box x={d.x + 0.42} y={d.y + 0.05} w={0.4} d={0.32} h={3} z={34} top="#e9c46a" left="#d4a94a" right="#b98f35" />
+                  <Box x={d.x + 0.47} y={d.y + 0.09} w={0.3} d={0.24} h={0.6} z={37} top="#fdf6e3" left="#e6dcc6" right="#d8ccb2" />
+                </g>
+              )}
             </g>
           ) : (
             <g aria-label={d.name}>
@@ -422,6 +431,15 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
           <Prototype key={p.id} p={p} bx={bx + (devs.length > 1 ? 0.75 + i * 0.55 : 0.9)} by={by + 0.55} />
         ))}
       </g>
+
+      {/* mégaphone : campagne ou stand payé cette semaine */}
+      {promo && (
+        <g key={`mega-${world.week}`} className="g-mega" transform={`translate(${P(bx + 0.25, by + 0.25, 40)[0]}, ${P(bx + 0.25, by + 0.25, 40)[1]})`} aria-hidden="true">
+          <polygon points="-6,-3 6,-9 6,9 -6,3" fill="#e85d4a" stroke="#a83c2e" strokeWidth={1} />
+          <rect x={-10} y={-3} width={4} height={6} rx={1} fill="#2b2a33" />
+          <path className="g-mega-wave" d="M10,-6 Q14,0 10,6 M14,-10 Q20,0 14,10" fill="none" stroke="#e85d4a" strokeWidth={1.5} strokeLinecap="round" />
+        </g>
+      )}
 
       {/* bulles de développement, au-dessus de l'écran de chacun */}
       <g aria-hidden="true">

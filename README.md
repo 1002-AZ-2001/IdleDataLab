@@ -56,7 +56,22 @@ Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1
 
 Les composants suivent les grandes étapes réelles, sous des noms parodiques : logique TTL et mémoire à tores en 1970, Intol 4004 en 1971, Intol 8080 en 1974, Zylog Z80 en 1976, Motorala 68000 en 1979, MS-DOZ en 1981, fenêtres et souris en 1984, Lunix en 1991, Intol Pentiom en 1993… jusqu'à la Pomme M1 en 2020. Ils deviennent plus chers à fabriquer à mesure qu'ils progressent.
 
-**Les animations** : le fondateur et l'équipe hochent la tête et clignent des yeux, le prototype se monte sur l'établi, une sortie lance des confettis et « +N fans », une pièce tombe chaque semaine de ventes, et les écrans restent en phosphore vert avant 1984.
+**Les contrats** (bureau, onglet Contrats) : chaque trimestre, trois clients commandent des points de Technique et de Design à livrer avant une date (banque, faculté, ministère et agence spatiale dès 1970, puis borne d'arcade, automobile, télécoms, web, applis mobiles et stockage). Le jeu estime la durée avec ton équipe. Un contrat prend la place d'un produit (un projet à la fois au garage et à l'atelier, deux à l'usine), rapporte son paiement, quelques fans et des points de recherche à la livraison. Raté ou abandonné, il coûte 30 % du paiement. Les grands contrats demandent l'atelier.
+
+**Le marketing** (icône mégaphone sur le produit en développement) : chaque campagne remplit la jauge de hype du produit, une fois par produit.
+
+| Campagne | Dès | Hype |
+| --- | --- | --- |
+| Presse spécialisée | 1970 | +10 |
+| Publicité télé | 1980 | +25 |
+| Bannières web | 1995 | +20 |
+| Réseaux sociaux | 2007 | +30 |
+
+La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie avec 100 de hype). Un produit attendu (hype 40 ou plus) mais noté sous 6 déçoit : il fait perdre 10 fans par point de hype.
+
+**Les salons** sont annoncés 4 semaines avant : CEX chaque janvier, COMDIX chaque novembre de 1979 à 2003, E4 chaque juin de 1995 à 2021. Un stand (petit au garage, moyen à l'atelier, grand à l'usine) donne de la hype aux produits en cours et des fans.
+
+**Les animations** : le fondateur et l'équipe hochent la tête et clignent des yeux, le prototype se monte sur l'établi, une sortie lance des confettis et « +N fans », une pièce tombe chaque semaine de ventes, les écrans restent en phosphore vert avant 1984, un dossier attend sur le bureau pendant un contrat et un mégaphone s'agite après une campagne.
 
 ## Démarrer en local
 

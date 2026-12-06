@@ -208,11 +208,11 @@ describe('sauvegarde', () => {
 });
 
 describe('faillite', () => {
-  it('survient sans produit et sans de quoi en lancer un', async () => {
+  it('survient sans produit, sans contrat possible et sans de quoi lancer un produit', async () => {
     const { bankrupt } = await import('../src/game/engine');
     const s = newGame();
     expect(bankrupt(s)).toBe(false);
-    expect(bankrupt({ ...s, cash: 1000 })).toBe(true);
+    expect(bankrupt({ ...s, cash: 1000, contracts: [] })).toBe(true);
     const dev = ok(startProduct(s, 'pc', 'joueurs', 'Atlas'));
     expect(bankrupt({ ...dev, cash: -5000 })).toBe(false);
   });
@@ -530,5 +530,215 @@ describe('lot 4 : chronologie depuis 1970', () => {
     delete fresh.world.startYear;
     const f = validateSave(fresh);
     expect(f.ok && f.save.world.startYear).toBe(1970);
+  });
+});
+
+describe('lot 5 : contrats, marketing et salons', () => {
+  /** Offre retouchée pour un test : taille, demande et paiement fixés. */
+  function withOffer(s: GameState, tech: number, design: number, weeks = 4): { s: GameState; id: string } {
+    const c = s.contracts.find((x) => x.status === 'offer')!;
+    const contracts = s.contracts.map((x) => (x.id === c.id ? { ...x, size: 'petit' as const, tech, design, weeks, pay: 400_000, penalty: 120_000 } : x));
+    return { s: { ...s, contracts }, id: c.id };
+  }
+
+  it('relit une sauvegarde 0.13 (version 4) avec un produit en cours', () => {
+    let s = newGame();
+    s = ok(startProduct(s, 'calc', 'bureau', 'Abaque'));
+    s = ticks(s, PHASES[0].weeks);
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 4;
+    old.world.version = 4;
+    delete old.world.contracts;
+    delete old.world.shows;
+    for (const p of old.world.products) {
+      delete p.hype;
+      delete p.campaigns;
+    }
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.version).toBe(5);
+    expect(v.save.world.contracts).toEqual([]);
+    expect(v.save.world.shows).toEqual([]);
+    expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
+  });
+
+  it('refuse une hype hors bornes', () => {
+    let s = ok(startProduct(newGame(), 'calc', 'bureau', 'Abaque'));
+    s = { ...s, products: s.products.map((p) => ({ ...p, hype: 150 })) };
+    expect(validateSave(makeSave(s, 1)).ok).toBe(false);
+  });
+
+  it('propose 3 offres datées dès 1970, sans grand contrat au garage', async () => {
+    const { contractOffers, clientDef } = await import('../src/game/engine');
+    const offers = contractOffers(createGame());
+    expect(offers).toHaveLength(3);
+    expect(offers.every((c) => clientDef(c.client).year <= 1970)).toBe(true);
+    expect(offers.some((c) => c.size === 'grand')).toBe(false);
+    expect(new Set(offers.map((c) => c.client)).size).toBe(3);
+  });
+
+  it('un contrat occupe le garage, et inversement', async () => {
+    const { acceptContract, contractOffers } = await import('../src/game/engine');
+    const g = newGame();
+    const a = ok(acceptContract(g, contractOffers(g)[0].id));
+    const r = startProduct(a, 'calc', 'bureau', 'Abaque');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe('Un projet est déjà en cours.');
+    const b = ok(startProduct(g, 'calc', 'bureau', 'Abaque'));
+    expect(acceptContract(b, contractOffers(b)[0].id).ok).toBe(false);
+    expect(nextAction(a).kind).toBe('contract');
+  });
+
+  it('un petit contrat se livre et paie', async () => {
+    const { acceptContract } = await import('../src/game/engine');
+    const { s, id } = withOffer(newGame(), 20, 20);
+    let n = ok(acceptContract(s, id));
+    n = ticks(n, 3);
+    const c = n.contracts.find((x) => x.id === id)!;
+    expect(c.status).toBe('done');
+    expect(n.ledger.find((e) => e.id === `${id}:paie`)?.amount).toBe(400_000);
+    expect(n.fans).toBe(5);
+    expect(n.rp).toBeGreaterThan(0);
+    expect(sum(n)).toBe(n.cash);
+  });
+
+  it('livré la semaine de l’échéance n’est pas raté', async () => {
+    const { acceptContract } = await import('../src/game/engine');
+    const { s, id } = withOffer(newGame(), 28, 28);
+    const n = ticks(ok(acceptContract(s, id)), 4);
+    expect(n.contracts.find((x) => x.id === id)!.status).toBe('done');
+  });
+
+  it('un contrat raté ou abandonné coûte la pénalité', async () => {
+    const { acceptContract, abandonContract } = await import('../src/game/engine');
+    const { s, id } = withOffer(newGame(), 29, 28);
+    const n = ticks(ok(acceptContract(s, id)), 4);
+    expect(n.contracts.find((x) => x.id === id)!.status).toBe('failed');
+    expect(n.ledger.find((e) => e.id === `${id}:penalite`)?.amount).toBe(-120_000);
+    expect(ticks(n, 1).ledger.filter((e) => e.id === `${id}:penalite`)).toHaveLength(1);
+    const a = ok(abandonContract(ok(acceptContract(s, id)), id));
+    expect(a.contracts.find((x) => x.id === id)!.status).toBe('failed');
+    expect(a.cash).toBe(s.cash - 120_000);
+    expect(abandonContract(a, id).ok).toBe(false);
+  });
+
+  it('estime la durée d’un contrat avec l’équipe du moment', async () => {
+    const { contractWeeks } = await import('../src/game/engine');
+    const { s, id } = withOffer(newGame(), 28, 29);
+    // 7 points par semaine pour le fondateur seul.
+    expect(contractWeeks(s, s.contracts.find((c) => c.id === id)!)).toBe(5);
+  });
+
+  it('les offres changent chaque trimestre', async () => {
+    const { contractOffers } = await import('../src/game/engine');
+    const g = newGame();
+    const later = ticks(g, 12);
+    expect(contractOffers(later)).toHaveLength(3);
+    expect(contractOffers(later).every((c) => c.offeredWeek === 13)).toBe(true);
+    expect(contractOffers(later).map((c) => c.id)).not.toEqual(contractOffers(g).map((c) => c.id));
+  });
+
+  it('presse dès 1970, télé à partir de 1980 ; une campagne par produit', async () => {
+    const { campaignsFor, buyCampaign } = await import('../src/game/engine');
+    const s = ok(startProduct(newGame(), 'calc', 'bureau', 'Abaque'));
+    const p = devProduct(s)!;
+    const c = campaignsFor(s, p);
+    expect(c.find((x) => x.def.id === 'presse')!.lock).toBeNull();
+    expect(c.find((x) => x.def.id === 'tele')!.lock).toBe('Apparaît en 1980.');
+    const n = ok(buyCampaign(s, p.id, 'presse'));
+    expect(devProduct(n)!.hype).toBe(10);
+    expect(n.cash).toBe(s.cash - c[0].cost);
+    expect(buyCampaign(n, p.id, 'presse').ok).toBe(false);
+    expect(buyCampaign({ ...s, cash: 0 }, p.id, 'presse').ok).toBe(false);
+  });
+
+  it('la campagne compte dans le coût du produit ; plus de campagne une fois noté', async () => {
+    const { buyCampaign, devCostOf } = await import('../src/game/engine');
+    const s = ok(startProduct(newGame(), 'calc', 'bureau', 'Abaque'));
+    const p = devProduct(s)!;
+    const n = ok(buyCampaign(s, p.id, 'presse'));
+    expect(devCostOf(n, devProduct(n)!)).toBe(devCostOf(s, p) + (s.cash - n.cash));
+    const reviewed = buildPc(newGame(), 'Atlas');
+    const q = devProduct(reviewed)!;
+    expect(q.status).toBe('review');
+    const r = buyCampaign(reviewed, q.id, 'presse');
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toBe('Trop tard : le produit est déjà noté.');
+  });
+
+  it('pas de faillite tant qu’un contrat peut être accepté', async () => {
+    const { bankrupt, contractOffers } = await import('../src/game/engine');
+    const g = { ...newGame(), cash: 100_000 };
+    expect(contractOffers(g).length).toBeGreaterThan(0);
+    expect(bankrupt(g)).toBe(false);
+    expect(bankrupt({ ...g, contracts: [] })).toBe(true);
+  });
+
+  it('la hype augmente les premières ventes seulement', async () => {
+    const { hypeBoost } = await import('../src/game/engine');
+    const base = buildPc(newGame(), 'Atlas');
+    const id = devProduct(base)!.id;
+    const hyped = { ...base, products: base.products.map((p) => (p.id === id ? { ...p, hype: 50 } : p)) };
+    const units = (s: GameState) => {
+      const n = ticks(ok(releaseProduct(s, id, 'juste')), 6);
+      return n.products.find((p) => p.id === id)!.history.reduce((a, h) => a + h.units, 0);
+    };
+    expect(units(hyped)).toBeGreaterThan(units(base));
+    const p = devProduct(hyped)!;
+    expect(hypeBoost(p, 0)).toBe(1.5);
+    expect(hypeBoost(p, 6)).toBe(1);
+  });
+
+  it('un mauvais produit très attendu fait perdre des fans', () => {
+    const base = buildPc(newGame(), 'Atlas');
+    const id = devProduct(base)!.id;
+    const s = { ...base, fans: 1000, products: base.products.map((p) => (p.id === id ? { ...p, hype: 50, score: 4 } : p)) };
+    const r = releaseProduct(s, id, 'juste');
+    expect(r.ok && r.message).toContain('Déception');
+    // +48 fans à la sortie (note 4), −500 de déception.
+    expect(ok(r).fans).toBe(548);
+    const fine = { ...s, products: s.products.map((p) => (p.id === id ? { ...p, score: 7 } : p)) };
+    expect(ok(releaseProduct(fine, id, 'juste')).fans).toBe(1000 + 147);
+  });
+
+  it('les salons suivent leurs dates', async () => {
+    const { showWeek } = await import('../src/game/engine');
+    const g = newGame();
+    expect(showWeek(g, 'cex', 1971)).toBe(WEEKS_PER_YEAR + 1);
+    expect(showWeek(g, 'comdix', 1978)).toBeNull();
+    expect(showWeek(g, 'comdix', 1979)).not.toBeNull();
+    expect(showWeek(g, 'comdix', 2004)).toBeNull();
+    expect(showWeek(g, 'e4', 1994)).toBeNull();
+  });
+
+  it('CEX est annoncé 4 semaines avant ; l’ignorer ne coûte rien', () => {
+    let s = { ...newGame(), week: 40 };
+    s = ticks(s, 5);
+    const item = s.inbox.find((i) => i.kind === 'show');
+    expect(item?.ref).toBe('show:cex:1971');
+    const cash = s.cash;
+    s = ok(ack(s, item!.id));
+    expect(s.cash).toBe(cash);
+    s = ticks(s, 3);
+    expect(s.inbox.some((i) => i.kind === 'show')).toBe(false);
+    expect(s.ledger.some((e) => e.id.startsWith('show:'))).toBe(false);
+  });
+
+  it('le grand stand demande l’usine ; un stand donne hype et fans la semaine du salon', async () => {
+    const { standsFor, bookShow } = await import('../src/game/engine');
+    let s = ticks({ ...newGame(), week: 40 }, 5);
+    expect(standsFor(s).find((x) => x.def.id === 'grand')!.lock).toBe('Il faut l’usine.');
+    const item = s.inbox.find((i) => i.kind === 'show')!;
+    expect(bookShow(s, item.id, 'moyen').ok).toBe(false);
+    s = ok(bookShow(s, item.id, 'petit'));
+    expect(bookShow(s, item.id, 'petit').ok).toBe(false);
+    s = ok(startProduct(s, 'calc', 'bureau', 'Abaque'));
+    const fans = s.fans;
+    s = ticks(s, WEEKS_PER_YEAR + 2 - s.week);
+    expect(s.fans).toBe(fans + 40);
+    expect(devProduct(s)!.hype).toBe(10);
+    expect(s.shows[0].done).toBe(true);
+    expect(validateSave(makeSave(s, 1)).ok).toBe(true);
   });
 });

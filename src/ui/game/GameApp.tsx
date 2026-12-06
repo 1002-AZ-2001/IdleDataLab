@@ -7,9 +7,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_PARTS, ARCHS, PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
 import {
+  activeContracts,
   archDef,
   audienceDef,
   bankrupt,
+  bookShow,
+  buyCampaign,
+  clientDef,
+  projectCount,
   calYear,
   chooseHardware,
   chooseStyle,
@@ -29,11 +34,12 @@ import {
   tick,
   waitingDecision,
   ack,
+  type Contract,
   type Product,
 } from '../../game/engine';
 import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
-import { BankruptDialog, HardwareDialog, InboxDialog, NewProductDialog, ReleaseDialog, StyleDialog } from './Dialogs';
+import { BankruptDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, ShowDialog, StyleDialog } from './Dialogs';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
 import { Office, ProductCards, type OfficeTab } from './Office';
 import type { GameSession } from './useGameSession';
@@ -43,7 +49,7 @@ interface Props {
   updates: Updates;
 }
 
-type Dialog = 'none' | 'new' | 'hardware' | 'style' | 'release' | 'inbox';
+type Dialog = 'none' | 'new' | 'hardware' | 'style' | 'release' | 'inbox' | 'marketing';
 
 const SPEED_KEY = 'idledatalab-speed';
 
@@ -111,6 +117,8 @@ export function GameApp({ session, updates }: Props) {
   const [office, setOffice] = useState<OfficeTab | null>(null);
   const [paused, setPaused] = useState(false);
   const [later, setLater] = useState<string | null>(null);
+  // Produit dont la fenêtre Marketing est ouverte.
+  const [mkt, setMkt] = useState<string | null>(null);
   const [speed, setSpeed] = useState<number>(() => {
     const v = Number(load(SPEED_KEY));
     return v === 2 || v === 4 ? v : 1;
@@ -135,11 +143,13 @@ export function GameApp({ session, updates }: Props) {
 
   const action = nextAction(s);
   const devs = devProducts(s);
-  const room = devs.length < locationDef(s.location).parallel;
+  const deals = activeContracts(s);
+  const room = projectCount(s) < locationDef(s.location).parallel;
   // Produit visé par la décision en cours (composants, esthétique ou sortie).
   const target = action.kind === 'hardware' || action.kind === 'style' || action.kind === 'release' ? action.product : null;
   const broke = bankrupt(s);
-  const actionKey = action.kind === 'inbox' ? `inbox:${action.item.id}` : action.kind === 'new' || action.kind === 'dev' ? action.kind : `${action.kind}:${action.product.id}`;
+  const actionKey =
+    action.kind === 'inbox' ? `inbox:${action.item.id}` : action.kind === 'new' || action.kind === 'dev' || action.kind === 'contract' ? action.kind : `${action.kind}:${action.product.id}`;
   const decision = waitingDecision(s) || action.kind === 'inbox';
 
   // Pourquoi le temps est arrêté (affiché à côté du bouton lecture).
@@ -225,9 +235,10 @@ export function GameApp({ session, updates }: Props) {
 
   // Bulles : les points gagnés la semaine écoulée, rejoués pendant la semaine en cours,
   // au-dessus de l'écran de chacun (fondateur et employés).
-  const working = devs.some((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions');
+  const working = deals.length > 0 || devs.some((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions');
   const lastWeek = s.week - 1;
-  const fresh = devs.filter((p) => p.dev.at(-1)?.week === lastWeek);
+  // Produits et contrats qui ont avancé la semaine écoulée.
+  const fresh = [...devs, ...s.contracts].filter((p) => p.dev.at(-1)?.week === lastWeek);
   const freshKey = fresh.map((p) => p.id).join(',');
   const bubbles = useMemo<Bubble[]>(() => {
     if (reduced) return [];
@@ -245,8 +256,8 @@ export function GameApp({ session, updates }: Props) {
     const tot = fresh.reduce((a, p) => ({ tech: a.tech + p.dev.at(-1)!.tech, design: a.design + p.dev.at(-1)!.design }), { tech: 0, design: 0 });
     const rp = fresh.reduce((a, p) => a + (p.dev.at(-1)!.research ?? 0), 0);
     // Phase jouée la semaine écoulée : celle du statut, ou la précédente si une décision vient de l'arrêter.
-    const q = fresh[0];
-    const ph = q.status === 'needHardware' ? 0 : q.status === 'needStyle' ? 1 : q.status === 'review' ? 2 : phaseIndex(q);
+    const q = fresh.find((x): x is Product => 'arch' in x);
+    const ph = !q ? 0 : q.status === 'needHardware' ? 0 : q.status === 'needStyle' ? 1 : q.status === 'review' ? 2 : phaseIndex(q);
     const f = STAFF.focus[ph];
     const workers = s.staff.map((e, i) => ({ seat: i + 1, tech: Math.round(e.tech * f.tech), design: Math.round(e.design * f.design) })).filter((w) => w.tech + w.design > 0);
     const founder = {
@@ -277,7 +288,9 @@ export function GameApp({ session, updates }: Props) {
             ? 'Voir les tests'
             : action.kind === 'inbox'
               ? 'Lire le message'
-              : `${STEP_LABEL[action.product.status]}…`;
+              : action.kind === 'contract'
+                ? 'Contrat en cours…'
+                : `${STEP_LABEL[action.product.status]}…`;
   const net = lastWeekNet(s);
   const weekMs = WEEK_MS / speed;
 
@@ -305,10 +318,20 @@ export function GameApp({ session, updates }: Props) {
             <Icon name="folder" size={18} />
           </button>
         </div>
-        {devs.length ? (
-          <div className={`g-projects${devs.length > 1 ? ' is-two' : ''}`}>
+        {devs.length + deals.length ? (
+          <div className={`g-projects${devs.length + deals.length > 1 ? ' is-two' : ''}`}>
             {devs.map((p) => (
-              <DevCard key={p.id} product={p} />
+              <DevCard
+                key={p.id}
+                product={p}
+                onMarketing={() => {
+                  setMkt(p.id);
+                  setDialog('marketing');
+                }}
+              />
+            ))}
+            {deals.map((c) => (
+              <DealCard key={c.id} contract={c} week={s.week} onOpen={() => setOffice('contrats')} />
             ))}
           </div>
         ) : (
@@ -400,9 +423,9 @@ export function GameApp({ session, updates }: Props) {
             {stopReason ?? 'Le temps passe'}
           </span>
         </div>
-        <button ref={mainBtn} type="button" className="g-main" disabled={(readOnly && action.kind !== 'inbox') || action.kind === 'dev'} onClick={openMain}>
+        <button ref={mainBtn} type="button" className="g-main" disabled={(readOnly && action.kind !== 'inbox') || action.kind === 'dev' || action.kind === 'contract'} onClick={openMain}>
           {mainLabel}
-          {action.kind !== 'dev' && <kbd aria-hidden="true">Entrée</kbd>}
+          {action.kind !== 'dev' && action.kind !== 'contract' && <kbd aria-hidden="true">Entrée</kbd>}
         </button>
         <div className="g-side-actions" />
       </footer>
@@ -457,7 +480,36 @@ export function GameApp({ session, updates }: Props) {
           }}
         />
       )}
-      {dialog === 'inbox' && action.kind === 'inbox' && (
+      {dialog === 'marketing' && mkt && devs.some((p) => p.id === mkt) && (
+        <MarketingDialog
+          world={s}
+          product={devs.find((p) => p.id === mkt)!}
+          readOnly={readOnly}
+          onClose={() => {
+            setDialog('none');
+            setMkt(null);
+          }}
+          onBuy={(id) => session.run((w) => buyCampaign(w, mkt, id))}
+        />
+      )}
+      {dialog === 'inbox' && action.kind === 'inbox' && action.item.kind === 'show' && (
+        <ShowDialog
+          key={action.item.id}
+          world={s}
+          item={action.item}
+          readOnly={readOnly}
+          onBook={(stand) => {
+            const id = action.item.id;
+            if (session.run((w) => bookShow(w, id, stand))) setDialog('none');
+          }}
+          onSkip={() => {
+            const id = action.item.id;
+            if (!readOnly) session.run((w) => ack(w, id));
+            setDialog('none');
+          }}
+        />
+      )}
+      {dialog === 'inbox' && action.kind === 'inbox' && action.item.kind !== 'show' && (
         <InboxDialog
           key={action.item.id}
           item={action.item}
@@ -478,17 +530,21 @@ export function GameApp({ session, updates }: Props) {
         onClose={() => setOffice(null)}
         onNew={() => {
           setOffice(null);
-          if (devProducts(s).length < locationDef(s.location).parallel) setDialog('new');
+          if (projectCount(s) < locationDef(s.location).parallel) setDialog('new');
         }}
       />
     </div>
   );
 }
 
-function DevCard({ product: p }: { product: Product }) {
+function DevCard({ product: p, onMarketing }: { product: Product; onMarketing(): void }) {
   const pct = Math.round(progressOf(p) * 100);
   return (
     <section className="g-card g-project" aria-label="Produit en développement">
+      <button type="button" className="g-icon g-mkt" aria-label={`Marketing de ${p.name} : hype ${p.hype} sur 100`} title={`Marketing · hype ${p.hype}/100`} onClick={onMarketing}>
+        <Icon name="megaphone" size={16} />
+        {p.hype > 0 && <span className="g-mkt-n">{p.hype}</span>}
+      </button>
       <p className="g-kicker">
         {archDef(p.arch).label} · {audienceDef(p.audience).label}
       </p>
@@ -512,12 +568,41 @@ function DevCard({ product: p }: { product: Product }) {
   );
 }
 
+function DealCard({ contract: c, week, onOpen }: { contract: Contract; week: number; onOpen(): void }) {
+  const cl = clientDef(c.client);
+  const pct = Math.round(Math.min(1, (Math.min(c.techDone, c.tech) + Math.min(c.designDone, c.design)) / Math.max(1, c.tech + c.design)) * 100);
+  const left = Math.max(0, (c.dueWeek ?? week) - week);
+  return (
+    <section className="g-card g-project g-deal-card" aria-label="Contrat en cours">
+      <button type="button" className="g-icon g-mkt" aria-label="Ouvrir les contrats" title="Contrats" onClick={onOpen}>
+        <Icon name="briefcase" size={16} />
+      </button>
+      <p className="g-kicker">Contrat · {cl.label}</p>
+      <h2>{cl.job.charAt(0).toUpperCase() + cl.job.slice(1)}</h2>
+      <p className="g-phase">
+        Encore {left} semaine{left > 1 ? 's' : ''} · {eur(c.pay)}
+      </p>
+      <div className="g-devbar" role="progressbar" aria-label="Avancement du contrat" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <i style={{ width: `${pct}%` }} />
+      </div>
+      <div className="g-pills">
+        <span className="g-stat g-stat-tech">
+          Technique <strong>{Math.min(c.techDone, c.tech)}</strong>/{c.tech}
+        </span>
+        <span className="g-stat g-stat-design">
+          Design <strong>{Math.min(c.designDone, c.design)}</strong>/{c.design}
+        </span>
+      </div>
+    </section>
+  );
+}
+
 function IdleCard({ place }: { place: string }) {
   return (
     <section className="g-card g-project" aria-label="Produit">
       <p className="g-kicker">{place}</p>
       <h2>Aucun produit en développement</h2>
-      <p className="g-sub">Lance un nouveau produit : architecture, clientèle, puis composants et style.</p>
+      <p className="g-sub">Lance un nouveau produit, ou accepte un contrat (bureau, onglet Contrats).</p>
     </section>
   );
 }

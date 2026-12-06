@@ -51,10 +51,18 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 
 Équilibrage simulé sur 50 ans (bot qui recherche les composants, recrute et forme) : atelier vers 1973, usine vers 1983, notes de 8 à 9 jusqu'en 2020 (Smartphone vers 8). Le même bot sans recherche passe de 9,5 en 1978 à 5,6 en 1986.
 
-## Lot 5 — Contrats, marketing et salons (prévu, 0.14)
+## Lot 5 — Contrats, marketing et salons (fait)
 
-- Contrats de commande : développer pour un client, avec cahier des charges, délai et paiement.
-- Campagnes de marketing et salons pour faire monter l'attente avant une sortie.
+- Contrats de développement : 3 offres par trimestre, clients parodiques datés, durée estimée avec l'équipe, paiement à la livraison, pénalité de 30 % si raté ou abandonné. Un contrat occupe un emplacement de projet.
+- Marketing : campagnes datées (presse 1970, télé 1980, web 1995, réseaux sociaux 2007), jauge de hype par produit, effet sur les 6 premières semaines de ventes, déception si note < 6 avec hype ≥ 40.
+- Salons parodiques datés : CEX, COMDIX (1979-2003), E4 (1995-2021), annoncés 4 semaines avant ; stand petit, moyen ou grand selon le lieu.
+- Sauvegarde v5, migration des parties du lot 4.
+
+Équilibrage simulé (bot avec recherche, 30 ans) :
+- marketing : 45,2 M€ en 2000 contre 43,0 M€ sans (+17 000 fans) ;
+- salons : 41,9 M€ (−1,1 M€) mais +55 000 fans ;
+- garage 1970-1973 : contrats seuls 44 400 € et 90 fans, produits seuls 41 100 € et 3 700 fans. Les contrats dépannent la trésorerie mais ne font pas progresser ;
+- usine 2000-2004 : contrats seuls −33 700 €, produits +12,4 M€. Les contrats ne remplacent pas les produits.
 
 ## Lot 6 — Concurrents, gammes et suites (prévu, 0.15)
 
