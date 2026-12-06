@@ -253,8 +253,10 @@ Pour publier : augmente la version dans `package.json` **et** `src-tauri/Cargo.t
 La mise à jour en un clic n'installe que des paquets signés avec la clé minisign du projet. Une seule fois, sur ta machine (jamais dans le dépôt) :
 
 ```bash
-npx tauri signer generate -w ~/.tauri/idledatalab.key
+npx --yes --package=@tauri-apps/cli@2.13.0 -- tauri signer generate -w ~/.tauri/idledatalab.key
 ```
+
+Hors du dépôt, `npx tauri` seul télécharge un autre paquet npm nommé `tauri` et échoue (« could not determine executable to run ») : il faut nommer `@tauri-apps/cli`.
 
 - Contenu de `~/.tauri/idledatalab.key` : secret GitHub `TAURI_SIGNING_PRIVATE_KEY` (Settings, Secrets and variables, Actions).
 - Mot de passe choisi : secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
