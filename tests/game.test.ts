@@ -623,6 +623,13 @@ describe('lot 5 : contrats, marketing et salons', () => {
     expect(abandonContract(a, id).ok).toBe(false);
   });
 
+  it('estime la durée d’un contrat avec l’équipe du moment', async () => {
+    const { contractWeeks } = await import('../src/game/engine');
+    const { s, id } = withOffer(newGame(), 28, 29);
+    // 7 points par semaine pour le fondateur seul.
+    expect(contractWeeks(s, s.contracts.find((c) => c.id === id)!)).toBe(5);
+  });
+
   it('les offres changent chaque trimestre', async () => {
     const { contractOffers } = await import('../src/game/engine');
     const g = newGame();

@@ -1018,6 +1018,17 @@ function refreshOffers(n: GameState): void {
   }
 }
 
+/** Semaines nécessaires pour livrer ce contrat avec l'équipe actuelle (partagée avec les autres projets). */
+export function contractWeeks(s: GameState, c: Contract): number {
+  const team = staffPoints(s);
+  const share = Math.max(1, projectCount(s) + (c.status === 'offer' ? 1 : 0));
+  const mult = 1 + bonus(s, 'dev');
+  const era = eraNow(s);
+  const t = Math.max(1, Math.round((CONTRACT.founder * era + team.tech / share) * mult));
+  const d = Math.max(1, Math.round((CONTRACT.founder * era + team.design / share) * mult));
+  return Math.max(Math.ceil(Math.max(0, c.tech - c.techDone) / t), Math.ceil(Math.max(0, c.design - c.designDone) / d));
+}
+
 /** Raison pour laquelle une offre ne peut pas être acceptée (null : c'est possible). */
 export function contractLock(s: GameState, c: Contract): string | null {
   if (c.status !== 'offer') return 'Cette offre n’est plus disponible.';
