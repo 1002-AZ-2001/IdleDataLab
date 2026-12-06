@@ -28,7 +28,7 @@ describe('Onglet rédacteur', () => {
 describe('IndexedDB', () => {
   it('écrit puis relit une partie identique et valide', async () => {
     const db = await openDb();
-    const r = startProduct(createGame(), 'pc', 'joueurs', 'Atlas');
+    const r = startProduct(createGame(), 'calc', 'bureau', 'Atlas');
     if (!r.ok) throw new Error(r.error);
     const t = tick(r.state);
     const world: GameState = t.ok ? t.state : r.state;

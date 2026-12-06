@@ -11,6 +11,7 @@ import {
   AUDIENCES,
   EFFORT,
   EXPECTED,
+  FANS_PER_SCORE2,
   GAME_VERSION,
   LOCATIONS,
   MONTHS_PER_YEAR,
@@ -20,8 +21,10 @@ import {
   RESEARCH,
   REVIEWERS,
   SALES_CURVE,
+  RIVALS_GROWTH,
   STAFF,
   START_CASH,
+  START_YEAR,
   UPGRADES,
   WEEKS_PER_MONTH,
   WEEKS_PER_YEAR,
@@ -154,6 +157,8 @@ export interface GameState {
   rp: number;
   /** Recherches faites : `part:<id>`, `arch:<id>`, `up:<id>`. */
   researched: string[];
+  /** Année du calendrier à la semaine 1 (1970 ; décalée pour les parties d'avant le lot 4). */
+  startYear: number;
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -182,9 +187,24 @@ export function dateOf(week: number): { year: number; month: number; week: numbe
   return { year: Math.floor(w / WEEKS_PER_YEAR) + 1, month: (Math.floor(w / WEEKS_PER_MONTH) % MONTHS_PER_YEAR) + 1, week: (w % WEEKS_PER_MONTH) + 1 };
 }
 
-export function dateLabel(week: number): string {
+export function dateLabel(week: number, startYear = START_YEAR): string {
   const d = dateOf(week);
-  return `An ${d.year} · M${d.month} · S${d.week}`;
+  return `${startYear + d.year - 1} · M${d.month} · S${d.week}`;
+}
+
+/** Année du calendrier (1970, 1971…) de la partie. */
+export function calYear(s: GameState): number {
+  return s.startYear + dateOf(s.week).year - 1;
+}
+
+/** Technique des meilleurs composants sortis cette année-là (processeur + mémoire + carte mère). */
+export function eraTech(year: number): number {
+  return slotsOf('pc').reduce((a, sl) => a + Math.max(...sl.parts.filter((c) => c.year <= year).map((c) => c.tech)), 0);
+}
+
+/** Composants offerts : ceux qui existent déjà au début de la chronologie. */
+function freePart(c: ComponentDef): boolean {
+  return c.year <= START_YEAR;
 }
 
 /** Nombre pseudo-aléatoire stable dans [0, 1) pour une graine texte. */
@@ -246,7 +266,7 @@ export function createGame(): GameState {
     weeks: [],
     best: 0,
     known: [],
-    archs: ARCHS.filter((a) => a.research === 0 && a.fans === 0 && a.location === 'garage').map((a) => a.id),
+    archs: ARCHS.filter((a) => a.research === 0 && a.fans === 0 && a.location === 'garage' && a.year <= START_YEAR).map((a) => a.id),
     nextId: 1,
     location: 'garage',
     staff: [],
@@ -254,8 +274,9 @@ export function createGame(): GameState {
     seen: [],
     rp: 0,
     researched: [],
+    startYear: START_YEAR,
   };
-  log(n, 'Tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir un PC.');
+  log(n, `${START_YEAR} : tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir une calculatrice.`);
   return n;
 }
 
@@ -312,7 +333,7 @@ export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] 
   const tag = role === 'ingenieur' ? '' : `${role}:`;
   return Array.from({ length: STAFF.candidates }, (_, i) => {
     const r = (k: string) => seeded(`cand:${tag}${s.week}:${s.hires}:${i}:${k}`);
-    const total = STAFF.base + STAFF.perYear * (year - 1) + Math.floor(r('t') * (STAFF.spread + 1));
+    const total = Math.round(STAFF.base + STAFF.perYear * (year - 1)) + Math.floor(r('t') * (STAFF.spread + 1));
     const salary = Math.round((total * STAFF.salaryPerPoint * (0.85 + 0.3 * r('p'))) / 100) * 100;
     const name = pool.length ? pool[Math.floor(r('n') * pool.length)] : `Recrue ${s.hires + i + 1}`;
     if (role === 'chercheur') return { name, role, tech: 0, design: 0, research: total, salary };
@@ -354,6 +375,8 @@ export interface ResearchItem {
   cost: number;
   state: 'done' | 'ready' | 'locked';
   lock: string | null;
+  /** Année de sortie (composants). */
+  year?: number;
 }
 
 export function partCost(c: ComponentDef): number {
@@ -362,21 +385,27 @@ export function partCost(c: ComponentDef): number {
 
 /** Toutes les recherches, avec leur état pour cette partie. */
 export function researchItems(s: GameState): ResearchItem[] {
-  const year = dateOf(s.week).year;
+  const year = calYear(s);
   const order = LOCATIONS.map((l) => l.id);
   const items: ResearchItem[] = [];
   for (const a of ARCHS.filter((x) => x.research > 0)) {
     const lock =
-      order.indexOf(s.location) < order.indexOf(a.location) ? `Il faut l’${locationDef(a.location).label.toLowerCase()}.` : s.fans < a.fans ? `Il faut ${num(a.fans)} fans.` : null;
+      year < a.year
+        ? `Apparaît en ${a.year}.`
+        : order.indexOf(s.location) < order.indexOf(a.location)
+          ? `Il faut l’${locationDef(a.location).label.toLowerCase()}.`
+          : s.fans < a.fans
+            ? `Il faut ${num(a.fans)} fans.`
+            : null;
     const doneA = s.archs.includes(a.id);
     items.push({ id: `arch:${a.id}`, kind: 'arch', label: a.label, blurb: a.blurb, group: '', cost: a.research, state: doneA ? 'done' : lock ? 'locked' : 'ready', lock: doneA ? null : lock });
   }
   for (const sl of [...slotsOf('pc'), ...slotsOf('os')]) {
-    for (const c of sl.parts.filter((x) => x.year > 1)) {
+    for (const c of sl.parts.filter((x) => !freePart(x))) {
       const id = `part:${c.id}`;
       const doneP = s.researched.includes(id);
-      const lock = c.year > year ? `Disponible en année ${c.year}.` : null;
-      items.push({ id, kind: 'part', label: c.label, blurb: `${sl.label} · Technique ${c.tech}`, group: sl.label, cost: partCost(c), state: doneP ? 'done' : lock ? 'locked' : 'ready', lock: doneP ? null : lock });
+      const lock = c.year > year ? `Sort en ${c.year}.` : null;
+      items.push({ id, kind: 'part', label: c.label, blurb: `${sl.label} · ${c.year} · Technique ${c.tech}`, group: sl.label, cost: partCost(c), state: doneP ? 'done' : lock ? 'locked' : 'ready', lock: doneP ? null : lock, year: c.year });
     }
   }
   for (const u of UPGRADES) {
@@ -392,7 +421,7 @@ export function researchItems(s: GameState): ResearchItem[] {
 /** Identifiants de recherche connus (validation des sauvegardes). */
 export const RESEARCH_IDS: string[] = [
   ...ARCHS.filter((a) => a.research > 0).map((a) => `arch:${a.id}`),
-  ...ALL_PARTS.filter((c) => c.year > 1).map((c) => `part:${c.id}`),
+  ...ALL_PARTS.filter((c) => !freePart(c)).map((c) => `part:${c.id}`),
   ...UPGRADES.map((u) => `up:${u.id}`),
 ];
 
@@ -453,21 +482,29 @@ export function waitingDecision(s: GameState): boolean {
 
 export function archLock(s: GameState, a: ArchDef): string | null {
   if (s.archs.includes(a.id)) return null;
+  if (calYear(s) < a.year) return `Apparaît en ${a.year}.`;
   if (a.location !== 'garage' && s.location !== a.location) return `Il faut l’${locationDef(a.location).label.toLowerCase()}.`;
   if (s.fans < a.fans) return `Il faut ${num(a.fans)} fans.`;
   return `À rechercher : ${num(a.research)} points.`;
 }
 
-/** Composants utilisables : sortis cette année ou avant, et recherchés (sauf ceux de l'année 1). */
+/** Composants utilisables : sortis cette année ou avant, et recherchés (sauf ceux de 1970). */
 export function partsAvailable(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
-  const year = dateOf(s.week).year;
-  return slotsOf(arch)[slot].parts.filter((c) => c.year <= year && (c.year === 1 || s.researched.includes(`part:${c.id}`)));
+  const year = calYear(s);
+  return slotsOf(arch)[slot].parts.filter((c) => c.year <= year && (freePart(c) || s.researched.includes(`part:${c.id}`)));
+}
+
+/** Prochaine année où sortent de nouveaux composants (null : plus rien de prévu). */
+export function nextPartYear(s: GameState): number | null {
+  const year = calYear(s);
+  const ys = ALL_PARTS.map((c) => c.year).filter((y) => y > year);
+  return ys.length ? Math.min(...ys) : null;
 }
 
 /** Composants sortis mais pas encore recherchés, pour un emplacement. */
 export function partsToResearch(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
-  const year = dateOf(s.week).year;
-  return slotsOf(arch)[slot].parts.filter((c) => c.year > 1 && c.year <= year && !s.researched.includes(`part:${c.id}`));
+  const year = calYear(s);
+  return slotsOf(arch)[slot].parts.filter((c) => !freePart(c) && c.year <= year && !s.researched.includes(`part:${c.id}`));
 }
 
 export function partById(arch: ArchId, slot: number, id: string): ComponentDef | undefined {
@@ -479,28 +516,37 @@ export function affinityKnown(s: GameState, arch: ArchId, audience: AudienceId):
   return s.known.includes(`${arch}:${audience}`);
 }
 
-/** Total attendu par les testeurs cette année (suit le meilleur produit sorti). */
+/**
+ * Total attendu par les testeurs pour un projet de taille normale : suit les meilleurs composants sortis,
+ * ajoute ce qu'apporte une équipe de l'époque et suit ton meilleur produit (ramené à la taille normale).
+ */
 export function expectedTotal(s: GameState): number {
-  const y = dateOf(s.week).year;
-  return Math.max(EXPECTED.base * EXPECTED.growth ** (y - 1), EXPECTED.record * s.best);
+  const y = calYear(s);
+  const team = Math.min(EXPECTED.teamMax, EXPECTED.team * Math.max(0, y - EXPECTED.teamFrom));
+  return Math.max(EXPECTED.perTech * eraTech(y) + team, EXPECTED.record * s.best);
 }
 
 /** Points d'une phase selon les choix faits (Technique, Design). */
 /** Points prévus par les choix du produit pour une phase (hors équipe), répartis sur ses semaines. */
-export function phasePoints(p: Product, phase: number): { tech: number; design: number } {
+export function phasePoints(p: Product, phase: number, era = 1): { tech: number; design: number } {
   const k = archDef(p.arch).weeksMult;
   const scale = (v: { tech: number; design: number }) => ({ tech: Math.round(v.tech * k), design: Math.round(v.design * k) });
-  if (phase === 0) return scale({ tech: 12, design: 12 });
+  if (phase === 0) return scale({ tech: 12 * era, design: 12 * era });
   if (phase === 1) {
     const tech = (p.parts ?? []).reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * EFFORT.mult[p.effort?.[i] ?? 2], 0);
-    return scale({ tech: Math.round(tech), design: 6 });
+    return scale({ tech: Math.round(tech), design: 6 * era });
   }
   const st = styleOf(p.arch);
   const aud = audienceDef(p.audience);
   const shape = st.shapes.find((x) => x.id === p.style?.shape)?.design ?? 0;
   const finish = st.finishes.find((x) => x.id === p.style?.finish)?.design ?? 0;
   const color = p.style && aud.colors.includes(p.style.color) ? 8 : 2;
-  return scale({ tech: 6, design: shape + finish + color });
+  return scale({ tech: 6 * era, design: (shape + finish + color) * era });
+}
+
+/** Multiplicateur d'époque d'un produit : le style et la conception valent plus quand la technique progresse. */
+export function eraOf(s: GameState, p: Product): number {
+  return eraTech(s.startYear + dateOf(p.startWeek).year - 1) / eraTech(START_YEAR);
 }
 
 /** Coût de fabrication d'une unité ; `fab` = remise de la chaîne de montage (usine). */
@@ -534,7 +580,7 @@ const AFF = [0.55, 0.75, 0.9, 1];
 /** Note de base (avant l'écart propre à chaque testeur), sur 10 avec une décimale. */
 export function baseScore(s: GameState, p: Product): { score: number; parts: { quality: number; balance: number; style: number; fit: number } } {
   const total = p.tech + p.design;
-  const quality = Math.min(1.25, total / expectedTotal(s));
+  const quality = Math.min(1.25, total / (expectedTotal(s) * archDef(p.arch).weeksMult));
   const aud = audienceDef(p.audience);
   const ratio = total ? p.tech / total : 0.5;
   const balance = Math.max(0.5, 1 - 1.6 * Math.abs(ratio - aud.tech));
@@ -647,7 +693,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   p.unitCost = unitCostOf(p, fabOf(n));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
-  const gain = Math.round((p.score ?? 1) ** 2 * 6 * (1 + bonus(n, 'fans')));
+  const gain = Math.round((p.score ?? 1) ** 2 * FANS_PER_SCORE2 * (1 + bonus(n, 'fans')));
   p.fansGained += gain;
   n.fans += gain;
   const k = `${p.arch}:${p.audience}`;
@@ -671,7 +717,7 @@ export function ack(s: GameState, iid: string): Result {
 function unlockArchs(n: GameState): void {
   const order = LOCATIONS.map((l) => l.id);
   for (const a of ARCHS) {
-    if (n.archs.includes(a.id) || n.fans < a.fans || order.indexOf(n.location) < order.indexOf(a.location)) continue;
+    if (n.archs.includes(a.id) || calYear(n) < a.year || n.fans < a.fans || order.indexOf(n.location) < order.indexOf(a.location)) continue;
     if (a.research === 0) {
       n.archs.push(a.id);
       log(n, `Nouvelle architecture : ${a.label}.`);
@@ -755,7 +801,7 @@ export function tick(s: GameState): Result {
   const finished: Product[] = [];
   for (const p of active) {
     const ph = phaseIndex(p);
-    const tot = phasePoints(p, ph);
+    const tot = phasePoints(p, ph, eraOf(n, p));
     const weeks = phaseWeeks(p, ph);
     const last = p.phaseWeek === weeks - 1;
     const share = (v: number) => (last ? v - Math.floor(v / weeks) * (weeks - 1) : Math.floor(v / weeks));
@@ -776,7 +822,8 @@ export function tick(s: GameState): Result {
     }
   }
   for (const p of finished) review(n, p);
-  for (const p of finished) n.best = Math.max(n.best, p.tech + p.design);
+  // Record ramené à la taille d'un projet normal : un grand projet ne pénalise pas le produit suivant.
+  for (const p of finished) n.best = Math.max(n.best, Math.round((p.tech + p.design) / archDef(p.arch).weeksMult));
 
   // Ventes.
   const year = dateOf(n.week).year;
@@ -792,7 +839,7 @@ export function tick(s: GameState): Result {
     q.acc -= units;
     const revenue = units * q.unitPrice;
     const cost = units * q.unitCost;
-    const r = Math.round(a.rivals * (1 + 0.1 * (year - 1)));
+    const r = Math.round(a.rivals * (1 + RIVALS_GROWTH * (year - 1)));
     if (units) {
       post(n, `${q.id}:w${n.week}:vente`, revenue, 'vente', `Ventes · ${q.name} (${units})`);
       if (cost) post(n, `${q.id}:w${n.week}:fab`, -cost, 'fabrication', `Fabrication · ${q.name}`);
@@ -818,10 +865,10 @@ export function tick(s: GameState): Result {
   n.week += 1;
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
-    const y = dateOf(n.week).year;
+    const y = calYear(n);
     const fresh = [...slotsOf('pc'), ...slotsOf('os')].flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
-    log(n, `Année ${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);
-    if (fresh.length) inbox(n, 'unlock', null, `Année ${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
+    log(n, `${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);
+    if (fresh.length) inbox(n, 'unlock', null, `${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
   }
   return done(n);
 }

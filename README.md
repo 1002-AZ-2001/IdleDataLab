@@ -1,22 +1,22 @@
 # IdleDataLab
 
-Jeu de gestion en solo et en français : pars d'un garage, conçois du hardware (PC, serveurs, systèmes d'exploitation), sors-le et vends-le. Il se joue dans le navigateur, s'installe sur Linux et s'auto-héberge facilement.
+Jeu de gestion en solo et en français : pars d'un garage, conçois du hardware de 1970 à nos jours (calculatrices, serveurs, micro-ordinateurs, consoles, smartphones…), sors-le et vends-le. Il se joue dans le navigateur, s'installe sur Linux et s'auto-héberge facilement.
 
 ## Comment jouer
 
-Tu démarres seul dans un garage avec 15 000 €. Le loyer et ton salaire coûtent 300 € par semaine. Le jeu s'ouvre directement sur le garage.
+Tu démarres seul dans un garage en 1970, avec 15 000 €. Le loyer et ton salaire coûtent 300 € par semaine. Le jeu s'ouvre directement sur le garage.
 
 Chaque produit suit les mêmes étapes :
 
-1. **Nouveau produit** : choisis une architecture (PC au départ ; Serveur à 400 fans et OS à 1 500 fans, après recherche), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
+1. **Nouveau produit** : choisis une architecture (Calculatrice au départ ; les autres arrivent avec la chronologie, voir plus bas), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
 2. **Conception** (2 semaines) : des bulles bleues (Technique) et orange (Design) sortent de l'écran du fondateur.
-3. **Composants** : un composant par emplacement (processeur, mémoire, carte mère ; pour un OS : noyau, pilotes, interface) et 6 crans d'effort à répartir. De meilleurs composants sortent chaque année ; il faut les rechercher.
+3. **Composants** : un composant par emplacement (processeur, mémoire, carte mère ; pour un OS : noyau, pilotes, interface) et 6 crans d'effort à répartir. De meilleurs composants sortent au fil des ans ; il faut les rechercher.
 4. **Prototype** (3 semaines).
 5. **Esthétique** : forme, finition et couleur, avec un aperçu. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
 6. **Finitions** (2 semaines).
 7. **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix (bas, juste, premium), puis les ventes montent et redescendent pendant 20 semaines, en barres vertes (recettes) et rouges (fabrication). Un rapport « Terminé ! » résume les ventes, le bénéfice et les fans gagnés.
 
-La note dépend de la qualité (Technique + Design face à ce que le marché attend cette année), de l'équilibre Technique/Design voulu par la clientèle, du style et de l'affinité. Les attentes montent chaque année et suivent ton meilleur produit. Les fans augmentent les ventes et débloquent de nouvelles architectures.
+La note dépend de la qualité (Technique + Design face à ce que le marché attend cette année-là), de l'équilibre Technique/Design voulu par la clientèle, du style et de l'affinité. Les attentes suivent les meilleurs composants déjà sortis, la taille des équipes de l'époque et ton meilleur produit : sans recherche, les notes baissent vite. Les fans augmentent les ventes et débloquent de nouvelles architectures.
 
 **Le temps** avance seul : une semaine toutes les 4 secondes à ×1, plus vite à ×2 et ×4. Il s'arrête à chaque décision, quand une fenêtre est ouverte, quand l'onglet est masqué ou quand tu appuies sur pause (touche Espace). Rien n'avance quand le jeu est fermé. Entrée ouvre l'action principale.
 
@@ -25,21 +25,38 @@ La note dépend de la qualité (Technique + Design face à ce que le marché att
 | Lieu | Prix | Fans requis | Loyer | Postes | Ce que ça change |
 | --- | --- | --- | --- | --- | --- |
 | Garage | — | — | 300 €/sem | 0 | Le fondateur, seul. |
-| Atelier | 50 000 € | 1 000 | 800 €/sem | 4 | Recrutement d'une équipe. |
-| Usine | 300 000 € | 10 000 | 3 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
+| Atelier | 50 000 € | 2 000 | 800 €/sem | 4 | Recrutement d'une équipe. |
+| Usine | 300 000 € | 25 000 | 3 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
 
 Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (50 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
 
-Les grands projets de l'usine (Console, Supercalculateur) prennent 1,5 fois plus de temps et coûtent plus cher, mais visent de gros marchés ou des machines très chères.
+Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1,5 fois plus de temps et coûtent plus cher, mais visent de gros marchés ou des machines très chères.
 
 **La recherche** (icône fiole, en haut, ou le compteur violet de l'horloge) : chaque semaine de développement rapporte des points de recherche, en bulles R violettes (4 points en conception, 2 au prototype et aux finitions). Les chercheurs, recrutés dès l'atelier, en produisent chaque semaine, même sans produit en cours (0,5 point par point de Recherche). Ils occupent un poste comme les ingénieurs.
 
 | Ce que la recherche débloque | Coût |
 | --- | --- |
-| Composants : ceux de l'année 1 sont offerts ; les nouveaux sortent chaque année jusqu'à l'an 6 et se recherchent (aussi depuis la fenêtre Composants). | Technique du composant × 0,6 |
-| Architectures, une fois les fans atteints : Serveur (400 fans), OS (1 500), Console et Supercalculateur (10 000, usine). | 25, 50, 150, 200 |
+| Composants : ceux de 1970 sont offerts ; les suivants sortent à leur date et se recherchent (aussi depuis la fenêtre Composants). | Technique du composant × 0,6 |
+| Architectures, une fois leur année et les fans atteints (voir la chronologie). | 25 à 250 |
 | Améliorations : Communauté (fans +25 %), Service après-vente (ventes +10 %), Outils de conception (développement +15 %), Chaîne optimisée (fabrication −10 %), puis Simulation numérique (+15 %) et Campagnes ciblées (ventes +15 %). | 40 à 200 |
 | Formation : +2 points sur une stat d'un employé ; son salaire suit. | 20, puis +10 par formation |
+
+**La chronologie** : la partie commence en 1970 et l'horloge affiche l'année. Chaque architecture apparaît à sa date, puis se recherche une fois les fans atteints. Un bandeau annonce chaque nouvelle année.
+
+| Architecture | Apparaît en | Fans requis | Recherche | Lieu |
+| --- | --- | --- | --- | --- |
+| Calculatrice | 1970 | — | offerte | garage |
+| Serveur | 1970 | 400 | 25 | garage |
+| Console | 1972 | 10 000 | 150 | usine |
+| OS | 1974 | 1 500 | 50 | garage |
+| Micro-ordinateur | 1975 | — | offerte | garage |
+| Supercalculateur | 1976 | 10 000 | 200 | usine |
+| Portable | 1981 | 3 000 | 80 | garage |
+| Smartphone | 2007 | 20 000 | 250 | usine |
+
+Les composants suivent les grandes étapes réelles, sous des noms parodiques : logique TTL et mémoire à tores en 1970, Intol 4004 en 1971, Intol 8080 en 1974, Zylog Z80 en 1976, Motorala 68000 en 1979, MS-DOZ en 1981, fenêtres et souris en 1984, Lunix en 1991, Intol Pentiom en 1993… jusqu'à la Pomme M1 en 2020. Ils deviennent plus chers à fabriquer à mesure qu'ils progressent.
+
+**Les animations** : le fondateur et l'équipe hochent la tête et clignent des yeux, le prototype se monte sur l'établi, une sortie lance des confettis et « +N fans », une pièce tombe chaque semaine de ventes, et les écrans restent en phosphore vert avant 1984.
 
 ## Démarrer en local
 

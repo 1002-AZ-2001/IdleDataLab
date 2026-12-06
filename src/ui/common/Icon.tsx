@@ -51,6 +51,10 @@ const PATHS = {
   pause: 'M7 4.5h3.5v15H7z M13.5 4.5H17v15h-3.5z',
   heart: 'M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  // Architectures (lot 4)
+  calc: 'M6 3h12v18H6z M8.5 5.5h7v3h-7z M9 12h.01 M12 12h.01 M15 12h.01 M9 15h.01 M12 15h.01 M15 15h.01 M9 18h.01 M12 18h.01 M15 18h.01',
+  laptop: 'M5 5h14v10H5z M2.5 19h19l-2-4h-15z',
+  phone: 'M7.5 2.5h9v19h-9z M11 18.5h2',
 } as const;
 
 export type IconName = keyof typeof PATHS;

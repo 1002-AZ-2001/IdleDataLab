@@ -2,7 +2,7 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { RESEARCH_IDS, type GameState } from './engine';
 
 export const SAVE_FORMAT = 'idledatalab-hardware';
@@ -55,6 +55,8 @@ const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions'
 /**
  * Version 1 (0.10) : un garage, pas d'équipe.
  * Version 2 (0.11) : pas de recherche ; on garde les composants et architectures déjà disponibles.
+ * Version 3 (0.12) : années numérotées (An 1, An 2…) ; le calendrier commence à 1970, décalé si besoin
+ * pour que les composants déjà recherchés soient sortis.
  */
 function migrate(raw: unknown): unknown {
   let w = obj(raw, 'La partie');
@@ -65,12 +67,25 @@ function migrate(raw: unknown): unknown {
     const archs = Array.isArray(w.archs) ? (w.archs as string[]) : [];
     const researched = [
       ...ARCHS.filter((a) => a.research > 0 && archs.includes(a.id)).map((a) => `arch:${a.id}`),
-      ...ALL_PARTS.filter((c) => c.year > 1 && c.year <= year).map((c) => `part:${c.id}`),
+      ...ALL_PARTS.filter((c) => legacyYear(c.id) > 1 && legacyYear(c.id) <= year).map((c) => `part:${c.id}`),
     ];
     const staff = Array.isArray(w.staff) ? w.staff.map((e) => (typeof e === 'object' && e ? { role: 'ingenieur', research: 0, trained: 0, ...e } : e)) : w.staff;
     w = { ...w, version: 3, rp: 0, researched, staff };
   }
+  if (w.version === 3) {
+    const week = typeof w.week === 'number' ? w.week : 1;
+    const year = Math.floor((week - 1) / WEEKS_PER_YEAR) + 1;
+    const done = Array.isArray(w.researched) ? (w.researched as string[]) : [];
+    const latest = Math.max(START_YEAR, ...ALL_PARTS.filter((c) => done.includes(`part:${c.id}`)).map((c) => c.year));
+    w = { ...w, version: 4, startYear: Math.max(START_YEAR, latest - (year - 1)) };
+  }
   return w;
+}
+
+/** Année (An 1 à An 6) d'un composant avant le lot 4, d'après son rang : cpu3 = An 2… */
+function legacyYear(id: string): number {
+  const n = Number(/\d+$/.exec(id)?.[0] ?? 0);
+  return [1, 1, 2, 3, 4, 5, 6][n - 1] ?? 99;
 }
 
 function checkWorld(raw: unknown): GameState {
@@ -79,6 +94,7 @@ function checkWorld(raw: unknown): GameState {
   const loc = LOCATIONS.find((l) => l.id === oneOf(w.location, 'Le lieu', LOCATIONS.map((x) => x.id)))!;
   int(w.hires, 'Les embauches', 0);
   int(w.rp, 'Les points de recherche', 0);
+  int(w.startYear, 'L’année de départ', 1900, 2100);
   const researched = list(w.researched, 'Les recherches').map((x) => oneOf(x, 'Une recherche', RESEARCH_IDS));
   unique(researched, 'Les recherches');
   list(w.seen, 'Les annonces').forEach((x) => str(x, 'Une annonce', 40));
@@ -188,7 +204,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (o.version !== 1 && o.version !== 2 && o.version !== GAME_VERSION) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const world = checkWorld(migrate(o.world));
     return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };

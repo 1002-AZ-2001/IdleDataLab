@@ -38,6 +38,12 @@ function clear(s: GameState): GameState {
   return n;
 }
 
+/** Partie neuve avec le micro-ordinateur déjà disponible (il apparaît en 1975 dans une vraie partie). */
+function newGame(): GameState {
+  const g = createGame();
+  return { ...g, archs: [...g.archs, 'pc'] };
+}
+
 const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
 
 /** Un PC complet : conception, matériel, prototype, style, finitions. */
@@ -54,9 +60,9 @@ function buildPc(s: GameState, name: string, parts = ['cpu2', 'ram2', 'mb2'], ef
 
 describe('calendrier et charges', () => {
   it('une semaine coûte le loyer et n’est traitée qu’une fois', () => {
-    const s = createGame();
-    expect(dateLabel(1)).toBe('An 1 · M1 · S1');
-    expect(dateLabel(WEEKS_PER_YEAR + 1)).toBe('An 2 · M1 · S1');
+    const s = newGame();
+    expect(dateLabel(1)).toBe('1970 · M1 · S1');
+    expect(dateLabel(WEEKS_PER_YEAR + 1)).toBe('1971 · M1 · S1');
     const a = ok(tick(s));
     expect(a.week).toBe(2);
     expect(a.cash).toBe(START_CASH - WEEKLY_COST);
@@ -66,7 +72,7 @@ describe('calendrier et charges', () => {
 
 describe('développement', () => {
   it('suit les étapes : architecture → conception → matériel → prototype → style → finitions → testeurs', () => {
-    let s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     const id = devProduct(s)!.id;
     expect(s.products[0].status).toBe('conception');
     expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(false);
@@ -91,29 +97,29 @@ describe('développement', () => {
   });
 
   it('un seul produit à la fois, et un nom unique', () => {
-    const s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    const s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     expect(startProduct(s, 'pc', 'bureau', 'Autre').ok).toBe(false);
-    expect(startProduct(createGame(), 'server', 'entreprises', 'Srv').ok).toBe(false); // pas assez de fans
+    expect(startProduct(newGame(), 'server', 'entreprises', 'Srv').ok).toBe(false); // pas assez de fans
   });
 
   it('la note récompense le bon équilibre, le bon style et la bonne clientèle', () => {
-    const good = buildPc(createGame(), 'Atlas');
-    const bad = buildPc(createGame(), 'Brick', ['cpu1', 'ram1', 'mb1'], [2, 2, 2], { shape: 'rack', finish: 'plastique', color: 'blanc' }, 'entreprises');
+    const good = buildPc(newGame(), 'Atlas');
+    const bad = buildPc(newGame(), 'Brick', ['cpu1', 'ram1', 'mb1'], [2, 2, 2], { shape: 'rack', finish: 'plastique', color: 'blanc' }, 'entreprises');
     expect(good.products[0].score!).toBeGreaterThan(bad.products[0].score!);
     expect(good.products[0].score!).toBeGreaterThanOrEqual(6);
     expect(baseScore(good, good.products[0]).score).toBeLessThanOrEqual(10);
   });
 
   it('les testeurs donnent toujours les mêmes notes pour la même partie', () => {
-    const a = buildPc(createGame(), 'Atlas');
-    const b = buildPc(createGame(), 'Atlas');
+    const a = buildPc(newGame(), 'Atlas');
+    const b = buildPc(newGame(), 'Atlas');
     expect(a.products[0].reviews.map((r) => r.score)).toEqual(b.products[0].reviews.map((r) => r.score));
   });
 });
 
 describe('sortie et ventes', () => {
   it('les ventes montent puis baissent, et le produit sort du catalogue avec un rapport', () => {
-    let s = buildPc(createGame(), 'Atlas');
+    let s = buildPc(newGame(), 'Atlas');
     s = ok(releaseProduct(s, s.products[0].id, 'juste'));
     expect(s.fans).toBeGreaterThan(0);
     for (let i = 0; i < SALES_CURVE.length + 1; i++) s = clear(ok(tick(s)));
@@ -134,7 +140,7 @@ describe('sortie et ventes', () => {
   });
 
   it('un premier PC rentable laisse plus d’argent qu’au départ', () => {
-    let s = buildPc(createGame(), 'Atlas');
+    let s = buildPc(newGame(), 'Atlas');
     s = ok(releaseProduct(s, s.products[0].id, 'juste'));
     for (let i = 0; i < SALES_CURVE.length; i++) s = clear(ok(tick(s)));
     expect(s.cash).toBeGreaterThan(START_CASH);
@@ -142,7 +148,7 @@ describe('sortie et ventes', () => {
 
   it('les fans rendent le serveur recherchable ; une nouvelle année apporte des composants à rechercher', async () => {
     const { research } = await import('../src/game/engine');
-    let s = createGame();
+    let s = newGame();
     s = { ...s, fans: 450 };
     s = ok(tick(s));
     expect(s.archs).not.toContain('server');
@@ -151,17 +157,17 @@ describe('sortie et ventes', () => {
     s = ok(research({ ...s, rp: 30 }, 'arch:server'));
     expect(s.archs).toContain('server');
     expect(s.rp).toBe(5);
-    let y = createGame();
+    let y = newGame();
     y = ticks(y, WEEKS_PER_YEAR);
     expect(partsAvailable(y, 'pc', 0).map((c) => c.id)).not.toContain('cpu3');
-    expect(y.inbox.some((i) => i.title.includes('Année 2'))).toBe(true);
-    expect(research(y, 'part:cpu4').ok).toBe(false); // année 3
+    expect(y.inbox.some((i) => i.title.includes('1971 : nouveaux composants'))).toBe(true);
+    expect(research(y, 'part:cpu4').ok).toBe(false); // sort en 1974
     y = ok(research({ ...y, rp: 100 }, 'part:cpu3'));
     expect(partsAvailable(y, 'pc', 0).map((c) => c.id)).toContain('cpu3');
   });
 
   it('un OS paie ses modules au développement et coûte peu à produire', () => {
-    let s = { ...createGame(), fans: 2000, archs: ['pc', 'server', 'os'] as GameState['archs'] };
+    let s = { ...newGame(), fans: 2000, archs: ['pc', 'server', 'os'] as GameState['archs'] };
     s = ok(startProduct(s, 'os', 'bureau', 'Fenêtre'));
     const id = devProduct(s)!.id;
     s = ticks(s, PHASES[0].weeks);
@@ -179,14 +185,14 @@ describe('sortie et ventes', () => {
 
 describe('sauvegarde', () => {
   it('relit une partie avec un produit en vente', () => {
-    let s = buildPc(createGame(), 'Atlas');
+    let s = buildPc(newGame(), 'Atlas');
     s = ticks(ok(releaseProduct(s, s.products[0].id, 'juste')), 3);
     const v = validateSave(JSON.parse(JSON.stringify(makeSave(s, 1))));
     expect(v.ok).toBe(true);
   });
 
   it('refuse une vente comptée deux fois ou une trésorerie truquée', () => {
-    let s = buildPc(createGame(), 'Atlas');
+    let s = buildPc(newGame(), 'Atlas');
     s = ticks(ok(releaseProduct(s, s.products[0].id, 'juste')), 3);
     const a = JSON.parse(JSON.stringify(makeSave(s, 1)));
     a.world.ledger.push({ ...a.world.ledger.at(-1) });
@@ -204,7 +210,7 @@ describe('sauvegarde', () => {
 describe('faillite', () => {
   it('survient sans produit et sans de quoi en lancer un', async () => {
     const { bankrupt } = await import('../src/game/engine');
-    const s = createGame();
+    const s = newGame();
     expect(bankrupt(s)).toBe(false);
     expect(bankrupt({ ...s, cash: 1000 })).toBe(true);
     const dev = ok(startProduct(s, 'pc', 'joueurs', 'Atlas'));
@@ -214,7 +220,7 @@ describe('faillite', () => {
 
 describe('revue de code', () => {
   it('refuse un message ou une ligne de journal mal formés', () => {
-    const s = buildPc(createGame(), 'Atlas');
+    const s = buildPc(newGame(), 'Atlas');
     const a = JSON.parse(JSON.stringify(makeSave(s, 1)));
     a.world.inbox = [null];
     expect(validateSave(a).ok).toBe(false);
@@ -225,7 +231,7 @@ describe('revue de code', () => {
   });
 
   it('accepte des composants gratuits même avec une trésorerie négative', () => {
-    let s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     s = ticks({ ...s, cash: s.cash - 2_000_000, ledger: [...s.ledger, { id: 'x', week: 1, amount: -2_000_000, kind: 'charges', label: 'test' }] }, PHASES[0].weeks);
     expect(s.cash).toBeLessThan(0);
     expect(chooseHardware(s, s.products[0].id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(true);
@@ -233,9 +239,9 @@ describe('revue de code', () => {
 
   it('compte les concurrents une seule fois par architecture', async () => {
     const { marketShare } = await import('../src/game/engine');
-    const p = buildPc(createGame(), 'Atlas').products[0];
+    const p = buildPc(newGame(), 'Atlas').products[0];
     const h = (w: number) => ({ week: w, units: 4, revenue: 0, cost: 0, rivals: 30 });
-    const s = { ...createGame(), week: 6, products: [{ ...p, id: 'a', history: [h(5)] }, { ...p, id: 'b', history: [h(5)] }] };
+    const s = { ...newGame(), week: 6, products: [{ ...p, id: 'a', history: [h(5)] }, { ...p, id: 'b', history: [h(5)] }] };
     expect(marketShare(s)).toBeCloseTo(8 / 38);
   });
 });
@@ -250,11 +256,11 @@ describe('lot 2 : lieux, équipe, usine', () => {
 
   it('le déménagement demande argent et fans, et s’annonce une seule fois', async () => {
     const { moveTo } = await import('../src/game/engine');
-    const s = createGame();
+    const s = newGame();
     expect(moveTo(s, 'atelier').ok).toBe(false);
     expect(moveTo(rich(s, 5_000_000, 0), 'atelier').ok).toBe(false); // fans manquants
     expect(moveTo(s, 'usine').ok).toBe(false); // pas le lieu suivant
-    let r = ok(tick(rich(s, 5_000_000, 1_000)));
+    let r = ok(tick(rich(s, 5_000_000, 2_000)));
     expect(r.inbox.filter((i) => i.ref === 'loc:atelier')).toHaveLength(1);
     r = ok(tick(r));
     expect(r.inbox.filter((i) => i.ref === 'loc:atelier')).toHaveLength(1);
@@ -267,9 +273,9 @@ describe('lot 2 : lieux, équipe, usine', () => {
 
   it('recrute au plus 4 personnes à l’atelier ; les salaires sont payés chaque semaine', async () => {
     const { moveTo, hire, fire, candidates } = await import('../src/game/engine');
-    let s = createGame();
+    let s = newGame();
     expect(hire(s, 0).ok).toBe(false); // garage : aucune place
-    s = ok(moveTo(rich(s, 20_000_000, 1_000), 'atelier'));
+    s = ok(moveTo(rich(s, 20_000_000, 2_000), 'atelier'));
     const c = candidates(s);
     expect(c).toHaveLength(3);
     expect(candidates(s)).toEqual(c); // même graine, mêmes candidats
@@ -287,7 +293,7 @@ describe('lot 2 : lieux, équipe, usine', () => {
 
   it('l’équipe ajoute ses points à chaque semaine de développement', async () => {
     const { moveTo, hire } = await import('../src/game/engine');
-    let s = ok(moveTo(rich(createGame(), 20_000_000, 1_000), 'atelier'));
+    let s = ok(moveTo(rich(newGame(), 20_000_000, 2_000), 'atelier'));
     const solo = ok(tick(ok(startProduct(s, 'pc', 'joueurs', 'Solo')))).products[0];
     s = ok(hire(s, 0));
     const team = ok(tick(ok(startProduct(s, 'pc', 'joueurs', 'Team')))).products[0];
@@ -296,9 +302,9 @@ describe('lot 2 : lieux, équipe, usine', () => {
 
   it('l’usine permet deux produits, les grands projets et fabrique moins cher', async () => {
     const { moveTo, devProducts } = await import('../src/game/engine');
-    let s = ok(moveTo(rich(createGame(), 5_000_000, 1_000), 'atelier'));
-    expect(startProduct(rich(s, 0, 10_000), 'console', 'joueurs', 'Box').ok).toBe(false); // usine requise
-    s = ok(moveTo(rich(s, 32_000_000, 10_000), 'usine'));
+    let s = ok(moveTo(rich({ ...newGame(), startYear: 1980 }, 5_000_000, 2_000), 'atelier'));
+    expect(startProduct(rich(s, 0, 25_000), 'console', 'joueurs', 'Box').ok).toBe(false); // usine requise
+    s = ok(moveTo(rich(s, 32_000_000, 25_000), 'usine'));
     s = ok(tick(s));
     expect(s.archs).not.toContain('console');
     s = ok((await import('../src/game/engine')).research({ ...s, rp: 150 }, 'arch:console'));
@@ -313,7 +319,7 @@ describe('lot 2 : lieux, équipe, usine', () => {
     expect(s.products.find((p) => p.name === 'Atlas')!.status).toBe('needHardware');
     expect(s.products.find((p) => p.name === 'Box')!.status).toBe('conception');
     // Fabrication −20 % à l'usine.
-    const pc = buildPc(createGame(), 'Ref');
+    const pc = buildPc(newGame(), 'Ref');
     const atFactory = ok(releaseProduct({ ...pc, location: 'usine' }, pc.products[0].id, 'juste')).products[0];
     const atGarage = ok(releaseProduct(pc, pc.products[0].id, 'juste')).products[0];
     expect(atFactory.unitCost).toBe(Math.round((atGarage.unitCost * 0.8) / 100) * 100);
@@ -321,7 +327,7 @@ describe('lot 2 : lieux, équipe, usine', () => {
   });
 
   it('relit une sauvegarde du lot 1 (version 1)', () => {
-    const s = buildPc(createGame(), 'Atlas');
+    const s = buildPc(newGame(), 'Atlas');
     const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
     old.version = 1;
     old.world.version = 1;
@@ -336,8 +342,8 @@ describe('revue de code (lot 2)', () => {
   it('deux produits finis la même semaine sont notés face aux mêmes attentes', async () => {
     const { moveTo, devProducts, hire } = await import('../src/game/engine');
     const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
-    let s = ok(moveTo(gift(createGame(), 5_000_000, 1_000), 'atelier'));
-    s = ok(moveTo(gift(s, 32_000_000, 10_000), 'usine'));
+    let s = ok(moveTo(gift(newGame(), 5_000_000, 2_000), 'atelier'));
+    s = ok(moveTo(gift(s, 32_000_000, 25_000), 'usine'));
     for (let i = 0; i < 8; i++) s = ok(hire(s, 0));
     s = ok(startProduct(s, 'pc', 'joueurs', 'A'));
     s = ok(startProduct(s, 'pc', 'joueurs', 'B'));
@@ -363,17 +369,17 @@ describe('lot 3 : recherche', () => {
   const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
 
   it('le développement rapporte des points, plus en conception', () => {
-    let s = ok(startProduct(createGame(), 'pc', 'joueurs', 'Atlas'));
+    let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     s = ok(tick(s));
     expect(s.rp).toBe(4);
-    const built = buildPc(createGame(), 'Atlas');
+    const built = buildPc(newGame(), 'Atlas');
     expect(built.rp).toBe(2 * 4 + 3 * 2 + 2 * 2);
     expect(built.products[0].dev.every((d) => (d.research ?? 0) > 0)).toBe(true);
   });
 
   it('un chercheur produit des points chaque semaine, même sans produit', async () => {
     const { moveTo, hire, candidates } = await import('../src/game/engine');
-    let s = ok(moveTo(gift(createGame(), 6_000_000, 1_000), 'atelier'));
+    let s = ok(moveTo(gift(newGame(), 6_000_000, 2_000), 'atelier'));
     const c = candidates(s, 'chercheur')[0];
     expect(c.role).toBe('chercheur');
     expect(c.tech + c.design).toBe(0);
@@ -386,7 +392,7 @@ describe('lot 3 : recherche', () => {
 
   it('la formation coûte des points, augmente la stat et le salaire', async () => {
     const { moveTo, hire, train } = await import('../src/game/engine');
-    let s = ok(moveTo(gift(createGame(), 6_000_000, 1_000), 'atelier'));
+    let s = ok(moveTo(gift(newGame(), 6_000_000, 2_000), 'atelier'));
     s = ok(hire(s, 0));
     const e = s.staff[0];
     expect(train(s, e.id, 'tech').ok).toBe(false); // pas de points
@@ -401,7 +407,7 @@ describe('lot 3 : recherche', () => {
 
   it('les améliorations agissent : fabrication, fans, points de développement', async () => {
     const { research, fabOf } = await import('../src/game/engine');
-    const base = buildPc(createGame(), 'Ref');
+    const base = buildPc(newGame(), 'Ref');
     const up = ok(research(ok(research(ok(research({ ...base, rp: 500 }, 'up:chaine')), 'up:communaute')), 'up:outils'));
     expect(fabOf(up)).toBeCloseTo(0.9);
     const a = ok(releaseProduct(base, base.products[0].id, 'juste'));
@@ -409,14 +415,14 @@ describe('lot 3 : recherche', () => {
     expect(b.products[0].unitCost).toBe(Math.round((a.products[0].unitCost * 0.9) / 100) * 100);
     expect(b.fans).toBeGreaterThan(a.fans);
     expect(research({ ...base, rp: 500 }, 'up:simulation').ok).toBe(false); // après « Outils »
-    const p1 = ok(tick(ok(startProduct(createGame(), 'pc', 'joueurs', 'X')))).products[0];
-    const g = ok(research({ ...createGame(), rp: 60 }, 'up:outils'));
+    const p1 = ok(tick(ok(startProduct(newGame(), 'pc', 'joueurs', 'X')))).products[0];
+    const g = ok(research({ ...newGame(), rp: 60 }, 'up:outils'));
     const p2 = ok(tick(ok(startProduct(g, 'pc', 'joueurs', 'X')))).products[0];
     expect(p2.tech).toBeGreaterThan(p1.tech);
   });
 
   it('relit une sauvegarde 0.11 (version 2) en gardant composants et architectures', () => {
-    let s = createGame();
+    let s = newGame();
     s = { ...s, week: WEEKS_PER_YEAR * 2 + 1, archs: ['pc', 'server'] };
     const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
     old.version = 2;
@@ -433,12 +439,96 @@ describe('lot 3 : recherche', () => {
   });
 
   it('refuse une recherche inconnue ou des points négatifs', () => {
-    const s = createGame();
+    const s = newGame();
     const a = JSON.parse(JSON.stringify(makeSave(s, 1)));
     a.world.researched = ['up:inconnu'];
     expect(validateSave(a).ok).toBe(false);
     const b = JSON.parse(JSON.stringify(makeSave(s, 1)));
     b.world.rp = -1;
     expect(validateSave(b).ok).toBe(false);
+  });
+});
+
+describe('lot 4 : chronologie depuis 1970', () => {
+  it('commence en 1970 avec la calculatrice ; le micro-ordinateur arrive en 1975', async () => {
+    const { calYear, archLock } = await import('../src/game/engine');
+    const { ARCHS } = await import('../src/content/hardware');
+    let s = createGame();
+    expect(calYear(s)).toBe(1970);
+    expect(s.archs).toEqual(['calc']);
+    expect(archLock(s, ARCHS.find((a) => a.id === 'pc')!)).toBe('Apparaît en 1975.');
+    expect(startProduct(s, 'pc', 'bureau', 'Micro').ok).toBe(false);
+    s = ticks(s, WEEKS_PER_YEAR * 5);
+    expect(calYear(s)).toBe(1975);
+    expect(s.archs).toContain('pc');
+    expect(s.inbox.some((i) => i.ref === 'pc')).toBe(true);
+  });
+
+  it('une architecture se recherche seulement à partir de son année', async () => {
+    const { researchItems, research } = await import('../src/game/engine');
+    const s = { ...createGame(), fans: 5000, rp: 500 };
+    expect(researchItems(s).find((x) => x.id === 'arch:portable')!.lock).toBe('Apparaît en 1981.');
+    expect(research(s, 'arch:portable').ok).toBe(false);
+    const later = { ...s, startYear: 1981 };
+    expect(research(later, 'arch:portable').ok).toBe(true);
+  });
+
+  it('les attentes suivent les meilleurs composants sortis', async () => {
+    const { expectedTotal, eraTech } = await import('../src/game/engine');
+    expect(eraTech(1970)).toBe(35 + 28 + 22);
+    expect(eraTech(1974)).toBe(60 + 36 + 22);
+    const a = expectedTotal(createGame());
+    const b = expectedTotal({ ...createGame(), startYear: 1974 });
+    expect(a).toBeCloseTo(2.6 * 85);
+    expect(b).toBeGreaterThan(a);
+  });
+
+  it('un grand projet est jugé à sa taille et ne relève pas le record des produits normaux', () => {
+    const pc = buildPc(newGame(), 'Ref').products[0];
+    const big = { ...pc, arch: 'console' as const, tech: Math.round(pc.tech * 1.5), design: Math.round(pc.design * 1.5) };
+    const s = { ...newGame(), best: 400 };
+    expect(baseScore(s, big).parts.quality).toBeCloseTo(baseScore(s, pc).parts.quality, 2);
+  });
+
+  it('le style et la conception valent plus à une époque plus avancée', async () => {
+    const { eraOf, phasePoints } = await import('../src/game/engine');
+    const g = buildPc(newGame(), 'Ref');
+    const p = g.products[0];
+    expect(eraOf(g, p)).toBe(1);
+    const later = { ...g, startYear: 1990 };
+    expect(eraOf(later, p)).toBeGreaterThan(3);
+    expect(phasePoints(p, 2, eraOf(later, p)).design).toBeGreaterThan(phasePoints(p, 2).design * 3);
+  });
+
+  it('les candidats ont des stats entières à toute époque', async () => {
+    const { candidates } = await import('../src/game/engine');
+    for (const week of [1, WEEKS_PER_YEAR * 3 + 1, WEEKS_PER_YEAR * 17 + 1]) {
+      for (const role of ['ingenieur', 'chercheur'] as const) {
+        for (const c of candidates({ ...newGame(), week }, role)) {
+          expect([c.tech, c.design, c.research, c.salary].every(Number.isInteger)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('relit une sauvegarde 0.12 (version 3) sans perdre ses composants', () => {
+    let s = newGame();
+    s = { ...s, week: WEEKS_PER_YEAR * 5 + 1, researched: ['part:cpu3', 'part:cpu7'] };
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 3;
+    old.world.version = 3;
+    delete old.world.startYear;
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    // An 6 avec l'Intol 80386 (1985) : le calendrier démarre en 1980 pour qu'il soit sorti.
+    expect(v.save.world.startYear).toBe(1980);
+    expect(partsAvailable(v.save.world, 'pc', 0).map((c) => c.id)).toContain('cpu7');
+    const fresh = JSON.parse(JSON.stringify(makeSave({ ...newGame(), week: 3 }, 1)));
+    fresh.version = 3;
+    fresh.world.version = 3;
+    delete fresh.world.startYear;
+    const f = validateSave(fresh);
+    expect(f.ok && f.save.world.startYear).toBe(1970);
   });
 });

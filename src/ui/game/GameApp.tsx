@@ -5,11 +5,12 @@
  * onglet masqué ou pause. Rien n'avance hors ligne : le jeu fermé, le calendrier est figé.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
+import { ALL_PARTS, ARCHS, PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
 import {
   archDef,
   audienceDef,
   bankrupt,
+  calYear,
   chooseHardware,
   chooseStyle,
   dateLabel,
@@ -115,6 +116,22 @@ export function GameApp({ session, updates }: Props) {
     return v === 2 || v === 4 ? v : 1;
   });
   const mainBtn = useRef<HTMLButtonElement>(null);
+
+  // Bandeau de la nouvelle année (avec ce qui apparaît), quand le calendrier avance.
+  const year = calYear(s);
+  const prev = useRef({ year, week: s.week });
+  const [era, setEra] = useState<number | null>(null);
+  useEffect(() => {
+    // Seulement quand le temps passe (pas à l'import d'une partie).
+    if (year > prev.current.year && s.week - prev.current.week <= 2) setEra(year);
+    prev.current = { year, week: s.week };
+  }, [year, s.week]);
+  const eraText = (y: number) => {
+    const archs = ARCHS.filter((a) => a.year === y && a.year > s.startYear).map((a) => a.label);
+    if (archs.length) return `Nouveau : ${archs.join(', ')}`;
+    const parts = ALL_PARTS.filter((c) => c.year === y).length;
+    return parts ? `${parts} nouveau${parts > 1 ? 'x' : ''} composant${parts > 1 ? 's' : ''} à rechercher` : '';
+  };
 
   const action = nextAction(s);
   const devs = devProducts(s);
@@ -301,7 +318,7 @@ export function GameApp({ session, updates }: Props) {
           <div>
             <dt>Date</dt>
             <dd>
-              <strong>{dateLabel(s.week)}</strong>
+              <strong>{dateLabel(s.week, s.startYear)}</strong>
               <span className="g-weekbar" aria-hidden="true">
                 <i key={`${s.week}-${epoch}`} />
               </span>
@@ -355,6 +372,12 @@ export function GameApp({ session, updates }: Props) {
 
       <main className="g-stage">
         <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />
+        {era !== null && !reduced && (
+          <div className="g-era" key={era} aria-hidden="true" onAnimationEnd={() => setEra(null)}>
+            <strong>{era}</strong>
+            {eraText(era) && <span>{eraText(era)}</span>}
+          </div>
+        )}
         <ProductCards world={s} onOpen={() => setOffice('stats')} />
       </main>
 
