@@ -2,6 +2,15 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.21.0]
+
+- **Événements du marché** : de grands événements réels arrivent à leur date (essor du micro-ordinateur en 1977, krach du jeu vidéo en 1983, pénurie de mémoire en 1988, bulle Internet en 2001, crise de 2009, inondations de 2011), avec le fait historique dans la nouvelle. Entre eux, un petit aléa est tiré certaines années : engouement, ralentissement ou pénurie.
+- **Pénuries** : le coût de fabrication monte pour tous les produits qui utilisent la famille touchée, même ceux déjà en vente. La fenêtre Composants affiche « Pénurie +N % ».
+- **Krachs et booms** : les ventes d'une architecture (ou de toutes) montent ou baissent pendant quelques mois.
+- **Conjoncture** : l'onglet Marché liste les événements en cours, leur effet et les semaines restantes.
+- **Défauts et rappels** : un produit peut cacher un défaut, plus souvent s'il est mal noté. À sa découverte, choisis : « Rappeler » (la moitié du coût de fabrication des unités vendues) ou « Ignorer » (gratuit, mais un scandale peut éclater : fans −15 %, ventes divisées par deux).
+- Les parties 0.20 se chargent sans changement : aucun événement ne démarre au chargement.
+
 ## [0.20.0]
 
 - **Successeur** : depuis la fiche d'un produit sorti (bureau, onglet Statistiques), lance sa suite en un clic. La fenêtre arrive préremplie : même architecture, même clientèle, même gamme, nom numéroté (« Atlas II », « Box 3 »). Les composants, l'effort et l'esthétique de l'ancien modèle sont repris s'ils sont toujours proposés.
