@@ -597,6 +597,7 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
 export function ReleaseDialog({
   product,
   fab = 1,
+  unitCost,
   rivals = [],
   readOnly,
   onClose,
@@ -604,6 +605,7 @@ export function ReleaseDialog({
 }: {
   product: Product;
   /** Remise de fabrication du lieu (usine). */ fab?: number;
+  /** Coût unitaire actuel, pénuries comprises (lot 12) ; sinon le coût de base. */ unitCost?: number;
   /** Concurrents récents en vente sur la même architecture. */ rivals?: string[];
   readOnly: boolean;
   onClose(): void;
@@ -611,7 +613,7 @@ export function ReleaseDialog({
 }) {
   const [price, setPrice] = useState<PriceId>('juste');
   const score = product.score ?? 1;
-  const draftCost = unitCostOf(product, fab);
+  const draftCost = unitCost ?? unitCostOf(product, fab);
   return (
     <Modal
       kicker={`${archDef(product.arch).label} · ${audienceDef(product.audience).label}`}

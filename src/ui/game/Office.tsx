@@ -37,6 +37,7 @@ import {
   dateLabel,
   nextPartYear,
   devCostOf,
+  recallSpent,
   devProducts,
   eur,
   fire,
@@ -277,6 +278,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
         pub.map((p) => {
           const t = productTotals(p);
           const dev = devCostOf(world, p);
+          const recall = recallSpent(world, p);
           return (
             <section key={p.id} className="g-chart">
               <h3>
@@ -329,9 +331,15 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   <dt>Fabrication + dév.</dt>
                   <dd className="neg">{eur(t.cost + dev)}</dd>
                 </div>
+                {recall > 0 && (
+                  <div>
+                    <dt>Rappel</dt>
+                    <dd className="neg">{eur(recall)}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Bénéfice</dt>
-                  <dd className={t.profit - dev >= 0 ? 'pos' : 'neg'}>{eur(t.profit - dev)}</dd>
+                  <dd className={t.profit - dev - recall >= 0 ? 'pos' : 'neg'}>{eur(t.profit - dev - recall)}</dd>
                 </div>
                 <div>
                   <dt>Fans gagnés</dt>

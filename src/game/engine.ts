@@ -992,6 +992,16 @@ export function flawChance(score: number): number {
   return FLAW.chance.find((c) => score < c.below)!.p;
 }
 
+/** Somme payée pour rappeler ce produit (0 s'il n'a pas été rappelé). */
+export function recallSpent(s: GameState, p: Product): number {
+  return -s.ledger.filter((e) => e.id === `${p.id}:rappel`).reduce((a, e) => a + e.amount, 0);
+}
+
+/** Coût unitaire affiché à la sortie : coût de base du lieu, pénuries en cours comprises. */
+export function releaseUnitCost(s: GameState, p: Product): number {
+  return Math.round(unitCostOf(p, fabOf(s)) * shortageFactor(s, p));
+}
+
 /** Coût d'un rappel : la moitié du coût de fabrication des unités déjà vendues. */
 export function recallCost(p: Product): number {
   return Math.round(productTotals(p).units * p.unitCost * FLAW.recallShare);
@@ -1236,7 +1246,7 @@ function retire(n: GameState, q: Product): void {
   q.status = 'retired';
   const t = productTotals(q);
   log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues`, `Bénéfice : ${eur(t.profit - devCostOf(n, q))}`, `+${num(q.fansGained)} fans`]);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues`, `Bénéfice : ${eur(t.profit - devCostOf(n, q) - recallSpent(n, q))}`, `+${num(q.fansGained)} fans`]);
 }
 
 function review(n: GameState, p: Product): void {

@@ -194,5 +194,6 @@ Valeurs dans `src/content/events.ts`. Les chiffres réels sont adoucis pour le j
   - sans investissement : 48,4 M€ en 2000 contre 53,0 M€ en 0.20 (−9 %), 98,8 M€ en 2010 contre 103,8 M€ (−5 %) ;
   - avec les investissements productifs : 52,6 M€ en 2000 contre 58,9 M€ (−11 %), 119,0 M€ en 2010 contre 124,9 M€ (−5 %).
   - Le krach de 1983 pèse le plus (1984 : 2,8 M€ contre 4,9 M€). Les valeurs des krachs sont gardées telles quelles.
-- Tests : 19 nouveaux, 151 au total.
+- Tests : 22 nouveaux, 154 au total.
+- Relecture Codex (PR #32) : rappel compté dans le bénéfice du produit (ligne « Rappel » dans Statistiques et rapport de fin de vie), année des événements valide au-delà de 2100, coût unitaire de la fenêtre de sortie avec les pénuries en cours.
 

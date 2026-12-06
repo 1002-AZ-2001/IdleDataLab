@@ -235,7 +235,8 @@ function checkWorld(raw: unknown): GameState {
     if (lineArch.has(k) && lineArch.get(k) !== p.arch) throw new E('Une gamme mélange deux architectures');
     lineArch.set(k, p.arch);
   }
-  int(w.lastEventYear, 'La dernière année d’événements', 1899, 2100);
+  // L'année tirée suit le calendrier : de la veille du départ jusqu'à la dernière semaine possible.
+  int(w.lastEventYear, 'La dernière année d’événements', (w.startYear as number) - 1, (w.startYear as number) + Math.ceil(100_000 / WEEKS_PER_YEAR));
   const events = list(w.events, 'Les événements').map((x) => {
     const e = obj(x, 'Un événement');
     oneOf(e.kind, 'Le type d’un événement', ['market', 'shortage'] as const);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EFFORT, PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
+  eur,
   cannibalizedBy,
   discountProduct,
   retireProduct,
@@ -16,6 +17,8 @@ import {
   dateLabel,
   devProduct,
   drawEvents,
+  recallSpent,
+  releaseUnitCost,
   flawChance,
   ignoreFlaw,
   recallCost,
@@ -62,6 +65,7 @@ function newGame(): GameState {
   return { ...g, archs: [...g.archs, 'pc'] };
 }
 
+const eurFmt = (c: number) => eur(c);
 const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
 
 /** Un PC complet : conception, matériel, prototype, style, finitions. */
@@ -1781,6 +1785,38 @@ describe('lot 12 : événements du marché', () => {
   it('année d’avant le premier produit ou composant (sauvegarde importée) : aucun petit événement, pas d’erreur', () => {
     for (let y = 1901; y < 1970; y++) expect(() => drawEvents(y, 1900)).not.toThrow();
     expect(Array.from({ length: 69 }, (_, i) => drawEvents(1901 + i, 1900)).flat()).toEqual([]);
+  });
+
+  it('rappel compté dans le bénéfice du produit (fiche et rapport de fin de vie)', () => {
+    const n = found();
+    const p = n.products[0];
+    const r = ok(recallProduct(n, p.id));
+    expect(recallSpent(r, r.products[0])).toBe(recallCost(p));
+    const end = ok(retireProduct(r, p.id));
+    const t = productTotals(end.products[0]);
+    const report = end.inbox.find((i) => i.kind === 'report' && i.ref === p.id)!;
+    const dev = r.ledger.filter((e) => e.kind === 'dev' && e.id.startsWith(`${p.id}:`)).reduce((a, e) => a - e.amount, 0);
+    const want = t.profit - dev - recallCost(p);
+    expect(report.lines.join(' ')).toContain(`Bénéfice : ${want < 0 ? '-' : ''}`);
+    expect(report.lines.find((l) => l.startsWith('Bénéfice'))).toBe(`Bénéfice : ${eurFmt(want)}`);
+  });
+
+  it('une partie qui dépasse 2100 se recharge (année des événements au-delà de l’année de départ max)', () => {
+    const w = released();
+    const s = { ...w, week: (2101 - 1970) * WEEKS_PER_YEAR, lastEventYear: 2100, weeks: [] };
+    const n = ok(tick(s));
+    expect(n.lastEventYear).toBe(2101);
+    expect(validateSave(makeSave(n, 1)).ok).toBe(true);
+  });
+
+  it('coût unitaire de la fenêtre de sortie : pénurie comprise', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const p = devProduct(b)!;
+    const base = releaseUnitCost(b, p);
+    const s = { ...b, events: [ev('shortage', 'ram', 1)] } as GameState;
+    expect(releaseUnitCost(s, p)).toBe(Math.round(base * shortageFactor(s, p)));
+    expect(releaseUnitCost(s, p)).toBeGreaterThan(base);
+    expect(ok(releaseProduct(b, p.id, 'juste')).products[0].unitCost).toBe(base);
   });
 });
 

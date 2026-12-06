@@ -39,6 +39,7 @@ import {
   ack,
   ignoreFlaw,
   recallProduct,
+  releaseUnitCost,
   type Contract,
   type Product,
   renameCompany,
@@ -512,6 +513,7 @@ export function GameApp({ session, updates }: Props) {
           key={target.id}
           product={target}
           fab={locationDef(s.location).fab}
+          unitCost={releaseUnitCost(s, target)}
           rivals={releasedRivals(s)
             .filter((r) => r.arch === target.arch && s.week - r.week < 20)
             .slice(0, 3)
