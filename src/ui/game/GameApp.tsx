@@ -139,7 +139,8 @@ export function GameApp({ session, updates }: Props) {
   // Produit visé par la décision en cours (composants, esthétique ou sortie).
   const target = action.kind === 'hardware' || action.kind === 'style' || action.kind === 'release' ? action.product : null;
   const broke = bankrupt(s);
-  const actionKey = action.kind === 'inbox' ? `inbox:${action.item.id}` : action.kind === 'new' || action.kind === 'dev' ? action.kind : `${action.kind}:${action.product.id}`;
+  const actionKey =
+    action.kind === 'inbox' ? `inbox:${action.item.id}` : action.kind === 'new' || action.kind === 'dev' || action.kind === 'contract' ? action.kind : `${action.kind}:${action.product.id}`;
   const decision = waitingDecision(s) || action.kind === 'inbox';
 
   // Pourquoi le temps est arrêté (affiché à côté du bouton lecture).
@@ -277,7 +278,9 @@ export function GameApp({ session, updates }: Props) {
             ? 'Voir les tests'
             : action.kind === 'inbox'
               ? 'Lire le message'
-              : `${STEP_LABEL[action.product.status]}…`;
+              : action.kind === 'contract'
+                ? 'Contrat en cours…'
+                : `${STEP_LABEL[action.product.status]}…`;
   const net = lastWeekNet(s);
   const weekMs = WEEK_MS / speed;
 
@@ -400,9 +403,9 @@ export function GameApp({ session, updates }: Props) {
             {stopReason ?? 'Le temps passe'}
           </span>
         </div>
-        <button ref={mainBtn} type="button" className="g-main" disabled={(readOnly && action.kind !== 'inbox') || action.kind === 'dev'} onClick={openMain}>
+        <button ref={mainBtn} type="button" className="g-main" disabled={(readOnly && action.kind !== 'inbox') || action.kind === 'dev' || action.kind === 'contract'} onClick={openMain}>
           {mainLabel}
-          {action.kind !== 'dev' && <kbd aria-hidden="true">Entrée</kbd>}
+          {action.kind !== 'dev' && action.kind !== 'contract' && <kbd aria-hidden="true">Entrée</kbd>}
         </button>
         <div className="g-side-actions" />
       </footer>
