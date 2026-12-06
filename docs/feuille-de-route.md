@@ -64,7 +64,13 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - garage 1970-1973 : contrats seuls 44 400 € et 90 fans, produits seuls 41 100 € et 3 700 fans. Les contrats dépannent la trésorerie mais ne font pas progresser ;
 - usine 2000-2004 : contrats seuls −33 700 €, produits +12,4 M€. Les contrats ne remplacent pas les produits.
 
-## Lot 6 — Concurrents, gammes et suites (prévu, 0.15)
+## Lot 6 — Concurrents et gammes (fait, 0.15)
 
-- Concurrents nommés qui sortent leurs propres produits et prennent des parts de marché.
-- Gammes et suites : un produit successeur profite des fans et de la réputation du précédent.
+- Concurrents nommés et datés : 10 entreprises parodiques qui sortent des produits notés, annoncés 4 semaines avant. Un produit concurrent prend des ventes sur la même architecture (plancher : la moitié des ventes).
+- Gammes à réputation : moyenne pondérée des 3 derniers produits sortis ; ventes ±5 % par point autour de 6 (0,8 à 1,2), hype de départ dès 7 (jusqu'à 15).
+- Onglet Marché (parts entre marques, annonces, dernières sorties, gammes), choix de la gamme à la création.
+- Sauvegarde v6, migration des parties du lot 5.
+
+Équilibrage simulé (bot avec recherche, 30 ans) :
+- sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
+- avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.

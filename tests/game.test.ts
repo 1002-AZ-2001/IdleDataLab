@@ -859,8 +859,10 @@ describe('lot 6 : concurrents et gammes', () => {
     const mk = (id: string, score: number, week: number) => ({ ...base, id, name: id, line: 'Atlas', status: 'retired' as const, score, releaseWeek: week, price: 'juste' as const });
     const s = { ...b, products: [mk('a', 3, 10), mk('b', 6, 20), mk('c', 9, 30)] };
     expect(lineReputation(s, 'atlas')).toBe(7);
-    expect(lineEffect(8)).toEqual({ sales: 1.16, hype: 20 });
-    expect(lineEffect(3)).toEqual({ sales: 0.8, hype: 0 });
+    expect(lineEffect(8)).toEqual({ sales: 1.1, hype: 12 });
+    expect(lineEffect(3)).toEqual({ sales: 0.85, hype: 0 });
+    expect(lineEffect(1)).toEqual({ sales: 0.8, hype: 0 });
+    expect(lineEffect(10)).toEqual({ sales: 1.2, hype: 15 });
     expect(lineEffect(null)).toEqual({ sales: 1, hype: 0 });
     expect(nextLineName(s, 'Atlas')).toBe('Atlas 4');
   });
@@ -872,9 +874,9 @@ describe('lot 6 : concurrents et gammes', () => {
     expect(first.products[0].lineBonus).toBe(1);
     const second = ok(startProduct(first, 'pc', 'joueurs', 'Atlas 2', 'Atlas'));
     const p2 = second.products.at(-1)!;
-    expect(p2.hype).toBe(20);
+    expect(p2.hype).toBe(12);
     const done = ok(releaseProduct({ ...second, products: second.products.map((p) => (p.id === p2.id ? { ...p, status: 'review' as const, score: 7, parts: first.products[0].parts, effort: first.products[0].effort, style: first.products[0].style } : p)) }, p2.id, 'juste'));
-    expect(done.products.at(-1)!.lineBonus).toBe(1.16);
+    expect(done.products.at(-1)!.lineBonus).toBe(1.1);
   });
 });
 

@@ -84,7 +84,7 @@ export const RIVAL = {
   /** Écart de note autour de la qualité de l'entreprise. */
   spread: 1.5,
   /** Poids de la pression d'un produit concurrent sur tes ventes. */
-  weight: 0.35,
+  weight: 0.5,
   /** Multiplicateur minimal de tes ventes : un concurrent ne coupe jamais plus de la moitié. */
   floor: 0.5,
   /** Sorties anciennes gardées pour l'historique. */
@@ -97,13 +97,13 @@ export const RIVAL = {
 
 export const LINE = {
   /** Effet de la réputation sur les ventes, par point au-dessus ou au-dessous de 6. */
-  sales: 0.08,
+  sales: 0.05,
   min: 0.8,
-  max: 1.3,
+  max: 1.2,
   /** Hype de départ à partir de cette réputation. */
   hypeFrom: 7,
-  hypePerPoint: 10,
-  hypeMax: 30,
+  hypePerPoint: 6,
+  hypeMax: 15,
   /** Poids des derniers produits sortis de la gamme, du plus récent au plus ancien. */
   weights: [3, 2, 1],
 };
