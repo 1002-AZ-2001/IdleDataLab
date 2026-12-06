@@ -557,7 +557,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(6);
+    expect(v.save.world.version).toBe(7);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -760,7 +760,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(6);
+    expect(v.save.world.version).toBe(7);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -891,3 +891,56 @@ describe('lot 6 : concurrents et gammes', () => {
   });
 });
 
+
+describe('lot 7 : carrière', () => {
+  it('contenu : jalons et investissements cohérents', async () => {
+    const { MILESTONES, MILESTONE_GROUPS, INVESTMENTS } = await import('../src/content/career');
+    expect(new Set(MILESTONES.map((m) => m.id)).size).toBe(MILESTONES.length);
+    expect(new Set(INVESTMENTS.map((i) => i.id)).size).toBe(INVESTMENTS.length);
+    expect(MILESTONES.length).toBeGreaterThanOrEqual(20);
+    expect(MILESTONES.length).toBeLessThanOrEqual(30);
+    expect(INVESTMENTS.length).toBe(7);
+    for (const i of INVESTMENTS) expect(Math.abs(i.upkeep - i.price / 1000)).toBeLessThanOrEqual(i.price / 10000);
+    for (const g of MILESTONE_GROUPS) expect(MILESTONES.some((m) => m.group === g.id)).toBe(true);
+  });
+
+  it('une nouvelle partie a une carrière vide', () => {
+    const g = createGame();
+    expect(g.version).toBe(7);
+    expect(g.milestones).toEqual([]);
+    expect(g.investments).toEqual([]);
+    expect(g.bought).toEqual({});
+  });
+
+  it('relit une sauvegarde 0.15 (version 6) : jalons déjà atteints marqués, sans récompense', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 6;
+    old.world.version = 6;
+    delete old.world.milestones;
+    delete old.world.investments;
+    delete old.world.bought;
+    old.world.inbox = old.world.inbox.filter((i: { kind: string }) => i.kind !== 'milestone');
+    old.world.ledger = old.world.ledger.filter((e: { id: string }) => !e.id.startsWith('ms:'));
+    old.world.cash = old.world.ledger.reduce((a: number, e: { amount: number }) => a + e.amount, START_CASH);
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const w = v.save.world;
+    expect(w.version).toBe(7);
+    expect(w.investments).toEqual([]);
+    expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
+    expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
+    expect(w.inbox.some((i) => i.kind === 'milestone')).toBe(false);
+  });
+
+  it('refuse une carrière invalide', () => {
+    const g = createGame();
+    expect(validateSave(makeSave({ ...g, milestones: [{ id: 'premier-produit', week: 1 }] }, 1)).ok).toBe(true);
+    expect(validateSave(makeSave({ ...g, milestones: [{ id: 'zzz', week: 1 }] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, milestones: [{ id: 'premier-produit', week: 1 }, { id: 'premier-produit', week: 2 }] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, investments: ['zzz'] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, bought: { 'labo-rd': -1 } }, 1)).ok).toBe(false);
+  });
+});

@@ -153,13 +153,13 @@ export interface LedgerEntry {
   id: string;
   week: number;
   amount: number;
-  kind: 'dev' | 'vente' | 'fabrication' | 'charges';
+  kind: 'dev' | 'vente' | 'fabrication' | 'charges' | 'investissement';
   label: string;
 }
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival';
+  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone';
   ref: string | null;
   title: string;
   lines: string[];
@@ -219,6 +219,12 @@ export interface GameState {
   shows: ShowBooking[];
   /** Sorties concurrentes : annoncées, en vente et dernières passées. */
   rivals: RivalRelease[];
+  /** Jalons de carrière atteints (retro : déjà atteints au passage à la 0.16, sans récompense). */
+  milestones: { id: string; week: number; retro?: boolean }[];
+  /** Investissements de prestige actifs. */
+  investments: string[];
+  /** Nombre d'achats par investissement (ids uniques du grand livre après un arrêt). */
+  bought: Record<string, number>;
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -338,6 +344,9 @@ export function createGame(): GameState {
     contracts: [],
     shows: [],
     rivals: [],
+    milestones: [],
+    investments: [],
+    bought: {},
   };
   refreshOffers(n);
   for (let w = 1; w <= RIVAL.notice; w++) drawRivals(n, w);
@@ -1408,6 +1417,14 @@ export function nextLineName(s: GameState, line: string): string {
   let k = s.products.filter((p) => p.line.toLowerCase() === line.toLowerCase()).length + 1;
   while (taken(`${line} ${k}`)) k += 1;
   return `${line} ${k}`;
+}
+
+// ------------------------------------------------------------------ Carrière (lot 7)
+
+/** Jalons déjà vrais au chargement d'une partie d'avant la 0.16 : marqués, sans récompense. */
+export function retroMilestones(s: GameState): GameState['milestones'] {
+  void s;
+  return [];
 }
 
 // ------------------------------------------------------------------ Statistiques
