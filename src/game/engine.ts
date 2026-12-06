@@ -1345,18 +1345,16 @@ export function releasedRivals(s: GameState): RivalRelease[] {
   return s.rivals.filter((r) => r.week <= s.week).sort((x, y) => y.week - x.week);
 }
 
-/** Parts de tout le marché (toutes architectures) sur les dernières semaines : toi, les entreprises, les autres. */
+/** Parts entre les marques connues (toi et les entreprises), toutes architectures, sur les dernières semaines. */
 export function companyShares(s: GameState): { id: string; label: string; share: number }[] {
   const units = new Map<string, number>();
   const add = (k: string, v: number) => units.set(k, (units.get(k) ?? 0) + v);
   for (let w = Math.max(1, s.week - RIVAL.shareWeeks); w < s.week; w++) {
-    const year = yearOfWeek(s, w);
     for (const p of s.products) add('toi', p.history.find((h) => h.week === w)?.units ?? 0);
     for (const r of s.rivals) add(r.company, rivalUnits(r, w));
-    for (const a of ARCHS.filter((x) => x.year <= year)) add('autres', anonRivals(a, dateOf(w).year));
   }
   const total = [...units.values()].reduce((a, v) => a + v, 0);
-  const label = (id: string) => (id === 'toi' ? 'Toi' : id === 'autres' ? 'Autres fabricants' : companyDef(id).label);
+  const label = (id: string) => (id === 'toi' ? 'Toi' : companyDef(id).label);
   return [...units.entries()]
     .filter(([id, v]) => v > 0 || id === 'toi')
     .map(([id, v]) => ({ id, label: label(id), share: total ? v / total : 0 }))

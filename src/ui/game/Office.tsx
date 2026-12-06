@@ -8,7 +8,10 @@ import {
   abandonContract,
   acceptContract,
   activeContracts,
+  announcedRivals,
   archDef,
+  companyDef,
+  companyShares,
   audienceDef,
   candidates,
   clientDef,
@@ -22,6 +25,7 @@ import {
   eur,
   fire,
   hire,
+  linesFor,
   locationDef,
   marketShare,
   moveLock,
@@ -29,6 +33,7 @@ import {
   nextLocation,
   num,
   productTotals,
+  releasedRivals,
   research,
   researchItems,
   researchPerWeek,
@@ -47,12 +52,13 @@ import { Icon, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import type { GameSession } from './useGameSession';
 
-export type OfficeTab = 'stats' | 'entreprise' | 'contrats' | 'recherche' | 'journal' | 'partie';
+export type OfficeTab = 'stats' | 'entreprise' | 'contrats' | 'marche' | 'recherche' | 'journal' | 'partie';
 
 const TABS: { id: OfficeTab; label: string; icon: IconName }[] = [
   { id: 'stats', label: 'Statistiques', icon: 'chart' },
   { id: 'entreprise', label: 'Entreprise', icon: 'building' },
   { id: 'contrats', label: 'Contrats', icon: 'briefcase' },
+  { id: 'marche', label: 'Marché', icon: 'trophy' },
   { id: 'recherche', label: 'Recherche', icon: 'test' },
   { id: 'journal', label: 'Journal', icon: 'list' },
   { id: 'partie', label: 'Partie', icon: 'folder' },
@@ -157,6 +163,7 @@ export function Office({ session, updates, tab, onTab, onClose, onNew }: { sessi
         {tab === 'stats' && <Stats world={session.world} onNew={onNew} readOnly={readOnly} />}
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
         {tab === 'contrats' && <Contracts session={session} readOnly={readOnly} />}
+        {tab === 'marche' && <Market world={session.world} />}
         {tab === 'recherche' && <Research session={session} readOnly={readOnly} />}
         {tab === 'journal' && <Journal world={session.world} />}
         {tab === 'partie' && <Game session={session} updates={updates} readOnly={readOnly} />}
@@ -801,3 +808,102 @@ function Game({ session, updates, readOnly }: { session: GameSession; updates: U
     </div>
   );
 }
+
+// ------------------------------------------------------------------ Marché (lot 6)
+
+const score1 = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+
+function Market({ world: s }: { world: GameState }) {
+  const shares = companyShares(s).slice(0, 8);
+  const top = Math.max(0.0001, ...shares.map((x) => x.share));
+  const soon = announcedRivals(s);
+  const recent = releasedRivals(s).slice(0, 10);
+  const lines = linesFor(s).filter((l) => l.count > 1 || l.reputation !== null);
+  return (
+    <div className="g-stack">
+      <p className="g-sub">
+        Les concurrents sortent leurs produits sur les mêmes architectures que toi. Un produit concurrent en vente prend une part de tes ventes, plus fort s’il est mieux noté. Les sorties sont annoncées 4 semaines avant.
+      </p>
+
+      <section className="g-chart">
+        <h3>Parts du marché</h3>
+        <p className="g-sub">Ventes entre les marques connues, toutes architectures, sur les 12 dernières semaines.</p>
+        <ul className="g-shares">
+          {shares.map((x) => (
+            <li key={x.id} className={`g-share${x.id === 'toi' ? ' is-me' : ''}`}>
+              <span className="g-share-name">{x.label}</span>
+              <span className="g-share-bar" aria-hidden="true">
+                <span style={{ width: `${(x.share / top) * 100}%` }} />
+              </span>
+              <span className="g-share-pct">{(x.share * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="g-chart">
+        <h3>Annoncés</h3>
+        {soon.length === 0 ? (
+          <p className="g-sub">Aucune sortie annoncée pour l’instant.</p>
+        ) : (
+          <ul className="g-list">
+            {soon.map((r) => (
+              <li key={r.id} className="g-row g-mrow">
+                <span className="g-res-text">
+                  <strong>{r.name}</strong>
+                  <span className="g-sub">
+                    {companyDef(r.company).label} · {archDef(r.arch).label}
+                  </span>
+                </span>
+                <span className="g-sub">{dateLabel(r.week, s.startYear)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="g-chart">
+        <h3>Dernières sorties</h3>
+        {recent.length === 0 ? (
+          <p className="g-sub">Aucune sortie concurrente pour l’instant.</p>
+        ) : (
+          <ul className="g-list">
+            {recent.map((r) => (
+              <li key={r.id} className="g-row g-mrow">
+                <span className="g-res-text">
+                  <strong>{r.name}</strong>
+                  <span className="g-sub">
+                    {companyDef(r.company).label} · {archDef(r.arch).label} · {dateLabel(r.week, s.startYear)}
+                  </span>
+                </span>
+                <strong className={r.score >= 8 ? 'neg' : ''}>{score1(r.score)}/10</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="g-chart">
+        <h3>Tes gammes</h3>
+        {lines.length === 0 ? (
+          <p className="g-sub">Pas encore de gamme. À la création d’un produit, choisis une gamme existante pour lui faire profiter de la réputation des précédents.</p>
+        ) : (
+          <ul className="g-list">
+            {lines.map((l) => (
+              <li key={l.line} className="g-row g-mrow">
+                <span className="g-res-text">
+                  <strong>{l.line}</strong>
+                  <span className="g-sub">
+                    {archDef(l.arch).label} · {l.count} produit{l.count > 1 ? 's' : ''}
+                  </span>
+                </span>
+                <strong>{l.reputation === null ? '—' : `${score1(l.reputation)}/10`}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+

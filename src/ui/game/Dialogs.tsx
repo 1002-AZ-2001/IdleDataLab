@@ -6,7 +6,13 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, slotsOf, styleOf, type ArchId, type AudienceId, type PriceId } from '../../content/hardware';
 import {
   affinityKnown,
+  announcedRivals,
   archDef,
+  companyDef,
+  dateLabel,
+  lineEffect,
+  linesFor,
+  nextLineName,
   campaignsFor,
   showOf,
   standsFor,
@@ -106,7 +112,7 @@ const AFF_TEXT = ['à éviter', 'moyen', 'bon', 'excellent'];
 
 // ------------------------------------------------------------------ Nouveau produit
 
-export function NewProductDialog({ world, readOnly, onClose, onStart }: { world: GameState; readOnly: boolean; onClose(): void; onStart(arch: ArchId, audience: AudienceId, name: string): void }) {
+export function NewProductDialog({ world, readOnly, onClose, onStart }: { world: GameState; readOnly: boolean; onClose(): void; onStart(arch: ArchId, audience: AudienceId, name: string, line?: string): void }) {
   // Dernière architecture utilisée si elle est toujours disponible, sinon la plus récente débloquée.
   const first = ((): ArchId => {
     const last = world.products.at(-1)?.arch;
@@ -118,7 +124,12 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
   const defName = (a: ArchId) => `${archDef(a).label} ${world.products.filter((p) => p.arch === a).length + 1}`;
   const [name, setName] = useState(() => defName(first));
   const [touched, setTouched] = useState(false);
+  const [line, setLine] = useState('');
   const a = archDef(arch);
+  const lines = linesFor(world, arch);
+  const picked = lines.find((l) => l.line === line);
+  const effect = lineEffect(picked?.reputation ?? null);
+  const soon = announcedRivals(world).filter((r) => r.arch === arch);
   const can = !readOnly && aud !== null && name.trim().length > 0 && world.cash >= a.devCost;
   const weeks = PHASES.reduce((x, _, i) => x + Math.round(PHASES[i].weeks * a.weeksMult), 0);
   return (
@@ -128,7 +139,7 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
       className="g-new"
       onClose={onClose}
       onDigit={(n) => AUDIENCES[n - 1] && setAud(AUDIENCES[n - 1].id)}
-      onSubmit={() => can && onStart(arch, aud!, name.trim())}
+      onSubmit={() => can && onStart(arch, aud!, name.trim(), line || undefined)}
       footer={
         <>
           <button type="submit" className="btn btn-primary" data-autofocus disabled={!can}>
@@ -156,6 +167,7 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
               disabled={!!lock}
               onClick={() => {
                 setArch(d.id);
+                setLine('');
                 if (!touched) setName(defName(d.id));
               }}
             >
@@ -168,6 +180,12 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
         })}
       </div>
       <p className="g-sub">{a.blurb}</p>
+      {soon.map((r) => (
+        <p key={r.id} className="g-sub g-rival-warn">
+          <Icon name="alert" size={14} />
+          {companyDef(r.company).label} annonce {r.name} : sortie prévue {dateLabel(r.week, world.startYear)}.
+        </p>
+      ))}
       <h3 className="g-step">2. Clientèle</h3>
       <fieldset className="g-choices g-auds">
         <legend className="sr-only">Clientèle visée</legend>
@@ -191,7 +209,36 @@ export function NewProductDialog({ world, readOnly, onClose, onStart }: { world:
         })}
       </fieldset>
       <h3 className="g-step">
-        <label htmlFor="g-product-name">3. Nom</label>
+        <label htmlFor="g-product-line">3. Gamme</label>
+      </h3>
+      <div className="g-line-pick">
+        <select
+          id="g-product-line"
+          className="g-input"
+          value={line}
+          disabled={readOnly}
+          onChange={(e) => {
+            setLine(e.target.value);
+            if (!touched) setName(e.target.value ? nextLineName(world, e.target.value) : defName(arch));
+          }}
+        >
+          <option value="">Nouvelle gamme</option>
+          {lines.map((l) => (
+            <option key={l.line} value={l.line}>
+              {l.line} · {l.reputation === null ? 'pas encore de note' : `réputation ${l.reputation.toLocaleString('fr-FR')}/10`}
+            </option>
+          ))}
+        </select>
+        <p className="g-sub">
+          {!line
+            ? 'Le produit commence une gamme à son nom. Ses suivants profiteront de sa réputation.'
+            : picked?.reputation == null
+              ? 'Cette gamme n’a pas encore de produit sorti : pas d’effet pour l’instant.'
+              : `Ventes ${effect.sales >= 1 ? '+' : '−'}${Math.round(Math.abs(effect.sales - 1) * 100)} %${effect.hype ? `, hype de départ +${effect.hype}` : ''}. Un produit mal noté abîme la gamme.`}
+        </p>
+      </div>
+      <h3 className="g-step">
+        <label htmlFor="g-product-name">4. Nom</label>
       </h3>
       <input
         id="g-product-name"
@@ -504,7 +551,21 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
 
 // ------------------------------------------------------------------ Testeurs et sortie
 
-export function ReleaseDialog({ product, fab = 1, readOnly, onClose, onRelease }: { product: Product; /** Remise de fabrication du lieu (usine). */ fab?: number; readOnly: boolean; onClose(): void; onRelease(price: PriceId): void }) {
+export function ReleaseDialog({
+  product,
+  fab = 1,
+  rivals = [],
+  readOnly,
+  onClose,
+  onRelease,
+}: {
+  product: Product;
+  /** Remise de fabrication du lieu (usine). */ fab?: number;
+  /** Concurrents récents en vente sur la même architecture. */ rivals?: string[];
+  readOnly: boolean;
+  onClose(): void;
+  onRelease(price: PriceId): void;
+}) {
   const [price, setPrice] = useState<PriceId>('juste');
   const score = product.score ?? 1;
   const draftCost = unitCostOf(product, fab);
@@ -543,6 +604,7 @@ export function ReleaseDialog({ product, fab = 1, readOnly, onClose, onRelease }
       <p className="g-avg">
         Moyenne <strong>{score.toLocaleString('fr-FR')}/10</strong> · Technique {product.tech} · Design {product.design}
       </p>
+      <p className="g-sub">{rivals.length ? `En vente face à toi : ${rivals.join(', ')}.` : 'Aucun concurrent récent sur cette architecture.'}</p>
       <fieldset className="g-choices g-prices">
         <legend>Prix de vente</legend>
         {PRICES.map((p, i) => {
@@ -565,7 +627,7 @@ export function InboxDialog({ item, readOnly, onAck }: { item: InboxItem; readOn
   const report = item.kind === 'report' && (!deal || item.title === 'Contrat livré');
   return (
     <Modal
-      kicker={deal ? 'Contrat' : report ? 'Fin de vie' : 'Nouveauté'}
+      kicker={item.kind === 'rival' ? 'Concurrent' : deal ? 'Contrat' : report ? 'Fin de vie' : 'Nouveauté'}
       title={item.title}
       className="g-inbox"
       onClose={onAck}

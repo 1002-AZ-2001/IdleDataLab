@@ -31,6 +31,8 @@ import {
   research,
   seeded,
   startProduct,
+  releasedRivals,
+  companyDef,
   tick,
   waitingDecision,
   ack,
@@ -435,8 +437,8 @@ export function GameApp({ session, updates }: Props) {
           world={s}
           readOnly={readOnly}
           onClose={close}
-          onStart={(arch: ArchId, aud: AudienceId, name: string) => {
-            if (session.run((w) => startProduct(w, arch, aud, name))) {
+          onStart={(arch: ArchId, aud: AudienceId, name: string, line?: string) => {
+            if (session.run((w) => startProduct(w, arch, aud, name, line))) {
               setDialog('none');
               setPaused(false);
             }
@@ -473,6 +475,10 @@ export function GameApp({ session, updates }: Props) {
           key={target.id}
           product={target}
           fab={locationDef(s.location).fab}
+          rivals={releasedRivals(s)
+            .filter((r) => r.arch === target.arch && s.week - r.week < 20)
+            .slice(0, 3)
+            .map((r) => `${r.name} (${companyDef(r.company).label}, ${r.score.toLocaleString('fr-FR')}/10)`)}
           readOnly={readOnly}
           onClose={close}
           onRelease={(price) => {
