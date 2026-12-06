@@ -75,6 +75,19 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 12 — Événements du marché (fait, 0.21)
+
+- Calendrier historique sourcé : micro-informatique (1977, PC ×1,25), krach du jeu vidéo (1983, consoles ×0,5 pendant 2 ans), pénurie de mémoire (1988, +100 %), processeur rappelé (1994, nouvelle), bulle Internet (2001) et crise (2009) (tous les marchés ×0,9), inondations en Thaïlande (2011, stockage +100 %).
+- Petits aléas tirés une fois par an (60 %, jamais la première année ni une année historique) : boom ×1,2, ralentissement ×0,85, mini-pénurie +40 %.
+- Les pénuries touchent le coût de fabrication de chaque unité vendue, produits déjà en vente compris, selon la part du composant ; plancher du marché ×0,4, plafond des surcoûts +150 %.
+- Défauts selon la note (10 %, 5 %, 2 %), découverts 4 à 10 semaines après la sortie : « Rappeler » (moitié du coût de fabrication des unités vendues) ou « Ignorer » (scandale une fois sur deux : fans −15 %, ventes ×0,5).
+- Onglet Marché « Conjoncture », étiquette « Pénurie » dans la fenêtre Composants, fenêtre de rappel ; sauvegarde v10.
+
+Équilibrage simulé (même bot, 40 ans, il rappelle toujours) :
+- sans investissement : 48,4 M€ en 2000 contre 53,0 M€ en 0.20 (−9 %), 98,8 M€ en 2010 contre 103,8 M€ (−5 %) ;
+- avec les investissements productifs : 52,6 M€ en 2000 contre 58,9 M€ (−11 %), 119,0 M€ en 2010 contre 124,9 M€ (−5 %).
+- Le krach de 1983 pèse le plus (1984 : 2,8 M€ contre 4,9 M€).
+
 ## Lot 11 — Générations de produits (fait, 0.20)
 
 - Bouton « Successeur » sur un produit sorti : fenêtre préremplie (architecture, clientèle, gamme, nom numéroté), composants, effort et esthétique repris s'ils sont toujours valables.

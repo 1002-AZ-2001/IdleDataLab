@@ -176,3 +176,23 @@ Valeurs dans `src/content/events.ts`. Les chiffres réels sont adoucis pour le j
 - Noms et textes des petits événements, dans le ton du jeu.
 - Disposition de la section Conjoncture.
 - Icône du bandeau d'événement.
+
+## Résultat (après construction)
+
+- Contenu : `src/content/events.ts` (`HISTORIC_EVENTS`, `EVENT_DRAW`, `EVENT_LIMITS`, `FLAW`, `EVENT_NAMES`). Les faits cités en jeu reprennent les sources du tableau ci-dessus.
+- Moteur (`src/game/engine.ts`) : `drawEvents`, `activeEvents`, `marketMult`, `shortageOf`, `shortageFactor`, `eventEffect`, `flawChance`, `recallCost`, `recallProduct`, `ignoreFlaw`. Les événements démarrent à la première semaine de l'année ; les défauts avancent après les ventes de la semaine.
+- Sauvegarde v10 : `events`, `lastEventYear`, `flaw`, `flawWeek`. Une partie v9 migre sans changement de chiffres, avec l'année en cours marquée tirée.
+- Interface : nouvelles en bandeau, « Conjoncture » dans l'onglet Marché, étiquette « Pénurie +N % » dans la fenêtre Composants, fenêtre de rappel (raison visible quand l'argent manque), étiquettes « Rappelé » et « Scandale ». Vérifié à 1280 et 375 px, sans débordement.
+- Choix du constructeur :
+  - dernière année tirée (`lastEventYear`) au lieu d'une liste d'événements joués ;
+  - pas de petit événement la première année de la partie ;
+  - seuils de note : < 5, < 8, sinon ;
+  - type de boîte de réception `scandal` ;
+  - fermer la fenêtre de rappel sans choisir la remet à plus tard : le temps reste arrêté (« Décision à prendre ») et le bouton principal la rouvre ;
+  - tirage : booms 50 %, ralentissements 20 %, mini-pénuries 30 % (au lieu de 40 / 30 / 30), pour compenser la pente négative des krachs et des pénuries. Sans effet mesurable sur le robot, dont les architectures n'étaient pas touchées par les tirages changés.
+- Robot 40 ans (une gamme par architecture, il rappelle toujours) :
+  - sans investissement : 48,4 M€ en 2000 contre 53,0 M€ en 0.20 (−9 %), 98,8 M€ en 2010 contre 103,8 M€ (−5 %) ;
+  - avec les investissements productifs : 52,6 M€ en 2000 contre 58,9 M€ (−11 %), 119,0 M€ en 2010 contre 124,9 M€ (−5 %).
+  - Le krach de 1983 pèse le plus (1984 : 2,8 M€ contre 4,9 M€). Les valeurs des krachs sont gardées telles quelles.
+- Tests : 18 nouveaux, 150 au total.
+
