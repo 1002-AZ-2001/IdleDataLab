@@ -1188,4 +1188,102 @@ describe('lot 8 : atelier', () => {
     p4.world.products[0].effort = [2, 2, 2, 2];
     expect(validateSave(p4).ok).toBe(false);
   });
+
+  const PORTABLE = ['cpu2', 'ram2', 'mb2', 'st1', 'sc1', 'b2'];
+
+  function portableAtHardware(): { s: GameState; id: string } {
+    const g = newGame();
+    let s = ok(startProduct({ ...g, archs: [...g.archs, 'portable'] }, 'portable', 'bureau', 'Nomade'));
+    const id = devProduct(s)!.id;
+    s = ticks(s, PHASES[0].weeks);
+    return { s, id };
+  }
+
+  it('un portable demande 6 composants et 12 crans d’effort', () => {
+    const { s, id } = portableAtHardware();
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(false);
+    const r = chooseHardware(s, id, PORTABLE, [2, 2, 2, 2, 2, 1]);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe('Répartis exactement 12 crans d’effort.');
+    expect(chooseHardware(s, id, PORTABLE, [2, 2, 2, 2, 2, 2]).ok).toBe(true);
+  });
+
+  it('Technique ramenée à 3 emplacements ; un ancien produit à 3 pièces garde la sienne', async () => {
+    const { phasePoints } = await import('../src/game/engine');
+    const { s, id } = portableAtHardware();
+    const p = s.products.find((x) => x.id === id)!;
+    const three = phasePoints({ ...p, parts: ['cpu2', 'ram2', 'mb2'], effort: [2, 2, 2] }, 1).tech;
+    expect(three).toBe(35 + 28 + 22);
+    const six = phasePoints({ ...p, parts: PORTABLE, effort: [2, 2, 2, 2, 2, 2] }, 1).tech;
+    expect(six).toBe(Math.round(((35 + 28 + 22 + 26 + 26 + 28) * 3) / 6));
+  });
+
+  /** Partie en 1977 avec beaucoup de points de recherche. */
+  function in1977(): GameState {
+    return { ...newGame(), week: 7 * WEEKS_PER_YEAR + 1, rp: 10_000 };
+  }
+
+  it('arbre : un composant demande le précédent de sa famille', async () => {
+    const { research, researchItems } = await import('../src/game/engine');
+    const s = in1977();
+    const it3 = researchItems(s).find((x) => x.id === 'part:st3')!;
+    expect(it3.slot).toBe('storage');
+    expect(it3.requires).toBe('part:st2');
+    expect(it3.state).toBe('locked');
+    const r = research(s, 'part:st3');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe('Il faut d’abord : Disquette 8 pouces.');
+    const a = ok(research(s, 'part:st2'));
+    expect(researchItems(a).find((x) => x.id === 'part:st2')!.requires).toBeUndefined();
+    expect(ok(research(a, 'part:st3')).researched).toContain('part:st3');
+  });
+
+  it('arbre : une recherche déjà faite reste acquise même sans son prédécesseur', async () => {
+    const { researchItems } = await import('../src/game/engine');
+    const s = { ...in1977(), researched: ['part:st3'] };
+    expect(researchItems(s).find((x) => x.id === 'part:st3')!.state).toBe('done');
+    expect(partsAvailable(s, 'pc', 3).map((c) => c.id)).toContain('st3');
+  });
+
+  it('esthétique : options datées, détail connu, accord sur 4 axes', async () => {
+    const { styleOptions } = await import('../src/game/engine');
+    const s0 = newGame();
+    expect(styleOptions(s0, 'pc').shapes.map((x) => x.id)).not.toContain('ultrafin');
+    expect(styleOptions(s0, 'pc').details.map((x) => x.id)).not.toContain('led');
+    expect(styleOptions({ ...s0, week: 40 * WEEKS_PER_YEAR + 1 }, 'pc').shapes.map((x) => x.id)).toContain('ultrafin');
+    let s = ok(startProduct(s0, 'pc', 'joueurs', 'Atlas'));
+    const id = devProduct(s)!.id;
+    s = ticks(s, PHASES[0].weeks);
+    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]));
+    s = ticks(s, PHASES[1].weeks);
+    expect(chooseStyle(s, id, { shape: 'ultrafin', finish: 'metal', color: 'noir', detail: 'aucun' }).ok).toBe(false);
+    expect(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir', detail: 'paillettes' }).ok).toBe(false);
+    const a = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir', detail: 'bandes' }));
+    const p = a.products.find((x) => x.id === id)!;
+    expect(p.style).toEqual({ shape: 'tour', finish: 'metal', color: 'noir', detail: 'bandes' });
+    expect(baseScore(a, p).parts.style).toBeCloseTo(1, 6);
+    expect(baseScore(a, { ...p, style: { shape: 'tour', finish: 'metal', color: 'noir' } }).parts.style).toBeCloseTo(1, 6);
+    expect(baseScore(a, { ...p, style: { ...p.style!, detail: 'aucun' } }).parts.style).toBeCloseTo(0.85 + 0.15 * 0.75, 6);
+  });
+
+  it('renommer l’entreprise : gratuit, 1 à 30 caractères, une seule ligne', async () => {
+    const { renameCompany, companyShares } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ticks(ok(releaseProduct(b, devProduct(b)!.id, 'juste')), 3);
+    const a = ok(renameCompany(s, '  Atari  '));
+    expect(a.companyName).toBe('Atari');
+    expect(a.cash).toBe(s.cash);
+    expect(companyShares(a).find((x) => x.id === 'toi')!.label).toBe('Atari');
+    for (const bad of ['', '   ', 'x'.repeat(31), 'a\nb']) {
+      const r = renameCompany(s, bad);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error).toBe('Le nom doit faire 1 à 30 caractères.');
+    }
+  });
+
+  it('le journal de sortie porte le nom de l’entreprise', () => {
+    const b = buildPc({ ...newGame(), companyName: 'Atari' }, 'Atlas');
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    expect(s.journal.some((j) => j.text.startsWith('Atari sort « Atlas »'))).toBe(true);
+  });
 });
