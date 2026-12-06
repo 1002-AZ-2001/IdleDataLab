@@ -733,13 +733,14 @@ function Detail({ arch, detail, m, kbd }: { arch: ArchId; detail: string; m: Box
   }
 }
 
-function OsPreview({ style, label }: { style: Style; label: string }) {
+/** Boîte de l'OS, en groupe SVG dans le repère 160 × 120. */
+function OsArt({ style }: { style: Style }) {
   const st = styleOf('os');
   const hex = st.colors.find((c) => c.id === style.color)?.hex ?? '#9aa1a9';
   const detail = style.detail ?? 'aucun';
   const radius = style.shape === 'compact' ? 10 : style.shape === 'tour' ? 18 : style.shape === 'plat' ? 0 : 2;
   return (
-    <svg className="g-preview" viewBox="0 0 160 120" role="img" aria-label={label}>
+    <g>
       <rect x={20} y={16} width={120} height={80} rx={6} fill="#2b2a33" />
       <rect x={26} y={22} width={108} height={64} rx={2} fill={hex} />
       <rect x={34} y={30} width={50} height={34} rx={radius / 3} fill="#fffaf1" opacity={style.shape === 'verre' ? 0.6 : 0.92} />
@@ -755,17 +756,15 @@ function OsPreview({ style, label }: { style: Style; label: string }) {
       <text x={80} y={117} textAnchor="middle" fontSize={7} fill="#655c50">
         {st.finishes.find((f) => f.id === style.finish)?.label}
       </text>
-    </svg>
+    </g>
   );
 }
 
-export function Preview({ arch, style }: { arch: ArchId; style: Style }) {
+/** Dessin du produit (fenêtre Esthétique, affiches du mur) : groupe SVG dans le repère 160 × 120. */
+export function PreviewArt({ arch, style }: { arch: ArchId; style: Style }) {
+  if (arch === 'os') return <OsArt style={style} />;
   const st = styleOf(arch);
-  const name = (list: { id: string; label: string }[], id: string | undefined) => list.find((x) => x.id === id)?.label;
   const detail = style.detail ?? 'aucun';
-  const detailLabel = detail !== 'aucun' ? `, ${name(st.details, detail)?.toLowerCase()}` : '';
-  const label = `Aperçu : ${name(st.shapes, style.shape)}, ${name(st.colors, style.color)?.toLowerCase()}, ${name(st.finishes, style.finish)?.toLowerCase()}${detailLabel}.`;
-  if (arch === 'os') return <OsPreview style={style} label={label} />;
   const hex = st.colors.find((c) => c.id === style.color)?.hex ?? '#9aa1a9';
   const finish = style.finish;
   const gid = `g-fin-${arch}-${finish}`;
@@ -774,7 +773,7 @@ export function Preview({ arch, style }: { arch: ArchId; style: Style }) {
   const left = Math.min(...d.bodies.map((b) => b.x), m.x);
   const right = Math.max(...d.bodies.map((b) => b.x + b.w), m.x + m.w);
   return (
-    <svg className="g-preview" viewBox="0 0 160 120" role="img" aria-label={label}>
+    <g>
       <defs>
         <Gradient id={gid} finish={finish} />
         <pattern id={`${gid}-weave`} width={6} height={6} patternUnits="userSpaceOnUse">
@@ -791,6 +790,19 @@ export function Preview({ arch, style }: { arch: ArchId; style: Style }) {
       ))}
       {d.deco}
       <Detail arch={arch} detail={detail} m={m} kbd={d.kbd} />
+    </g>
+  );
+}
+
+export function Preview({ arch, style }: { arch: ArchId; style: Style }) {
+  const st = styleOf(arch);
+  const name = (list: { id: string; label: string }[], id: string | undefined) => list.find((x) => x.id === id)?.label;
+  const detail = style.detail ?? 'aucun';
+  const detailLabel = detail !== 'aucun' ? `, ${name(st.details, detail)?.toLowerCase()}` : '';
+  const label = `Aperçu : ${name(st.shapes, style.shape)}, ${name(st.colors, style.color)?.toLowerCase()}, ${name(st.finishes, style.finish)?.toLowerCase()}${detailLabel}.`;
+  return (
+    <svg className="g-preview" viewBox="0 0 160 120" role="img" aria-label={label}>
+      <PreviewArt arch={arch} style={style} />
     </svg>
   );
 }

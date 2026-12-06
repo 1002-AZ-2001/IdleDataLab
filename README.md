@@ -102,6 +102,8 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 
 Un investissement peut être arrêté : le bonus et l'entretien s'arrêtent, le prix n'est pas remboursé.
 
+**Le produit dans la pièce** : le prototype posé sur l'établi a la forme du produit (calculatrice à plat, console et manette, baie, portable ouvert, téléphone debout…), à sa couleur et avec sa finition. Les affiches des trois derniers produits sortis, sur le mur, montrent leur dessin et leur note.
+
 **Les animations** : le fondateur et l'équipe hochent la tête et clignent des yeux, le prototype se monte sur l'établi, une sortie lance des confettis et « +N fans », une pièce tombe chaque semaine de ventes, les écrans restent en phosphore vert avant 1984, un dossier attend sur le bureau pendant un contrat et un mégaphone s'agite après une campagne.
 
 ## Démarrer en local

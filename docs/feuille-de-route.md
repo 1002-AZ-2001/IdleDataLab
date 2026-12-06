@@ -75,6 +75,12 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 10 — Garage dessiné (fait, 0.19)
+
+- Le prototype de l'établi est construit en volumes selon le produit et sa forme, à sa couleur et avec sa finition ; il reste en carton avant le choix de l'esthétique.
+- Les affiches du mur sont élargies et montrent le dessin Esthétique du produit au-dessus de sa note.
+- Aucune règle touchée : équilibrage et sauvegarde inchangés.
+
 ## Lot 9 — Vitrine : esthétique propre à chaque produit (fait, 0.18)
 
 - Chaque produit matériel a ses formes, finitions et détails datés (dates sourcées dans la conception du lot 9) et son dessin d'aperçu. Les options qui portent les goûts des clientèles existent partout dès la sortie du produit, sous un nom adapté.
