@@ -2,7 +2,7 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## [Non publié]
+## [0.15.0]
 
 - **Concurrents** (bureau, onglet Marché) : 10 entreprises parodiques datées (IBN, Texas Instrumentos, Atarix, Microdur, Pomme, Craie Research, Compac, Nintendou, Sonix, Samsong) sortent des produits notés sur tes architectures.
   - Chaque sortie est annoncée 4 semaines avant. En vente, elle prend une part de tes ventes sur la même architecture, plus fort si elle est mieux notée, jamais plus de la moitié.
