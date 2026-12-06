@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { EFFORT, PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
+  prefillHardware,
+  prefillStyle,
+  successorName,
   baseScore,
   chooseHardware,
   chooseStyle,
@@ -1399,5 +1402,56 @@ describe('lot 11 : générations', () => {
     expect(check({ discount: 30 }).ok).toBe(false);
     expect(check({ prev: 'p999' }).ok).toBe(false);
     expect(check({ discount: 40 }).ok).toBe(true);
+  });
+  it('nom du successeur : romain, nombre, sans numéro, déjà pris', () => {
+    const s = { ...newGame(), products: [{ name: 'CALC II' }] } as unknown as GameState;
+    expect(successorName(s, 'CALC I')).toBe('CALC III');
+    expect(successorName(s, 'CALC XIX')).toBe('CALC XX');
+    expect(successorName(s, 'CALC XX')).toBe('CALC XXI');
+    expect(successorName(s, 'Box 2')).toBe('Box 3');
+    expect(successorName(s, 'Dream')).toBe('Dream II');
+    expect(successorName(s, 'calc ii')).toBe('calc III');
+    const long = successorName(s, 'A'.repeat(32));
+    expect(long.length).toBeLessThanOrEqual(32);
+    expect(long.endsWith(' II')).toBe(true);
+  });
+
+  it('successeur : même gamme, lien prev ; refusé hors gamme ou sur un produit non sorti', () => {
+    const w = released();
+    const a = w.products[0];
+    const n = ok(startProduct(w, 'pc', 'joueurs', 'Atlas II', 'Atlas', a.id));
+    expect(n.products.at(-1)).toMatchObject({ prev: a.id, line: 'Atlas', status: 'conception' });
+    const r = startProduct(w, 'pc', 'joueurs', 'X', undefined, a.id);
+    expect(!r.ok && r.error).toBe('Un successeur reste dans la gamme de son prédécesseur.');
+    expect(startProduct(w, 'pc', 'joueurs', 'X', 'Atlas', 'p999').ok).toBe(false);
+    const dev = ok(startProduct(newGame(), 'pc', 'joueurs', 'Proto'));
+    expect(startProduct(dev, 'pc', 'joueurs', 'Proto II', 'Proto', dev.products[0].id).ok).toBe(false);
+  });
+
+  it('préremplissage : choix du prédécesseur gardés, options invalides remplacées', () => {
+    const w = released();
+    const a = w.products[0];
+    let n = ok(startProduct(w, 'pc', 'joueurs', 'Atlas II', 'Atlas', a.id));
+    const sid = n.products.at(-1)!.id;
+    n = ticks(n, PHASES[0].weeks);
+    const succ = () => n.products.find((p) => p.id === sid)!;
+    expect(prefillHardware(n, succ())).toEqual({ parts: a.parts, effort: a.effort });
+    // Prédécesseur hérité : pièce inconnue en tête et effort à 3 crans.
+    const odd = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, parts: ['zzz', ...p.parts!.slice(1)], effort: [2, 2, 2] } : p)) };
+    const fresh = prefillHardware(odd, odd.products.find((p) => p.id === sid)!);
+    const plain = prefillHardware(n, { ...succ(), prev: null });
+    expect(fresh.parts[0]).toBe(plain.parts[0]);
+    expect(fresh.parts.slice(1)).toEqual(a.parts!.slice(1));
+    expect(fresh.effort).toEqual(slotsOf('pc').map(() => EFFORT.perSlot));
+    const hw = prefillHardware(n, succ());
+    n = ok(chooseHardware(n, sid, hw.parts, hw.effort));
+    n = ticks(n, PHASES[1].weeks);
+    expect(prefillStyle(n, succ())).toMatchObject(a.style!);
+    const gone = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, style: { ...p.style!, shape: 'zzz' } } : p)) };
+    const st = prefillStyle(gone, gone.products.find((p) => p.id === sid)!);
+    expect(st.shape).toBe(prefillStyle(n, { ...succ(), prev: null }).shape);
+    expect(st.finish).toBe(a.style!.finish);
+    expect(st.color).toBe(a.style!.color);
+    expect(chooseStyle(n, sid, prefillStyle(n, succ())).ok).toBe(true);
   });
 });

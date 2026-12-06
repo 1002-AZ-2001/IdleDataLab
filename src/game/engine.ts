@@ -718,9 +718,14 @@ function reviewText(score: number, p: Product, parts: { quality: number; balance
 
 // ------------------------------------------------------------------ Commandes
 
-export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string, line?: string): Result {
+export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string, line?: string, prev?: string): Result {
   const busy = projectLock(s);
   if (busy) return fail(busy);
+  if (prev !== undefined) {
+    const before = s.products.find((p) => p.id === prev);
+    if (!before || (before.status !== 'market' && before.status !== 'retired')) return fail('Ce produit n’est pas encore sorti.');
+    if (before.arch !== arch || line === undefined || line.trim().toLowerCase() !== before.line.toLowerCase()) return fail('Un successeur reste dans la gamme de son prédécesseur.');
+  }
   const a = ARCHS.find((x) => x.id === arch);
   if (!a) return fail('Architecture inconnue.');
   const lock = archLock(s, a);
@@ -770,7 +775,7 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     line: lineName,
     lineBonus: 1,
     discount: 0,
-    prev: null,
+    prev: prev ?? null,
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
@@ -798,6 +803,50 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], effor
   p.phaseWeek = 0;
   if (extra) post(n, `${pid}:modules`, -extra, 'dev', `Modules · ${p.name}`);
   return done(n);
+}
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX'];
+
+/** Nom numéroté d'un successeur (lot 11) : « CALC I » → « CALC II », « Box 2 » → « Box 3 », « Dream » → « Dream II ». */
+export function successorName(s: GameState, name: string): string {
+  const taken = (x: string) => s.products.some((p) => p.name.toLowerCase() === x.toLowerCase());
+  const m = /^(.*\S)\s+(\S+)$/.exec(name.trim());
+  let base = name.trim();
+  let k = 1;
+  if (m && /^\d+$/.test(m[2])) {
+    base = m[1];
+    k = Number(m[2]);
+  } else if (m && ROMAN.includes(m[2].toUpperCase())) {
+    base = m[1];
+    k = ROMAN.indexOf(m[2].toUpperCase()) + 1;
+  }
+  const arabic = !!m && /^\d+$/.test(m[2]);
+  for (let i = k + 1; ; i++) {
+    const suffix = arabic || i > ROMAN.length ? String(i) : ROMAN[i - 1];
+    const cand = `${base.slice(0, 31 - suffix.length).trimEnd()} ${suffix}`;
+    if (!taken(cand)) return cand;
+  }
+}
+
+/** Matériel proposé à l'ouverture de la fenêtre : celui du prédécesseur s'il est encore valable, sinon le choix par défaut. */
+export function prefillHardware(s: GameState, p: Product): { parts: string[]; effort: number[] } {
+  const slots = slotsOf(p.arch);
+  const before = p.prev ? s.products.find((x) => x.id === p.prev) : undefined;
+  const parts = slots.map((_, i) => {
+    const avail = partsAvailable(s, p.arch, i);
+    const old = before?.parts?.[i];
+    return old && avail.some((c) => c.id === old) ? old : avail.at(-1)!.id;
+  });
+  const keep = before?.effort && before.effort.length === slots.length;
+  return { parts, effort: keep ? [...before.effort!] : slots.map(() => EFFORT.perSlot) };
+}
+
+/** Esthétique proposée à l'ouverture de la fenêtre : celle du prédécesseur, axe par axe, si elle est encore proposée. */
+export function prefillStyle(s: GameState, p: Product): Style {
+  const st = styleOptions(s, p.arch);
+  const old = p.prev ? s.products.find((x) => x.id === p.prev)?.style : undefined;
+  const pick = (list: { id: string }[], id: string | undefined) => (id && list.some((x) => x.id === id) ? id : list[0].id);
+  return { shape: pick(st.shapes, old?.shape), finish: pick(st.finishes, old?.finish), color: pick(st.colors, old?.color), detail: pick(st.details, old?.detail) };
 }
 
 /** Options d'esthétique déjà apparues cette année-là. */
