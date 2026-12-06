@@ -5,7 +5,8 @@
 import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
-import { RESEARCH_IDS, type GameState } from './engine';
+import { INVESTMENTS, MILESTONES } from '../content/career';
+import { RESEARCH_IDS, retroMilestones, type GameState } from './engine';
 
 export const SAVE_FORMAT = 'idledatalab-hardware';
 
@@ -61,6 +62,7 @@ const DEV = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions'
  * pour que les composants déjà recherchés soient sortis.
  * Version 4 (0.13) : ni contrats, ni salons, ni hype.
  * Version 5 (0.14) : ni concurrents, ni gammes ; chaque produit devient sa propre gamme.
+ * Version 6 (0.15) : ni jalons, ni investissements ; les jalons déjà atteints sont marqués au chargement, sans récompense.
  */
 function migrate(raw: unknown): unknown {
   let w = obj(raw, 'La partie');
@@ -91,6 +93,7 @@ function migrate(raw: unknown): unknown {
     const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { line: (p as O).name, lineBonus: 1, ...p } : p)) : w.products;
     w = { ...w, version: 6, products, rivals: [] };
   }
+  if (w.version === 6) w = { ...w, version: 7, milestones: [], investments: [], bought: {} };
   return w;
 }
 
@@ -135,7 +138,7 @@ function checkWorld(raw: unknown): GameState {
   list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
   const inboxIds = list(w.inbox, 'Les messages').map((x) => {
     const i = obj(x, 'Un message');
-    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival'] as const);
+    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival', 'milestone'] as const);
     if (i.ref !== null) str(i.ref, 'La référence d’un message', 40);
     str(i.title, 'Le titre d’un message');
     list(i.lines, 'Les lignes d’un message').forEach((l) => str(l, 'Une ligne de message'));
@@ -215,6 +218,19 @@ function checkWorld(raw: unknown): GameState {
     return str(r.id, 'Une sortie concurrente', 40);
   });
   unique(rivals, 'Les concurrents');
+  const milestones = list(w.milestones, 'Les jalons').map((x) => {
+    const m = obj(x, 'Un jalon');
+    int(m.week, 'La semaine d’un jalon', 1, 100_000);
+    if (m.retro !== undefined && typeof m.retro !== 'boolean') throw new E('Un jalon invalide');
+    return oneOf(m.id, 'Un jalon', MILESTONES.map((d) => d.id));
+  });
+  unique(milestones, 'Les jalons');
+  const investments = list(w.investments, 'Les investissements').map((x) => oneOf(x, 'Un investissement', INVESTMENTS.map((d) => d.id)));
+  unique(investments, 'Les investissements');
+  for (const [k, v] of Object.entries(obj(w.bought, 'Les achats d’investissements'))) {
+    oneOf(k, 'Un investissement acheté', INVESTMENTS.map((d) => d.id));
+    int(v, 'Le nombre d’achats d’un investissement', 1, 1_000);
+  }
   const contracts = list(w.contracts, 'Les contrats').map((x) => {
     const c = obj(x, 'Un contrat');
     str(c.id, 'Un contrat', 40);
@@ -270,9 +286,11 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
+    const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));
+    if (typeof from === 'number' && from < 7) world.milestones = retroMilestones(world);
     return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };
   } catch (e) {
     if (e instanceof E) return { ok: false, error: e.message };

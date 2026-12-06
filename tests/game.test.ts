@@ -557,7 +557,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(6);
+    expect(v.save.world.version).toBe(7);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -693,7 +693,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
   it('un mauvais produit très attendu fait perdre des fans', () => {
     const base = buildPc(newGame(), 'Atlas');
     const id = devProduct(base)!.id;
-    const s = { ...base, fans: 1000, products: base.products.map((p) => (p.id === id ? { ...p, hype: 50, score: 4 } : p)) };
+    const s = { ...base, fans: 1000, milestones: [{ id: 'premier-produit', week: 1 }], products: base.products.map((p) => (p.id === id ? { ...p, hype: 50, score: 4 } : p)) };
     const r = releaseProduct(s, id, 'juste');
     expect(r.ok && r.message).toContain('Déception');
     // +48 fans à la sortie (note 4), −500 de déception.
@@ -760,7 +760,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(6);
+    expect(v.save.world.version).toBe(7);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -890,4 +890,203 @@ describe('lot 6 : concurrents et gammes', () => {
     expect(done.products.at(-1)!.lineBonus).toBe(1.1);
   });
 });
+
+
+describe('lot 7 : carrière', () => {
+  it('contenu : jalons et investissements cohérents', async () => {
+    const { MILESTONES, MILESTONE_GROUPS, INVESTMENTS } = await import('../src/content/career');
+    expect(new Set(MILESTONES.map((m) => m.id)).size).toBe(MILESTONES.length);
+    expect(new Set(INVESTMENTS.map((i) => i.id)).size).toBe(INVESTMENTS.length);
+    expect(MILESTONES.length).toBeGreaterThanOrEqual(20);
+    expect(MILESTONES.length).toBeLessThanOrEqual(30);
+    expect(INVESTMENTS.length).toBe(7);
+    for (const i of INVESTMENTS) expect(Math.abs(i.upkeep - i.price / 1000)).toBeLessThanOrEqual(i.price / 10000);
+    for (const g of MILESTONE_GROUPS) expect(MILESTONES.some((m) => m.group === g.id)).toBe(true);
+  });
+
+  it('une nouvelle partie a une carrière vide', () => {
+    const g = createGame();
+    expect(g.version).toBe(7);
+    expect(g.milestones).toEqual([]);
+    expect(g.investments).toEqual([]);
+    expect(g.bought).toEqual({});
+  });
+
+  it('relit une sauvegarde 0.15 (version 6) : jalons déjà atteints marqués, sans récompense', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 6;
+    old.world.version = 6;
+    delete old.world.milestones;
+    delete old.world.investments;
+    delete old.world.bought;
+    old.world.inbox = old.world.inbox.filter((i: { kind: string }) => i.kind !== 'milestone');
+    old.world.ledger = old.world.ledger.filter((e: { id: string }) => !e.id.startsWith('ms:'));
+    old.world.cash = old.world.ledger.reduce((a: number, e: { amount: number }) => a + e.amount, START_CASH);
+    const v = validateSave(old);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const w = v.save.world;
+    expect(w.version).toBe(7);
+    expect(w.investments).toEqual([]);
+    expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
+    expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
+    expect(w.inbox.some((i) => i.kind === 'milestone')).toBe(false);
+  });
+
+  it('refuse une carrière invalide', () => {
+    const g = createGame();
+    expect(validateSave(makeSave({ ...g, milestones: [{ id: 'premier-produit', week: 1 }] }, 1)).ok).toBe(true);
+    expect(validateSave(makeSave({ ...g, milestones: [{ id: 'zzz', week: 1 }] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, milestones: [{ id: 'premier-produit', week: 1 }, { id: 'premier-produit', week: 2 }] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, investments: ['zzz'] }, 1)).ok).toBe(false);
+    expect(validateSave(makeSave({ ...g, bought: { 'labo-rd': -1 } }, 1)).ok).toBe(false);
+  });
+  it('premier produit : jalon, récompense et nouvelle non bloquante', async () => {
+    const { milestoneNews } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const fans = b.fans;
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    expect(s.milestones).toContainEqual({ id: 'premier-produit', week: s.week });
+    expect(s.fans).toBeGreaterThanOrEqual(fans + 100);
+    expect(milestoneNews(s).length).toBeGreaterThan(0);
+    const a = nextAction(s);
+    expect(a.kind === 'inbox' && a.item.kind === 'milestone').toBe(false);
+    expect(waitingDecision(s)).toBe(waitingDecision({ ...s, inbox: s.inbox.filter((i) => i.kind !== 'milestone') }));
+  });
+
+  it('un jalon ne se gagne qu’une fois', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ticks(ok(releaseProduct(b, devProduct(b)!.id, 'juste')), 5);
+    expect(s.milestones.filter((m) => m.id === 'premier-produit')).toHaveLength(1);
+  });
+
+  it('plusieurs jalons la même semaine : récompenses uniques, 3 nouvelles au plus', async () => {
+    const { milestoneNews } = await import('../src/game/engine');
+    const g = createGame();
+    const gift = { id: 'test:don', week: 1, amount: 200_000_000, kind: 'vente' as const, label: 'Don' };
+    const s = ok(tick({ ...g, ledger: [...g.ledger, gift], cash: g.cash + gift.amount, fans: 20_000 }));
+    const ids = s.milestones.map((m) => m.id);
+    expect(ids).toEqual(expect.arrayContaining(['cash-100k', 'cash-1m', 'fans-10k']));
+    expect(s.ledger.filter((e) => e.id === 'ms:fans-10k')).toHaveLength(1);
+    expect(milestoneNews(s).length).toBeLessThanOrEqual(3);
+    expect(validateSave(makeSave(s, 1)).ok).toBe(true);
+    const t = ok(tick(s));
+    expect(t.ledger.filter((e) => e.id === 'ms:fans-10k')).toHaveLength(1);
+  });
+
+  it('progression et prochain jalon', async () => {
+    const { milestoneProgress, nextMilestone } = await import('../src/game/engine');
+    expect(milestoneProgress(newGame(), 'cash-1m')).toEqual({ value: START_CASH, target: 100_000_000 });
+    expect(nextMilestone(newGame())).not.toBeNull();
+  });
+  const rich = (g: GameState, amount: number): GameState => {
+    const gift = { id: `test:don:${amount}`, week: g.week, amount, kind: 'vente' as const, label: 'Don' };
+    return { ...g, ledger: [...g.ledger, gift], cash: g.cash + amount };
+  };
+
+  it('investir : prix payé, bonus actif, jalon immédiat', async () => {
+    const { buyInvestment, bonus } = await import('../src/game/engine');
+    const s = rich({ ...createGame(), location: 'atelier' }, 400_000_000);
+    const n = ok(buyInvestment(s, 'bureau-etudes'));
+    const def = (await import('../src/content/career')).INVESTMENTS.find((i) => i.id === 'bureau-etudes')!;
+    expect(n.cash).toBe(s.cash - def.price);
+    expect(n.ledger.find((e) => e.id === 'inv:bureau-etudes')).toMatchObject({ amount: -def.price, kind: 'investissement' });
+    expect(n.investments).toEqual(['bureau-etudes']);
+    expect(bonus(n, 'dev')).toBeCloseTo(bonus(s, 'dev') + def.value);
+    expect(n.milestones.map((m) => m.id)).toContain('invest-1');
+    expect(validateSave(makeSave(n, 1)).ok).toBe(true);
+  });
+
+  it('investir : refus clairs', async () => {
+    const { buyInvestment } = await import('../src/game/engine');
+    const g = rich(createGame(), 400_000_000);
+    const err = (r: Result) => (r.ok ? '' : r.error);
+    expect(err(buyInvestment(g, 'bureau-etudes'))).toBe('Il faut l’atelier.');
+    expect(err(buyInvestment(g, 'zzz'))).toBe('Investissement inconnu.');
+    const a = { ...g, location: 'atelier' as const };
+    expect(err(buyInvestment(ok(buyInvestment(a, 'bureau-etudes')), 'bureau-etudes'))).toBe('Déjà acquis.');
+    expect(err(buyInvestment({ ...createGame(), location: 'atelier' }, 'bureau-etudes'))).toBe('Pas assez d’argent.');
+    expect(err(buyInvestment({ ...a, location: 'usine' }, 'musee'))).toBe('Apparaît en 1990.');
+  });
+
+  it('entretien chaque semaine, rien sans investissement', async () => {
+    const { buyInvestment, weeklyUpkeep } = await import('../src/game/engine');
+    const g = rich({ ...createGame(), location: 'atelier' }, 400_000_000);
+    expect(ok(tick(g)).ledger.some((e) => e.id.endsWith(':entretien'))).toBe(false);
+    const s = ok(buyInvestment(g, 'labo-rd'));
+    const up = (await import('../src/content/career')).INVESTMENTS.find((i) => i.id === 'labo-rd')!.upkeep;
+    expect(weeklyUpkeep(s)).toBe(up);
+    const t = ok(tick(s));
+    expect(t.ledger.find((e) => e.id === `w${s.week}:entretien`)?.amount).toBe(-up);
+  });
+
+  it('l’entretien est prélevé même sans argent', async () => {
+    const { buyInvestment } = await import('../src/game/engine');
+    const g = createGame();
+    const price = (await import('../src/content/career')).INVESTMENTS.find((i) => i.id === 'bureau-etudes')!.price;
+    const s = ok(buyInvestment(rich({ ...g, location: 'atelier' }, price - g.cash + 1), 'bureau-etudes'));
+    const t = ticks(s, 30);
+    expect(t.cash).toBeLessThan(0);
+    expect(validateSave(makeSave(t, 1)).ok).toBe(true);
+  });
+
+  it('arrêter puis racheter : pas de remboursement, ids uniques', async () => {
+    const { buyInvestment, stopInvestment, bonus } = await import('../src/game/engine');
+    const s = ok(buyInvestment(rich({ ...createGame(), location: 'atelier' }, 400_000_000), 'bureau-etudes'));
+    const off = ok(stopInvestment(s, 'bureau-etudes'));
+    expect(off.investments).toEqual([]);
+    expect(off.cash).toBe(s.cash);
+    expect(bonus(off, 'dev')).toBe(0);
+    expect(stopInvestment(off, 'bureau-etudes').ok).toBe(false);
+    const again = ok(buyInvestment(off, 'bureau-etudes'));
+    expect(again.ledger.some((e) => e.id === 'inv:bureau-etudes:2')).toBe(true);
+    expect(again.bought['bureau-etudes']).toBe(2);
+    expect(validateSave(makeSave(again, 1)).ok).toBe(true);
+  });
+
+  it('effets recherche et notes', async () => {
+    const { researchPerWeek } = await import('../src/game/engine');
+    const { INVESTMENTS } = await import('../src/content/career');
+    const s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
+    const base = researchPerWeek(s).dev;
+    expect(base).toBeGreaterThan(0);
+    expect(researchPerWeek({ ...s, investments: ['labo-rd'] }).dev).toBe(Math.round(base * 1.25));
+    const def = INVESTMENTS.find((i) => i.id === 'centre-design')!;
+    const keep = def.value;
+    def.value = 1;
+    try {
+      const plain = buildPc(newGame(), 'Atlas');
+      const boosted = buildPc({ ...newGame(), investments: ['centre-design'] }, 'Atlas');
+      const total = (g: GameState) => devProduct(g)!.reviews.reduce((a, r) => a + r.score, 0);
+      expect(total(boosted)).toBeGreaterThan(total(plain));
+    } finally {
+      def.value = keep;
+    }
+  });
+  it('part de marché : les ventes concurrentes comptent sur toute la fenêtre', async () => {
+    const { archShares } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ok(tick(ok(releaseProduct(b, devProduct(b)!.id, 'juste'))));
+    const h = s.products[0].history;
+    expect(h).toHaveLength(1);
+    const oneWeek = h[0].units / (h[0].units + h[0].rivals);
+    expect(archShares(s).get('pc')!).toBeLessThan(oneWeek);
+  });
+
+  it('acheter ou arrêter l’usine automatisée change le coût des produits en vente', async () => {
+    const { buyInvestment, stopInvestment } = await import('../src/game/engine');
+    const b = buildPc(rich({ ...newGame(), location: 'usine' }, 900_000_000), 'Atlas');
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    const c0 = s.products[0].unitCost;
+    const on = ok(buyInvestment(s, 'usine-auto'));
+    expect(on.products[0].unitCost).toBe(Math.round(c0 * 0.85));
+    const off = ok(stopInvestment(on, 'usine-auto'));
+    expect(Math.abs(off.products[0].unitCost - c0)).toBeLessThanOrEqual(1);
+    expect(validateSave(makeSave(off, 1)).ok).toBe(true);
+  });
+});
+
+
 

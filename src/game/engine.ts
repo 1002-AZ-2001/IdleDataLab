@@ -41,6 +41,7 @@ import {
   type Role,
   type UpgradeEffect,
 } from '../content/hardware';
+import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { COMPANIES, LINE, RIVAL } from '../content/rivals';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -153,13 +154,13 @@ export interface LedgerEntry {
   id: string;
   week: number;
   amount: number;
-  kind: 'dev' | 'vente' | 'fabrication' | 'charges';
+  kind: 'dev' | 'vente' | 'fabrication' | 'charges' | 'investissement';
   label: string;
 }
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival';
+  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone';
   ref: string | null;
   title: string;
   lines: string[];
@@ -219,6 +220,12 @@ export interface GameState {
   shows: ShowBooking[];
   /** Sorties concurrentes : annoncées, en vente et dernières passées. */
   rivals: RivalRelease[];
+  /** Jalons de carrière atteints (retro : déjà atteints au passage à la 0.16, sans récompense). */
+  milestones: { id: string; week: number; retro?: boolean }[];
+  /** Investissements de prestige actifs. */
+  investments: string[];
+  /** Nombre d'achats par investissement (ids uniques du grand livre après un arrêt). */
+  bought: Record<string, number>;
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -338,6 +345,9 @@ export function createGame(): GameState {
     contracts: [],
     shows: [],
     rivals: [],
+    milestones: [],
+    investments: [],
+    bought: {},
   };
   refreshOffers(n);
   for (let w = 1; w <= RIVAL.notice; w++) drawRivals(n, w);
@@ -412,7 +422,8 @@ export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] 
 
 /** Somme des effets des améliorations recherchées (0,15 = +15 %). */
 export function bonus(s: GameState, effect: UpgradeEffect): number {
-  return UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
+  const up = UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
+  return up + INVESTMENTS.filter((i) => i.effect === effect && s.investments.includes(i.id)).reduce((a, i) => a + i.value, 0);
 }
 
 /** Multiplicateur de fabrication : lieu (usine) et améliorations. */
@@ -424,8 +435,8 @@ export function fabOf(s: GameState): number {
 export function researchPerWeek(s: GameState): { dev: number; staff: number } {
   const dev = devProducts(s)
     .filter((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions')
-    .reduce((a, p) => a + RESEARCH.dev[phaseIndex(p)], 0);
-  return { dev, staff: Math.round(s.staff.reduce((a, e) => a + e.research, 0) * RESEARCH.perStat) };
+    .reduce((a, p) => a + Math.round(RESEARCH.dev[phaseIndex(p)] * (1 + bonus(s, 'rp'))), 0);
+  return { dev, staff: Math.round(s.staff.reduce((a, e) => a + e.research, 0) * RESEARCH.perStat * (1 + bonus(s, 'rp'))) };
 }
 
 export type ResearchKind = 'arch' | 'part' | 'upgrade';
@@ -504,6 +515,7 @@ export function research(s: GameState, id: string): Result {
     if (!n.archs.includes(aid)) n.archs.push(aid);
   }
   log(n, `Recherche terminée : ${it.label}.`);
+  checkMilestones(n);
   return done(n, `Recherche terminée : ${it.label}.`);
 }
 
@@ -793,6 +805,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
     msg += ` Déception : le public l’attendait mieux, −${num(lost)} fans.`;
   }
   unlockArchs(n);
+  checkMilestones(n);
   return done(n, msg);
 }
 
@@ -845,6 +858,7 @@ export function moveTo(s: GameState, loc: LocationId): Result {
   post(n, `move:${loc}`, -next.price, 'dev', `Achat · ${next.label}`);
   log(n, `Déménagement : bienvenue dans ton ${next.label.toLowerCase()} !`);
   unlockArchs(n);
+  checkMilestones(n);
   return done(n, `Bienvenue dans ton ${next.label.toLowerCase()} : ${next.seats} postes pour ton équipe.`);
 }
 
@@ -861,6 +875,7 @@ export function hire(s: GameState, index: number, role: Role = 'ingenieur'): Res
   n.hires += 1;
   post(n, `${id}:recrutement`, -fee, 'charges', `Recrutement · ${c.name}`);
   log(n, c.role === 'chercheur' ? `${c.name} rejoint l’équipe comme chercheur (Recherche ${c.research}).` : `${c.name} rejoint l’équipe (Technique ${c.tech}, Design ${c.design}).`);
+  checkMilestones(n);
   return done(n, `${c.name} rejoint l’équipe.`);
 }
 
@@ -902,7 +917,7 @@ export function tick(s: GameState): Result {
     const f = STAFF.focus[ph];
     const t = Math.round((share(tot.tech) + (team.tech * f.tech) / projects) * devMult);
     const d = Math.round((share(tot.design) + (team.design * f.design) / projects) * devMult);
-    const r = RESEARCH.dev[ph];
+    const r = Math.round(RESEARCH.dev[ph] * (1 + bonus(n, 'rp')));
     p.tech += t;
     p.design += d;
     n.rp += r;
@@ -958,6 +973,9 @@ export function tick(s: GameState): Result {
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
+  const upkeep = weeklyUpkeep(n);
+  if (upkeep) post(n, `w${n.week}:entretien`, -upkeep, 'charges', `Entretien · ${n.investments.length} investissement(s)`);
+  checkMilestones(n);
   n.week += 1;
   if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
   drawRivals(n, n.week + RIVAL.notice);
@@ -977,7 +995,7 @@ function review(n: GameState, p: Product): void {
   const { score, parts } = baseScore(n, p);
   p.reviews = REVIEWERS.map((r) => {
     const off = Math.round((seeded(`${p.id}:${r.id}`) * 2 - 1) * 1.2);
-    const v = Math.max(1, Math.min(10, Math.round(score) + off));
+    const v = Math.max(1, Math.min(10, Math.round(score + bonus(n, 'review')) + off));
     return { reviewer: r.name, score: v, text: reviewText(v, p, parts) };
   });
   p.score = Math.round((p.reviews.reduce((a, r) => a + r.score, 0) / p.reviews.length) * 10) / 10;
@@ -1088,6 +1106,7 @@ export function acceptContract(s: GameState, cid: string): Result {
   c.dueWeek = n.week + c.weeks;
   const cl = clientDef(c.client);
   log(n, `Contrat signé avec ${cl.label} : ${cl.job}, en ${c.weeks} semaines.`);
+  checkMilestones(n);
   return done(n, `Contrat signé : ${cl.job} pour ${cl.label}.`);
 }
 
@@ -1242,6 +1261,7 @@ export function bookShow(s: GameState, iid: string, standId: StandId): Result {
   if (n.shows.length > 30) n.shows.splice(0, n.shows.length - 30);
   n.inbox = n.inbox.filter((i) => i.id !== iid);
   log(n, `${def.label} réservé au salon ${sh.label}.`);
+  checkMilestones(n);
   return done(n, `${def.label} réservé : rendez-vous au salon ${sh.label}.`);
 }
 
@@ -1410,6 +1430,189 @@ export function nextLineName(s: GameState, line: string): string {
   return `${line} ${k}`;
 }
 
+// ------------------------------------------------------------------ Carrière (lot 7)
+
+const released = (s: GameState) => s.products.filter((p) => p.status === 'market' || p.status === 'retired');
+
+/** Part de chaque architecture où tu as vendu, sur les dernières semaines (tes unités / toutes les unités). */
+export function archShares(s: GameState): Map<ArchId, number> {
+  const from = Math.max(1, s.week - RIVAL.shareWeeks);
+  const mine = new Map<ArchId, number>();
+  for (const p of s.products) for (const h of p.history) if (h.week >= from && h.week < s.week) mine.set(p.arch, (mine.get(p.arch) ?? 0) + h.units);
+  const out = new Map<ArchId, number>();
+  for (const [arch, units] of mine) {
+    // Ventes concurrentes de chaque semaine de la fenêtre, même celles où tu ne vendais pas encore (même formule que tick).
+    const a = archDef(arch);
+    let rivals = 0;
+    for (let w = from; w < s.week; w++) rivals += anonRivals(a, dateOf(w).year) + s.rivals.filter((r) => r.arch === arch).reduce((t, r) => t + rivalUnits(r, w), 0);
+    out.set(arch, units + rivals ? units / (units + rivals) : 0);
+  }
+  return out;
+}
+
+function milestoneValue(s: GameState, id: string): number {
+  const out = released(s);
+  const lines = new Map<string, number>();
+  for (const p of out) lines.set(p.line.toLowerCase(), (lines.get(p.line.toLowerCase()) ?? 0) + 1);
+  switch (id) {
+    case 'premier-produit':
+    case 'produits-10':
+    case 'produits-50':
+      return out.length;
+    case 'note-8':
+    case 'note-9':
+      return Math.max(0, ...out.map((p) => p.score ?? 0));
+    case 'note-10':
+      return out.filter((p) => (p.score ?? 0) >= 10).length;
+    case 'cash-100k':
+    case 'cash-1m':
+    case 'cash-10m':
+    case 'cash-100m':
+      return s.cash;
+    case 'fans-10k':
+    case 'fans-100k':
+    case 'fans-1m':
+      return s.fans;
+    case 'part-25':
+    case 'part-75':
+      return Math.floor(Math.max(0, ...archShares(s).values()) * 100);
+    case 'archs-5':
+      return new Set(out.map((p) => p.arch)).size;
+    case 'atelier':
+    case 'usine':
+      return ['garage', 'atelier', 'usine'].indexOf(s.location);
+    case 'equipe-8':
+      return s.staff.length;
+    case 'recherches-25':
+      return s.researched.length;
+    case 'contrats-10':
+      return s.ledger.filter((e) => e.id.endsWith(':paie')).length;
+    case 'stands-5':
+      return s.ledger.filter((e) => e.id.endsWith(':stand')).length;
+    case 'gamme-3':
+    case 'gamme-5':
+      return Math.max(0, ...lines.values());
+    case 'gamme-rep-8':
+      return Math.round(Math.max(0, ...[...lines.keys()].map((l) => lineReputation(s, l) ?? 0)) * 10);
+    case 'invest-1':
+    case 'invest-tous':
+      return s.investments.length;
+    default:
+      return 0;
+  }
+}
+
+export function milestoneDef(id: string): MilestoneDef {
+  return MILESTONES.find((m) => m.id === id)!;
+}
+
+/** Progression d'un jalon : valeur actuelle et valeur à atteindre. */
+export function milestoneProgress(s: GameState, id: string): { value: number; target: number } {
+  return { value: milestoneValue(s, id), target: milestoneDef(id).target };
+}
+
+export function milestoneReached(s: GameState, id: string): boolean {
+  const p = milestoneProgress(s, id);
+  return p.value >= p.target;
+}
+
+/** Texte d'une récompense : « +2 000 fans », « +20 000 € ». */
+export function rewardText(m: MilestoneDef): string {
+  return [m.reward.cash ? `+${eur(m.reward.cash)}` : '', m.reward.fans ? `+${num(m.reward.fans)} fans` : ''].filter(Boolean).join(' · ');
+}
+
+/** Jalons atteints : date, récompense unique, journal et nouvelle non bloquante. */
+function checkMilestones(n: GameState): void {
+  for (const m of MILESTONES) {
+    if (n.milestones.some((x) => x.id === m.id) || !milestoneReached(n, m.id)) continue;
+    n.milestones.push({ id: m.id, week: n.week });
+    if (m.reward.cash) post(n, `ms:${m.id}`, m.reward.cash, 'vente', `Jalon · ${m.label}`);
+    if (m.reward.fans) n.fans += m.reward.fans;
+    log(n, `Jalon atteint : ${m.label}${rewardText(m) ? ` (${rewardText(m)})` : ''}.`);
+    const old = n.inbox.filter((i) => i.kind === 'milestone');
+    if (old.length >= CAREER.news) n.inbox = n.inbox.filter((i) => i !== old[0]);
+    inbox(n, 'milestone', `ms:${m.id}`, `Jalon atteint : ${m.label}`, rewardText(m) ? [rewardText(m)] : []);
+  }
+}
+
+/** Jalons déjà vrais au chargement d'une partie d'avant la 0.16 : marqués, sans récompense. */
+export function retroMilestones(s: GameState): GameState['milestones'] {
+  return MILESTONES.filter((m) => milestoneReached(s, m.id)).map((m) => ({ id: m.id, week: s.week, retro: true }));
+}
+
+export function investmentDef(id: string): InvestmentDef | undefined {
+  return INVESTMENTS.find((i) => i.id === id);
+}
+
+/** Pourquoi un investissement n'est pas encore possible (null : possible, hors argent). */
+export function investmentLock(s: GameState, def: InvestmentDef): string | null {
+  const order: LocationId[] = ['garage', 'atelier', 'usine'];
+  if (order.indexOf(s.location) < order.indexOf(def.location)) return `Il faut l’${locationDef(def.location).label.toLowerCase()}.`;
+  if (def.year && calYear(s) < def.year) return `Apparaît en ${def.year}.`;
+  if (def.fans && s.fans < def.fans) return `Il faut ${num(def.fans)} fans.`;
+  return null;
+}
+
+/** Entretien hebdomadaire des investissements actifs. */
+export function weeklyUpkeep(s: GameState): number {
+  return INVESTMENTS.filter((i) => s.investments.includes(i.id)).reduce((a, i) => a + i.upkeep, 0);
+}
+
+export function buyInvestment(s: GameState, id: string): Result {
+  const def = investmentDef(id);
+  if (!def) return fail('Investissement inconnu.');
+  if (s.investments.includes(id)) return fail('Déjà acquis.');
+  const lock = investmentLock(s, def);
+  if (lock) return fail(lock);
+  if (s.cash < def.price) return fail('Pas assez d’argent.');
+  const n = clone(s);
+  const k = (n.bought[id] ?? 0) + 1;
+  n.bought[id] = k;
+  post(n, k === 1 ? `inv:${id}` : `inv:${id}:${k}`, -def.price, 'investissement', `Investissement · ${def.label}`);
+  const fab = fabOf(n);
+  n.investments.push(id);
+  rescaleFab(n, fab);
+  log(n, `Investissement : ${def.label} (${eur(def.price)}, entretien ${eur(def.upkeep)} par semaine).`);
+  checkMilestones(n);
+  return done(n, `${def.label} : c’est fait. Entretien : ${eur(def.upkeep)} par semaine.`);
+}
+
+/** Un investissement de fabrication change aussi le coût des produits déjà en vente (l'historique ne bouge pas). */
+function rescaleFab(n: GameState, before: number): void {
+  const after = fabOf(n);
+  if (after === before) return;
+  for (const p of n.products) if (p.status === 'market') p.unitCost = Math.round((p.unitCost * after) / before);
+}
+
+/** Arrête un investissement : plus d'entretien ni de bonus, le prix n'est pas remboursé. */
+export function stopInvestment(s: GameState, id: string): Result {
+  const def = investmentDef(id);
+  if (!def || !s.investments.includes(id)) return fail('Investissement inactif.');
+  const n = clone(s);
+  const fab = fabOf(n);
+  n.investments = n.investments.filter((x) => x !== id);
+  rescaleFab(n, fab);
+  log(n, `Investissement arrêté : ${def.label}.`);
+  return done(n, `${def.label} arrêté.`);
+}
+
+/** Nouvelles de jalon (non bloquantes), la plus récente d'abord. */
+export function milestoneNews(s: GameState): InboxItem[] {
+  return s.inbox.filter((i) => i.kind === 'milestone').reverse();
+}
+
+/** Le jalon non atteint le plus avancé. */
+export function nextMilestone(s: GameState): { def: MilestoneDef; value: number; target: number } | null {
+  let best: { def: MilestoneDef; value: number; target: number } | null = null;
+  for (const def of MILESTONES) {
+    if (s.milestones.some((x) => x.id === def.id)) continue;
+    const p = milestoneProgress(s, def.id);
+    if (p.value >= p.target) continue;
+    if (!best || p.value / p.target > best.value / best.target) best = { def, ...p };
+  }
+  return best;
+}
+
 // ------------------------------------------------------------------ Statistiques
 
 export function devCostOf(s: GameState, p: Product): number {
@@ -1473,7 +1676,7 @@ export function nextAction(s: GameState): NextAction {
   const ps = devProducts(s);
   const rel = ps.find((p) => p.status === 'review');
   if (rel) return { kind: 'release', product: rel };
-  const item = s.inbox.find((i) => i.kind !== 'review' && i.kind !== 'rival');
+  const item = s.inbox.find((i) => i.kind !== 'review' && i.kind !== 'rival' && i.kind !== 'milestone');
   if (item) return { kind: 'inbox', item };
   const hw = ps.find((p) => p.status === 'needHardware');
   if (hw) return { kind: 'hardware', product: hw };

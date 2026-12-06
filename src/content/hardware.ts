@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 6;
+export const GAME_VERSION = 7;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 export const START_CASH = 1_500_000;
@@ -83,7 +83,7 @@ export const RESEARCH = {
   partFactor: 0.6,
 };
 
-export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans';
+export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans' | 'rp' | 'review';
 
 export interface UpgradeDef {
   id: string;

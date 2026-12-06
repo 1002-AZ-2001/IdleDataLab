@@ -74,3 +74,18 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 Équilibrage simulé (bot avec recherche, 30 ans) :
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
+
+## Lot 7 — Carrière : jalons et investissements (fait, 0.16)
+
+- Pas de fin de partie. 27 jalons de carrière avec une petite récompense (fans ou argent), annoncés par une nouvelle non bloquante.
+- 7 investissements de prestige : prix d'achat + entretien de 0,1 % du prix par semaine, bonus permanent (développement, recherche, notes, ventes, fabrication, fans). Arrêt possible, sans remboursement.
+- Onglet Carrière : prochain jalon, progression, investissements.
+- Sauvegarde v7. Une partie du lot 6 marque ses jalons déjà atteints, sans récompense.
+
+Équilibrage simulé (bot avec recherche et gammes, 40 ans) :
+- sans investissement : 53,5 M€ en 2000, 106,0 M€ en 2010 ;
+- avec les 5 investissements productifs (achetés en 1980-1982) : 59,4 M€ en 2000 (+11 %), 128,1 M€ en 2010 (+21 %) ;
+- avec tous, prestige compris (siège 1983, musée 1990) : 44,4 M€ en 2000, 107,1 M€ en 2010. Siège et musée ne rapportent que des fans : l'effet des fans sur les ventes plafonne à 6 000 fans ;
+- 19 à 21 jalons atteints en 2000 ; « trois notes de 10 » vers 1995-1999 ; ni 75 % d'une architecture ni un million de fans en 40 ans ;
+- récompenses en argent : 210 000 € au total, 0,4 % de la trésorerie de 2000.
+
