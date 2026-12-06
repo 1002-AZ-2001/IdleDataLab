@@ -16,6 +16,11 @@ import {
   dateLabel,
   devProduct,
   drawEvents,
+  flawChance,
+  ignoreFlaw,
+  recallCost,
+  recallProduct,
+  seeded,
   marketMult,
   partById,
   shortageFactor,
@@ -1656,5 +1661,120 @@ describe('lot 12 : événements du marché', () => {
     expect(units(crash('pc')) / base).toBeGreaterThan(0.4);
     expect(units(crash('pc')) / base).toBeLessThan(0.6);
     expect(units(crash('console'))).toBe(base);
+  });
+
+  /** Produit en vente avec un défaut caché, découvert à la semaine en cours. */
+  const withFlaw = (score = 6): GameState => {
+    const w = released();
+    return { ...w, products: w.products.map((p) => ({ ...p, score, flaw: 'hidden' as const, flawWeek: w.week })) };
+  };
+  const findId = (pred: (id: string) => boolean): string => {
+    for (let i = 1; i < 10_000; i++) if (pred(`p${i}`)) return `p${i}`;
+    throw new Error('aucun id');
+  };
+  /** Renomme l'unique produit (et ses messages) pour choisir son tirage. */
+  const renamed = (s: GameState, id: string): GameState => {
+    const old = s.products[0].id;
+    return { ...s, products: s.products.map((p) => ({ ...p, id })), inbox: s.inbox.map((i) => (i.ref === old ? { ...i, ref: id } : i)) };
+  };
+  const found = (score = 6) => ok(tick(withFlaw(score)));
+
+  it('probabilité de défaut selon la note', () => {
+    expect([flawChance(4.9), flawChance(5), flawChance(7.9), flawChance(8)]).toEqual([0.1, 0.05, 0.05, 0.02]);
+  });
+
+  it('défaut découvert : fenêtre de rappel bloquante, ack refusé', () => {
+    const n = found();
+    expect(n.products[0]).toMatchObject({ flaw: 'found', flawWeek: null });
+    const item = n.inbox.find((i) => i.kind === 'recall')!;
+    expect(item.ref).toBe(n.products[0].id);
+    expect(nextAction(n)).toMatchObject({ kind: 'inbox', item: { id: item.id } });
+    expect(ack(n, item.id)).toEqual({ ok: false, error: 'Choisis : rappeler ou ignorer.' });
+  });
+
+  it('rappel : coût = unités × coût unitaire × 0,5, journal, produit toujours en vente', () => {
+    const n = found();
+    const p = n.products[0];
+    const cost = Math.round(productTotals(p).units * p.unitCost * 0.5);
+    expect(cost).toBeGreaterThan(0);
+    expect(recallCost(p)).toBe(cost);
+    const r = ok(recallProduct(n, p.id));
+    expect(r.cash).toBe(n.cash - cost);
+    expect(sum(r)).toBe(r.cash);
+    expect(r.products[0]).toMatchObject({ flaw: 'recalled', status: 'market' });
+    expect(r.inbox.some((i) => i.kind === 'recall')).toBe(false);
+    expect(r.journal.at(-1)!.text).toContain('Rappel');
+    expect(recallProduct(r, p.id)).toEqual({ ok: false, error: 'Aucun défaut à traiter sur ce produit.' });
+  });
+
+  it('rappel refusé faute d’argent ; ignorer reste possible', () => {
+    const n = found();
+    const poor = { ...n, cash: 0 };
+    expect(recallProduct(poor, n.products[0].id)).toEqual({ ok: false, error: 'Pas assez d’argent pour rappeler.' });
+    expect(ignoreFlaw(poor, n.products[0].id).ok).toBe(true);
+  });
+
+  it('ignorer avec scandale : révélé 4 à 8 semaines après, fans −15 %, ventes ×0,5', () => {
+    const sid = findId((id) => seeded(`scandal:${id}`) < 0.5);
+    const n = ok(ignoreFlaw(renamed(found(5), sid), sid));
+    const p = n.products[0];
+    expect(p.flaw).toBe('ignored');
+    expect(n.inbox.some((i) => i.kind === 'recall')).toBe(false);
+    const delay = p.flawWeek! - n.week;
+    expect(delay).toBeGreaterThanOrEqual(4);
+    expect(delay).toBeLessThanOrEqual(8);
+    const before = ticks(n, delay);
+    expect(before.products[0].flaw).toBe('ignored');
+    const after = ok(tick(before));
+    expect(after.products[0]).toMatchObject({ flaw: 'scandal', flawWeek: null });
+    expect(after.fans).toBe(before.fans - Math.round(before.fans * 0.15));
+    expect(after.inbox.some((i) => i.kind === 'scandal' && i.ref === sid)).toBe(true);
+    const units = (s: GameState) => productTotals(ticks(s, 5).products[0]).units - productTotals(s.products[0]).units;
+    const calm = { ...after, products: after.products.map((q) => ({ ...q, flaw: 'recalled' as const })) };
+    const ratio = units(after) / units(calm);
+    expect(ratio).toBeGreaterThan(0.35);
+    expect(ratio).toBeLessThan(0.65);
+  });
+
+  it('scandale après retrait : les fans baissent quand même, sans erreur', () => {
+    const sid = findId((id) => seeded(`scandal:${id}`) < 0.5);
+    const n = ok(ignoreFlaw(renamed(found(5), sid), sid));
+    const r = ok(retireProduct(n, sid));
+    const delay = r.products[0].flawWeek! - r.week;
+    const before = ticks(r, delay);
+    const after = ok(tick(before));
+    expect(after.products[0]).toMatchObject({ status: 'retired', flaw: 'scandal' });
+    expect(after.fans).toBe(before.fans - Math.round(before.fans * 0.15));
+  });
+
+  it('ignorer sans scandale : rien ne se passe ensuite', () => {
+    const nid = findId((id) => seeded(`scandal:${id}`) >= 0.5);
+    const n = ok(ignoreFlaw(renamed(found(5), nid), nid));
+    expect(n.products[0]).toMatchObject({ flaw: 'ignored', flawWeek: null });
+    const later = ticks(n, 20);
+    expect(later.products[0].flaw).toBe('ignored');
+    expect(later.inbox.some((i) => i.kind === 'scandal')).toBe(false);
+  });
+
+  it('défaut d’un produit retiré avant la découverte : aucune fenêtre', () => {
+    const w = withFlaw();
+    const r = ok(retireProduct(w, w.products[0].id));
+    const n = ok(tick({ ...r, inbox: [] }));
+    expect(n.products[0]).toMatchObject({ flaw: 'hidden', flawWeek: null });
+    expect(n.inbox.some((i) => i.kind === 'recall')).toBe(false);
+  });
+
+  it('à la sortie : tirage du défaut stable, découverte entre 4 et 10 semaines', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const score = devProduct(b)!.score!;
+    const bad = findId((id) => seeded(`flaw:${id}`) < flawChance(score));
+    const good = findId((id) => seeded(`flaw:${id}`) >= flawChance(score));
+    const r1 = ok(releaseProduct(renamed(b, bad), bad, 'juste'));
+    const p1 = r1.products[0];
+    expect(p1.flaw).toBe('hidden');
+    expect(p1.flawWeek! - p1.releaseWeek!).toBeGreaterThanOrEqual(4);
+    expect(p1.flawWeek! - p1.releaseWeek!).toBeLessThanOrEqual(10);
+    expect(ok(releaseProduct(renamed(b, bad), bad, 'juste')).products[0].flawWeek).toBe(p1.flawWeek);
+    expect(ok(releaseProduct(renamed(b, good), good, 'juste')).products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
   });
 });

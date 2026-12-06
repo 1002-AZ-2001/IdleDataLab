@@ -51,7 +51,7 @@ import {
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL } from '../content/rivals';
-import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
+import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -913,6 +913,10 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   p.unitCost = unitCostOf(p, fabOf(n));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
+  if (seeded(`flaw:${p.id}`) < flawChance(p.score ?? 1)) {
+    p.flaw = 'hidden';
+    p.flawWeek = n.week + FLAW.found[0] + Math.floor(seeded(`flaw:${p.id}:w`) * (FLAW.found[1] - FLAW.found[0] + 1));
+  }
   const gain = Math.round((p.score ?? 1) ** 2 * FANS_PER_SCORE2 * (1 + bonus(n, 'fans')));
   p.fansGained += gain;
   n.fans += gain;
@@ -981,10 +985,79 @@ export function retireProduct(s: GameState, pid: string): Result {
   return done(n);
 }
 
+// ------------------------------------------------------------------ Défauts et rappels (lot 12)
+
+/** Risque qu'un produit cache un défaut, selon sa note. */
+export function flawChance(score: number): number {
+  return FLAW.chance.find((c) => score < c.below)!.p;
+}
+
+/** Coût d'un rappel : la moitié du coût de fabrication des unités déjà vendues. */
+export function recallCost(p: Product): number {
+  return Math.round(productTotals(p).units * p.unitCost * FLAW.recallShare);
+}
+
+/** Rappelle un produit au défaut découvert : coût payé tout de suite, fans gardés, ventes continuées. */
+export function recallProduct(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.flaw !== 'found') return fail('Aucun défaut à traiter sur ce produit.');
+  const cost = recallCost(p0);
+  if (s.cash < cost) return fail('Pas assez d’argent pour rappeler.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  if (cost) post(n, `${pid}:rappel`, -cost, 'charges', `Rappel · ${p.name}`);
+  p.flaw = 'recalled';
+  n.inbox = n.inbox.filter((i) => !(i.kind === 'recall' && i.ref === pid));
+  log(n, `Rappel de « ${p.name} » : ${eur(cost)}.`);
+  return done(n, `« ${p.name} » est rappelé.`);
+}
+
+/** Ignore le défaut : rien à payer, mais un scandale peut éclater quelques semaines plus tard. */
+export function ignoreFlaw(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.flaw !== 'found') return fail('Aucun défaut à traiter sur ce produit.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.flaw = 'ignored';
+  const [a, b] = FLAW.scandalDelay;
+  p.flawWeek = seeded(`scandal:${pid}`) < FLAW.scandalChance ? n.week + a + Math.floor(seeded(`scandal:${pid}:w`) * (b - a + 1)) : null;
+  n.inbox = n.inbox.filter((i) => !(i.kind === 'recall' && i.ref === pid));
+  log(n, `Défaut de « ${p.name} » ignoré.`);
+  return done(n, `Défaut de « ${p.name} » ignoré.`);
+}
+
+/** Étapes datées des défauts : découverte (si le produit est en vente) ou scandale. */
+function advanceFlaws(n: GameState): void {
+  for (const p of n.products) {
+    if (p.flawWeek === null || p.flawWeek > n.week) continue;
+    p.flawWeek = null;
+    if (p.flaw === 'hidden' && p.status === 'market') {
+      p.flaw = 'found';
+      inbox(n, 'recall', p.id, `Défaut sur « ${p.name} »`, [
+        `Des clients signalent un défaut sur « ${p.name} ».`,
+        `Rappeler coûte ${eur(recallCost(p))} et garde la confiance du public.`,
+        'Ignorer ne coûte rien, mais un scandale peut éclater.',
+      ]);
+      log(n, `Défaut découvert sur « ${p.name} ».`);
+    } else if (p.flaw === 'ignored') {
+      p.flaw = 'scandal';
+      const lost = Math.round(n.fans * FLAW.scandalFans);
+      n.fans -= lost;
+      inbox(n, 'scandal', p.id, `Scandale : « ${p.name} »`, [
+        `La presse révèle le défaut caché de « ${p.name} ».`,
+        `−${num(lost)} fans.`,
+        ...(p.status === 'market' ? [`Ses ventes baissent de ${Math.round((1 - FLAW.scandalSales) * 100)} %.`] : []),
+      ]);
+      log(n, `Scandale : « ${p.name} », −${num(lost)} fans.`);
+    }
+  }
+}
+
 export function ack(s: GameState, iid: string): Result {
   const item = s.inbox.find((i) => i.id === iid);
   if (!item) return fail('Rien à confirmer.');
   if (item.kind === 'review') return fail('Choisis d’abord le prix de sortie.');
+  if (item.kind === 'recall') return fail('Choisis : rappeler ou ignorer.');
   const n = clone(s);
   n.inbox = n.inbox.filter((i) => i.id !== iid);
   return done(n);
@@ -1119,7 +1192,7 @@ export function tick(s: GameState): Result {
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
     const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus;
+    q.acc += a.market * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * salePrice(q);
@@ -1135,6 +1208,7 @@ export function tick(s: GameState): Result {
     n.fans += f;
     if (age + 1 >= SALES_CURVE.length) retire(n, q);
   }
+  advanceFlaws(n);
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
