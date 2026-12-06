@@ -109,3 +109,6 @@ export const LINE = {
   /** Poids des derniers produits sortis de la gamme, du plus récent au plus ancien. */
   weights: [3, 2, 1],
 };
+
+/** Cannibalisation (lot 11) : ventes d'un produit quand un successeur de sa gamme, au moins aussi bien noté, est en vente. */
+export const CANNIBAL = 0.6;

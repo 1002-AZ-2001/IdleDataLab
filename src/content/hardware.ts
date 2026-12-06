@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 8;
+export const GAME_VERSION = 9;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 export const START_CASH = 1_500_000;
@@ -825,6 +825,14 @@ export const PRICES = [
   { id: 'premium', label: 'Premium', icon: '€€€', markup: 2.8, demand: 0.6 },
 ] as const;
 export type PriceId = (typeof PRICES)[number]['id'];
+
+/** Paliers de soldes (lot 11) : remise en % et multiplicateur de demande. */
+export const DISCOUNTS = [
+  { pct: 0, demand: 1 },
+  { pct: 20, demand: 1.35 },
+  { pct: 40, demand: 1.8 },
+] as const;
+export type DiscountPct = (typeof DISCOUNTS)[number]['pct'];
 
 /** Prix de vente minimal d'un OS (sinon une boîte carton vaudrait 6 €). */
 export const OS_BASE_PRICE = 9_000;

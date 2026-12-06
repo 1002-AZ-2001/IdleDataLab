@@ -41,6 +41,7 @@ import {
   type StyleDef,
   type LocationDef,
   type LocationId,
+  type DiscountPct,
   type PriceId,
   type Role,
   type UpgradeEffect,
@@ -110,6 +111,10 @@ export interface Product {
   line: string;
   /** Effet de la réputation de la gamme sur les ventes, figé à la sortie. */
   lineBonus: number;
+  /** Solde en cours (lot 11) : 0, 20 ou 40 %. */
+  discount: DiscountPct;
+  /** Produit dont celui-ci est le successeur (lot 11). */
+  prev: string | null;
 }
 
 /** Produit sorti (ou annoncé, si `week` est dans le futur) par une entreprise concurrente. */
@@ -764,6 +769,8 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     campaigns: [],
     line: lineName,
     lineBonus: 1,
+    discount: 0,
+    prev: null,
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
