@@ -2,7 +2,7 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## [Non publié]
+## [0.14.0]
 
 - **Contrats** (bureau, onglet Contrats) : chaque trimestre, trois clients commandent des points de Technique et de Design avant une date. Le jeu estime la durée avec ton équipe.
   - Un contrat prend la place d'un produit ; il est payé à la livraison, avec quelques fans et des points de recherche.
