@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.19.0]
+
+- **Le produit dans la pièce** : sur l'établi, le prototype prend la forme du produit (calculatrice à imprimante ou de poche, micro-ordinateur en tour ou à clavier intégré, console et manette, borne d'arcade, baie de serveurs, supercalculateur, portable ouvert, téléphone debout…), à sa couleur et avec sa finition. Avant le choix de l'esthétique, il reste en carton.
+- **Affiches du mur** deux fois plus larges, avec le dessin du produit au-dessus de sa note.
+- Lecteurs d'écran : l'établi nomme la forme de chaque prototype, le mur nomme les produits affichés.
+
 ## [0.18.0]
 
 - **Esthétique propre à chaque produit** : la calculatrice se choisit à imprimante, de poche, de bureau, scientifique (1972) ou graphique (1985), avec étui simili-cuir et cellule solaire (1976). Le micro-ordinateur gagne le kit (1975), le clavier intégré, le tout-en-un (1977), la tour (1987) et le mini PC (2013). Console (borne d'arcade, cartouches, portable, hybride), serveur (mini-ordinateur, baie 19 pouces, lames), supercalculateur (banc circulaire, bain liquide, grappe de PC), portable (à clapet, notebook, netbook, ultra-fin) et smartphone (tactile, durci, phablette, pliable) ont aussi leurs options et leurs détails.

@@ -93,3 +93,11 @@ Depuis le lot 9, chaque produit a son esthétique (formes, finitions, détails) 
 
 - Dimensions exactes de chaque recette de volumes et des affiches, dans les règles ci-dessus.
 - Teintes exactes des finitions sur les faces.
+
+## Résultat (après construction)
+
+- `src/ui/game/protoVolumes.ts` : 40 recettes de volumes (une par forme visible), teintes des finitions ; formes cachées et OS sur le boîtier générique. `src/ui/game/iso.ts` : projection et matrice du mur.
+- Choix du constructeur : téléphones agrandis au-delà des proportions réelles (sinon un simple trait noir à 25 px) ; caisse à outils de l'établi masquée quand deux prototypes sont posés.
+- Affiches : 1,3 case de large, dessin `PreviewArt` projeté sur le mur, note dessous. Vérifié au garage, à l'atelier et à l'usine, à 1280 et 375 px : pas de chevauchement, pas de débordement de page.
+- Tests : 6 nouveaux (recettes dans l’emprise, formes distinctes, boîtier générique, teintes, projection sur le mur, rendu de `PreviewArt` OS compris). 121 tests au total.
+- Aucun changement dans `src/game/` ni `src/content/`.
