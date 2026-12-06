@@ -16,6 +16,8 @@ type Drawing = {
   under?: ReactNode;
   /** Élément principal, où se posent les détails (par défaut le premier). */
   main?: Box;
+  /** Zone du clavier, éclairée par le détail « Clavier rétroéclairé ». */
+  kbd?: Box;
 };
 
 const SCREEN = '#1d2430';
@@ -473,9 +475,10 @@ function supercalc(shape: string): Drawing {
   }
 }
 
-function laptop(lid: Box, base: Box, bezel: number, glow = '#7be08a'): Pick<Drawing, 'deco'> & { bodies: Box[] } {
+function laptop(lid: Box, base: Box, bezel: number, glow = '#7be08a'): Pick<Drawing, 'deco' | 'kbd'> & { bodies: Box[] } {
   return {
     bodies: [lid, base],
+    kbd: base,
     deco: (
       <>
         {screen(lid.x + bezel, lid.y + bezel, lid.w - 2 * bezel, lid.h - 2 * bezel, 2, glow)}
@@ -492,6 +495,7 @@ function portable(shape: string): Drawing {
     case 'compact': // Transportable
       return {
         bodies: [{ x: 22, y: 36, w: 116, h: 74, rx: 5 }],
+        kbd: { x: 26, y: 79, w: 108, h: 23 },
         under: <path d="M66 36 v-10 h28 v10" fill="none" stroke="#2b2a33" strokeWidth={4} />,
         deco: (
           <>
@@ -535,6 +539,7 @@ function portable(shape: string): Drawing {
           { x: 28, y: 14, w: 104, h: 70, rx: 4 },
           { x: 18, y: 86, w: 124, h: 6, rx: 3 },
         ],
+        kbd: { x: 18, y: 86, w: 124, h: 6 },
         deco: <>{screen(31, 17, 98, 64, 2, '#5ee0ff')}</>,
       };
     default:
@@ -674,7 +679,7 @@ function Gradient({ id, finish }: { id: string; finish: string }) {
 }
 
 /** Détail posé sur l'élément principal. */
-function Detail({ arch, detail, m }: { arch: ArchId; detail: string; m: Box }) {
+function Detail({ arch, detail, m, kbd }: { arch: ArchId; detail: string; m: Box; kbd?: Box }) {
   switch (detail) {
     case 'bandes':
       if (arch === 'mobile') return <rect x={m.x - 2} y={m.y - 2} width={m.w + 4} height={m.h + 4} rx={(m.rx ?? 3) + 2} fill="none" stroke="#d9822b" strokeWidth={3} />;
@@ -709,8 +714,12 @@ function Detail({ arch, detail, m }: { arch: ArchId; detail: string; m: Box }) {
       return <>{leds(m.x + 8, m.y + m.h - 6, Math.min(8, Math.floor((m.w - 12) / 6)), 6, '#3ddc84')}</>;
     case 'banquette':
       return <rect x={m.x - 4} y={m.y + m.h - 8} width={m.w + 8} height={10} rx={5} fill="#d9822b" stroke={INK} />;
-    case 'retro':
-      return <rect x={m.x + 6} y={m.y + m.h + 4} width={m.w - 12} height={12} rx={2} fill="#a8f2ff" opacity={0.45} />;
+    case 'retro': {
+      // Sur le clavier ; à défaut, sur le bas de l'élément principal.
+      const k = kbd ?? (m.h > 24 ? { x: m.x, y: m.y + m.h - 18, w: m.w, h: 18 } : m);
+      const pad = k.h >= 10 ? 2 : 1;
+      return <rect x={k.x + 6} y={k.y + pad} width={k.w - 12} height={k.h - 2 * pad} rx={2} fill="#a8f2ff" opacity={0.45} />;
+    }
     case 'empreinte':
       return (
         <g fill="none" stroke="#ffffff" strokeOpacity={0.8} strokeWidth={0.9}>
@@ -781,7 +790,7 @@ export function Preview({ arch, style }: { arch: ArchId; style: Style }) {
         <Body key={i} b={b} hex={hex} finish={finish} gid={gid} />
       ))}
       {d.deco}
-      <Detail arch={arch} detail={detail} m={m} />
+      <Detail arch={arch} detail={detail} m={m} kbd={d.kbd} />
     </svg>
   );
 }
