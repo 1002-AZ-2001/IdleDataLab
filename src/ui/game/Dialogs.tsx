@@ -14,8 +14,9 @@ import {
   eur,
   modulesCost,
   num,
-  dateOf,
+  calYear,
   eraOf,
+  nextPartYear,
   partCost,
   partsAvailable,
   phasePoints,
@@ -102,10 +103,16 @@ const AFF_TEXT = ['à éviter', 'moyen', 'bon', 'excellent'];
 // ------------------------------------------------------------------ Nouveau produit
 
 export function NewProductDialog({ world, readOnly, onClose, onStart }: { world: GameState; readOnly: boolean; onClose(): void; onStart(arch: ArchId, audience: AudienceId, name: string): void }) {
-  const [arch, setArch] = useState<ArchId>('pc');
+  // Dernière architecture utilisée si elle est toujours disponible, sinon la plus récente débloquée.
+  const first = ((): ArchId => {
+    const last = world.products.at(-1)?.arch;
+    if (last && !archLock(world, archDef(last))) return last;
+    return [...ARCHS].reverse().find((d) => !archLock(world, d))?.id ?? 'calc';
+  })();
+  const [arch, setArch] = useState<ArchId>(first);
   const [aud, setAud] = useState<AudienceId | null>(null);
   const defName = (a: ArchId) => `${archDef(a).label} ${world.products.filter((p) => p.arch === a).length + 1}`;
-  const [name, setName] = useState(() => defName('pc'));
+  const [name, setName] = useState(() => defName(first));
   const [touched, setTouched] = useState(false);
   const a = archDef(arch);
   const can = !readOnly && aud !== null && name.trim().length > 0 && world.cash >= a.devCost;
@@ -224,6 +231,13 @@ export function HardwareDialog({
   const sw = archDef(product.arch).software;
   const [parts, setParts] = useState<string[]>(() => slots.map((_, i) => partsAvailable(world, product.arch, i).at(-1)!.id));
   const [effort, setEffort] = useState<number[]>(() => slots.map(() => EFFORT.total / slots.length));
+  const year = calYear(world);
+  const next = nextPartYear(world);
+  // Par emplacement : les 3 meilleurs composants disponibles, ceux à rechercher et ceux de la prochaine sortie.
+  const shown = slots.map((sl, i) => {
+    const avail = partsAvailable(world, product.arch, i).slice(-3);
+    return new Set([...avail, ...sl.parts.filter((c) => !partsAvailable(world, product.arch, i).includes(c) && (c.year <= year || c.year === next))].map((c) => c.id));
+  });
   const used = effort.reduce((a, v) => a + v, 0);
   const left = EFFORT.total - used;
   const draft = { ...product, parts, effort, style: null };
@@ -268,10 +282,10 @@ export function HardwareDialog({
             </h3>
             <div className="g-parts" role="group" aria-label={`${sl.label} : choix`}>
               {slotsOf(product.arch)[i]
-                .parts.filter((c) => c.year <= dateOf(world.week).year + 1)
+                .parts.filter((c) => shown[i].has(c.id))
                 .map((c) => {
                 const ok = partsAvailable(world, product.arch, i).some((x) => x.id === c.id);
-                const toResearch = !ok && c.year <= dateOf(world.week).year;
+                const toResearch = !ok && c.year <= year;
                 return (
                   <button
                     key={c.id}
@@ -283,10 +297,10 @@ export function HardwareDialog({
                       if (!ok && !onResearch?.(`part:${c.id}`)) return;
                       setParts((p) => p.map((x, k) => (k === i ? c.id : x)));
                     }}
-                    title={ok ? undefined : toResearch ? (world.rp >= partCost(c) ? `Rechercher pour ${partCost(c)} points` : `Il faut ${partCost(c)} points de recherche (tu en as ${world.rp})`) : `Disponible en année ${c.year}`}
+                    title={ok ? undefined : toResearch ? (world.rp >= partCost(c) ? `Rechercher pour ${partCost(c)} points` : `Il faut ${partCost(c)} points de recherche (tu en as ${world.rp})`) : `Sort en ${c.year}`}
                   >
                     <strong>{c.label}</strong>
-                    <span>{ok ? `Tech ${c.tech} · ${sw ? (c.cost ? eur(c.cost) : 'gratuit') : `${eur(c.cost)}/u`}` : toResearch ? `Rechercher · ${partCost(c)} pts` : `Année ${c.year}`}</span>
+                    <span>{ok ? `Tech ${c.tech} · ${sw ? (c.cost ? eur(c.cost) : 'gratuit') : `${eur(c.cost)}/u`}` : toResearch ? `Rechercher · ${partCost(c)} pts` : `Sort en ${c.year}`}</span>
                   </button>
                 );
               })}

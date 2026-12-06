@@ -1516,3 +1516,212 @@
     gap: 0.25rem 1rem;
   }
 }
+
+/* ------------------------------------------------------------------ Animations (lot 4) */
+/* Bulles : petit « pop » à la sortie de l'écran, puis montée en arc. */
+@keyframes g-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.15), -10px) scale(1.18);
+  }
+  22% {
+    transform: translate(calc(var(--dx) * 0.3), -18px) scale(1);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.8), -48px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -76px) scale(0.6);
+  }
+}
+.g-bubble {
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.g-bubble-research circle {
+  filter: drop-shadow(0 0 2px #b79cf0);
+}
+/* Têtes qui bougent un peu pendant le travail ; clavier décalé pour chacun. */
+.garage.is-working .g-head {
+  animation: g-nod 2.6s ease-in-out infinite alternate;
+  animation-delay: var(--g-delay, 0s);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.garage.is-working .g-typing {
+  animation-delay: var(--g-delay, 0s);
+}
+.g-eye {
+  animation: g-wink 5s steps(1, end) infinite;
+  animation-delay: var(--g-delay, 0s);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes g-nod {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-1px) rotate(2deg);
+  }
+}
+@keyframes g-wink {
+  0%,
+  96% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+/* Prototype qui se monte sur l'établi. */
+.g-proto {
+  animation: g-build 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes g-build {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+}
+/* Sortie d'un produit : l'affiche arrive, confettis et fans gagnés. */
+.g-poster.is-new {
+  animation: g-poster 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+@keyframes g-poster {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(0.5);
+  }
+}
+.g-confetti {
+  opacity: 0;
+  animation: g-confetti 1.8s cubic-bezier(0.15, 0.7, 0.4, 1) both;
+}
+@keyframes g-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--cx), calc(var(--cy) + 40px)) rotate(var(--rot));
+  }
+}
+.g-fans {
+  fill: var(--ok);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #fffaf1;
+  stroke-width: 3px;
+  animation: g-float 2.4s ease-out both;
+}
+@keyframes g-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+/* Ventes de la semaine : une pièce monte de l'affiche. */
+.g-coin circle {
+  fill: #f2c230;
+  stroke: #b8901a;
+  stroke-width: 1;
+}
+.g-coin text {
+  fill: #7a5c00;
+  font-weight: 700;
+}
+.g-coin > * {
+  animation: g-coin var(--g-week, 4s) ease-out both;
+}
+@keyframes g-coin {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(0.9);
+  }
+}
+/* Nouvelle année : grand bandeau sur la scène. */
+.g-era {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  z-index: 2;
+  pointer-events: none;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: g-era 3.2s ease-out both;
+}
+.g-era strong {
+  display: block;
+  font-size: clamp(2.5rem, 9vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  text-shadow:
+    0 2px 0 #fffaf1,
+    0 6px 18px #00000022;
+}
+.g-era span {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+@keyframes g-era {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.92);
+  }
+  12%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(1);
+  }
+}
+.is-reduced .g-head,
+.is-reduced .g-eye,
+.is-reduced .g-proto,
+.is-reduced .g-poster,
+.is-reduced .g-confetti,
+.is-reduced .g-coin,
+.is-reduced .g-era {
+  animation: none;
+}
+.is-reduced .g-confetti,
+.is-reduced .g-coin,
+.is-reduced .g-era {
+  display: none;
+}

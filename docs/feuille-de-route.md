@@ -38,3 +38,25 @@ Limite du lot 2 (après 7 ans, les notes baissaient faute de progression de l'é
 Équilibrage simulé sur 10 ans (bot qui achète les composants, recrute un chercheur pour 4 postes et forme les ingénieurs) : notes moyennes de 5 la première année, 8 à 9 en usine ; Console vers l'an 8, Supercalculateur vers l'an 10. Le même bot sans recherche s'effondre (notes sous 3 dès l'an 3) : la recherche est indispensable.
 
 Limite connue : une Console très bien notée relève les attentes pour tous les produits (le record), donc un serveur sorti juste après plafonne vers 6. C'est voulu, mais à surveiller.
+
+## Lot 4 — Chronologie depuis 1970 et animations (fait)
+
+- Début en 1970 avec une calculatrice ; l'horloge affiche l'année.
+- Huit architectures, chacune à sa date : Calculatrice et Serveur (1970), Console (1972), OS (1974), Micro-ordinateur (1975), Supercalculateur (1976), Portable (1981), Smartphone (2007).
+- Composants historiques aux noms parodiques de 1970 à 2020 ; coût de fabrication croissant avec la Technique.
+- Attentes du marché : meilleurs composants sortis, taille des équipes de l'époque, meilleur produit. Les projets plus longs sont jugés à leur taille.
+- Seuils de fans relevés : atelier 2 000, usine 25 000.
+- Animations : hochements de tête et clignements, montage du prototype, confettis et « +N fans » à la sortie, pièces des ventes, bandeau de nouvelle année, écrans à phosphore vert avant 1984. Toutes coupées avec « réduire les animations ».
+- Sauvegarde v4 : une partie du lot 3 est replacée dans la chronologie pour que ses composants recherchés soient déjà sortis.
+
+Équilibrage simulé sur 50 ans (bot qui recherche les composants, recrute et forme) : atelier vers 1973, usine vers 1983, notes de 8 à 9 jusqu'en 2020 (Smartphone vers 8). Le même bot sans recherche passe de 9,5 en 1978 à 5,6 en 1986.
+
+## Lot 5 — Contrats, marketing et salons (prévu, 0.14)
+
+- Contrats de commande : développer pour un client, avec cahier des charges, délai et paiement.
+- Campagnes de marketing et salons pour faire monter l'attente avant une sortie.
+
+## Lot 6 — Concurrents, gammes et suites (prévu, 0.15)
+
+- Concurrents nommés qui sortent leurs propres produits et prennent des parts de marché.
+- Gammes et suites : un produit successeur profite des fans et de la réputation du précédent.

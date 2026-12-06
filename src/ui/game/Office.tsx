@@ -9,7 +9,7 @@ import {
   audienceDef,
   candidates,
   dateLabel,
-  dateOf,
+  nextPartYear,
   devCostOf,
   devProducts,
   eur,
@@ -87,9 +87,9 @@ export function Bars({ data, label, height = 64, line }: { data: BarDatum[]; lab
   );
 }
 
-function productBars(p: Product, last?: number): BarDatum[] {
+function productBars(p: Product, startYear: number, last?: number): BarDatum[] {
   const h = last ? p.history.slice(-last) : p.history;
-  return h.map((x) => ({ label: `${dateLabel(x.week)} : ${num(x.units)} vendu(s) · +${eur(x.revenue)} −${eur(x.cost)}`, pos: x.revenue, neg: x.cost }));
+  return h.map((x) => ({ label: `${dateLabel(x.week, startYear)} : ${num(x.units)} vendu(s) · +${eur(x.revenue)} −${eur(x.cost)}`, pos: x.revenue, neg: x.cost }));
 }
 
 /** Cartes des produits en vente, en surimpression à droite du garage. */
@@ -115,7 +115,7 @@ export function ProductCards({ world, onOpen }: { world: GameState; onOpen(): vo
                 {eur(Math.abs(t.profit))}
               </span>
             </span>
-            <Bars data={productBars(p, 20)} label={`Ventes de ${p.name}`} height={40} />
+            <Bars data={productBars(p, world.startYear, 20)} label={`Ventes de ${p.name}`} height={40} />
           </button>
         );
       })}
@@ -194,7 +194,7 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
         <h3>Entrées et sorties par semaine</h3>
         {weeks.length ? (
           <Bars
-            data={weeks.map((w) => ({ label: `${dateLabel(w.week)} : +${eur(w.income)} −${eur(w.spend)} · caisse ${eur(w.cash)}`, pos: w.income, neg: w.spend }))}
+            data={weeks.map((w) => ({ label: `${dateLabel(w.week, world.startYear)} : +${eur(w.income)} −${eur(w.spend)} · caisse ${eur(w.cash)}`, pos: w.income, neg: w.spend }))}
             line={weeks.map((w) => w.cash)}
             label={`Entrées en vert, sorties en rouge, trésorerie en ligne, sur ${weeks.length} semaines.`}
             height={110}
@@ -228,7 +228,7 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
                   {p.status === 'retired' ? ' · terminé' : ''}
                 </span>
               </h3>
-              <Bars data={productBars(p)} label={`${p.name} : recettes en vert, fabrication en rouge, par semaine.`} height={80} />
+              <Bars data={productBars(p, world.startYear)} label={`${p.name} : recettes en vert, fabrication en rouge, par semaine.`} height={80} />
               <dl className="g-mini">
                 <div>
                   <dt>Vendus</dt>
@@ -485,10 +485,20 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
   const s = session.world;
   const items = researchItems(s);
   const per = researchPerWeek(s);
-  const year = dateOf(s.week).year;
+  const next = nextPartYear(s);
   const doIt = (id: string) => session.run((w) => research(w, id));
   const row = (it: ResearchItem) => <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />;
-  const parts = items.filter((x) => x.kind === 'part' && (x.state !== 'locked' || (x.lock ?? '').endsWith(`année ${year + 1}.`)));
+  const all = items.filter((x) => x.kind === 'part');
+  // Composants à rechercher, ceux de la prochaine sortie et les deux derniers déjà recherchés de chaque emplacement.
+  const recent = new Set(
+    [...new Set(all.map((x) => x.group))].flatMap((g) =>
+      all
+        .filter((x) => x.group === g && x.state === 'done')
+        .slice(-2)
+        .map((x) => x.id),
+    ),
+  );
+  const parts = all.filter((x) => x.state === 'ready' || (x.state === 'locked' && x.year === next) || recent.has(x.id));
   const groups = [...new Set(parts.map((x) => x.group))];
   return (
     <div className="g-stack">
@@ -520,7 +530,7 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
       <section className="g-chart">
         <h3>Composants</h3>
         {groups.length === 0 ? (
-          <p className="g-sub">De nouveaux composants sortent chaque année : ils apparaîtront ici.</p>
+          <p className="g-sub">{next ? `Prochains composants en ${next} : ils apparaîtront ici.` : 'Tous les composants sont sortis.'}</p>
         ) : (
           groups.map((g) => (
             <div key={g}>
@@ -578,7 +588,7 @@ function Journal({ world }: { world: GameState }) {
           .slice(0, 60)
           .map((j, i) => (
             <li key={i}>
-              <span className="muted small">{dateLabel(j.week)}</span> {j.text}
+              <span className="muted small">{dateLabel(j.week, world.startYear)}</span> {j.text}
             </li>
           ))}
       </ol>
@@ -610,7 +620,7 @@ function Game({ session, updates, readOnly }: { session: GameSession; updates: U
   return (
     <div className="g-stack">
       <p>
-        {dateLabel(s.week)}. Le temps s’arrête quand tu fermes le jeu, ouvres une fenêtre ou mets en pause : rien n’avance hors ligne.
+        {dateLabel(s.week, s.startYear)}. Le temps s’arrête quand tu fermes le jeu, ouvres une fenêtre ou mets en pause : rien n’avance hors ligne.
       </p>
       <div className="actions">
         <button type="button" className="btn" onClick={session.exportSave}>

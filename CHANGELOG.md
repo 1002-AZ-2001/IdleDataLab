@@ -2,6 +2,17 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [Non publié]
+
+- **Chronologie depuis 1970** : la partie commence en 1970, avec une calculatrice. L'horloge affiche l'année, et un bandeau annonce chaque nouvelle année.
+  - **Architectures à leur date** : Calculatrice et Serveur (1970), Console (1972), OS (1974), Micro-ordinateur (1975), Supercalculateur (1976), Portable (1981), Smartphone (2007, usine).
+  - **Composants historiques** aux noms parodiques : du câblage TTL et de la mémoire à tores à l'Intol 4004, au Zylog Z80, à MS-DOZ, à Lunix… jusqu'à la Pomme M1 en 2020. Plus ils progressent, plus ils coûtent à fabriquer.
+  - **Attentes du marché** : elles suivent les meilleurs composants déjà sortis et la taille des équipes de l'époque. Sans recherche, les notes baissent vite.
+  - **Lieux** : l'atelier demande 2 000 fans, l'usine 25 000.
+- **Animations** : le fondateur et l'équipe hochent la tête et clignent des yeux, le prototype se monte sur l'établi, une sortie lance des confettis et « +N fans », une pièce tombe à chaque semaine de ventes, et les écrans restent en phosphore vert avant 1984.
+- Une partie de la 0.12 s'ouvre sans perte : elle est replacée dans la chronologie pour que les composants déjà recherchés soient sortis.
+- Correctif : les candidats au recrutement ont toujours des points entiers.
+
 ## [0.12.0]
 
 - **Recherche** (icône fiole, en haut) : des points de recherche s'accumulent pendant le développement, en bulles R violettes.

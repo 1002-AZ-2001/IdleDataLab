@@ -500,6 +500,17 @@ describe('lot 4 : chronologie depuis 1970', () => {
     expect(phasePoints(p, 2, eraOf(later, p)).design).toBeGreaterThan(phasePoints(p, 2).design * 3);
   });
 
+  it('les candidats ont des stats entières à toute époque', async () => {
+    const { candidates } = await import('../src/game/engine');
+    for (const week of [1, WEEKS_PER_YEAR * 3 + 1, WEEKS_PER_YEAR * 17 + 1]) {
+      for (const role of ['ingenieur', 'chercheur'] as const) {
+        for (const c of candidates({ ...newGame(), week }, role)) {
+          expect([c.tech, c.design, c.research, c.salary].every(Number.isInteger)).toBe(true);
+        }
+      }
+    }
+  });
+
   it('relit une sauvegarde 0.12 (version 3) sans perdre ses composants', () => {
     let s = newGame();
     s = { ...s, week: WEEKS_PER_YEAR * 5 + 1, researched: ['part:cpu3', 'part:cpu7'] };

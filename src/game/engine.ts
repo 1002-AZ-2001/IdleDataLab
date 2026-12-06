@@ -333,7 +333,7 @@ export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] 
   const tag = role === 'ingenieur' ? '' : `${role}:`;
   return Array.from({ length: STAFF.candidates }, (_, i) => {
     const r = (k: string) => seeded(`cand:${tag}${s.week}:${s.hires}:${i}:${k}`);
-    const total = STAFF.base + STAFF.perYear * (year - 1) + Math.floor(r('t') * (STAFF.spread + 1));
+    const total = Math.round(STAFF.base + STAFF.perYear * (year - 1)) + Math.floor(r('t') * (STAFF.spread + 1));
     const salary = Math.round((total * STAFF.salaryPerPoint * (0.85 + 0.3 * r('p'))) / 100) * 100;
     const name = pool.length ? pool[Math.floor(r('n') * pool.length)] : `Recrue ${s.hires + i + 1}`;
     if (role === 'chercheur') return { name, role, tech: 0, design: 0, research: total, salary };
@@ -375,6 +375,8 @@ export interface ResearchItem {
   cost: number;
   state: 'done' | 'ready' | 'locked';
   lock: string | null;
+  /** Année de sortie (composants). */
+  year?: number;
 }
 
 export function partCost(c: ComponentDef): number {
@@ -403,7 +405,7 @@ export function researchItems(s: GameState): ResearchItem[] {
       const id = `part:${c.id}`;
       const doneP = s.researched.includes(id);
       const lock = c.year > year ? `Sort en ${c.year}.` : null;
-      items.push({ id, kind: 'part', label: c.label, blurb: `${sl.label} · Technique ${c.tech}`, group: sl.label, cost: partCost(c), state: doneP ? 'done' : lock ? 'locked' : 'ready', lock: doneP ? null : lock });
+      items.push({ id, kind: 'part', label: c.label, blurb: `${sl.label} · ${c.year} · Technique ${c.tech}`, group: sl.label, cost: partCost(c), state: doneP ? 'done' : lock ? 'locked' : 'ready', lock: doneP ? null : lock, year: c.year });
     }
   }
   for (const u of UPGRADES) {

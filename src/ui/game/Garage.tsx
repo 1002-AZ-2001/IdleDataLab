@@ -7,7 +7,7 @@
  */
 import type { KeyboardEvent } from 'react';
 import { styleOf, type LocationId } from '../../content/hardware';
-import { devProducts, locationDef, seeded, type GameState, type Product } from '../../game/engine';
+import { calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../game/engine';
 
 export type GarageTarget = 'desk' | 'bench' | 'wall';
 
@@ -148,10 +148,10 @@ function lookOf(name: string): Look {
 }
 
 /** Personne assise à son bureau (fondateur : sweat jaune). Origine aux pieds. */
-function Founder({ look = FOUNDER }: { look?: Look }) {
+function Founder({ look = FOUNDER, delay = 0 }: { look?: Look; delay?: number }) {
   const { hoodie, shade, hair, skin } = look;
   return (
-    <g>
+    <g style={{ ['--g-delay' as string]: `${-delay}s` }}>
       <ellipse cx={0} cy={1} rx={13} ry={4.5} fill="#00000022" />
       <rect x={-4} y={-22} width={22} height={5} rx={2} fill="#5b6270" />
       <rect x={14} y={-46} width={5} height={28} rx={2} fill="#5b6270" />
@@ -164,10 +164,12 @@ function Founder({ look = FOUNDER }: { look?: Look }) {
         <path d="M-6 -29 Q0 -22 6 -29" stroke={shade} strokeWidth={2} fill="none" />
         <rect className="g-typing" x={-22} y={-24} width={18} height={7} rx={3.5} fill={shade} />
         <circle className="g-typing" cx={-23} cy={-20.5} r={3.5} fill={skin} />
-        <circle cx={0} cy={-39} r={10} fill={skin} />
-        <path d="M-10 -40 Q-9 -52 1 -51 Q11 -51 10 -40 Q6 -46 -1 -45 Q-7 -45 -10 -40Z" fill={hair} />
-        <circle cx={-4} cy={-38} r={1.3} fill="#2b2a33" />
-        <path d="M-6 -33 Q-3 -31 -1 -33" stroke="#9b5b3a" strokeWidth={1.2} fill="none" />
+        <g className="g-head">
+          <circle cx={0} cy={-39} r={10} fill={skin} />
+          <path d="M-10 -40 Q-9 -52 1 -51 Q11 -51 10 -40 Q6 -46 -1 -45 Q-7 -45 -10 -40Z" fill={hair} />
+          <circle className="g-eye" cx={-4} cy={-38} r={1.3} fill="#2b2a33" />
+          <path d="M-6 -33 Q-3 -31 -1 -33" stroke="#9b5b3a" strokeWidth={1.2} fill="none" />
+        </g>
       </g>
     </g>
   );
@@ -179,17 +181,63 @@ function Prototype({ p, bx, by }: { p: Product; bx: number; by: number }) {
   const st = styleOf(p.arch);
   const color = p.style ? st.colors.find((c) => c.id === p.style!.color)?.hex ?? '#9aa1a9' : '#c9c2b6';
   const shape = p.style?.shape ?? 'tour';
-  const [w, d, h] = p.arch === 'os' ? [0.5, 0.12, 30] : shape === 'rack' ? [0.9, 0.55, 14] : shape === 'compact' ? [0.45, 0.45, 22] : [0.4, 0.7, 40];
+  // Taille selon l'architecture (boîte d'OS, calculatrice, portable, téléphone), sinon selon la forme.
+  const [w, d, h] =
+    p.arch === 'os'
+      ? [0.5, 0.12, 30]
+      : p.arch === 'calc'
+        ? [0.3, 0.42, 6]
+        : p.arch === 'portable'
+          ? [0.6, 0.45, 5]
+          : p.arch === 'mobile'
+            ? [0.08, 0.22, 24]
+            : shape === 'rack'
+              ? [0.9, 0.55, 14]
+              : shape === 'compact'
+                ? [0.45, 0.45, 22]
+                : [0.4, 0.7, 40];
   return (
-    <g className="g-proto">
+    <g className="g-proto" key={`${p.id}:${p.style ? 'style' : 'proto'}`}>
       <Box x={bx - w / 2} y={by - d / 2} z={34} w={w} d={d} h={h} top={color} left={color} right={color} stroke="#00000055" />
       {!p.style && <text x={P(bx, by, 34 + h + 10)[0]} y={P(bx, by, 34 + h + 10)[1]} fontSize={8} textAnchor="middle" fill="#5b4632">prototype</text>}
     </g>
   );
 }
 
+const CONFETTI = ['#e85d4a', '#f2c230', '#2f6fb3', '#3aa676', '#7a4fc4', '#e07b39'];
+
+/** Sortie d'un produit : confettis au-dessus de son affiche et fans gagnés. */
+function Confetti({ x, y, seed, fans }: { x: number; y: number; seed: string; fans: number }) {
+  return (
+    <g transform={`translate(${x}, ${y})`} aria-hidden="true">
+      {Array.from({ length: 16 }, (_, i) => {
+        const a = (i / 16) * Math.PI * 2 + seeded(`${seed}:a${i}`) * 0.4;
+        const r = 26 + seeded(`${seed}:r${i}`) * 26;
+        return (
+          <rect
+            key={i}
+            className="g-confetti"
+            x={-1.5}
+            y={-3}
+            width={3}
+            height={6}
+            rx={1}
+            fill={CONFETTI[i % CONFETTI.length]}
+            style={{ ['--cx' as string]: `${Math.cos(a) * r}px`, ['--cy' as string]: `${Math.sin(a) * r * 0.7 - 18}px`, ['--rot' as string]: `${Math.round(seeded(`${seed}:t${i}`) * 540 - 270)}deg` }}
+          />
+        );
+      })}
+      {fans > 0 && (
+        <text className="g-fans" y={-8} textAnchor="middle" fontSize={9}>
+          +{fans.toLocaleString('fr-FR')} fans
+        </text>
+      )}
+    </g>
+  );
+}
+
 /** Bureau avec écran ; (x, y) = coin arrière gauche. La personne s'assoit devant. */
-function Desk({ x, y, working }: { x: number; y: number; working: boolean }) {
+function Desk({ x, y, working, retro }: { x: number; y: number; working: boolean; retro: boolean }) {
   return (
     <>
       <Box x={x} y={y} w={0.12} d={1.6} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
@@ -197,7 +245,7 @@ function Desk({ x, y, working }: { x: number; y: number; working: boolean }) {
       <Box x={x + 0.83} y={y} w={0.12} d={0.12} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
       <Box x={x + 0.83} y={y + 1.48} w={0.12} d={0.12} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
       <Box x={x + 0.15} y={y + 0.4} w={0.1} d={0.8} h={30} z={36} top="#2b2a33" left="#2b2a33" right="#3a3946" />
-      <polygon className="g-screen" points={pts(P(x + 0.25, y + 0.45, 39), P(x + 0.25, y + 1.15, 39), P(x + 0.25, y + 1.15, 63), P(x + 0.25, y + 0.45, 63))} fill={working ? '#ffd23f' : '#8fd3ff'} />
+      <polygon className="g-screen" points={pts(P(x + 0.25, y + 0.45, 39), P(x + 0.25, y + 1.15, 39), P(x + 0.25, y + 1.15, 63), P(x + 0.25, y + 0.45, 63))} fill={retro ? (working ? '#7dff9a' : '#2f6b3a') : working ? '#ffd23f' : '#8fd3ff'} />
       <Box x={x + 0.45} y={y + 0.5} w={0.25} d={0.6} h={2} z={34} top="#dfe3e8" left="#c3c8cf" right="#aab0b8" />
     </>
   );
@@ -271,6 +319,8 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
     const d = desks.find((x) => x.seat === seat)!;
     return P(d.x + 0.25, d.y + 0.8, 66);
   };
+  // Écrans à phosphore vert avant les interfaces graphiques (1984).
+  const retro = calYear(world) < 1984;
   const vb = `${-ROOM.d * TW - 20} ${-ROOM.h - 40} ${(ROOM.w + ROOM.d) * TW + 40} ${(ROOM.w + ROOM.d) * TH + ROOM.h + 60}`;
 
   return (
@@ -307,13 +357,27 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
           const p = released[i];
           const x0 = (L.line ? 2.6 : 0.6) + i * 0.85;
           const z0 = L.line ? 92 : 72;
+          const [cx, cy] = P(x0 + 0.34, 0, z0 + 54);
+          const fresh = p && p.releaseWeek !== null && world.week - p.releaseWeek <= 1;
+          const sold = p?.history.find((h) => h.week === world.week - 1)?.units ?? 0;
           return p ? (
-            <g key={i}>
-              <WallR x0={x0} x1={x0 + 0.68} z0={z0} z1={z0 + 54} fill={['#b0412d', '#2f5e9e', '#5f45a3'][i]} stroke="#fdf6e3" />
-              <WallR x0={x0 + 0.08} x1={x0 + 0.6} z0={z0 + 10} z1={z0 + 40} fill="#fdf6e3" />
-              <text x={P(x0 + 0.34, 0, z0 + 25)[0]} y={P(x0 + 0.34, 0, z0 + 25)[1] + 3} fontSize={6} textAnchor="middle" fill="#2b2a33">
-                {p.score}/10
-              </text>
+            <g key={p.id}>
+              <g className={fresh ? 'g-poster is-new' : 'g-poster'}>
+                <WallR x0={x0} x1={x0 + 0.68} z0={z0} z1={z0 + 54} fill={['#b0412d', '#2f5e9e', '#5f45a3'][i]} stroke="#fdf6e3" />
+                <WallR x0={x0 + 0.08} x1={x0 + 0.6} z0={z0 + 10} z1={z0 + 40} fill="#fdf6e3" />
+                <text x={P(x0 + 0.34, 0, z0 + 25)[0]} y={P(x0 + 0.34, 0, z0 + 25)[1] + 3} fontSize={6} textAnchor="middle" fill="#2b2a33">
+                  {p.score}/10
+                </text>
+              </g>
+              {fresh && <Confetti x={cx} y={cy} seed={p.id} fans={p.fansGained} />}
+              {sold > 0 && p.status === 'market' && (
+                <g key={`coin-${world.week}`} className="g-coin" transform={`translate(${cx}, ${cy})`} aria-hidden="true">
+                  <circle r={5} />
+                  <text y={2.5} textAnchor="middle" fontSize={7}>
+                    €
+                  </text>
+                </g>
+              )}
             </g>
           ) : (
             <WallR key={i} x0={x0} x1={x0 + 0.68} z0={z0} z1={z0 + 54} fill="none" stroke="#ffffff55" dash />
@@ -333,16 +397,16 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
         <g key={d.seat}>
           {d.seat === 0 ? (
             <g role="button" tabIndex={0} aria-label="Bureau : statistiques, journal et partie" className="g-hit" onClick={() => onOpen('desk')} onKeyDown={key(() => onOpen('desk'))}>
-              <Desk x={d.x} y={d.y} working={working} />
+              <Desk x={d.x} y={d.y} working={working} retro={retro} />
               <Box x={d.x + 0.5} y={d.y + 1.3} w={0.2} d={0.2} h={10} z={34} top="#e85d4a" left="#c94a39" right="#a83c2e" />
             </g>
           ) : (
             <g aria-label={d.name}>
-              <Desk x={d.x} y={d.y} working={working} />
+              <Desk x={d.x} y={d.y} working={working} retro={retro} />
             </g>
           )}
           <g transform={`translate(${P(d.x + 1.45, d.y + 0.9)[0]}, ${P(d.x + 1.45, d.y + 0.9)[1]})`}>
-            <Founder look={d.look} />
+            <Founder look={d.look} delay={d.seat * 0.37} />
           </g>
         </g>
       ))}
