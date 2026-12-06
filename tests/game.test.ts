@@ -1414,6 +1414,9 @@ describe('lot 11 : générations', () => {
     expect(successorName(s, 'CALC XX')).toBe('CALC XXI');
     expect(successorName(s, 'Box 2')).toBe('Box 3');
     expect(successorName(s, 'Dream')).toBe('Dream II');
+    const huge = { ...newGame(), products: [{ name: 'Box 9007199254740992' }] } as unknown as GameState;
+    expect(successorName(huge, 'Box 9007199254740992')).toBe('Box 9007199254740993');
+    expect(successorName(s, 'Box 99999999999999999999999999')).toBe('Box 100000000000000000000000000');
     expect(successorName(s, 'calc ii')).toBe('calc III');
     const long = successorName(s, 'A'.repeat(32));
     expect(long.length).toBeLessThanOrEqual(32);

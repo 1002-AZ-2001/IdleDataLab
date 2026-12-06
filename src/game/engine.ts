@@ -813,18 +813,19 @@ export function successorName(s: GameState, name: string): string {
   const taken = (x: string) => s.products.some((p) => p.name.toLowerCase() === x.toLowerCase());
   const m = /^(.*\S)\s+(\S+)$/.exec(name.trim());
   let base = name.trim();
-  let k = 1;
-  if (m && /^\d+$/.test(m[2])) {
+  // Entiers exacts : un suffixe au-delà de Number.MAX_SAFE_INTEGER ne doit pas bloquer la boucle.
+  let k = 1n;
+  const arabic = !!m && /^\d+$/.test(m[2]);
+  if (m && arabic) {
     base = m[1];
-    k = Number(m[2]);
+    k = BigInt(m[2]);
   } else if (m && ROMAN.includes(m[2].toUpperCase())) {
     base = m[1];
-    k = ROMAN.indexOf(m[2].toUpperCase()) + 1;
+    k = BigInt(ROMAN.indexOf(m[2].toUpperCase()) + 1);
   }
-  const arabic = !!m && /^\d+$/.test(m[2]);
-  for (let i = k + 1; ; i++) {
-    const suffix = arabic || i > ROMAN.length ? String(i) : ROMAN[i - 1];
-    const cand = `${base.slice(0, 31 - suffix.length).trimEnd()} ${suffix}`;
+  for (let i = k + 1n; ; i++) {
+    const suffix = arabic || i > BigInt(ROMAN.length) ? String(i) : ROMAN[Number(i) - 1];
+    const cand = `${base.slice(0, Math.max(0, 31 - suffix.length)).trimEnd()} ${suffix}`.trim();
     if (!taken(cand)) return cand;
   }
 }
