@@ -3,7 +3,7 @@
  * Le temps est arrêté tant qu'une fenêtre est ouverte ; chaque choix est validé par le moteur.
  */
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, effortTotal, slotsOf, styleOf, type ArchId, type AudienceId, type PriceId, type StyleOption } from '../../content/hardware';
+import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, effortTotal, slotsOf, styleOf, type ArchId, type AudienceId, type PriceId, type SlotId, type StyleOption } from '../../content/hardware';
 import {
   styleOptions,
   researchItems,
@@ -35,6 +35,9 @@ import {
   phasePoints,
   unitCostOf,
   unitPriceOf,
+  recallCost,
+  shortageFactor,
+  shortageOf,
   type GameState,
   type InboxItem,
   type Product,
@@ -396,7 +399,7 @@ export function HardwareDialog({
   const draft = { ...product, parts, effort, style: null };
   const tech = phasePoints(draft, 1, eraOf(world, draft)).tech;
   const mods = modulesCost(product.arch, parts);
-  const unit = sw ? 0 : unitCostOf(draft);
+  const unit = sw ? 0 : Math.round(unitCostOf(draft) * shortageFactor(world, draft));
   const set = (i: number, v: number) =>
     setEffort((e) => {
       const next = [...e];
@@ -435,6 +438,7 @@ export function HardwareDialog({
                 <Icon name={ic(sl.icon)} size={15} />
               </span>
               {sl.label}
+              {!sw && shortageOf(world, sl.id as SlotId) > 0 && <span className="g-tag g-tag-warn">Pénurie +{Math.round(shortageOf(world, sl.id as SlotId) * 100)} %</span>}
             </h3>
             <div className="g-parts" role="group" aria-label={`${sl.label} : choix`}>
               {slotsOf(product.arch)[i]
@@ -661,20 +665,66 @@ export function ReleaseDialog({
 
 // ------------------------------------------------------------------ Messages
 
-export function InboxDialog({ item, readOnly, onAck }: { item: InboxItem; readOnly: boolean; onAck(): void }) {
+export function InboxDialog({
+  item,
+  world,
+  readOnly,
+  onAck,
+  onRecall,
+  onIgnore,
+}: {
+  item: InboxItem;
+  world: GameState;
+  readOnly: boolean;
+  onAck(): void;
+  onRecall(): void;
+  onIgnore(): void;
+}) {
   const deal = item.kind === 'report' && !!item.ref?.startsWith('c');
   const report = item.kind === 'report' && (!deal || item.title === 'Contrat livré');
+  const flawed = item.kind === 'recall' ? world.products.find((p) => p.id === item.ref && p.flaw === 'found') : undefined;
+  const cost = flawed ? recallCost(flawed) : 0;
+  const poor = !!flawed && world.cash < cost;
+  const kicker =
+    item.kind === 'rival'
+      ? 'Concurrent'
+      : item.kind === 'milestone'
+        ? 'Jalon'
+        : item.kind === 'line'
+          ? 'Gamme'
+          : item.kind === 'event'
+            ? 'Marché'
+            : item.kind === 'recall'
+              ? 'Défaut'
+              : item.kind === 'scandal'
+                ? 'Scandale'
+                : deal
+                  ? 'Contrat'
+                  : report
+                    ? 'Fin de vie'
+                    : 'Nouveauté';
   return (
     <Modal
-      kicker={item.kind === 'rival' ? 'Concurrent' : item.kind === 'milestone' ? 'Jalon' : item.kind === 'line' ? 'Gamme' : deal ? 'Contrat' : report ? 'Fin de vie' : 'Nouveauté'}
+      kicker={kicker}
       title={item.title}
       className="g-inbox"
       onClose={onAck}
-      onSubmit={onAck}
+      onSubmit={() => (flawed ? !readOnly && !poor && onRecall() : onAck())}
       footer={
-        <button type="submit" className="btn btn-primary" data-autofocus>
-          {readOnly ? 'Fermer' : 'Continuer'}
-        </button>
+        flawed ? (
+          <>
+            <button type="submit" className="btn btn-primary" data-autofocus disabled={readOnly || poor}>
+              Rappeler (−{eur(cost)})
+            </button>
+            <button type="button" className="btn" disabled={readOnly} onClick={onIgnore}>
+              Ignorer
+            </button>
+          </>
+        ) : (
+          <button type="submit" className="btn btn-primary" data-autofocus>
+            {readOnly ? 'Fermer' : 'Continuer'}
+          </button>
+        )
       }
     >
       {report && (
@@ -687,6 +737,7 @@ export function InboxDialog({ item, readOnly, onAck }: { item: InboxItem; readOn
           <li key={l}>{l}</li>
         ))}
       </ul>
+      {poor && <p className="g-sub">Pas assez d’argent pour rappeler.</p>}
     </Modal>
   );
 }

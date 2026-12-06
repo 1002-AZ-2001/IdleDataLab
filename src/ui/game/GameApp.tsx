@@ -37,6 +37,8 @@ import {
   tick,
   waitingDecision,
   ack,
+  ignoreFlaw,
+  recallProduct,
   type Contract,
   type Product,
   renameCompany,
@@ -406,8 +408,8 @@ export function GameApp({ session, updates }: Props) {
       )}
 
       {(() => {
-        // Nouvelles non bloquantes (concurrents et jalons) : la plus récente, dans l'ordre d'arrivée.
-        const news = s.inbox.filter((i) => i.kind === 'rival' || i.kind === 'milestone').reverse();
+        // Nouvelles non bloquantes (concurrents, jalons et événements du marché) : la plus récente, dans l'ordre d'arrivée.
+        const news = s.inbox.filter((i) => i.kind === 'rival' || i.kind === 'milestone' || i.kind === 'event').reverse();
         const n = news[0];
         if (!n) return null;
         return (
@@ -568,11 +570,22 @@ export function GameApp({ session, updates }: Props) {
         <InboxDialog
           key={action.item.id}
           item={action.item}
+          world={s}
           readOnly={readOnly}
           onAck={() => {
+            // Un rappel attend un choix : fermer la fenêtre la remet à plus tard (bouton principal), sans la valider.
+            if (action.item.kind === 'recall') return close();
             const id = action.item.id;
             if (!readOnly) session.run((w) => ack(w, id));
             setDialog('none');
+          }}
+          onRecall={() => {
+            const ref = action.item.ref!;
+            if (session.run((w) => recallProduct(w, ref))) setDialog('none');
+          }}
+          onIgnore={() => {
+            const ref = action.item.ref!;
+            if (session.run((w) => ignoreFlaw(w, ref))) setDialog('none');
           }}
         />
       )}
