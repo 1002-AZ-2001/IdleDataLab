@@ -522,8 +522,8 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
           </p>
           <p className="g-tastes small">
             {tastes
-              ? `Les ${aud.label.toLowerCase()} aiment : ${label(all.shapes, aud.shape)}, ${label(all.finishes, aud.finish)}, ${aud.colors.map((c) => label(all.colors, c)).join(' ou ')}, détail ${label(all.details, aud.detail)}.`
-              : `Goûts des ${aud.label.toLowerCase()} inconnus : sors un premier produit pour eux pour les découvrir.`}
+              ? `La clientèle ${aud.label} aime : ${label(all.shapes, aud.shape)}, ${label(all.finishes, aud.finish)}, ${aud.colors.map((c) => label(all.colors, c)).join(' ou ')}, détail ${label(all.details, aud.detail)}.`
+              : `Goûts de la clientèle ${aud.label} inconnus : sors-lui un premier produit pour les découvrir.`}
           </p>
         </div>
         <div className="g-style-opts">
@@ -540,8 +540,8 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
                 <button key={o.id} type="button" className="g-opt" aria-pressed={style[key] === o.id} disabled={readOnly} onClick={() => setStyle({ ...style, [key]: o.id })}>
                   <strong>{o.label}</strong>
                   <span>
-                    Design {o.design}
-                    {o.cost ? ` · ${eur(o.cost)}/u` : ''}
+                    <span className="nowrap">Design {o.design}</span>
+                    {o.cost ? <span className="nowrap"> · {eur(o.cost)}/u</span> : null}
                   </span>
                 </button>
               ))}

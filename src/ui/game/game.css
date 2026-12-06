@@ -76,7 +76,7 @@
 /* ------------------------------------------------------------------ Haut de l'écran */
 .g-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 540px) minmax(0, 1fr);
+  grid-template-columns: minmax(min-content, 1fr) minmax(320px, 540px) minmax(min-content, 1fr);
   grid-template-areas: 'brand card clock';
   gap: 1rem;
   align-items: start;
@@ -85,7 +85,7 @@
 .g-brand {
   grid-area: brand;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -446,7 +446,7 @@
 
 /* ------------------------------------------------------------------ Bureau */
 .g-bureau {
-  width: min(780px, calc(100vw - 32px));
+  width: min(840px, calc(100vw - 32px));
   max-width: none;
   height: min(86dvh, 760px);
 }
@@ -456,9 +456,9 @@
 }
 .g-tabs {
   display: flex;
-  gap: 0.25rem;
-  padding: 0 1rem;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 0 0.1rem;
+  padding: 0 0.75rem;
   border-bottom: 1px solid var(--line);
   flex: none;
 }
@@ -466,7 +466,7 @@
   appearance: none;
   border: 0;
   background: none;
-  padding: 0.5rem 0.7rem;
+  padding: 0.5rem 0.55rem;
   min-height: 2.75rem;
   color: var(--muted);
   font: inherit;
@@ -854,8 +854,8 @@
     width: 2.25rem;
   }
 }
-/* Barre du haut avec quatre icônes : le titre cède la place avant que les icônes ne touchent la carte. */
-@media (max-width: 1180px) {
+/* Barre du haut : le nom de l'entreprise cède la place avant que l'horloge ne manque de largeur. */
+@media (max-width: 1240px) {
   .g-brand h1 {
     display: none;
   }
@@ -2197,4 +2197,45 @@
     position: sticky;
     top: 0;
   }
+}
+
+/* Lot 9 : corrections d'interface. */
+.nowrap {
+  white-space: nowrap;
+}
+.g-h3-sub {
+  display: block;
+  font-weight: 400;
+  margin-top: 0.15rem;
+}
+.g-list.is-dense {
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+@media (max-width: 620px) {
+  /* Onglets du Bureau : grille de 4, icône au-dessus du libellé, sans défilement. */
+  .g-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 0.5rem;
+  }
+  .g-tab {
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.35rem 0.1rem;
+    font-size: 0.72rem;
+    min-width: 0;
+  }
+  .g-opts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .g-archs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.g-arch strong {
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
