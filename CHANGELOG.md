@@ -2,7 +2,7 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## [Non publié]
+## [0.13.0]
 
 - **Chronologie depuis 1970** : la partie commence en 1970, avec une calculatrice. L'horloge affiche l'année, et un bandeau annonce chaque nouvelle année.
   - **Architectures à leur date** : Calculatrice et Serveur (1970), Console (1972), OS (1974), Micro-ordinateur (1975), Supercalculateur (1976), Portable (1981), Smartphone (2007, usine).
