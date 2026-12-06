@@ -9,6 +9,7 @@ Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la releas
 - **Arbre de recherche** (onglet Recherche) : une branche par famille avec son icône et sa couleur, filtrable. Chaque composant demande le précédent de sa famille.
 - **Nom de l'entreprise** : choisi en recommençant une partie, modifiable à tout moment (en-tête ou onglet Partie), affiché dans les parts de marché et le journal.
 - Icônes redessinées et couleurs par famille (composants, onglets).
+- **Mise à jour en un clic activée** : la clé publique de signature est embarquée. Les paquets Linux de cette version et des suivantes sont signés ; à partir de la prochaine version, le jeu peut s'installer lui-même après vérification de la signature.
 - Une partie de la 0.16 s'ouvre sans perte : l'entreprise s'appelle « Mon entreprise », les produits déjà conçus gardent leurs trois composants et les recherches faites restent acquises.
 
 ## [0.16.0]
