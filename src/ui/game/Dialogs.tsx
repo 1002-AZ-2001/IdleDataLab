@@ -41,6 +41,7 @@ import {
 import { HYPE, type StandId } from '../../content/business';
 import { useModal } from '../common/ConfirmDialog';
 import { Icon, famStyle, type IconName } from '../common/Icon';
+import { Preview } from './Preview';
 
 const ic = (n: string) => n as IconName;
 
@@ -479,120 +480,7 @@ export function HardwareDialog({
 
 // ------------------------------------------------------------------ Style
 
-/** Aperçu du produit : boîtier de face (forme, couleur, finition, détail) ou écran d'accueil pour un OS. */
-export function Preview({ arch, style }: { arch: ArchId; style: Style }) {
-  const st = styleOf(arch);
-  const hex = st.colors.find((c) => c.id === style.color)?.hex ?? '#9aa1a9';
-  const finish = style.finish;
-  const detail = style.detail ?? 'aucun';
-  const gid = `g-fin-${arch}-${finish}`;
-  const detailLabel = detail !== 'aucun' ? `, ${st.details.find((d) => d.id === detail)?.label.toLowerCase()}` : '';
-  const label = `Aperçu : ${st.shapes.find((s) => s.id === style.shape)?.label}, ${st.colors.find((c) => c.id === style.color)?.label.toLowerCase()}, ${st.finishes.find((f) => f.id === finish)?.label.toLowerCase()}${detailLabel}.`;
-  if (arch === 'os') {
-    const radius = style.shape === 'compact' ? 10 : style.shape === 'tour' ? 18 : style.shape === 'plat' ? 0 : 2;
-    return (
-      <svg className="g-preview" viewBox="0 0 160 120" role="img" aria-label={label}>
-        <rect x={20} y={16} width={120} height={80} rx={6} fill="#2b2a33" />
-        <rect x={26} y={22} width={108} height={64} rx={2} fill={hex} />
-        <rect x={34} y={30} width={50} height={34} rx={radius / 3} fill="#fffaf1" opacity={style.shape === 'verre' ? 0.6 : 0.92} />
-        <rect x={34} y={30} width={50} height={7} rx={radius / 3} fill="#2b2a33" opacity={style.shape === 'plat' ? 0.1 : 0.25} />
-        {style.shape === 'verre' && <rect x={60} y={44} width={50} height={30} rx={4} fill="#ffffff" opacity={0.45} stroke="#ffffff" strokeOpacity={0.8} />}
-        {style.shape === 'tour' && <circle cx={110} cy={52} r={12} fill="#ffd23f" />}
-        {detail === 'bandes' && <circle cx={118} cy={36} r={7} fill="#ffd23f" stroke="#2b2a33" strokeWidth={1.5} />}
-        {detail === 'logo' && <path d="M112 34v8 M116 31v14 M120 34v8" stroke="#fffaf1" strokeWidth={2} strokeLinecap="round" />}
-        {detail === 'led' && <path d="M30 82h100" stroke="#5ee0ff" strokeWidth={3} strokeLinecap="round" />}
-        <rect x={26} y={78} width={108} height={8} fill="#2b2a33" opacity={0.35} />
-        <rect x={70} y={96} width={20} height={8} fill="#2b2a33" />
-        <rect x={56} y={104} width={48} height={4} rx={2} fill="#2b2a33" />
-        <text x={80} y={117} textAnchor="middle" fontSize={7} fill="#655c50">
-          {st.finishes.find((f) => f.id === finish)?.label}
-        </text>
-      </svg>
-    );
-  }
-  const sizes: Record<string, [number, number]> = { tour: [56, 100], compact: [70, 64], rack: [124, 34], toutenun: [104, 74], mini: [52, 40], ultrafin: [120, 18] };
-  const [w, h] = sizes[style.shape] ?? sizes.tour;
-  const x = 80 - w / 2;
-  const y = (style.shape === 'toutenun' ? 100 : 112) - h;
-  const rx = style.shape === 'compact' || style.shape === 'mini' ? 10 : style.shape === 'ultrafin' ? 6 : 4;
-  const clear = finish === 'translucide';
-  return (
-    <svg className="g-preview" viewBox="0 0 160 120" role="img" aria-label={label}>
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          {finish === 'alu' || finish === 'verre' ? (
-            <>
-              <stop offset="0" stopColor="#ffffff" stopOpacity={finish === 'verre' ? 0.75 : 0.55} />
-              <stop offset="0.45" stopColor="#ffffff" stopOpacity={0.05} />
-              <stop offset="0.6" stopColor="#ffffff" stopOpacity={finish === 'verre' ? 0.5 : 0.35} />
-              <stop offset="1" stopColor="#000000" stopOpacity={0.15} />
-            </>
-          ) : finish === 'metal' || finish === 'carbone' ? (
-            <>
-              <stop offset="0" stopColor="#ffffff" stopOpacity={0.25} />
-              <stop offset="1" stopColor="#000000" stopOpacity={finish === 'carbone' ? 0.45 : 0.2} />
-            </>
-          ) : (
-            <>
-              <stop offset="0" stopColor="#ffffff" stopOpacity={0.08} />
-              <stop offset="1" stopColor="#ffffff" stopOpacity={0.08} />
-            </>
-          )}
-        </linearGradient>
-        {finish === 'carbone' && (
-          <pattern id={`${gid}-weave`} width={6} height={6} patternUnits="userSpaceOnUse">
-            <path d="M0 0h3v3H0z M3 3h3v3H3z" fill="#000000" opacity={0.22} />
-          </pattern>
-        )}
-      </defs>
-      <ellipse cx={80} cy={114} rx={w / 2 + 10} ry={4} fill="#00000018" />
-      {style.shape === 'toutenun' && (
-        <>
-          <rect x={72} y={100} width={16} height={9} fill={hex} stroke="#00000055" />
-          <rect x={58} y={108} width={44} height={4} rx={2} fill={hex} stroke="#00000055" />
-        </>
-      )}
-      <rect x={x} y={y} width={w} height={h} rx={rx} fill={hex} fillOpacity={clear ? 0.55 : 1} stroke="#00000055" />
-      {clear && <rect x={x + 8} y={y + 8} width={w - 16} height={Math.max(4, h - 16)} rx={2} fill="#2b7a4b" opacity={0.45} />}
-      <rect x={x} y={y} width={w} height={h} rx={rx} fill={`url(#${gid})`} />
-      {finish === 'carbone' && <rect x={x} y={y} width={w} height={h} rx={rx} fill={`url(#${gid}-weave)`} />}
-      {finish === 'metal' &&
-        Array.from({ length: Math.floor(h / 6) }, (_, i) => <line key={i} x1={x + 3} x2={x + w - 3} y1={y + 4 + i * 6} y2={y + 4 + i * 6} stroke="#ffffff" strokeOpacity={0.12} />)}
-      {finish === 'bois' &&
-        Array.from({ length: Math.max(2, Math.floor(h / 9)) }, (_, i) => (
-          <path key={i} d={`M${x + 3} ${y + 5 + i * 9} q ${w / 4} 3 ${w / 2} 0 t ${w / 2 - 6} 0`} fill="none" stroke="#5a3a1a" strokeOpacity={0.28} />
-        ))}
-      {style.shape === 'toutenun' ? (
-        <rect x={x + 7} y={y + 7} width={w - 14} height={h - 20} rx={2} fill="#1d2430" />
-      ) : style.shape === 'rack' || style.shape === 'ultrafin' ? (
-        <>
-          <rect x={x + 8} y={y + h / 2 - 2} width={40} height={4} rx={2} fill="#00000040" />
-          <circle cx={x + w - 12} cy={y + h / 2} r={3} fill="#3ddc84" />
-        </>
-      ) : (
-        <>
-          <rect x={x + w / 2 - 12} y={y + 10} width={24} height={4} rx={2} fill="#00000040" />
-          <circle cx={x + w / 2} cy={y + h - 14} r={Math.min(5, h / 8)} fill="none" stroke="#00000055" strokeWidth={2} />
-          <circle cx={x + w / 2} cy={y + h - 14} r={1.6} fill="#3ddc84" />
-        </>
-      )}
-      {detail === 'bandes' && (
-        <>
-          <rect x={x + 5} y={y + 2} width={3} height={h - 4} fill="#ffffff" opacity={0.75} />
-          <rect x={x + 10} y={y + 2} width={3} height={h - 4} fill="#ffffff" opacity={0.75} />
-        </>
-      )}
-      {detail === 'logo' && <circle cx={x + w - 9} cy={y + 9} r={4} fill="none" stroke="#00000066" strokeWidth={1.5} />}
-      {detail === 'led' && (
-        <>
-          <rect x={x + 4} y={y + h - 4} width={w - 8} height={3} rx={1.5} fill="#5ee0ff" opacity={0.35} transform={`translate(0 1)`} />
-          <rect x={x + 6} y={y + h - 4} width={w - 12} height={1.6} rx={0.8} fill="#a8f2ff" />
-        </>
-      )}
-    </svg>
-  );
-}
-
+/** Fenêtre Esthétique : options propres au produit, aperçu dessiné (Preview.tsx) et goûts de la clientèle. */
 export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { world: GameState; product: Product; readOnly: boolean; onClose(): void; onConfirm(style: Style): void }) {
   const st = styleOptions(world, product.arch);
   const all = styleOf(product.arch);
@@ -600,7 +488,7 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
   const [style, setStyle] = useState<Style>({ shape: st.shapes[0].id, finish: st.finishes[0].id, color: st.colors[0].id, detail: st.details[0].id });
   const year = calYear(world);
   /** Options qui sortiront plus tard (affichées grisées, pour donner envie). */
-  const soon = (list: StyleOption[]) => list.filter((o) => (o.year ?? 0) > year).slice(0, 1);
+  const soon = (list: StyleOption[]) => list.filter((o) => !o.hidden && (o.year ?? 0) > year).slice(0, 1);
   const draft = { ...product, style };
   const design = phasePoints(draft, 2, eraOf(world, draft)).design;
   const sw = archDef(product.arch).software;
