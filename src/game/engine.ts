@@ -41,13 +41,14 @@ import {
   type StyleDef,
   type LocationDef,
   type LocationId,
+  DISCOUNTS,
   type DiscountPct,
   type PriceId,
   type Role,
   type UpgradeEffect,
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
-import { COMPANIES, LINE, RIVAL } from '../content/rivals';
+import { CANNIBAL, COMPANIES, LINE, RIVAL } from '../content/rivals';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -902,9 +903,52 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
     log(n, `Déception : « ${p.name} » était très attendu, ${num(lost)} fans s’en vont.`);
     msg += ` Déception : le public l’attendait mieux, −${num(lost)} fans.`;
   }
+  for (const a of n.products.filter((x) => x.status === 'market' && x.id !== p.id && cannibalizedBy(n, x)?.id === p.id)) {
+    inbox(n, 'report', a.id, `${a.name} vend moins`, [`Depuis la sortie de « ${p.name} ».`, 'Tu peux le solder ou le retirer.']);
+  }
   unlockArchs(n);
   checkMilestones(n);
   return done(n, msg);
+}
+
+/** Prix de vente effectif, solde compris (centimes). */
+export function salePrice(p: Product): number {
+  return Math.round((p.unitPrice * (100 - p.discount)) / 100);
+}
+
+/** Successeur de la même gamme, en vente et au moins aussi bien noté, qui fait baisser les ventes de `p` (lot 11). */
+export function cannibalizedBy(s: GameState, p: Product): Product | null {
+  if (p.releaseWeek === null) return null;
+  const line = p.line.toLowerCase();
+  return (
+    s.products.find(
+      (b) => b.id !== p.id && b.status === 'market' && b.line.toLowerCase() === line && b.releaseWeek !== null && b.releaseWeek > p.releaseWeek! && b.releaseWeek <= s.week && (b.score ?? 0) >= (p.score ?? 0),
+    ) ?? null
+  );
+}
+
+/** Solde un produit en vente : 0 → 20 %, puis 20 → 40 %. */
+export function discountProduct(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.status !== 'market') return fail('Ce produit n’est pas en vente.');
+  const next = DISCOUNTS.find((d) => d.pct > p0.discount);
+  if (!next) return fail('Ce produit est déjà soldé au maximum.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.discount = next.pct;
+  log(n, `« ${p.name} » soldé à −${next.pct} %.`);
+  return done(n);
+}
+
+/** Retire un produit du catalogue avant la fin de sa courbe de ventes. */
+export function retireProduct(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.status !== 'market') return fail('Ce produit n’est pas en vente.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  log(n, `« ${p.name} » retiré du catalogue.`);
+  retire(n, p);
+  return done(n);
 }
 
 export function ack(s: GameState, iid: string): Result {
@@ -1043,10 +1087,12 @@ export function tick(s: GameState): Result {
     const pr = PRICES.find((x) => x.id === q.price)!;
     const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
-    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus;
+    const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
+    const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
+    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus;
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
-    const revenue = units * q.unitPrice;
+    const revenue = units * salePrice(q);
     const cost = units * q.unitCost;
     const r = anonRivals(a, year) + n.rivals.filter((x) => x.arch === q.arch).reduce((t, x) => t + rivalUnits(x, n.week), 0);
     if (units) {
@@ -1057,16 +1103,7 @@ export function tick(s: GameState): Result {
     const f = Math.round(units * Math.max(0, (q.score ?? 0) - 5) * 0.5);
     q.fansGained += f;
     n.fans += f;
-    if (age + 1 >= SALES_CURVE.length) {
-      q.status = 'retired';
-      const t = productTotals(q);
-      log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-      inbox(n, 'report', q.id, `${q.name} : terminé !`, [
-        `${num(t.units)} unités vendues`,
-        `Bénéfice : ${eur(t.profit - devCostOf(n, q))}`,
-        `+${num(q.fansGained)} fans`,
-      ]);
-    }
+    if (age + 1 >= SALES_CURVE.length) retire(n, q);
   }
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
@@ -1087,6 +1124,14 @@ export function tick(s: GameState): Result {
     if (fresh.length) inbox(n, 'unlock', null, `${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
   }
   return done(n);
+}
+
+/** Fin de vie d'un produit (fin de la courbe de ventes ou retrait manuel) : statut, journal et rapport. */
+function retire(n: GameState, q: Product): void {
+  q.status = 'retired';
+  const t = productTotals(q);
+  log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues`, `Bénéfice : ${eur(t.profit - devCostOf(n, q))}`, `+${num(q.fansGained)} fans`]);
 }
 
 function review(n: GameState, p: Product): void {
