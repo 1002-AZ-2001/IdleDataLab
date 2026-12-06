@@ -1588,18 +1588,17 @@ export function drawEvents(year: number, startYear = START_YEAR): EventDraft[] {
   if (t < EVENT_DRAW.boom.share + EVENT_DRAW.slump.share) {
     const boom = t < EVENT_DRAW.boom.share;
     const d = boom ? EVENT_DRAW.boom : EVENT_DRAW.slump;
-    const arch = pick(
-      ARCHS.filter((a) => a.year <= year),
-      r,
-    );
+    const archs = ARCHS.filter((a) => a.year <= year);
+    // Partie importée qui commence avant le premier produit : rien à toucher.
+    if (!archs.length) return [];
+    const arch = pick(archs, r);
     const lines = [`${effectText('market', arch.id, d.value)} pendant ${d.weeks} semaines.`];
     return [{ id: `e${year}`, kind: 'market', target: arch.id, value: d.value, weeks: d.weeks, title: `${pick(boom ? EVENT_NAMES.boom : EVENT_NAMES.slump, nameR)} (${arch.label})`, lines }];
   }
   const d = EVENT_DRAW.shortage;
-  const fam = pick(
-    Object.values(SLOT_DEFS).filter((sl) => sl.parts.some((c) => c.year <= year)),
-    r,
-  );
+  const fams = Object.values(SLOT_DEFS).filter((sl) => sl.parts.some((c) => c.year <= year));
+  if (!fams.length) return [];
+  const fam = pick(fams, r);
   const weeks = d.minWeeks + Math.floor(seeded(`event:${year}:weeks`) * (d.maxWeeks - d.minWeeks + 1));
   const target = fam.id as SlotId;
   const lines = [`${effectText('shortage', target, d.value)} pendant ${weeks} semaines.`];

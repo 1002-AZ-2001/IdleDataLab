@@ -1777,4 +1777,10 @@ describe('lot 12 : événements du marché', () => {
     expect(ok(releaseProduct(renamed(b, bad), bad, 'juste')).products[0].flawWeek).toBe(p1.flawWeek);
     expect(ok(releaseProduct(renamed(b, good), good, 'juste')).products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
   });
+
+  it('année d’avant le premier produit ou composant (sauvegarde importée) : aucun petit événement, pas d’erreur', () => {
+    for (let y = 1901; y < 1970; y++) expect(() => drawEvents(y, 1900)).not.toThrow();
+    expect(Array.from({ length: 69 }, (_, i) => drawEvents(1901 + i, 1900)).flat()).toEqual([]);
+  });
 });
+
