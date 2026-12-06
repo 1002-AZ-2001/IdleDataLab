@@ -75,6 +75,14 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 9 — Vitrine : esthétique propre à chaque produit (fait, 0.18)
+
+- Chaque produit matériel a ses formes, finitions et détails datés (dates sourcées dans la conception du lot 9) et son dessin d'aperçu. Les options qui portent les goûts des clientèles existent partout dès la sortie du produit, sous un nom adapté.
+- Les options génériques de la 0.17 restent reconnues (cachées) : aucune perte pour une partie en cours, sauvegarde toujours v8.
+- Corrections d'interface : onglets du Bureau sans défilement (grille de 4 sur téléphone), en-tête sur une ligne, noms d'architecture et prix non coupés, journal homogène, texte des goûts corrigé.
+
+Équilibrage simulé (même bot, 40 ans) : 55,3 M€ en 2000 sans investissement, comme la 0.17 (options de base inchangées).
+
 ## Lot 8 — Atelier : composants, esthétique, arbre de recherche, nom (fait, 0.17)
 
 - Emplacements par architecture : stockage, graphique, son, alimentation, batterie, écran, connectique (dates sourcées dans la conception du lot 8). La Technique est ramenée à 3 emplacements, l'effort vaut 2 crans par emplacement.

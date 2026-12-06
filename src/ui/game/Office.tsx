@@ -252,9 +252,8 @@ function Stats({ world, onNew, readOnly }: { world: GameState; onNew(): void; re
             <section key={p.id} className="g-chart">
               <h3>
                 <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
-                <span className="g-sub">
-                  {' '}
-                  · {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()} {eur(p.unitPrice)}
+                <span className="g-sub g-h3-sub">
+                  {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()} {eur(p.unitPrice)}
                   {p.status === 'retired' ? ' · terminé' : ''}
                 </span>
               </h3>
@@ -777,7 +776,7 @@ function Journal({ world }: { world: GameState }) {
           ))}
       </ol>
       <h3>Dernières écritures</h3>
-      <ul className="g-list">
+      <ul className="g-list is-dense">
         {world.ledger
           .slice(-16)
           .reverse()

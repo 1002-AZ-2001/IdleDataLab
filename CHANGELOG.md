@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.18.0]
+
+- **Esthétique propre à chaque produit** : la calculatrice se choisit à imprimante, de poche, de bureau, scientifique (1972) ou graphique (1985), avec étui simili-cuir et cellule solaire (1976). Le micro-ordinateur gagne le kit (1975), le clavier intégré, le tout-en-un (1977), la tour (1987) et le mini PC (2013). Console (borne d'arcade, cartouches, portable, hybride), serveur (mini-ordinateur, baie 19 pouces, lames), supercalculateur (banc circulaire, bain liquide, grappe de PC), portable (à clapet, notebook, netbook, ultra-fin) et smartphone (tactile, durci, phablette, pliable) ont aussi leurs options et leurs détails.
+- **Aperçu dessiné** pour chaque forme de chaque produit, avec la finition et le détail choisis.
+- Les goûts des clientèles restent atteignables sur chaque produit. Une partie de la 0.17 s'ouvre sans perte : les produits déjà conçus gardent leur style.
+- **Interface** : les onglets du Bureau ne sont plus coupés (grille de 4 sur téléphone), l'en-tête tient sur une ligne, les noms d'architecture et les prix ne sont plus coupés au milieu, le journal a une taille de texte homogène, et le texte des goûts est corrigé (« La clientèle Bureau aime… »).
+
 ## [0.17.0]
 
 - **Nouveaux composants**, selon l'architecture : stockage (bande, disquette, disque dur, CD-ROM, SSD), graphique, son, alimentation, batterie, écran et connectique, datés de 1970 à 2020. Une calculatrice a un écran et une batterie, une console un graphique et un son, un portable un écran et une batterie… Les crans d'effort suivent : 2 par emplacement.

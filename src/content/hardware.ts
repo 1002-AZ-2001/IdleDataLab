@@ -633,6 +633,8 @@ export interface StyleOption {
   cost: number;
   /** Année (calendrier) où l'option apparaît ; absente = dès le début. */
   year?: number;
+  /** Option d'une ancienne version : reconnue (sauvegardes, calculs) mais plus proposée. */
+  hidden?: boolean;
 }
 
 export interface StyleDef {
@@ -682,33 +684,116 @@ export function styleOf(arch: ArchId): StyleDef {
         { id: 'led', label: 'Animations', design: 16, cost: 300, year: 1995 },
       ],
     };
+  const cat = HW_STYLES[arch];
+  // Options génériques de la 0.17 absentes du catalogue : gardées cachées pour les produits déjà conçus.
+  const keep = (own: StyleOption[], legacy: StyleOption[]) => [...own, ...legacy.filter((o) => !own.some((x) => x.id === o.id)).map((o) => ({ ...o, hidden: true }))];
   return {
-    shapes: [
-      { id: 'tour', label: 'Tour', design: 15, cost: 3_000 },
-      { id: 'compact', label: 'Compact', design: 22, cost: 4_500 },
-      { id: 'rack', label: 'Rack', design: 18, cost: 6_000 },
-      { id: 'toutenun', label: 'Tout-en-un', design: 20, cost: 5_000, year: 1977 },
-      { id: 'mini', label: 'Mini', design: 24, cost: 4_000, year: 1990 },
-      { id: 'ultrafin', label: 'Ultra-fin', design: 30, cost: 9_000, year: 2008 },
-    ],
-    finishes: [
-      { id: 'plastique', label: 'Plastique', design: 10, cost: 0 },
-      { id: 'metal', label: 'Métal brossé', design: 20, cost: 4_000 },
-      { id: 'alu', label: 'Aluminium', design: 32, cost: 11_000 },
-      { id: 'bois', label: 'Bois', design: 14, cost: 2_500 },
-      { id: 'translucide', label: 'Translucide', design: 26, cost: 3_000, year: 1998 },
-      { id: 'carbone', label: 'Carbone', design: 30, cost: 9_000, year: 2005 },
-      { id: 'verre', label: 'Verre', design: 34, cost: 12_000, year: 2012 },
-    ],
+    shapes: keep(cat.shapes, LEGACY_HW.shapes),
+    finishes: keep(cat.finishes, LEGACY_HW.finishes),
     colors: COLORS,
-    details: [
-      { id: 'aucun', label: 'Aucun', design: 0, cost: 0 },
-      { id: 'bandes', label: 'Bandes', design: 6, cost: 500 },
-      { id: 'logo', label: 'Logo gravé', design: 10, cost: 1_500 },
-      { id: 'led', label: 'Éclairage LED', design: 16, cost: 3_000, year: 2010 },
-    ],
+    details: keep(cat.details, LEGACY_HW.details),
   };
 }
+
+const o = (id: string, label: string, design: number, cost: number, year?: number): StyleOption => (year === undefined ? { id, label, design, cost } : { id, label, design, cost, year });
+
+/** Options de base (porteuses des goûts des clientèles) : mêmes valeurs partout, libellé propre à chaque produit. */
+const base = {
+  tour: (label: string) => o('tour', label, 15, 3_000),
+  compact: (label: string) => o('compact', label, 22, 4_500),
+  rack: (label: string) => o('rack', label, 18, 6_000),
+  plastique: (label = 'Plastique') => o('plastique', label, 10, 0),
+  metal: (label = 'Métal') => o('metal', label, 20, 4_000),
+  alu: (label = 'Aluminium') => o('alu', label, 32, 11_000),
+  aucun: () => o('aucun', 'Aucun', 0, 0),
+  bandes: (label = 'Bandes') => o('bandes', label, 6, 500),
+  logo: (label = 'Logo gravé') => o('logo', label, 10, 1_500),
+};
+
+/** Catalogue générique du matériel en 0.17 (repris pour les anciennes sauvegardes). */
+const LEGACY_HW: Pick<StyleDef, 'shapes' | 'finishes' | 'details'> = {
+  shapes: [
+    base.tour('Tour'),
+    base.compact('Compact'),
+    base.rack('Rack'),
+    o('toutenun', 'Tout-en-un', 20, 5_000, 1977),
+    o('mini', 'Mini', 24, 4_000, 1990),
+    o('ultrafin', 'Ultra-fin', 30, 9_000, 2008),
+  ],
+  finishes: [
+    base.plastique(),
+    base.metal('Métal brossé'),
+    base.alu(),
+    o('bois', 'Bois', 14, 2_500),
+    o('translucide', 'Translucide', 26, 3_000, 1998),
+    o('carbone', 'Carbone', 30, 9_000, 2005),
+    o('verre', 'Verre', 34, 12_000, 2012),
+  ],
+  details: [base.aucun(), base.bandes(), base.logo(), o('led', 'Éclairage LED', 16, 3_000, 2010)],
+};
+
+/**
+ * Esthétique propre à chaque produit matériel (lot 9). Dates d'apparition sourcées dans
+ * docs/superpowers/specs/2026-12-06-lot9-vitrine-design.md : HP-35 (1972), Sharp EL-8026 (1976),
+ * Casio fx-7000G (1985), IBM PS/2 (1987), Intel NUC (2013), Channel F (1976), Microvision (1979),
+ * Atari 2600 (1977), Rumble Pak (1997), Switch (2017), RLX (2001), Cray-1 (1976), Cray-2 (1985),
+ * Beowulf (1994), GRiD Compass (1982), Compaq LTE (1989), PowerBook G4 (2003), Eee PC (2007),
+ * MacBook Air (2008), Galaxy Note (2011), iPhone 5s (2013), Royole FlexPai (2018).
+ */
+const HW_STYLES: Record<Exclude<ArchId, 'os'>, Pick<StyleDef, 'shapes' | 'finishes' | 'details'>> = {
+  calc: {
+    shapes: [base.tour('À imprimante'), base.compact('De poche'), base.rack('De bureau'), o('scientifique', 'Scientifique', 24, 5_000, 1972), o('graphique', 'Graphique', 30, 9_000, 1985)],
+    finishes: [base.plastique(), base.metal('Métal brossé'), base.alu(), o('cuir', 'Étui simili-cuir', 14, 2_000), o('translucide', 'Translucide', 26, 3_000, 1998)],
+    details: [base.aucun(), base.bandes('Touches colorées'), base.logo(), o('solaire', 'Cellule solaire', 16, 2_500, 1976)],
+  },
+  pc: {
+    shapes: [
+      base.tour('Grand boîtier'),
+      base.compact('Compact'),
+      base.rack('Boîtier horizontal'),
+      o('kit', 'En kit', 12, 1_500, 1975),
+      o('clavier', 'Clavier intégré', 20, 4_000, 1977),
+      o('toutenun', 'Tout-en-un', 20, 5_000, 1977),
+      o('tourpc', 'Tour', 24, 5_000, 1987),
+      o('mini', 'Mini PC', 24, 4_000, 2013),
+    ],
+    finishes: LEGACY_HW.finishes,
+    details: LEGACY_HW.details,
+  },
+  console: {
+    shapes: [base.tour('Console de salon'), base.compact('Console compacte'), base.rack('Borne d’arcade'), o('cartouche', 'À cartouches', 20, 3_500, 1976), o('poche', 'Portable', 24, 4_000, 1979), o('hybride', 'Hybride', 32, 8_000, 2017)],
+    finishes: [base.plastique(), base.metal(), base.alu(), o('bois', 'Façade bois', 14, 2_500, 1977), o('translucide', 'Translucide', 26, 3_000, 1998)],
+    details: [base.aucun(), base.bandes('Bandes colorées'), base.logo(), o('vibrations', 'Vibrations', 16, 2_000, 1997)],
+  },
+  server: {
+    shapes: [base.tour('Tour serveur'), base.compact('Mini-ordinateur'), base.rack('Baie 19 pouces'), o('lames', 'Lames', 30, 9_000, 2001)],
+    finishes: [base.plastique(), base.metal(), base.alu(), o('grille', 'Façade grillagée', 16, 2_500)],
+    details: [base.aucun(), base.bandes(), base.logo(), o('voyants', 'Voyants d’état', 12, 1_000)],
+  },
+  supercalc: {
+    shapes: [base.tour('Armoire'), base.compact('Banc circulaire'), base.rack('Rangée de baies'), o('bain', 'Bain liquide', 28, 9_000, 1985), o('grappe', 'Grappe de PC', 26, 5_000, 1994)],
+    finishes: [base.plastique(), base.metal(), base.alu(), o('panneaux', 'Panneaux colorés', 18, 3_000)],
+    details: [base.aucun(), base.bandes(), base.logo(), o('banquette', 'Banquette', 14, 2_000, 1976)],
+  },
+  portable: {
+    shapes: [
+      base.tour('Grand écran'),
+      base.compact('Transportable'),
+      base.rack('Durci'),
+      o('clapet', 'À clapet', 20, 4_000, 1982),
+      o('notebook', 'Notebook', 24, 5_000, 1989),
+      o('netbook', 'Netbook', 18, 2_500, 2007),
+      o('ultrafin', 'Ultra-fin', 30, 9_000, 2008),
+    ],
+    finishes: [base.plastique(), base.metal(), base.alu(), o('translucide', 'Translucide', 26, 3_000, 1998), o('carbone', 'Carbone', 30, 9_000, 2005)],
+    details: [base.aucun(), base.bandes(), base.logo(), o('retro', 'Clavier rétroéclairé', 16, 2_500, 2003)],
+  },
+  mobile: {
+    shapes: [base.tour('Grand format'), base.compact('Tactile'), base.rack('Durci'), o('phablette', 'Phablette', 26, 5_000, 2011), o('pliable', 'Pliable', 34, 12_000, 2018)],
+    finishes: [base.plastique(), base.metal(), base.alu(), o('verre', 'Dos en verre', 34, 12_000)],
+    details: [base.aucun(), base.bandes('Coque colorée'), base.logo(), o('empreinte', 'Lecteur d’empreintes', 16, 2_500, 2013)],
+  },
+};
 
 /** Phases de développement : conception (après le choix de l'architecture), prototype (après le matériel), finitions (après le style). */
 export const PHASES = [

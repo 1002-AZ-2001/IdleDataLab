@@ -797,7 +797,7 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], effor
 export function styleOptions(s: GameState, arch: ArchId): StyleDef {
   const y = calYear(s);
   const st = styleOf(arch);
-  const ok = (o: { year?: number }) => (o.year ?? START_YEAR) <= y;
+  const ok = (o: { year?: number; hidden?: boolean }) => !o.hidden && (o.year ?? START_YEAR) <= y;
   return { shapes: st.shapes.filter(ok), finishes: st.finishes.filter(ok), colors: st.colors, details: st.details.filter(ok) };
 }
 
