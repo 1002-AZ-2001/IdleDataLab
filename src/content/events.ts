@@ -100,8 +100,8 @@ export const HISTORIC_EVENTS: HistoricEvent[] = [
 /** Tirage annuel des petits événements (les années sans événement historique). */
 export const EVENT_DRAW = {
   chance: 0.6,
-  boom: { share: 0.4, value: 1.2, weeks: 24 },
-  slump: { share: 0.3, value: 0.85, weeks: 24 },
+  boom: { share: 0.5, value: 1.2, weeks: 24 },
+  slump: { share: 0.2, value: 0.85, weeks: 24 },
   shortage: { share: 0.3, value: 0.4, minWeeks: 12, maxWeeks: 24 },
 } as const;
 
