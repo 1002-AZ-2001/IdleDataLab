@@ -12,7 +12,7 @@ Chaque produit suit les mêmes étapes :
 2. **Conception** (2 semaines) : des bulles bleues (Technique) et orange (Design) sortent de l'écran du fondateur.
 3. **Composants** : un composant par emplacement et 2 crans d'effort par emplacement à répartir. Toutes les machines ont un processeur, une mémoire et une carte mère ; chaque architecture ajoute les siens (voir le tableau ci-dessous). Pour un OS : noyau, pilotes, interface. De meilleurs composants sortent au fil des ans ; il faut les rechercher.
 4. **Prototype** (3 semaines).
-5. **Esthétique** : forme, finition, couleur et détail (bandes, logo gravé, éclairage LED…), avec un aperçu. De nouvelles options apparaissent selon l'époque. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
+5. **Esthétique** : forme, finition, couleur et détail, propres à chaque produit et dessinés dans l'aperçu (une calculatrice de poche, scientifique ou graphique ; un micro-ordinateur en kit, à clavier intégré ou en tour ; une borne d'arcade ; une baie de serveurs ; un portable à clapet ; un smartphone pliable…). De nouvelles options apparaissent selon l'époque. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
 6. **Finitions** (2 semaines).
 7. **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix (bas, juste, premium), puis les ventes montent et redescendent pendant 20 semaines, en barres vertes (recettes) et rouges (fabrication). Un rapport « Terminé ! » résume les ventes, le bénéfice et les fans gagnés.
 

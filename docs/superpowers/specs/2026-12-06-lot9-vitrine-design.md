@@ -95,3 +95,12 @@ Choix laissés au constructeur : valeurs exactes de Design et de coût des optio
 - Pliable, 2018 : [Royole FlexPai](https://en.wikipedia.org/wiki/Royole_FlexPai).
 - Lecteur d'empreintes, 2013 : [iPhone 5s, Apple](https://www.apple.com/newsroom/2013/09/10Apple-Announces-iPhone-5s-The-Most-Forward-Thinking-Smartphone-in-the-World/).
 - Translucide, 1998, et options sans date : repères d'époque non sourcés un par un (déjà présents en 0.17).
+
+## Résultat (après construction)
+
+- Catalogues et options cachées conformes au tableau ; 3 tests dédiés (options de base, catalogues et dates, compatibilité 0.17).
+- Dessins : `src/ui/game/Preview.tsx`, 40 formes dessinées ; les options cachées gardent le boîtier générique.
+- Choix du constructeur : le prototype isométrique du Garage n'est pas redessiné (il prend déjà la taille de chaque architecture) ; seule la fenêtre Esthétique reçoit les nouveaux dessins.
+- Interface corrigée : onglets du Bureau (passage à la ligne, grille de 4 sous 620 px), en-tête sur une ligne (carte centrale flexible de 320 à 540 px, nom masqué sous 1240 px), architectures sur 2 colonnes sous 420 px avec césure, prix des options insécables, options sur 2 colonnes sous 620 px, journal homogène, sous-titre des produits en statistiques, phrase des goûts.
+- Vérifié dans le navigateur à 1425, 1280 et 375 px (toutes les fenêtres et tous les onglets) et à 13 largeurs pour l'en-tête : aucun débordement de page.
+- Robot 40 ans : 55,3 M€ en 2000 sans investissement, 59,6 M€ avec les investissements productifs (identique à la 0.17).
