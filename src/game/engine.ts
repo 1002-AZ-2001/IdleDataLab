@@ -29,6 +29,9 @@ import {
   WEEKS_PER_MONTH,
   WEEKS_PER_YEAR,
   slotsOf,
+  CORE_SLOT_DEFS,
+  RESEARCH_FAMILIES,
+  effortTotal,
   styleOf,
   type ArchDef,
   type ArchId,
@@ -53,6 +56,8 @@ export interface Style {
   shape: string;
   finish: string;
   color: string;
+  /** Détail (lot 8) ; absent sur les produits plus anciens. */
+  detail?: string;
 }
 
 export interface Review {
@@ -185,6 +190,8 @@ export interface Employee {
 
 export interface GameState {
   version: number;
+  /** Nom de l’entreprise du joueur (lot 8), modifiable à tout moment. */
+  companyName: string;
   week: number;
   cash: number;
   fans: number;
@@ -266,7 +273,7 @@ export function calYear(s: GameState): number {
 
 /** Technique des meilleurs composants sortis cette année-là (processeur + mémoire + carte mère). */
 export function eraTech(year: number): number {
-  return slotsOf('pc').reduce((a, sl) => a + Math.max(...sl.parts.filter((c) => c.year <= year).map((c) => c.tech)), 0);
+  return CORE_SLOT_DEFS.reduce((a, sl) => a + Math.max(...sl.parts.filter((c) => c.year <= year).map((c) => c.tech)), 0);
 }
 
 /** Composants offerts : ceux qui existent déjà au début de la chronologie. */
@@ -320,9 +327,10 @@ function getP(n: GameState, id: string): Product {
 
 // ------------------------------------------------------------------ Création
 
-export function createGame(): GameState {
+export function createGame(name = 'Mon entreprise'): GameState {
   const n: GameState = {
     version: GAME_VERSION,
+    companyName: name,
     week: 1,
     cash: START_CASH,
     fans: 0,
@@ -476,7 +484,7 @@ export function researchItems(s: GameState): ResearchItem[] {
     const doneA = s.archs.includes(a.id);
     items.push({ id: `arch:${a.id}`, kind: 'arch', label: a.label, blurb: a.blurb, group: '', cost: a.research, state: doneA ? 'done' : lock ? 'locked' : 'ready', lock: doneA ? null : lock });
   }
-  for (const sl of [...slotsOf('pc'), ...slotsOf('os')]) {
+  for (const sl of RESEARCH_FAMILIES) {
     for (const c of sl.parts.filter((x) => !freePart(x))) {
       const id = `part:${c.id}`;
       const doneP = s.researched.includes(id);
@@ -747,7 +755,8 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], effor
     if (!partsAvailable(s, p0.arch, i).some((c) => c.id === parts[i])) return fail(`${slots[i].label} : composant indisponible.`);
     if (!Number.isInteger(effort[i]) || effort[i] < 0 || effort[i] > EFFORT.max) return fail(`Effort de 0 à ${EFFORT.max} par emplacement.`);
   }
-  if (effort.reduce((a, v) => a + v, 0) !== EFFORT.total) return fail(`Répartis exactement ${EFFORT.total} crans d’effort.`);
+  const total = effortTotal(slots.length);
+  if (effort.reduce((a, v) => a + v, 0) !== total) return fail(`Répartis exactement ${total} crans d’effort.`);
   const extra = modulesCost(p0.arch, parts);
   if (extra > 0 && s.cash < extra) return fail(`Il manque ${eur(extra - s.cash)} pour ces modules.`);
   const n = clone(s);
@@ -984,7 +993,7 @@ export function tick(s: GameState): Result {
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
     const y = calYear(n);
-    const fresh = [...slotsOf('pc'), ...slotsOf('os')].flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
+    const fresh = RESEARCH_FAMILIES.flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
     log(n, `${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);
     if (fresh.length) inbox(n, 'unlock', null, `${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
   }

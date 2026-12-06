@@ -2,7 +2,7 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { ALL_PARTS, ARCHS, AUDIENCES, EFFORT, GAME_VERSION, effortTotal, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { INVESTMENTS, MILESTONES } from '../content/career';
@@ -73,7 +73,7 @@ function migrate(raw: unknown): unknown {
     const archs = Array.isArray(w.archs) ? (w.archs as string[]) : [];
     const researched = [
       ...ARCHS.filter((a) => a.research > 0 && archs.includes(a.id)).map((a) => `arch:${a.id}`),
-      ...ALL_PARTS.filter((c) => legacyYear(c.id) > 1 && legacyYear(c.id) <= year).map((c) => `part:${c.id}`),
+      ...ALL_PARTS.filter((c) => /^(cpu|ram|mb|k|d|u)\d+$/.test(c.id) && legacyYear(c.id) > 1 && legacyYear(c.id) <= year).map((c) => `part:${c.id}`),
     ];
     const staff = Array.isArray(w.staff) ? w.staff.map((e) => (typeof e === 'object' && e ? { role: 'ingenieur', research: 0, trained: 0, ...e } : e)) : w.staff;
     w = { ...w, version: 3, rp: 0, researched, staff };
@@ -94,6 +94,7 @@ function migrate(raw: unknown): unknown {
     w = { ...w, version: 6, products, rivals: [] };
   }
   if (w.version === 6) w = { ...w, version: 7, milestones: [], investments: [], bought: {} };
+  if (w.version === 7) w = { ...w, version: 8, companyName: 'Mon entreprise' };
   return w;
 }
 
@@ -128,6 +129,8 @@ function checkWorld(raw: unknown): GameState {
   unique(staff, 'L’équipe');
   if (staff.length > loc.seats) throw new E('Trop d’employés pour ce lieu');
   int(w.week, 'La semaine', 1, 100_000);
+  const company = str(w.companyName, 'Le nom de l’entreprise', 30);
+  if (!company.trim() || company !== company.trim() || /[\r\n]/.test(company)) throw new E('Le nom de l’entreprise invalide');
   int(w.cash, 'La trésorerie');
   int(w.fans, 'Les fans', 0);
   int(w.best, 'Le record', 0);
@@ -168,9 +171,11 @@ function checkWorld(raw: unknown): GameState {
     const slots = slotsOf(arch);
     if (p.parts !== null) {
       const parts = list(p.parts, 'Les composants');
-      if (parts.length !== slots.length || parts.some((id, i) => !slots[i].parts.some((c) => c.id === id))) throw new E('Un composant est inconnu');
+      // Un produit matériel d'avant le lot 8 garde ses trois pièces (processeur, mémoire, carte mère).
+      const legacy = arch !== 'os' && parts.length === 3;
+      if ((parts.length !== slots.length && !legacy) || parts.some((id, i) => !slots[i].parts.some((c) => c.id === id))) throw new E('Un composant est inconnu');
       const effort = list(p.effort, 'L’effort').map((v) => int(v, 'L’effort', 0, EFFORT.max));
-      if (effort.length !== slots.length || effort.reduce((a, v) => a + v, 0) !== EFFORT.total) throw new E('L’effort est invalide');
+      if (effort.length !== parts.length || effort.reduce((a, v) => a + v, 0) !== effortTotal(parts.length)) throw new E('L’effort est invalide');
     }
     if (p.style !== null) {
       const st = obj(p.style, 'Le style');
@@ -178,6 +183,7 @@ function checkWorld(raw: unknown): GameState {
       oneOf(st.shape, 'La forme', def.shapes.map((x) => x.id));
       oneOf(st.finish, 'La finition', def.finishes.map((x) => x.id));
       oneOf(st.color, 'La couleur', def.colors.map((x) => x.id));
+      if (st.detail !== undefined) oneOf(st.detail, 'Le détail', def.details.map((x) => x.id));
     }
     const needsParts = !['conception', 'needHardware'].includes(status);
     const needsStyle = ['finitions', 'review', 'market', 'retired'].includes(status);
@@ -286,7 +292,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

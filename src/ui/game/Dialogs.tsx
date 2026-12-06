@@ -3,7 +3,7 @@
  * Le temps est arrêté tant qu'une fenêtre est ouverte ; chaque choix est validé par le moteur.
  */
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, slotsOf, styleOf, type ArchId, type AudienceId, type PriceId } from '../../content/hardware';
+import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, effortTotal, slotsOf, styleOf, type ArchId, type AudienceId, type PriceId } from '../../content/hardware';
 import {
   affinityKnown,
   announcedRivals,
@@ -281,7 +281,8 @@ export function HardwareDialog({
   const slots = slotsOf(product.arch);
   const sw = archDef(product.arch).software;
   const [parts, setParts] = useState<string[]>(() => slots.map((_, i) => partsAvailable(world, product.arch, i).at(-1)!.id));
-  const [effort, setEffort] = useState<number[]>(() => slots.map(() => EFFORT.total / slots.length));
+  const total = effortTotal(slots.length);
+  const [effort, setEffort] = useState<number[]>(() => slots.map(() => EFFORT.perSlot));
   const year = calYear(world);
   const next = nextPartYear(world);
   // Par emplacement : les 3 meilleurs composants disponibles, ceux à rechercher et ceux de la prochaine sortie.
@@ -290,7 +291,7 @@ export function HardwareDialog({
     return new Set([...avail, ...sl.parts.filter((c) => !partsAvailable(world, product.arch, i).includes(c) && (c.year <= year || c.year === next))].map((c) => c.id));
   });
   const used = effort.reduce((a, v) => a + v, 0);
-  const left = EFFORT.total - used;
+  const left = total - used;
   const draft = { ...product, parts, effort, style: null };
   const tech = phasePoints(draft, 1, eraOf(world, draft)).tech;
   const mods = modulesCost(product.arch, parts);
@@ -299,7 +300,7 @@ export function HardwareDialog({
     setEffort((e) => {
       const next = [...e];
       const target = v === e[i] ? v - 1 : v;
-      next[i] = Math.max(0, Math.min(EFFORT.max, target, e[i] + (EFFORT.total - e.reduce((a, x) => a + x, 0))));
+      next[i] = Math.max(0, Math.min(EFFORT.max, target, e[i] + (total - e.reduce((a, x) => a + x, 0))));
       return next;
     });
   const can = !readOnly && left === 0 && (mods === 0 || world.cash >= mods);
@@ -369,7 +370,7 @@ export function HardwareDialog({
         ))}
       </div>
       <p className="g-points" aria-live="polite">
-        {Array.from({ length: EFFORT.total }, (_, i) => (
+        {Array.from({ length: total }, (_, i) => (
           <i key={i} className={i < used ? 'on' : ''} aria-hidden="true" />
         ))}
         <span>{left ? `${left} cran${left > 1 ? 's' : ''} à placer` : 'Tout l’effort est réparti'}</span>

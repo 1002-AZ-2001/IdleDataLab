@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR } from '../src/content/hardware';
+import { PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   baseScore,
@@ -51,7 +51,11 @@ function buildPc(s: GameState, name: string, parts = ['cpu2', 'ram2', 'mb2'], ef
   let n = ok(startProduct(s, 'pc', audience, name));
   const id = devProduct(n)!.id;
   n = ticks(n, PHASES[0].weeks);
-  n = ok(chooseHardware(n, id, parts, effort));
+  // Lot 8 : le micro-ordinateur a 6 emplacements ; on complète avec les composants de 1970 et 2 crans chacun.
+  const slots = slotsOf('pc');
+  const full = slots.map((sl, i) => parts[i] ?? sl.parts[0].id);
+  const eff = slots.map((_, i) => effort[i] ?? 2);
+  n = ok(chooseHardware(n, id, full, eff));
   n = ticks(n, PHASES[1].weeks);
   n = ok(chooseStyle(n, id, style));
   n = ticks(n, PHASES[2].weeks);
@@ -75,14 +79,14 @@ describe('développement', () => {
     let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     const id = devProduct(s)!.id;
     expect(s.products[0].status).toBe('conception');
-    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(false);
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]).ok).toBe(false);
     s = ticks(s, PHASES[0].weeks);
     expect(s.products[0].status).toBe('needHardware');
     expect(waitingDecision(s)).toBe(true);
     expect(nextAction(s).kind).toBe('hardware');
-    expect(chooseHardware(s, id, ['cpu3', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(false); // pas encore sorti
-    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [4, 4, 0]).ok).toBe(false); // 8 crans
-    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]));
+    expect(chooseHardware(s, id, ['cpu3', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]).ok).toBe(false); // pas encore sorti
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [4, 4, 4, 2, 0, 0]).ok).toBe(false); // 14 crans
+    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]));
     s = ticks(s, PHASES[1].weeks);
     expect(nextAction(s).kind).toBe('style');
     s = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir' }));
@@ -234,7 +238,7 @@ describe('revue de code', () => {
     let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     s = ticks({ ...s, cash: s.cash - 2_000_000, ledger: [...s.ledger, { id: 'x', week: 1, amount: -2_000_000, kind: 'charges', label: 'test' }] }, PHASES[0].weeks);
     expect(s.cash).toBeLessThan(0);
-    expect(chooseHardware(s, s.products[0].id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(true);
+    expect(chooseHardware(s, s.products[0].id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]).ok).toBe(true);
   });
 
   it('compte les concurrents une seule fois par architecture', async () => {
@@ -349,7 +353,7 @@ describe('revue de code (lot 2)', () => {
     s = ok(startProduct(s, 'pc', 'joueurs', 'B'));
     const ids = devProducts(s).map((p) => p.id);
     s = ticks(s, PHASES[0].weeks);
-    for (const id of ids) s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]));
+    for (const id of ids) s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]));
     s = ticks(s, PHASES[1].weeks);
     for (const id of ids) s = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir' }));
     s = ticks(s, PHASES[2].weeks - 1);
@@ -557,7 +561,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(7);
+    expect(v.save.world.version).toBe(8);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -760,7 +764,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(7);
+    expect(v.save.world.version).toBe(8);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -906,7 +910,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(7);
+    expect(g.version).toBe(8);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -928,7 +932,7 @@ describe('lot 7 : carrière', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(7);
+    expect(w.version).toBe(8);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1090,3 +1094,98 @@ describe('lot 7 : carrière', () => {
 
 
 
+
+describe('lot 8 : atelier', () => {
+  it('emplacements par architecture : les trois historiques restent en tête', async () => {
+    const { slotsOf } = await import('../src/content/hardware');
+    const ids = (a: Parameters<typeof slotsOf>[0]) => slotsOf(a).map((x) => x.id);
+    expect(ids('calc')).toEqual(['cpu', 'ram', 'board', 'screen', 'battery']);
+    expect(ids('server')).toEqual(['cpu', 'ram', 'board', 'storage', 'psu', 'io']);
+    expect(ids('console')).toEqual(['cpu', 'ram', 'board', 'gpu', 'sound', 'storage']);
+    expect(ids('pc')).toEqual(['cpu', 'ram', 'board', 'storage', 'gpu', 'sound']);
+    expect(ids('supercalc')).toEqual(['cpu', 'ram', 'board', 'storage', 'psu']);
+    expect(ids('portable')).toEqual(['cpu', 'ram', 'board', 'storage', 'screen', 'battery']);
+    expect(ids('mobile')).toEqual(['cpu', 'ram', 'board', 'storage', 'screen', 'battery']);
+    expect(ids('os')).toEqual(['kernel', 'drivers', 'ui']);
+  });
+
+  it('familles : un composant offert en 1970, années croissantes, identifiants uniques', async () => {
+    const { SLOT_DEFS, ALL_PARTS, START_YEAR, effortTotal } = await import('../src/content/hardware');
+    expect(Object.keys(SLOT_DEFS).sort()).toEqual(['battery', 'board', 'cpu', 'gpu', 'io', 'psu', 'ram', 'screen', 'sound', 'storage']);
+    for (const sl of Object.values(SLOT_DEFS)) {
+      expect(sl.parts[0].year).toBe(START_YEAR);
+      for (let i = 1; i < sl.parts.length; i++) expect(sl.parts[i].year).toBeGreaterThanOrEqual(sl.parts[i - 1].year);
+      expect(sl.parts.length).toBeGreaterThanOrEqual(5);
+    }
+    expect(new Set(ALL_PARTS.map((c) => c.id)).size).toBe(ALL_PARTS.length);
+    expect(effortTotal(3)).toBe(6);
+    expect(effortTotal(6)).toBe(12);
+  });
+
+  it('esthétique : 10 couleurs, axe Détail, chaque public a un détail préféré', async () => {
+    const { styleOf, AUDIENCES, START_YEAR } = await import('../src/content/hardware');
+    for (const a of ['pc', 'os'] as const) {
+      const st = styleOf(a);
+      expect(st.colors.length).toBe(10);
+      expect(st.details.length).toBeGreaterThanOrEqual(4);
+      expect(st.shapes.length).toBeGreaterThan(3);
+      expect(st.finishes.length).toBeGreaterThan(3);
+      expect(st.details.some((d) => (d.year ?? START_YEAR) <= START_YEAR)).toBe(true);
+      for (const au of AUDIENCES) expect(st.details.some((d) => d.id === au.detail)).toBe(true);
+    }
+  });
+
+  it('nom d’entreprise : par défaut ou choisi à la création', () => {
+    expect(createGame().version).toBe(8);
+    expect(createGame().companyName).toBe('Mon entreprise');
+    expect(createGame('Atari').companyName).toBe('Atari');
+  });
+
+  /** Sauvegarde 0.16 (version 7) : un portable à 3 pièces, sans nom d'entreprise. */
+  function v7Save() {
+    const b = buildPc(newGame(), 'Atlas', ['cpu2', 'ram2', 'mb2'], [2, 2, 2]);
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    old.version = 7;
+    old.world.version = 7;
+    delete old.world.companyName;
+    const p = old.world.products[0];
+    p.arch = 'portable';
+    p.parts = p.parts.slice(0, 3);
+    p.effort = [2, 2, 2];
+    delete p.style.detail;
+    return old;
+  }
+
+  it('relit une sauvegarde 0.16 (version 7) : nom par défaut, produit à 3 pièces gardé', () => {
+    const v = validateSave(v7Save());
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.version).toBe(8);
+    expect(v.save.world.companyName).toBe('Mon entreprise');
+    expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
+  });
+
+  it('refuse un nom vide ou trop long, un détail inconnu, un nombre de pièces faux', () => {
+    const base = () => {
+      const o = v7Save();
+      o.version = 8;
+      o.world.version = 8;
+      o.world.companyName = 'Atari';
+      return o;
+    };
+    expect(validateSave(base()).ok).toBe(true);
+    for (const name of ['', '   ', 'x'.repeat(31), 'a\nb']) {
+      const o = base();
+      o.world.companyName = name;
+      expect(validateSave(o).ok).toBe(false);
+    }
+    const d = base();
+    d.world.products[0].style.detail = 'paillettes';
+    expect(validateSave(d).ok).toBe(false);
+    const p4 = base();
+    p4.world.products[0].parts = ['cpu2', 'ram2', 'mb2', 'st1'];
+    p4.world.products[0].effort = [2, 2, 2, 2];
+    expect(validateSave(p4).ok).toBe(false);
+  });
+});
