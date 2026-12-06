@@ -147,6 +147,14 @@ Coûts : nouvelles fabriques `hw(base, t0)` avec des bases plus basses que proce
 - Dessin exact des icônes et teintes des familles (contraste vérifié).
 - Disposition fine de l'arbre ; libellés parodiques des composants.
 
+## Résultat (après construction)
+
+- Dates sourcées en plus pendant le lot : EGA 1984 et VGA 1987, ATX 1995, Ethernet gigabit 1999, USB 3.0 2008, USB-C 2014. Ajouts : « Carte EGO » 1984 et « Format AT » 1984 (AT non sourcé) pour éviter des trous de Technique ; disquette 3½ et batterie silicium-carbone retirées.
+- Les autres années (~) restent des repères d'époque approximatifs, non sourcés un à un.
+- Technique des nouvelles familles alignée sur la moyenne des trois emplacements historiques à chaque époque (≈ 26 en 1970).
+- Coûts des nouvelles familles divisés par trois environ après le premier passage du robot (74,7 M€ en 2000, +40 %) : 55,3 M€ en 2000 (+3 %), dans la marge de ±15 %.
+- Pas de thème sombre dans le jeu : jetons `--fam-*` en clair seulement.
+
 ## Sources des dates
 
 - Stockage : [Computer History Museum — Memory & Storage](https://www.computerhistory.org/timeline/memory-storage/),
@@ -163,5 +171,10 @@ Coûts : nouvelles fabriques `hw(base, t0)` avec des bases plus basses que proce
   [Wikipedia — History of the lithium-ion battery](https://en.wikipedia.org/wiki/History_of_the_lithium-ion_battery).
 - Écran : [DOS Days — Laptop displays](https://dosdays.co.uk/topics/laptop_displays.php),
   [IPSJ Computer Museum — NEC PC-9801NC](https://museum.ipsj.or.jp/en/computer/personal/0040.html).
+- Graphique (suite) : [Wikipedia — Enhanced Graphics Adapter](https://en.wikipedia.org/wiki/Enhanced_Graphics_Adapter),
+  [Wikipedia — Video Graphics Array](https://en.wikipedia.org/wiki/Video_Graphics_Array).
+- Alimentation : [Wikipedia — ATX](https://en.wikipedia.org/wiki/ATX).
+- Connectique (suite) : [Wikipedia — USB-C](https://en.wikipedia.org/wiki/USB-C), [Wikipedia — USB 3.0](https://en.wikipedia.org/wiki/USB_3.0),
+  [Wikipedia — Gigabit Ethernet](https://en.wikipedia.org/wiki/Gigabit_Ethernet).
 - Connectique : [TechTarget — History of USB](https://www.techtarget.com/whatis/feature/The-history-of-USB-What-you-need-to-know),
   [Wikipedia — USB](https://en.wikipedia.org/wiki/USB).

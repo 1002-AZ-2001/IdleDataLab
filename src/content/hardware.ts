@@ -412,19 +412,20 @@ const CORE_SLOTS: SlotDef[] = [
   },
 ];
 
-const sto = hw(2_000, 22);
-const gfx = hw(2_500, 22);
-const snd = hw(1_500, 22);
-const pwr = hw(2_000, 22);
-const bat = hw(2_000, 22);
-const scr = hw(2_500, 22);
-const port = hw(1_500, 22);
+const sto = hw(700, 22);
+const gfx = hw(800, 22);
+const snd = hw(500, 22);
+const pwr = hw(600, 22);
+const bat = hw(700, 22);
+const scr = hw(800, 22);
+const port = hw(500, 22);
 
 /**
  * Familles du lot 8 (noms parodiques). Dates sourcées dans docs/superpowers/specs/2026-12-06-lot8-atelier-design.md :
  * disquette 8" (1971), 5¼ (1976), disque dur 5 Mo (1980), CD-ROM (1985), SSD dans les portables (2007) ;
  * accélérateur 3D (1996), puce T&L (1999) ; synthé 3 voix (1982), carte FM (1987), carte son numérique (1989) ;
- * NiMH (1989), lithium-ion (1991) ; LCD couleur passif (1989), TFT couleur (1991) ; port série (années 1960), USB (1996).
+ * NiMH (1989), lithium-ion (1991) ; LCD couleur passif (1989), TFT couleur (1991) ; port série (années 1960), USB (1996) ;
+ * EGA (1984), VGA (1987), ATX (1995), Ethernet gigabit (1999), USB 3.0 (2008), USB-C (2014). Les autres années sont des repères d'époque.
  */
 const EXTRA_SLOTS: SlotDef[] = [
   {

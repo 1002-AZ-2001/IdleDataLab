@@ -2,6 +2,15 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.17.0]
+
+- **Nouveaux composants**, selon l'architecture : stockage (bande, disquette, disque dur, CD-ROM, SSD), graphique, son, alimentation, batterie, écran et connectique, datés de 1970 à 2020. Une calculatrice a un écran et une batterie, une console un graphique et un son, un portable un écran et une batterie… Les crans d'effort suivent : 2 par emplacement.
+- **Esthétique** : nouvelles formes (tout-en-un, mini, ultra-fin), finitions (bois, translucide, carbone, verre) et 10 couleurs, qui apparaissent selon l'époque. Nouvel axe « Détail » (bandes, logo gravé, éclairage LED) : il compte dans la note, chaque clientèle a son préféré.
+- **Arbre de recherche** (onglet Recherche) : une branche par famille avec son icône et sa couleur, filtrable. Chaque composant demande le précédent de sa famille.
+- **Nom de l'entreprise** : choisi en recommençant une partie, modifiable à tout moment (en-tête ou onglet Partie), affiché dans les parts de marché et le journal.
+- Icônes redessinées et couleurs par famille (composants, onglets).
+- Une partie de la 0.16 s'ouvre sans perte : l'entreprise s'appelle « Mon entreprise », les produits déjà conçus gardent leurs trois composants et les recherches faites restent acquises.
+
 ## [0.16.0]
 
 - **Carrière** (bureau, nouvel onglet Carrière) : pas de fin de partie, mais 27 jalons à atteindre (produits, argent, fans, marché, entreprise, gammes, investissements), chacun avec une petite récompense. Une nouvelle en haut de l'écran annonce chaque jalon, sans arrêter le temps. Le prochain jalon et la progression de chacun sont affichés.

@@ -75,6 +75,19 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 8 — Atelier : composants, esthétique, arbre de recherche, nom (fait, 0.17)
+
+- Emplacements par architecture : stockage, graphique, son, alimentation, batterie, écran, connectique (dates sourcées dans la conception du lot 8). La Technique est ramenée à 3 emplacements, l'effort vaut 2 crans par emplacement.
+- Esthétique datée (formes, finitions, 10 couleurs) et axe « Détail » noté, préféré par chaque clientèle.
+- Arbre de recherche par famille, filtrable ; chaque composant demande le précédent de sa famille.
+- Nom d'entreprise modifiable, icônes redessinées, couleurs par famille.
+- Sauvegarde v8.
+
+Équilibrage simulé (même bot que le lot 7, 40 ans) :
+- sans investissement : 55,3 M€ en 2000 (+3 % par rapport au lot 7), 109,8 M€ en 2010 ;
+- avec les investissements productifs : 59,6 M€ en 2000, 129,9 M€ en 2010 ;
+- une première version des nouvelles familles (coûts plus élevés) menait à 74,7 M€ en 2000 (+40 %) : leurs coûts ont été divisés par trois environ.
+
 ## Lot 7 — Carrière : jalons et investissements (fait, 0.16)
 
 - Pas de fin de partie. 27 jalons de carrière avec une petite récompense (fans ou argent), annoncés par une nouvelle non bloquante.
