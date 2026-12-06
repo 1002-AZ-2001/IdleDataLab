@@ -10,6 +10,8 @@ Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la releas
   - Clients datés : banque, faculté, ministère, agence spatiale dès 1970, puis arcade (1978), automobile (1980), télécoms (1985), web (1997), applis (2008), stockage (2010).
 - **Marketing** (mégaphone sur le produit en développement) : presse dès 1970, télé dès 1980, web dès 1995, réseaux sociaux dès 2007. La hype augmente les premières ventes ; un produit très attendu mais noté sous 6 déçoit et fait perdre des fans.
 - **Salons** CEX (janvier), COMDIX (novembre, 1979-2003) et E4 (juin, 1995-2021), annoncés 4 semaines avant : un stand petit, moyen ou grand donne de la hype et des fans.
+  - Les campagnes s'achètent jusqu'aux finitions, pas après la note. Leur coût compte dans les statistiques du produit.
+- Pas de faillite tant qu'un contrat peut être accepté.
 - Une partie de la 0.13 s'ouvre sans perte.
 
 ## [0.13.0]

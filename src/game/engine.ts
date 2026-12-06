@@ -1109,6 +1109,7 @@ export function hypeBoost(p: Product, age: number): number {
 
 function campaignLock(s: GameState, p: Product, def: CampaignDef, cost: number): string | null {
   if (!DEV.includes(p.status)) return 'Seulement pendant le développement.';
+  if (p.status === 'review') return 'Trop tard : le produit est déjà noté.';
   if (calYear(s) < def.year) return `Apparaît en ${def.year}.`;
   if (p.campaigns.includes(def.id)) return 'Déjà faite pour ce produit.';
   if (p.hype >= HYPE.max) return 'La hype est déjà au maximum.';
@@ -1221,7 +1222,8 @@ function holdShows(n: GameState): void {
 // ------------------------------------------------------------------ Statistiques
 
 export function devCostOf(s: GameState, p: Product): number {
-  return -s.ledger.filter((e) => e.kind === 'dev' && (e.id === `${p.id}:dev` || e.id === `${p.id}:modules`)).reduce((a, e) => a + e.amount, 0);
+  const mine = (id: string) => id === `${p.id}:dev` || id === `${p.id}:modules` || id.startsWith(`${p.id}:pub:`);
+  return -s.ledger.filter((e) => e.kind === 'dev' && mine(e.id)).reduce((a, e) => a + e.amount, 0);
 }
 
 export function productTotals(p: Product): { units: number; revenue: number; cost: number; profit: number; share: number } {
@@ -1290,9 +1292,10 @@ export function nextAction(s: GameState): NextAction {
   return { kind: 'new' };
 }
 
-/** Faillite : rien en vente ni en développement, et plus de quoi lancer le moins cher des produits. */
+/** Faillite : rien en vente ni en développement, aucun contrat possible, et plus de quoi lancer le moins cher des produits. */
 export function bankrupt(s: GameState): boolean {
   if (devProduct(s) || activeContracts(s).length || s.products.some((p) => p.status === 'market')) return false;
+  if (contractOffers(s).some((c) => !contractLock(s, c))) return false;
   const cheapest = Math.min(...ARCHS.filter((a) => s.archs.includes(a.id)).map((a) => a.devCost));
   return s.cash < cheapest;
 }

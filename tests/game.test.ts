@@ -208,11 +208,11 @@ describe('sauvegarde', () => {
 });
 
 describe('faillite', () => {
-  it('survient sans produit et sans de quoi en lancer un', async () => {
+  it('survient sans produit, sans contrat possible et sans de quoi lancer un produit', async () => {
     const { bankrupt } = await import('../src/game/engine');
     const s = newGame();
     expect(bankrupt(s)).toBe(false);
-    expect(bankrupt({ ...s, cash: 1000 })).toBe(true);
+    expect(bankrupt({ ...s, cash: 1000, contracts: [] })).toBe(true);
     const dev = ok(startProduct(s, 'pc', 'joueurs', 'Atlas'));
     expect(bankrupt({ ...dev, cash: -5000 })).toBe(false);
   });
@@ -651,6 +651,28 @@ describe('lot 5 : contrats, marketing et salons', () => {
     expect(n.cash).toBe(s.cash - c[0].cost);
     expect(buyCampaign(n, p.id, 'presse').ok).toBe(false);
     expect(buyCampaign({ ...s, cash: 0 }, p.id, 'presse').ok).toBe(false);
+  });
+
+  it('la campagne compte dans le coût du produit ; plus de campagne une fois noté', async () => {
+    const { buyCampaign, devCostOf } = await import('../src/game/engine');
+    const s = ok(startProduct(newGame(), 'calc', 'bureau', 'Abaque'));
+    const p = devProduct(s)!;
+    const n = ok(buyCampaign(s, p.id, 'presse'));
+    expect(devCostOf(n, devProduct(n)!)).toBe(devCostOf(s, p) + (s.cash - n.cash));
+    const reviewed = buildPc(newGame(), 'Atlas');
+    const q = devProduct(reviewed)!;
+    expect(q.status).toBe('review');
+    const r = buyCampaign(reviewed, q.id, 'presse');
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toBe('Trop tard : le produit est déjà noté.');
+  });
+
+  it('pas de faillite tant qu’un contrat peut être accepté', async () => {
+    const { bankrupt, contractOffers } = await import('../src/game/engine');
+    const g = { ...newGame(), cash: 100_000 };
+    expect(contractOffers(g).length).toBeGreaterThan(0);
+    expect(bankrupt(g)).toBe(false);
+    expect(bankrupt({ ...g, contracts: [] })).toBe(true);
   });
 
   it('la hype augmente les premières ventes seulement', async () => {
