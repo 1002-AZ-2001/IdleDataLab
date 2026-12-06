@@ -8,6 +8,7 @@ import { PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardw
 import { CANNIBAL } from '../../content/rivals';
 import {
   renameCompany,
+  projectLock,
   cannibalizedBy,
   discountProduct,
   retireProduct,
@@ -210,7 +211,7 @@ export function Office({
 function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
   const world = session.world;
   const [retiring, setRetiring] = useState<Product | null>(null);
-  const full = devProducts(world).length >= locationDef(world.location).parallel;
+  const lock = projectLock(world);
   const weeks = weekLedger(world).slice(-32);
   const pub = world.products.filter((p) => p.status === 'market' || p.status === 'retired').reverse();
   const sold = world.products.reduce((a, p) => a + productTotals(p).units, 0);
@@ -291,7 +292,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
               </h3>
               {p.status === 'market' && cannibalizedBy(world, p) && <p className="g-tag g-tag-warn">Remplacé par « {cannibalizedBy(world, p)!.name} » : ventes −{Math.round((1 - CANNIBAL) * 100)} %</p>}
               <div className="g-product-actions">
-                <button type="button" className="btn" disabled={readOnly || full} title={full ? 'Tous les emplacements de projet sont pris.' : undefined} onClick={() => onSuccessor(p.id)}>
+                <button type="button" className="btn" disabled={readOnly || !!lock} title={lock ?? undefined} onClick={() => onSuccessor(p.id)}>
                   <Icon name="forward" size={16} /> Successeur
                 </button>
                 {p.status === 'market' && p.discount < 40 && (

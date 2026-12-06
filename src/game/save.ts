@@ -147,7 +147,7 @@ function checkWorld(raw: unknown): GameState {
   list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
   const inboxIds = list(w.inbox, 'Les messages').map((x) => {
     const i = obj(x, 'Un message');
-    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival', 'milestone'] as const);
+    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival', 'milestone', 'line'] as const);
     if (i.ref !== null) str(i.ref, 'La référence d’un message', 40);
     str(i.title, 'Le titre d’un message');
     list(i.lines, 'Les lignes d’un message').forEach((l) => str(l, 'Une ligne de message'));

@@ -666,7 +666,7 @@ export function InboxDialog({ item, readOnly, onAck }: { item: InboxItem; readOn
   const report = item.kind === 'report' && (!deal || item.title === 'Contrat livré');
   return (
     <Modal
-      kicker={item.kind === 'rival' ? 'Concurrent' : item.kind === 'milestone' ? 'Jalon' : deal ? 'Contrat' : report ? 'Fin de vie' : 'Nouveauté'}
+      kicker={item.kind === 'rival' ? 'Concurrent' : item.kind === 'milestone' ? 'Jalon' : item.kind === 'line' ? 'Gamme' : deal ? 'Contrat' : report ? 'Fin de vie' : 'Nouveauté'}
       title={item.title}
       className="g-inbox"
       onClose={onAck}

@@ -1531,11 +1531,13 @@ describe('lot 11 : générations', () => {
     const bid = n.products.at(-1)!.id;
     const later = { ...n, week: n.week + 1, products: n.products.map((p) => (p.id === bid ? { ...p, status: 'review' as const, score: a.score, parts: a.parts, effort: a.effort, style: a.style } : p)) };
     const r = ok(releaseProduct(later, bid, 'juste'));
-    const note = r.inbox.filter((i) => i.kind === 'report' && i.ref === a.id);
+    const note = r.inbox.filter((i) => i.kind === 'line' && i.ref === a.id);
     expect(note).toHaveLength(1);
+    expect(r.inbox.some((i) => i.kind === 'report' && i.ref === a.id)).toBe(false);
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(r, 1)))).ok).toBe(true);
     expect(note[0].title).toContain('Atlas');
     expect(note[0].lines.join(' ')).toContain('Atlas II');
     const weaker = { ...later, products: later.products.map((p) => (p.id === bid ? { ...p, score: (a.score ?? 5) - 1 } : p)) };
-    expect(ok(releaseProduct(weaker, bid, 'juste')).inbox.some((i) => i.kind === 'report' && i.ref === a.id)).toBe(false);
+    expect(ok(releaseProduct(weaker, bid, 'juste')).inbox.some((i) => i.ref === a.id)).toBe(false);
   });
 });

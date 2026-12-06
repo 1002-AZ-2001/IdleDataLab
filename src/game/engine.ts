@@ -172,7 +172,7 @@ export interface LedgerEntry {
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone';
+  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone' | 'line';
   ref: string | null;
   title: string;
   lines: string[];
@@ -904,7 +904,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
     msg += ` Déception : le public l’attendait mieux, −${num(lost)} fans.`;
   }
   for (const a of n.products.filter((x) => x.status === 'market' && x.id !== p.id && cannibalizedBy(n, x)?.id === p.id)) {
-    inbox(n, 'report', a.id, `${a.name} vend moins`, [`Depuis la sortie de « ${p.name} ».`, 'Tu peux le solder ou le retirer.']);
+    inbox(n, 'line', a.id, `${a.name} vend moins`, [`Depuis la sortie de « ${p.name} ».`, 'Tu peux le solder ou le retirer.']);
   }
   unlockArchs(n);
   checkMilestones(n);
