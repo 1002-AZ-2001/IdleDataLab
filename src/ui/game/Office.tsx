@@ -4,8 +4,9 @@
  */
 import { useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
-import { PRICES, STAFF, type Role } from '../../content/hardware';
+import { PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardware';
 import {
+  renameCompany,
   abandonContract,
   acceptContract,
   activeContracts,
@@ -56,21 +57,23 @@ import {
   type ResearchItem,
 } from '../../game/engine';
 import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
-import { Icon, type IconName } from '../common/Icon';
+import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
+import { CompanyNameDialog } from './Dialogs';
 import type { GameSession } from './useGameSession';
 
 export type OfficeTab = 'stats' | 'entreprise' | 'contrats' | 'marche' | 'carriere' | 'recherche' | 'journal' | 'partie';
 
-const TABS: { id: OfficeTab; label: string; icon: IconName }[] = [
-  { id: 'stats', label: 'Statistiques', icon: 'chart' },
-  { id: 'entreprise', label: 'Entreprise', icon: 'building' },
-  { id: 'contrats', label: 'Contrats', icon: 'briefcase' },
-  { id: 'marche', label: 'Marché', icon: 'trophy' },
-  { id: 'carriere', label: 'Carrière', icon: 'star' },
-  { id: 'recherche', label: 'Recherche', icon: 'test' },
-  { id: 'journal', label: 'Journal', icon: 'list' },
-  { id: 'partie', label: 'Partie', icon: 'folder' },
+/** Onglets ; `fam` = teinte de l'icône (jetons --fam-*). */
+const TABS: { id: OfficeTab; label: string; icon: IconName; fam: string }[] = [
+  { id: 'stats', label: 'Statistiques', icon: 'chart', fam: 'cpu' },
+  { id: 'entreprise', label: 'Entreprise', icon: 'building', fam: 'board' },
+  { id: 'contrats', label: 'Contrats', icon: 'briefcase', fam: 'storage' },
+  { id: 'marche', label: 'Marché', icon: 'trophy', fam: 'gpu' },
+  { id: 'carriere', label: 'Carrière', icon: 'star', fam: 'psu' },
+  { id: 'recherche', label: 'Recherche', icon: 'test', fam: 'ram' },
+  { id: 'journal', label: 'Journal', icon: 'list', fam: 'screen' },
+  { id: 'partie', label: 'Partie', icon: 'folder', fam: 'io' },
 ];
 
 // ------------------------------------------------------------------ Graphique en barres
@@ -163,7 +166,7 @@ export function Office({ session, updates, tab, onTab, onClose, onNew }: { sessi
       </header>
       <div className="g-tabs" role="tablist" aria-label="Fiches du bureau">
         {TABS.map((t) => (
-          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} aria-controls="g-tabpanel" className="g-tab" onClick={() => onTab(t.id)}>
+          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} aria-controls="g-tabpanel" className="g-tab" style={famStyle(t.fam)} onClick={() => onTab(t.id)}>
             <Icon name={t.icon} size={16} /> <span>{t.label}</span>
           </button>
         ))}
@@ -486,16 +489,18 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
 }
 
 function ResearchRow({ it, rp, readOnly, onDo }: { it: ResearchItem; rp: number; readOnly: boolean; onDo(): void }) {
+  const state = it.state === 'done' ? 'is-done' : it.state === 'locked' ? 'is-locked' : 'is-ready';
   return (
-    <li className={`g-row g-res${it.state === 'done' ? ' is-done' : ''}`}>
+    <li className={`g-row g-res g-node ${state}`}>
+      <span className="g-node-dot" aria-hidden="true">
+        {it.state === 'done' ? <Icon name="check" size={12} /> : it.state === 'locked' ? <Icon name="lock" size={11} /> : null}
+      </span>
       <span className="g-res-text">
         <strong>{it.label}</strong>
         <span className="g-sub">{it.blurb}</span>
       </span>
       {it.state === 'done' ? (
-        <span className="g-res-done">
-          <Icon name="check" size={16} /> Fait
-        </span>
+        <span className="g-res-done">Fait</span>
       ) : it.state === 'locked' ? (
         <span className="g-sub g-res-lock">{it.lock}</span>
       ) : (
@@ -507,26 +512,36 @@ function ResearchRow({ it, rp, readOnly, onDo }: { it: ResearchItem; rp: number;
   );
 }
 
-/** Points de recherche : architectures, composants, améliorations et formation. */
+interface ResearchFamily {
+  id: string;
+  label: string;
+  icon: IconName;
+  items: ResearchItem[];
+}
+
+/** Points de recherche : arbre par famille (architectures, composants, améliorations) et formation. */
 function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const items = researchItems(s);
   const per = researchPerWeek(s);
   const next = nextPartYear(s);
+  const [filter, setFilter] = useState<string>('todo');
   const doIt = (id: string) => session.run((w) => research(w, id));
-  const row = (it: ResearchItem) => <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />;
-  const all = items.filter((x) => x.kind === 'part');
-  // Composants à rechercher, ceux de la prochaine sortie et les deux derniers déjà recherchés de chaque emplacement.
-  const recent = new Set(
-    [...new Set(all.map((x) => x.group))].flatMap((g) =>
-      all
-        .filter((x) => x.group === g && x.state === 'done')
-        .slice(-2)
-        .map((x) => x.id),
-    ),
+  const fams: ResearchFamily[] = [
+    { id: 'arch', label: 'Architectures', icon: 'cube' as IconName, items: items.filter((x) => x.kind === 'arch') },
+    ...RESEARCH_FAMILIES.map((sl) => ({ id: sl.id, label: sl.label, icon: sl.icon as IconName, items: items.filter((x) => x.slot === sl.id) })),
+    { id: 'up', label: 'Améliorations', icon: 'wrench' as IconName, items: items.filter((x) => x.kind === 'upgrade') },
+  ].filter((f) => f.items.length > 0);
+  const ready = (f: ResearchFamily) => f.items.filter((x) => x.state === 'ready').length;
+  const todo = fams.filter((f) => ready(f) > 0);
+  const shown = filter === 'todo' ? todo : filter === 'all' ? fams : fams.filter((f) => f.id === filter);
+  const chip = (id: string, label: string, icon?: IconName, count?: number) => (
+    <button key={id} type="button" className="g-chip" aria-pressed={filter === id} onClick={() => setFilter(id)} style={icon ? famStyle(id) : undefined}>
+      {icon && <Icon name={icon} size={14} />}
+      {label}
+      {count ? <b>{count}</b> : null}
+    </button>
   );
-  const parts = all.filter((x) => x.state === 'ready' || (x.state === 'locked' && x.year === next) || recent.has(x.id));
-  const groups = [...new Set(parts.map((x) => x.group))];
   return (
     <div className="g-stack">
       <dl className="g-kpis">
@@ -547,31 +562,40 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
           </dd>
         </div>
       </dl>
-      <p className="g-sub">Chaque semaine de développement rapporte des points (bulles R violettes), surtout en conception. Les chercheurs en produisent chaque semaine, même sans produit en cours.</p>
+      <p className="g-sub">Chaque semaine de développement rapporte des points (bulles R violettes), surtout en conception. Les chercheurs en produisent chaque semaine, même sans produit en cours. Chaque composant demande le précédent de sa famille.</p>
 
-      <section className="g-chart">
-        <h3>Architectures</h3>
-        <ul className="g-list">{items.filter((x) => x.kind === 'arch').map(row)}</ul>
-      </section>
+      <div className="g-chips" role="group" aria-label="Filtrer la recherche">
+        {chip('todo', 'À rechercher', undefined, todo.reduce((a, f) => a + ready(f), 0))}
+        {chip('all', 'Tout')}
+        {fams.map((f) => chip(f.id, f.label, f.icon, ready(f)))}
+      </div>
 
-      <section className="g-chart">
-        <h3>Composants</h3>
-        {groups.length === 0 ? (
-          <p className="g-sub">{next ? `Prochains composants en ${next} : ils apparaîtront ici.` : 'Tous les composants sont sortis.'}</p>
-        ) : (
-          groups.map((g) => (
-            <div key={g}>
-              <h4 className="g-res-group">{g}</h4>
-              <ul className="g-list">{parts.filter((x) => x.group === g).map(row)}</ul>
-            </div>
-          ))
-        )}
-      </section>
-
-      <section className="g-chart">
-        <h3>Améliorations</h3>
-        <ul className="g-list">{items.filter((x) => x.kind === 'upgrade').map(row)}</ul>
-      </section>
+      {shown.length === 0 ? (
+        <p className="g-sub">{next ? `Rien à rechercher pour l’instant. Prochains composants en ${next}.` : 'Tout est recherché.'}</p>
+      ) : (
+        shown.map((f) => {
+          const doneN = f.items.filter((x) => x.state === 'done').length;
+          return (
+            <details key={f.id} className="g-chart g-tree" open={filter !== 'all' || ready(f) > 0} style={famStyle(f.id)}>
+              <summary>
+                <span className="g-fam is-sm">
+                  <Icon name={f.icon} size={15} />
+                </span>
+                <span className="g-tree-title">{f.label}</span>
+                <span className="g-sub">
+                  {doneN}/{f.items.length}
+                  {ready(f) ? ` · ${ready(f)} à rechercher` : ''}
+                </span>
+              </summary>
+              <ul className="g-list g-tree-list">
+                {f.items.map((it) => (
+                  <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />
+                ))}
+              </ul>
+            </details>
+          );
+        })
+      )}
 
       <section className="g-chart">
         <h3>Formation</h3>
@@ -775,10 +799,33 @@ function Journal({ world }: { world: GameState }) {
 
 function Game({ session, updates, readOnly }: { session: GameSession; updates: Updates; readOnly: boolean }) {
   const [confirmNew, setConfirmNew] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const s = session.world;
   return (
     <div className="g-stack">
+      <div className="g-row">
+        <span>
+          <span className="g-sub">Entreprise</span>
+          <strong className="g-company-name">{s.companyName}</strong>
+        </span>
+        <button type="button" className="btn" disabled={readOnly} onClick={() => setRenaming(true)}>
+          <Icon name="pencil" size={16} /> Renommer
+        </button>
+      </div>
+      {renaming && (
+        <CompanyNameDialog
+          title="Renommer l’entreprise"
+          text="Le nouveau nom s’affiche partout : en-tête, parts de marché, journal. C’est gratuit."
+          initial={s.companyName}
+          confirmLabel="Renommer"
+          onClose={() => setRenaming(false)}
+          onConfirm={(name) => {
+            session.run((w) => renameCompany(w, name));
+            setRenaming(false);
+          }}
+        />
+      )}
       <p>
         {dateLabel(s.week, s.startYear)}. Le temps s’arrête quand tu fermes le jeu, ouvres une fenêtre ou mets en pause : rien n’avance hors ligne.
       </p>
@@ -806,15 +853,20 @@ function Game({ session, updates, readOnly }: { session: GameSession; updates: U
       </div>
       <h3>Mises à jour</h3>
       <UpdateSettings updates={updates} />
-      <ConfirmDialog
-        open={confirmNew}
-        title="Recommencer la partie ?"
-        text="La partie en cours est remplacée par une nouvelle, au garage, semaine 1. Exporte-la d’abord si tu veux la garder."
-        confirmLabel="Recommencer"
-        destructive
-        onConfirm={session.newGame}
-        onClose={() => setConfirmNew(false)}
-      />
+      {confirmNew && (
+        <CompanyNameDialog
+          title="Recommencer la partie ?"
+          text="La partie en cours est remplacée par une nouvelle, au garage, semaine 1. Exporte-la d’abord si tu veux la garder."
+          initial={session.world.companyName}
+          confirmLabel="Recommencer"
+          destructive
+          onConfirm={(name) => {
+            session.newGame(name);
+            setConfirmNew(false);
+          }}
+          onClose={() => setConfirmNew(false)}
+        />
+      )}
     </div>
   );
 }

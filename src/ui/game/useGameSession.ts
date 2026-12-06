@@ -24,7 +24,7 @@ export interface GameSession {
   run(cmd: (s: GameState) => Result, quiet?: boolean): boolean;
   notify(kind: 'error' | 'info', text: string): void;
   dismissNotice(): void;
-  newGame(): void;
+  newGame(name?: string): void;
   exportSave(): void;
   importSave(file: File): Promise<void>;
   flush(): Promise<boolean>;
@@ -160,9 +160,9 @@ export function useGameSession(): GameSession {
     run,
     notify: (kind, text) => setNotice({ kind, text }),
     dismissNotice: () => setNotice(null),
-    newGame: () => {
+    newGame: (name?: string) => {
       if (!guard()) return;
-      setBoth(createGame());
+      setBoth(createGame(name));
       setNotice({ kind: 'info', text: 'Nouvelle partie : retour au garage, semaine 1.' });
       void persist();
     },

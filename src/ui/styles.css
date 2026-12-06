@@ -13,6 +13,22 @@
   --warn: #8a5a12;
   --danger: #a8332b;
   --danger-bg: #fbe3df;
+  /* Teintes des familles (lot 8) : accents d'icône, jamais seules porteuses de sens. */
+  --fam-arch: #2a7478;
+  --fam-cpu: #1f62a0;
+  --fam-ram: #6f45a8;
+  --fam-board: #2b7a4b;
+  --fam-storage: #9a5a14;
+  --fam-gpu: #a8324f;
+  --fam-sound: #8e3c96;
+  --fam-psu: #b0531a;
+  --fam-battery: #4f7a1f;
+  --fam-screen: #1d6f93;
+  --fam-io: #56606e;
+  --fam-kernel: #3f50a0;
+  --fam-drivers: #56606e;
+  --fam-ui: #a8324f;
+  --fam-up: #8a5a12;
   --steel-1: #4a5566;
   --steel-2: #343d4a;
   --steel-3: #262d37;
