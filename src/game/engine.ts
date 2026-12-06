@@ -49,6 +49,7 @@ import {
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL } from '../content/rivals';
+import type { EventTarget } from '../content/events';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -116,6 +117,24 @@ export interface Product {
   discount: DiscountPct;
   /** Produit dont celui-ci est le successeur (lot 11). */
   prev: string | null;
+  /** Défaut (lot 12) : caché, découvert, rappelé, ignoré ou en scandale. */
+  flaw: FlawState;
+  /** Semaine de la prochaine étape du défaut (découverte ou scandale), ou `null`. */
+  flawWeek: number | null;
+}
+
+export type FlawState = 'none' | 'hidden' | 'found' | 'recalled' | 'ignored' | 'scandal';
+
+/** Événement du marché en cours (lot 12) : actif de `start` (inclus) à `end` (exclu). */
+export interface MarketEvent {
+  id: string;
+  kind: 'market' | 'shortage';
+  target: EventTarget;
+  /** Multiplicateur de marché, ou surcoût (1 = +100 %). */
+  value: number;
+  start: number;
+  end: number;
+  title: string;
 }
 
 /** Produit sorti (ou annoncé, si `week` est dans le futur) par une entreprise concurrente. */
@@ -172,7 +191,7 @@ export interface LedgerEntry {
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone' | 'line';
+  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone' | 'line' | 'event' | 'recall' | 'scandal';
   ref: string | null;
   title: string;
   lines: string[];
@@ -240,6 +259,10 @@ export interface GameState {
   investments: string[];
   /** Nombre d'achats par investissement (ids uniques du grand livre après un arrêt). */
   bought: Record<string, number>;
+  /** Événements du marché en cours (lot 12). */
+  events: MarketEvent[];
+  /** Dernière année du calendrier déjà tirée (événements historiques et petits aléas). */
+  lastEventYear: number;
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -363,6 +386,8 @@ export function createGame(name = 'Mon entreprise'): GameState {
     milestones: [],
     investments: [],
     bought: {},
+    events: [],
+    lastEventYear: START_YEAR - 1,
   };
   refreshOffers(n);
   for (let w = 1; w <= RIVAL.notice; w++) drawRivals(n, w);
@@ -777,6 +802,8 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     lineBonus: 1,
     discount: 0,
     prev: prev ?? null,
+    flaw: 'none',
+    flawWeek: null,
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);

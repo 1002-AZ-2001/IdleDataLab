@@ -27,6 +27,7 @@ import {
   type Result,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
+import { HISTORIC_EVENTS } from '../src/content/events';
 
 function ok(r: Result): GameState {
   if (!r.ok) throw new Error(r.error);
@@ -568,7 +569,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -771,7 +772,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -917,7 +918,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(9);
+    expect(g.version).toBe(10);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -939,7 +940,7 @@ describe('lot 7 : carrière', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(9);
+    expect(w.version).toBe(10);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1143,7 +1144,7 @@ describe('lot 8 : atelier', () => {
   });
 
   it('nom d’entreprise : par défaut ou choisi à la création', () => {
-    expect(createGame().version).toBe(9);
+    expect(createGame().version).toBe(10);
     expect(createGame().companyName).toBe('Mon entreprise');
     expect(createGame('Atari').companyName).toBe('Atari');
   });
@@ -1168,7 +1169,7 @@ describe('lot 8 : atelier', () => {
     const v = validateSave(v7Save());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.companyName).toBe('Mon entreprise');
     expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
   });
@@ -1374,15 +1375,17 @@ describe('lot 9 : vitrine', () => {
   });
 });
 
+/** Un PC sorti au prix juste (lots 11 et 12). */
+const released = (name = 'Atlas') => {
+  const b = buildPc(newGame(), name);
+  return ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+};
+
 describe('lot 11 : générations', () => {
-  const released = (name = 'Atlas') => {
-    const b = buildPc(newGame(), name);
-    return ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
-  };
 
   it('nouvelle partie en version 9 ; un produit neuf n’est ni soldé ni successeur', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(9);
+    expect(n.version).toBe(10);
     expect(n.products[0].discount).toBe(0);
     expect(n.products[0].prev).toBeNull();
   });
@@ -1395,7 +1398,7 @@ describe('lot 11 : générations', () => {
     const v = validateSave({ ...makeSave(w, 1), version: 8, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.products[0]).toMatchObject({ discount: 0, prev: null, unitPrice: w.products[0].unitPrice });
     expect(v.save.world.cash).toBe(w.cash);
   });
@@ -1542,5 +1545,52 @@ describe('lot 11 : générations', () => {
     expect(note[0].lines.join(' ')).toContain('Atlas II');
     const weaker = { ...later, products: later.products.map((p) => (p.id === bid ? { ...p, score: (a.score ?? 5) - 1 } : p)) };
     expect(ok(releaseProduct(weaker, bid, 'juste')).inbox.some((i) => i.ref === a.id)).toBe(false);
+  });
+});
+
+describe('lot 12 : événements du marché', () => {
+  it('nouvelle partie en version 10, sans événement ; un produit neuf n’a pas de défaut', () => {
+    const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
+    expect(n.version).toBe(10);
+    expect(n.events).toEqual([]);
+    expect(n.lastEventYear).toBe(n.startYear - 1);
+    expect(n.products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
+  });
+
+  it('relit une sauvegarde 0.20 (version 9) : aucun événement, année marquée tirée, chiffres inchangés', () => {
+    const w = released();
+    const at = { ...w, week: (1988 - 1970) * WEEKS_PER_YEAR + 10 };
+    const old = JSON.parse(JSON.stringify(at)) as Record<string, unknown>;
+    old.version = 9;
+    delete old.events;
+    delete old.lastEventYear;
+    old.products = (old.products as Record<string, unknown>[]).map(({ flaw: _f, flawWeek: _w, ...rest }) => rest);
+    const v = validateSave({ ...makeSave(at, 1), version: 9, world: old });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world).toMatchObject({ version: 10, events: [], lastEventYear: 1988, cash: w.cash });
+    expect(v.save.world.products[0]).toMatchObject({ flaw: 'none', flawWeek: null, unitCost: w.products[0].unitCost });
+  });
+
+  it('refuse un événement de cible inconnue ou un défaut invalide', () => {
+    const w = released();
+    const bad1 = { ...w, events: [{ id: 'x', kind: 'market', target: 'grille-pain', value: 0.5, start: 1, end: 10, title: 'x' }] } as unknown as GameState;
+    expect(validateSave(makeSave(bad1, 1)).ok).toBe(false);
+    const bad2 = { ...w, products: w.products.map((p) => ({ ...p, flaw: 'cassé' })) } as unknown as GameState;
+    expect(validateSave(makeSave(bad2, 1)).ok).toBe(false);
+    const good = { ...w, events: [{ id: 'x', kind: 'shortage', target: 'ram', value: 1, start: 1, end: 10, title: 'x' }] } as GameState;
+    expect(validateSave(makeSave(good, 1)).ok).toBe(true);
+  });
+
+  it('calendrier historique : 7 événements, années et valeurs de la spec', () => {
+    expect(HISTORIC_EVENTS.map((e) => [e.year, e.kind, e.target, e.value, e.weeks])).toEqual([
+      [1977, 'market', 'pc', 1.25, 48],
+      [1983, 'market', 'console', 0.5, 96],
+      [1988, 'shortage', 'ram', 1, 48],
+      [1994, 'news', 'all', 0, 0],
+      [2001, 'market', 'all', 0.9, 48],
+      [2009, 'market', 'all', 0.9, 48],
+      [2011, 'shortage', 'storage', 1, 24],
+    ]);
   });
 });

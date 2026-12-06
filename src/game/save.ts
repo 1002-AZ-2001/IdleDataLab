@@ -2,11 +2,14 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, EFFORT, GAME_VERSION, effortTotal, LOCATIONS, PRICES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, EFFORT, GAME_VERSION, effortTotal, LOCATIONS, PRICES, SLOT_DEFS, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { INVESTMENTS, MILESTONES } from '../content/career';
-import { RESEARCH_IDS, retroMilestones, type GameState } from './engine';
+import { RESEARCH_IDS, retroMilestones, type FlawState, type GameState } from './engine';
+
+const FLAWS: readonly FlawState[] = ['none', 'hidden', 'found', 'recalled', 'ignored', 'scandal'];
+const EVENT_TARGETS = ['all', ...ARCHS.map((a) => a.id), ...Object.keys(SLOT_DEFS)];
 
 export const SAVE_FORMAT = 'idledatalab-hardware';
 
@@ -101,6 +104,12 @@ function migrate(raw: unknown): unknown {
     const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { discount: 0, prev: null, ...p } : p)) : w.products;
     w = { ...w, version: 9, products };
   }
+  if (w.version === 9) {
+    // Lot 12 : aucun événement en cours ; l'année en cours est marquée tirée pour que rien ne démarre au chargement.
+    const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { flaw: 'none', flawWeek: null, ...p } : p)) : w.products;
+    const year = (typeof w.startYear === 'number' ? w.startYear : START_YEAR) + Math.floor((typeof w.week === 'number' ? w.week : 1) / WEEKS_PER_YEAR);
+    w = { ...w, version: 10, products, events: [], lastEventYear: year };
+  }
   return w;
 }
 
@@ -147,7 +156,7 @@ function checkWorld(raw: unknown): GameState {
   list(w.archs, 'Les architectures').forEach((a) => oneOf(a, 'Une architecture', ARCHS.map((x) => x.id)));
   const inboxIds = list(w.inbox, 'Les messages').map((x) => {
     const i = obj(x, 'Un message');
-    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival', 'milestone', 'line'] as const);
+    oneOf(i.kind, 'Le type d’un message', ['review', 'report', 'unlock', 'show', 'rival', 'milestone', 'line', 'event', 'recall', 'scandal'] as const);
     if (i.ref !== null) str(i.ref, 'La référence d’un message', 40);
     str(i.title, 'Le titre d’un message');
     list(i.lines, 'Les lignes d’un message').forEach((l) => str(l, 'Une ligne de message'));
@@ -210,6 +219,8 @@ function checkWorld(raw: unknown): GameState {
     real(p.lineBonus, 'L’effet de gamme', LINE.min, LINE.max);
     if (!DISCOUNTS.some((d) => d.pct === p.discount)) throw new E('Le solde d’un produit est invalide');
     if (p.prev !== null) str(p.prev, 'Le prédécesseur d’un produit', 40);
+    oneOf(p.flaw, 'Le défaut d’un produit', FLAWS);
+    if (p.flawWeek !== null) int(p.flawWeek, 'La semaine du défaut d’un produit', 0, 100_000);
     return p;
   });
   unique(
@@ -224,6 +235,18 @@ function checkWorld(raw: unknown): GameState {
     if (lineArch.has(k) && lineArch.get(k) !== p.arch) throw new E('Une gamme mélange deux architectures');
     lineArch.set(k, p.arch);
   }
+  int(w.lastEventYear, 'La dernière année d’événements', 1899, 2100);
+  const events = list(w.events, 'Les événements').map((x) => {
+    const e = obj(x, 'Un événement');
+    oneOf(e.kind, 'Le type d’un événement', ['market', 'shortage'] as const);
+    oneOf(e.target, 'La cible d’un événement', EVENT_TARGETS);
+    real(e.value, 'La valeur d’un événement', 0, 10);
+    const start = int(e.start, 'Le début d’un événement', 0, 100_000);
+    if (int(e.end, 'La fin d’un événement', 0, 100_000) <= start) throw new E('Un événement finit avant de commencer');
+    str(e.title, 'Le titre d’un événement', 80);
+    return str(e.id, 'Un événement', 40);
+  });
+  unique(events, 'Les événements');
   const rivals = list(w.rivals, 'Les concurrents').map((x) => {
     const r = obj(x, 'Une sortie concurrente');
     const co = COMPANIES.find((c) => c.id === oneOf(r.company, 'Une entreprise', COMPANIES.map((c) => c.id)))!;
@@ -302,7 +325,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));
