@@ -15,6 +15,11 @@ import {
   createGame,
   dateLabel,
   devProduct,
+  drawEvents,
+  marketMult,
+  partById,
+  shortageFactor,
+  shortageOf,
   nextAction,
   partsAvailable,
   productTotals,
@@ -1592,5 +1597,64 @@ describe('lot 12 : événements du marché', () => {
       [2009, 'market', 'all', 0.9, 48],
       [2011, 'shortage', 'storage', 1, 24],
     ]);
+  });
+
+  const atYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR, lastEventYear: y - 1 });
+  const ev = (kind: 'market' | 'shortage', target: string, value: number, i = 0) => ({ id: `${kind}${target}${value}${i}`, kind, target, value, start: 0, end: 99_999, title: 't' });
+
+  it('événement historique : démarre à son année, nouvelle en bandeau, s’arrête après sa durée', () => {
+    const n = ok(tick(atYear(newGame(), 1983)));
+    const e = n.events.find((x) => x.target === 'console')!;
+    expect(e).toMatchObject({ kind: 'market', value: 0.5, start: n.week });
+    expect(e.end - e.start).toBe(96);
+    expect(n.lastEventYear).toBe(1983);
+    expect(n.inbox.some((i) => i.kind === 'event')).toBe(true);
+    expect(nextAction(n).kind).not.toBe('inbox');
+    const later = ok(tick({ ...n, week: e.end - 1, weeks: [] }));
+    expect(later.events.some((x) => x.id === e.id)).toBe(false);
+  });
+
+  it('tirage stable, aucun petit événement l’année d’un historique ni la première année', () => {
+    expect(drawEvents(1990)).toEqual(drawEvents(1990));
+    expect(drawEvents(1988)).toHaveLength(1);
+    expect(drawEvents(1988)[0]).toMatchObject({ kind: 'shortage', target: 'ram', value: 1 });
+    expect(drawEvents(1970, 1970)).toEqual([]);
+    const many = Array.from({ length: 30 }, (_, i) => drawEvents(1972 + i)).flat().filter((e) => !e.id.startsWith('h'));
+    expect(many.length).toBeGreaterThan(5);
+    for (const e of many) expect(['market', 'shortage']).toContain(e.kind);
+  });
+
+  it('cumul : marché jamais sous ×0,4, surcoût jamais au-dessus de +150 %', () => {
+    const s = { ...newGame(), week: 5, events: [ev('market', 'console', 0.5), ev('market', 'all', 0.5), ev('shortage', 'ram', 1), ev('shortage', 'ram', 1, 1)] } as GameState;
+    expect(marketMult(s, 'console')).toBe(0.4);
+    expect(marketMult(s, 'pc')).toBe(0.5);
+    expect(shortageOf(s, 'ram')).toBe(1.5);
+    expect(shortageOf(s, 'cpu')).toBe(0);
+  });
+
+  it('pénurie : coût des unités d’un produit déjà en vente, selon la part de la famille ; OS non touché', () => {
+    const w = released();
+    const p = w.products[0];
+    const ramIdx = slotsOf(p.arch).findIndex((x) => x.id === 'ram');
+    const costs = p.parts!.map((id, i) => partById(p.arch, i, id)!.cost);
+    const share = costs[ramIdx] / costs.reduce((a, b) => a + b, 0);
+    const s = { ...w, events: [ev('shortage', 'ram', 1)] } as GameState;
+    expect(shortageFactor(s, p)).toBeCloseTo(1 + share, 6);
+    const n = ticks(s, 3);
+    const h = n.products[0].history.at(-1)!;
+    expect(h.units).toBeGreaterThan(0);
+    expect(h.cost).toBe(h.units * Math.round(p.unitCost * (1 + share)));
+    expect(shortageFactor(s, { ...p, arch: 'os', parts: null })).toBe(1);
+  });
+
+  it('krach : l’architecture ciblée vend environ moitié moins, les autres pas', () => {
+    const w = { ...released(), fans: 6000 };
+    const crash = (target: string) => ({ ...w, events: [ev('market', target, 0.5)] }) as GameState;
+    const units = (s: GameState) => productTotals(ticks(s, 10).products[0]).units;
+    const base = units(w);
+    expect(base).toBeGreaterThan(20);
+    expect(units(crash('pc')) / base).toBeGreaterThan(0.4);
+    expect(units(crash('pc')) / base).toBeLessThan(0.6);
+    expect(units(crash('console'))).toBe(base);
   });
 });

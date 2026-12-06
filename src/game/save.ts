@@ -107,7 +107,7 @@ function migrate(raw: unknown): unknown {
   if (w.version === 9) {
     // Lot 12 : aucun événement en cours ; l'année en cours est marquée tirée pour que rien ne démarre au chargement.
     const products = Array.isArray(w.products) ? w.products.map((p) => (typeof p === 'object' && p ? { flaw: 'none', flawWeek: null, ...p } : p)) : w.products;
-    const year = (typeof w.startYear === 'number' ? w.startYear : START_YEAR) + Math.floor((typeof w.week === 'number' ? w.week : 1) / WEEKS_PER_YEAR);
+    const year = (typeof w.startYear === 'number' ? w.startYear : START_YEAR) + Math.floor(((typeof w.week === 'number' ? w.week : 1) - 1) / WEEKS_PER_YEAR);
     w = { ...w, version: 10, products, events: [], lastEventYear: year };
   }
   return w;
