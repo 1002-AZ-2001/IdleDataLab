@@ -1436,23 +1436,17 @@ const released = (s: GameState) => s.products.filter((p) => p.status === 'market
 
 /** Part de chaque architecture où tu as vendu, sur les dernières semaines (tes unités / toutes les unités). */
 export function archShares(s: GameState): Map<ArchId, number> {
+  const from = Math.max(1, s.week - RIVAL.shareWeeks);
   const mine = new Map<ArchId, number>();
-  const all = new Map<ArchId, number>();
-  const add = (m: Map<ArchId, number>, a: ArchId, v: number) => m.set(a, (m.get(a) ?? 0) + v);
-  for (let w = Math.max(1, s.week - RIVAL.shareWeeks); w < s.week; w++) {
-    // Les concurrents d'une architecture sont les mêmes pour tous tes produits de la semaine : comptés une fois.
-    const rivals = new Map<ArchId, number>();
-    for (const p of s.products) {
-      const h = p.history.find((x) => x.week === w);
-      if (!h) continue;
-      add(mine, p.arch, h.units);
-      add(all, p.arch, h.units);
-      rivals.set(p.arch, h.rivals);
-    }
-    for (const [a, r] of rivals) add(all, a, r);
-  }
+  for (const p of s.products) for (const h of p.history) if (h.week >= from && h.week < s.week) mine.set(p.arch, (mine.get(p.arch) ?? 0) + h.units);
   const out = new Map<ArchId, number>();
-  for (const [a, v] of mine) out.set(a, all.get(a) ? v / all.get(a)! : 0);
+  for (const [arch, units] of mine) {
+    // Ventes concurrentes de chaque semaine de la fenêtre, même celles où tu ne vendais pas encore (même formule que tick).
+    const a = archDef(arch);
+    let rivals = 0;
+    for (let w = from; w < s.week; w++) rivals += anonRivals(a, dateOf(w).year) + s.rivals.filter((r) => r.arch === arch).reduce((t, r) => t + rivalUnits(r, w), 0);
+    out.set(arch, units + rivals ? units / (units + rivals) : 0);
+  }
   return out;
 }
 
@@ -1575,10 +1569,19 @@ export function buyInvestment(s: GameState, id: string): Result {
   const k = (n.bought[id] ?? 0) + 1;
   n.bought[id] = k;
   post(n, k === 1 ? `inv:${id}` : `inv:${id}:${k}`, -def.price, 'investissement', `Investissement · ${def.label}`);
+  const fab = fabOf(n);
   n.investments.push(id);
+  rescaleFab(n, fab);
   log(n, `Investissement : ${def.label} (${eur(def.price)}, entretien ${eur(def.upkeep)} par semaine).`);
   checkMilestones(n);
   return done(n, `${def.label} : c’est fait. Entretien : ${eur(def.upkeep)} par semaine.`);
+}
+
+/** Un investissement de fabrication change aussi le coût des produits déjà en vente (l'historique ne bouge pas). */
+function rescaleFab(n: GameState, before: number): void {
+  const after = fabOf(n);
+  if (after === before) return;
+  for (const p of n.products) if (p.status === 'market') p.unitCost = Math.round((p.unitCost * after) / before);
 }
 
 /** Arrête un investissement : plus d'entretien ni de bonus, le prix n'est pas remboursé. */
@@ -1586,7 +1589,9 @@ export function stopInvestment(s: GameState, id: string): Result {
   const def = investmentDef(id);
   if (!def || !s.investments.includes(id)) return fail('Investissement inactif.');
   const n = clone(s);
+  const fab = fabOf(n);
   n.investments = n.investments.filter((x) => x !== id);
+  rescaleFab(n, fab);
   log(n, `Investissement arrêté : ${def.label}.`);
   return done(n, `${def.label} arrêté.`);
 }

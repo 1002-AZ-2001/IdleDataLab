@@ -1065,6 +1065,28 @@ describe('lot 7 : carrière', () => {
       def.value = keep;
     }
   });
+  it('part de marché : les ventes concurrentes comptent sur toute la fenêtre', async () => {
+    const { archShares } = await import('../src/game/engine');
+    const b = buildPc(newGame(), 'Atlas');
+    const s = ok(tick(ok(releaseProduct(b, devProduct(b)!.id, 'juste'))));
+    const h = s.products[0].history;
+    expect(h).toHaveLength(1);
+    const oneWeek = h[0].units / (h[0].units + h[0].rivals);
+    expect(archShares(s).get('pc')!).toBeLessThan(oneWeek);
+  });
+
+  it('acheter ou arrêter l’usine automatisée change le coût des produits en vente', async () => {
+    const { buyInvestment, stopInvestment } = await import('../src/game/engine');
+    const b = buildPc(rich({ ...newGame(), location: 'usine' }, 900_000_000), 'Atlas');
+    const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+    const c0 = s.products[0].unitCost;
+    const on = ok(buyInvestment(s, 'usine-auto'));
+    expect(on.products[0].unitCost).toBe(Math.round(c0 * 0.85));
+    const off = ok(stopInvestment(on, 'usine-auto'));
+    expect(Math.abs(off.products[0].unitCost - c0)).toBeLessThanOrEqual(1);
+    expect(validateSave(makeSave(off, 1)).ok).toBe(true);
+  });
 });
+
 
 
