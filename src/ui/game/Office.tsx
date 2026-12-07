@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardware';
 import { CANNIBAL } from '../../content/rivals';
+import { FLAW } from '../../content/events';
 import {
   renameCompany,
   projectLock,
@@ -36,6 +37,7 @@ import {
   dateLabel,
   nextPartYear,
   devCostOf,
+  recallSpent,
   devProducts,
   eur,
   fire,
@@ -61,6 +63,8 @@ import {
   type GameState,
   type Product,
   type ResearchItem,
+  activeEvents,
+  eventEffect,
 } from '../../game/engine';
 import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
 import { Icon, famStyle, type IconName } from '../common/Icon';
@@ -274,6 +278,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
         pub.map((p) => {
           const t = productTotals(p);
           const dev = devCostOf(world, p);
+          const recall = recallSpent(world, p);
           return (
             <section key={p.id} className="g-chart">
               <h3>
@@ -290,6 +295,8 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   {p.status === 'retired' ? ' · terminé' : ''}
                 </span>
               </h3>
+              {p.flaw === 'recalled' && <p className="g-tag">Rappelé</p>}
+              {p.flaw === 'scandal' && <p className="g-tag g-tag-warn">Scandale : ventes −{Math.round((1 - FLAW.scandalSales) * 100)} %</p>}
               {p.status === 'market' && cannibalizedBy(world, p) && <p className="g-tag g-tag-warn">Remplacé par « {cannibalizedBy(world, p)!.name} » : ventes −{Math.round((1 - CANNIBAL) * 100)} %</p>}
               <div className="g-product-actions">
                 <button type="button" className="btn" disabled={readOnly || !!lock} title={lock ?? undefined} onClick={() => onSuccessor(p.id)}>
@@ -324,9 +331,15 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   <dt>Fabrication + dév.</dt>
                   <dd className="neg">{eur(t.cost + dev)}</dd>
                 </div>
+                {recall > 0 && (
+                  <div>
+                    <dt>Rappel</dt>
+                    <dd className="neg">{eur(recall)}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Bénéfice</dt>
-                  <dd className={t.profit - dev >= 0 ? 'pos' : 'neg'}>{eur(t.profit - dev)}</dd>
+                  <dd className={t.profit - dev - recall >= 0 ? 'pos' : 'neg'}>{eur(t.profit - dev - recall)}</dd>
                 </div>
                 <div>
                   <dt>Fans gagnés</dt>
@@ -938,11 +951,27 @@ function Market({ world: s }: { world: GameState }) {
   const soon = announcedRivals(s);
   const recent = releasedRivals(s).slice(0, 10);
   const lines = linesFor(s).filter((l) => l.count > 1 || l.reputation !== null);
+  const events = activeEvents(s);
   return (
     <div className="g-stack">
       <p className="g-sub">
         Les concurrents sortent leurs produits sur les mêmes architectures que toi. Un produit concurrent en vente prend une part de tes ventes, plus fort s’il est mieux noté. Les sorties sont annoncées 4 semaines avant.
       </p>
+
+      <section className="g-chart">
+        <h3>Conjoncture</h3>
+        {events.length ? (
+          <ul className="g-lines">
+            {events.map((e) => (
+              <li key={e.id}>
+                <strong>{e.title}</strong> · {eventEffect(e)} · {e.end - s.week} semaine{e.end - s.week > 1 ? 's' : ''} restante{e.end - s.week > 1 ? 's' : ''}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="g-sub">Marché calme.</p>
+        )}
+      </section>
 
       <section className="g-chart">
         <h3>Parts du marché</h3>

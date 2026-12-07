@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EFFORT, PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
+  eur,
   cannibalizedBy,
   discountProduct,
   retireProduct,
@@ -15,6 +16,18 @@ import {
   createGame,
   dateLabel,
   devProduct,
+  drawEvents,
+  recallSpent,
+  releaseUnitCost,
+  flawChance,
+  ignoreFlaw,
+  recallCost,
+  recallProduct,
+  seeded,
+  marketMult,
+  partById,
+  shortageFactor,
+  shortageOf,
   nextAction,
   partsAvailable,
   productTotals,
@@ -27,6 +40,7 @@ import {
   type Result,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
+import { HISTORIC_EVENTS } from '../src/content/events';
 
 function ok(r: Result): GameState {
   if (!r.ok) throw new Error(r.error);
@@ -51,6 +65,7 @@ function newGame(): GameState {
   return { ...g, archs: [...g.archs, 'pc'] };
 }
 
+const eurFmt = (c: number) => eur(c);
 const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
 
 /** Un PC complet : conception, matériel, prototype, style, finitions. */
@@ -568,7 +583,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -771,7 +786,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -917,7 +932,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(9);
+    expect(g.version).toBe(10);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -939,7 +954,7 @@ describe('lot 7 : carrière', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(9);
+    expect(w.version).toBe(10);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1143,7 +1158,7 @@ describe('lot 8 : atelier', () => {
   });
 
   it('nom d’entreprise : par défaut ou choisi à la création', () => {
-    expect(createGame().version).toBe(9);
+    expect(createGame().version).toBe(10);
     expect(createGame().companyName).toBe('Mon entreprise');
     expect(createGame('Atari').companyName).toBe('Atari');
   });
@@ -1168,7 +1183,7 @@ describe('lot 8 : atelier', () => {
     const v = validateSave(v7Save());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.companyName).toBe('Mon entreprise');
     expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
   });
@@ -1374,15 +1389,17 @@ describe('lot 9 : vitrine', () => {
   });
 });
 
+/** Un PC sorti au prix juste (lots 11 et 12). */
+const released = (name = 'Atlas') => {
+  const b = buildPc(newGame(), name);
+  return ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
+};
+
 describe('lot 11 : générations', () => {
-  const released = (name = 'Atlas') => {
-    const b = buildPc(newGame(), name);
-    return ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
-  };
 
   it('nouvelle partie en version 9 ; un produit neuf n’est ni soldé ni successeur', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(9);
+    expect(n.version).toBe(10);
     expect(n.products[0].discount).toBe(0);
     expect(n.products[0].prev).toBeNull();
   });
@@ -1395,7 +1412,7 @@ describe('lot 11 : générations', () => {
     const v = validateSave({ ...makeSave(w, 1), version: 8, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(9);
+    expect(v.save.world.version).toBe(10);
     expect(v.save.world.products[0]).toMatchObject({ discount: 0, prev: null, unitPrice: w.products[0].unitPrice });
     expect(v.save.world.cash).toBe(w.cash);
   });
@@ -1544,3 +1561,262 @@ describe('lot 11 : générations', () => {
     expect(ok(releaseProduct(weaker, bid, 'juste')).inbox.some((i) => i.ref === a.id)).toBe(false);
   });
 });
+
+describe('lot 12 : événements du marché', () => {
+  it('nouvelle partie en version 10, sans événement ; un produit neuf n’a pas de défaut', () => {
+    const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
+    expect(n.version).toBe(10);
+    expect(n.events).toEqual([]);
+    expect(n.lastEventYear).toBe(n.startYear - 1);
+    expect(n.products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
+  });
+
+  it('relit une sauvegarde 0.20 (version 9) : aucun événement, année marquée tirée, chiffres inchangés', () => {
+    const w = released();
+    const at = { ...w, week: (1988 - 1970) * WEEKS_PER_YEAR + 10 };
+    const old = JSON.parse(JSON.stringify(at)) as Record<string, unknown>;
+    old.version = 9;
+    delete old.events;
+    delete old.lastEventYear;
+    old.products = (old.products as Record<string, unknown>[]).map(({ flaw: _f, flawWeek: _w, ...rest }) => rest);
+    const v = validateSave({ ...makeSave(at, 1), version: 9, world: old });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world).toMatchObject({ version: 10, events: [], lastEventYear: 1988, cash: w.cash });
+    expect(v.save.world.products[0]).toMatchObject({ flaw: 'none', flawWeek: null, unitCost: w.products[0].unitCost });
+  });
+
+  it('refuse un événement de cible inconnue ou un défaut invalide', () => {
+    const w = released();
+    const bad1 = { ...w, events: [{ id: 'x', kind: 'market', target: 'grille-pain', value: 0.5, start: 1, end: 10, title: 'x' }] } as unknown as GameState;
+    expect(validateSave(makeSave(bad1, 1)).ok).toBe(false);
+    const bad2 = { ...w, products: w.products.map((p) => ({ ...p, flaw: 'cassé' })) } as unknown as GameState;
+    expect(validateSave(makeSave(bad2, 1)).ok).toBe(false);
+    const good = { ...w, events: [{ id: 'x', kind: 'shortage', target: 'ram', value: 1, start: 1, end: 10, title: 'x' }] } as GameState;
+    expect(validateSave(makeSave(good, 1)).ok).toBe(true);
+  });
+
+  it('calendrier historique : 7 événements, années et valeurs de la spec', () => {
+    expect(HISTORIC_EVENTS.map((e) => [e.year, e.kind, e.target, e.value, e.weeks])).toEqual([
+      [1977, 'market', 'pc', 1.25, 48],
+      [1983, 'market', 'console', 0.5, 96],
+      [1988, 'shortage', 'ram', 1, 48],
+      [1994, 'news', 'all', 0, 0],
+      [2001, 'market', 'all', 0.9, 48],
+      [2009, 'market', 'all', 0.9, 48],
+      [2011, 'shortage', 'storage', 1, 24],
+    ]);
+  });
+
+  const atYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR, lastEventYear: y - 1 });
+  const ev = (kind: 'market' | 'shortage', target: string, value: number, i = 0) => ({ id: `${kind}${target}${value}${i}`, kind, target, value, start: 0, end: 99_999, title: 't' });
+
+  it('événement historique : démarre à son année, nouvelle en bandeau, s’arrête après sa durée', () => {
+    const n = ok(tick(atYear(newGame(), 1983)));
+    const e = n.events.find((x) => x.target === 'console')!;
+    expect(e).toMatchObject({ kind: 'market', value: 0.5, start: n.week });
+    expect(e.end - e.start).toBe(96);
+    expect(n.lastEventYear).toBe(1983);
+    expect(n.inbox.some((i) => i.kind === 'event')).toBe(true);
+    expect(nextAction(n).kind).not.toBe('inbox');
+    const later = ok(tick({ ...n, week: e.end - 1, weeks: [] }));
+    expect(later.events.some((x) => x.id === e.id)).toBe(false);
+  });
+
+  it('tirage stable, aucun petit événement l’année d’un historique ni la première année', () => {
+    expect(drawEvents(1990)).toEqual(drawEvents(1990));
+    expect(drawEvents(1988)).toHaveLength(1);
+    expect(drawEvents(1988)[0]).toMatchObject({ kind: 'shortage', target: 'ram', value: 1 });
+    expect(drawEvents(1970, 1970)).toEqual([]);
+    const many = Array.from({ length: 30 }, (_, i) => drawEvents(1972 + i)).flat().filter((e) => !e.id.startsWith('h'));
+    expect(many.length).toBeGreaterThan(5);
+    for (const e of many) expect(['market', 'shortage']).toContain(e.kind);
+  });
+
+  it('cumul : marché jamais sous ×0,4, surcoût jamais au-dessus de +150 %', () => {
+    const s = { ...newGame(), week: 5, events: [ev('market', 'console', 0.5), ev('market', 'all', 0.5), ev('shortage', 'ram', 1), ev('shortage', 'ram', 1, 1)] } as GameState;
+    expect(marketMult(s, 'console')).toBe(0.4);
+    expect(marketMult(s, 'pc')).toBe(0.5);
+    expect(shortageOf(s, 'ram')).toBe(1.5);
+    expect(shortageOf(s, 'cpu')).toBe(0);
+  });
+
+  it('pénurie : coût des unités d’un produit déjà en vente, selon la part de la famille ; OS non touché', () => {
+    const w = released();
+    const p = w.products[0];
+    const ramIdx = slotsOf(p.arch).findIndex((x) => x.id === 'ram');
+    const costs = p.parts!.map((id, i) => partById(p.arch, i, id)!.cost);
+    const share = costs[ramIdx] / costs.reduce((a, b) => a + b, 0);
+    const s = { ...w, events: [ev('shortage', 'ram', 1)] } as GameState;
+    expect(shortageFactor(s, p)).toBeCloseTo(1 + share, 6);
+    const n = ticks(s, 3);
+    const h = n.products[0].history.at(-1)!;
+    expect(h.units).toBeGreaterThan(0);
+    expect(h.cost).toBe(h.units * Math.round(p.unitCost * (1 + share)));
+    expect(shortageFactor(s, { ...p, arch: 'os', parts: null })).toBe(1);
+  });
+
+  it('krach : l’architecture ciblée vend environ moitié moins, les autres pas', () => {
+    const w = { ...released(), fans: 6000 };
+    const crash = (target: string) => ({ ...w, events: [ev('market', target, 0.5)] }) as GameState;
+    const units = (s: GameState) => productTotals(ticks(s, 10).products[0]).units;
+    const base = units(w);
+    expect(base).toBeGreaterThan(20);
+    expect(units(crash('pc')) / base).toBeGreaterThan(0.4);
+    expect(units(crash('pc')) / base).toBeLessThan(0.6);
+    expect(units(crash('console'))).toBe(base);
+  });
+
+  /** Produit en vente avec un défaut caché, découvert à la semaine en cours. */
+  const withFlaw = (score = 6): GameState => {
+    const w = released();
+    return { ...w, products: w.products.map((p) => ({ ...p, score, flaw: 'hidden' as const, flawWeek: w.week })) };
+  };
+  const findId = (pred: (id: string) => boolean): string => {
+    for (let i = 1; i < 10_000; i++) if (pred(`p${i}`)) return `p${i}`;
+    throw new Error('aucun id');
+  };
+  /** Renomme l'unique produit (et ses messages) pour choisir son tirage. */
+  const renamed = (s: GameState, id: string): GameState => {
+    const old = s.products[0].id;
+    return { ...s, products: s.products.map((p) => ({ ...p, id })), inbox: s.inbox.map((i) => (i.ref === old ? { ...i, ref: id } : i)) };
+  };
+  const found = (score = 6) => ok(tick(withFlaw(score)));
+
+  it('probabilité de défaut selon la note', () => {
+    expect([flawChance(4.9), flawChance(5), flawChance(7.9), flawChance(8)]).toEqual([0.1, 0.05, 0.05, 0.02]);
+  });
+
+  it('défaut découvert : fenêtre de rappel bloquante, ack refusé', () => {
+    const n = found();
+    expect(n.products[0]).toMatchObject({ flaw: 'found', flawWeek: null });
+    const item = n.inbox.find((i) => i.kind === 'recall')!;
+    expect(item.ref).toBe(n.products[0].id);
+    expect(nextAction(n)).toMatchObject({ kind: 'inbox', item: { id: item.id } });
+    expect(ack(n, item.id)).toEqual({ ok: false, error: 'Choisis : rappeler ou ignorer.' });
+  });
+
+  it('rappel : coût = unités × coût unitaire × 0,5, journal, produit toujours en vente', () => {
+    const n = found();
+    const p = n.products[0];
+    const cost = Math.round(productTotals(p).units * p.unitCost * 0.5);
+    expect(cost).toBeGreaterThan(0);
+    expect(recallCost(p)).toBe(cost);
+    const r = ok(recallProduct(n, p.id));
+    expect(r.cash).toBe(n.cash - cost);
+    expect(sum(r)).toBe(r.cash);
+    expect(r.products[0]).toMatchObject({ flaw: 'recalled', status: 'market' });
+    expect(r.inbox.some((i) => i.kind === 'recall')).toBe(false);
+    expect(r.journal.at(-1)!.text).toContain('Rappel');
+    expect(recallProduct(r, p.id)).toEqual({ ok: false, error: 'Aucun défaut à traiter sur ce produit.' });
+  });
+
+  it('rappel refusé faute d’argent ; ignorer reste possible', () => {
+    const n = found();
+    const poor = { ...n, cash: 0 };
+    expect(recallProduct(poor, n.products[0].id)).toEqual({ ok: false, error: 'Pas assez d’argent pour rappeler.' });
+    expect(ignoreFlaw(poor, n.products[0].id).ok).toBe(true);
+  });
+
+  it('ignorer avec scandale : révélé 4 à 8 semaines après, fans −15 %, ventes ×0,5', () => {
+    const sid = findId((id) => seeded(`scandal:${id}`) < 0.5);
+    const n = ok(ignoreFlaw(renamed(found(5), sid), sid));
+    const p = n.products[0];
+    expect(p.flaw).toBe('ignored');
+    expect(n.inbox.some((i) => i.kind === 'recall')).toBe(false);
+    const delay = p.flawWeek! - n.week;
+    expect(delay).toBeGreaterThanOrEqual(4);
+    expect(delay).toBeLessThanOrEqual(8);
+    const before = ticks(n, delay);
+    expect(before.products[0].flaw).toBe('ignored');
+    const after = ok(tick(before));
+    expect(after.products[0]).toMatchObject({ flaw: 'scandal', flawWeek: null });
+    expect(after.fans).toBe(before.fans - Math.round(before.fans * 0.15));
+    expect(after.inbox.some((i) => i.kind === 'scandal' && i.ref === sid)).toBe(true);
+    const units = (s: GameState) => productTotals(ticks(s, 5).products[0]).units - productTotals(s.products[0]).units;
+    const calm = { ...after, products: after.products.map((q) => ({ ...q, flaw: 'recalled' as const })) };
+    const ratio = units(after) / units(calm);
+    expect(ratio).toBeGreaterThan(0.35);
+    expect(ratio).toBeLessThan(0.65);
+  });
+
+  it('scandale après retrait : les fans baissent quand même, sans erreur', () => {
+    const sid = findId((id) => seeded(`scandal:${id}`) < 0.5);
+    const n = ok(ignoreFlaw(renamed(found(5), sid), sid));
+    const r = ok(retireProduct(n, sid));
+    const delay = r.products[0].flawWeek! - r.week;
+    const before = ticks(r, delay);
+    const after = ok(tick(before));
+    expect(after.products[0]).toMatchObject({ status: 'retired', flaw: 'scandal' });
+    expect(after.fans).toBe(before.fans - Math.round(before.fans * 0.15));
+  });
+
+  it('ignorer sans scandale : rien ne se passe ensuite', () => {
+    const nid = findId((id) => seeded(`scandal:${id}`) >= 0.5);
+    const n = ok(ignoreFlaw(renamed(found(5), nid), nid));
+    expect(n.products[0]).toMatchObject({ flaw: 'ignored', flawWeek: null });
+    const later = ticks(n, 20);
+    expect(later.products[0].flaw).toBe('ignored');
+    expect(later.inbox.some((i) => i.kind === 'scandal')).toBe(false);
+  });
+
+  it('défaut d’un produit retiré avant la découverte : aucune fenêtre', () => {
+    const w = withFlaw();
+    const r = ok(retireProduct(w, w.products[0].id));
+    const n = ok(tick({ ...r, inbox: [] }));
+    expect(n.products[0]).toMatchObject({ flaw: 'hidden', flawWeek: null });
+    expect(n.inbox.some((i) => i.kind === 'recall')).toBe(false);
+  });
+
+  it('à la sortie : tirage du défaut stable, découverte entre 4 et 10 semaines', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const score = devProduct(b)!.score!;
+    const bad = findId((id) => seeded(`flaw:${id}`) < flawChance(score));
+    const good = findId((id) => seeded(`flaw:${id}`) >= flawChance(score));
+    const r1 = ok(releaseProduct(renamed(b, bad), bad, 'juste'));
+    const p1 = r1.products[0];
+    expect(p1.flaw).toBe('hidden');
+    expect(p1.flawWeek! - p1.releaseWeek!).toBeGreaterThanOrEqual(4);
+    expect(p1.flawWeek! - p1.releaseWeek!).toBeLessThanOrEqual(10);
+    expect(ok(releaseProduct(renamed(b, bad), bad, 'juste')).products[0].flawWeek).toBe(p1.flawWeek);
+    expect(ok(releaseProduct(renamed(b, good), good, 'juste')).products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
+  });
+
+  it('année d’avant le premier produit ou composant (sauvegarde importée) : aucun petit événement, pas d’erreur', () => {
+    for (let y = 1901; y < 1970; y++) expect(() => drawEvents(y, 1900)).not.toThrow();
+    expect(Array.from({ length: 69 }, (_, i) => drawEvents(1901 + i, 1900)).flat()).toEqual([]);
+  });
+
+  it('rappel compté dans le bénéfice du produit (fiche et rapport de fin de vie)', () => {
+    const n = found();
+    const p = n.products[0];
+    const r = ok(recallProduct(n, p.id));
+    expect(recallSpent(r, r.products[0])).toBe(recallCost(p));
+    const end = ok(retireProduct(r, p.id));
+    const t = productTotals(end.products[0]);
+    const report = end.inbox.find((i) => i.kind === 'report' && i.ref === p.id)!;
+    const dev = r.ledger.filter((e) => e.kind === 'dev' && e.id.startsWith(`${p.id}:`)).reduce((a, e) => a - e.amount, 0);
+    const want = t.profit - dev - recallCost(p);
+    expect(report.lines.join(' ')).toContain(`Bénéfice : ${want < 0 ? '-' : ''}`);
+    expect(report.lines.find((l) => l.startsWith('Bénéfice'))).toBe(`Bénéfice : ${eurFmt(want)}`);
+  });
+
+  it('une partie qui dépasse 2100 se recharge (année des événements au-delà de l’année de départ max)', () => {
+    const w = released();
+    const s = { ...w, week: (2101 - 1970) * WEEKS_PER_YEAR, lastEventYear: 2100, weeks: [] };
+    const n = ok(tick(s));
+    expect(n.lastEventYear).toBe(2101);
+    expect(validateSave(makeSave(n, 1)).ok).toBe(true);
+  });
+
+  it('coût unitaire de la fenêtre de sortie : pénurie comprise', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const p = devProduct(b)!;
+    const base = releaseUnitCost(b, p);
+    const s = { ...b, events: [ev('shortage', 'ram', 1)] } as GameState;
+    expect(releaseUnitCost(s, p)).toBe(Math.round(base * shortageFactor(s, p)));
+    expect(releaseUnitCost(s, p)).toBeGreaterThan(base);
+    expect(ok(releaseProduct(b, p.id, 'juste')).products[0].unitCost).toBe(base);
+  });
+});
+

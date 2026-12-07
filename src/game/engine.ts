@@ -30,6 +30,8 @@ import {
   WEEKS_PER_YEAR,
   slotsOf,
   CORE_SLOT_DEFS,
+  SLOT_DEFS,
+  type SlotId,
   RESEARCH_FAMILIES,
   effortTotal,
   styleOf,
@@ -49,6 +51,7 @@ import {
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL } from '../content/rivals';
+import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -116,6 +119,24 @@ export interface Product {
   discount: DiscountPct;
   /** Produit dont celui-ci est le successeur (lot 11). */
   prev: string | null;
+  /** Défaut (lot 12) : caché, découvert, rappelé, ignoré ou en scandale. */
+  flaw: FlawState;
+  /** Semaine de la prochaine étape du défaut (découverte ou scandale), ou `null`. */
+  flawWeek: number | null;
+}
+
+export type FlawState = 'none' | 'hidden' | 'found' | 'recalled' | 'ignored' | 'scandal';
+
+/** Événement du marché en cours (lot 12) : actif de `start` (inclus) à `end` (exclu). */
+export interface MarketEvent {
+  id: string;
+  kind: 'market' | 'shortage';
+  target: EventTarget;
+  /** Multiplicateur de marché, ou surcoût (1 = +100 %). */
+  value: number;
+  start: number;
+  end: number;
+  title: string;
 }
 
 /** Produit sorti (ou annoncé, si `week` est dans le futur) par une entreprise concurrente. */
@@ -172,7 +193,7 @@ export interface LedgerEntry {
 
 export interface InboxItem {
   id: string;
-  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone' | 'line';
+  kind: 'review' | 'report' | 'unlock' | 'show' | 'rival' | 'milestone' | 'line' | 'event' | 'recall' | 'scandal';
   ref: string | null;
   title: string;
   lines: string[];
@@ -240,6 +261,10 @@ export interface GameState {
   investments: string[];
   /** Nombre d'achats par investissement (ids uniques du grand livre après un arrêt). */
   bought: Record<string, number>;
+  /** Événements du marché en cours (lot 12). */
+  events: MarketEvent[];
+  /** Dernière année du calendrier déjà tirée (événements historiques et petits aléas). */
+  lastEventYear: number;
 }
 
 export type Result = { ok: true; state: GameState; message?: string } | { ok: false; error: string };
@@ -363,6 +388,8 @@ export function createGame(name = 'Mon entreprise'): GameState {
     milestones: [],
     investments: [],
     bought: {},
+    events: [],
+    lastEventYear: START_YEAR - 1,
   };
   refreshOffers(n);
   for (let w = 1; w <= RIVAL.notice; w++) drawRivals(n, w);
@@ -777,6 +804,8 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     lineBonus: 1,
     discount: 0,
     prev: prev ?? null,
+    flaw: 'none',
+    flawWeek: null,
   });
   post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
@@ -884,6 +913,10 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   p.unitCost = unitCostOf(p, fabOf(n));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
+  if (seeded(`flaw:${p.id}`) < flawChance(p.score ?? 1)) {
+    p.flaw = 'hidden';
+    p.flawWeek = n.week + FLAW.found[0] + Math.floor(seeded(`flaw:${p.id}:w`) * (FLAW.found[1] - FLAW.found[0] + 1));
+  }
   const gain = Math.round((p.score ?? 1) ** 2 * FANS_PER_SCORE2 * (1 + bonus(n, 'fans')));
   p.fansGained += gain;
   n.fans += gain;
@@ -952,10 +985,89 @@ export function retireProduct(s: GameState, pid: string): Result {
   return done(n);
 }
 
+// ------------------------------------------------------------------ Défauts et rappels (lot 12)
+
+/** Risque qu'un produit cache un défaut, selon sa note. */
+export function flawChance(score: number): number {
+  return FLAW.chance.find((c) => score < c.below)!.p;
+}
+
+/** Somme payée pour rappeler ce produit (0 s'il n'a pas été rappelé). */
+export function recallSpent(s: GameState, p: Product): number {
+  return -s.ledger.filter((e) => e.id === `${p.id}:rappel`).reduce((a, e) => a + e.amount, 0);
+}
+
+/** Coût unitaire affiché à la sortie : coût de base du lieu, pénuries en cours comprises. */
+export function releaseUnitCost(s: GameState, p: Product): number {
+  return Math.round(unitCostOf(p, fabOf(s)) * shortageFactor(s, p));
+}
+
+/** Coût d'un rappel : la moitié du coût de fabrication des unités déjà vendues. */
+export function recallCost(p: Product): number {
+  return Math.round(productTotals(p).units * p.unitCost * FLAW.recallShare);
+}
+
+/** Rappelle un produit au défaut découvert : coût payé tout de suite, fans gardés, ventes continuées. */
+export function recallProduct(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.flaw !== 'found') return fail('Aucun défaut à traiter sur ce produit.');
+  const cost = recallCost(p0);
+  if (s.cash < cost) return fail('Pas assez d’argent pour rappeler.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  if (cost) post(n, `${pid}:rappel`, -cost, 'charges', `Rappel · ${p.name}`);
+  p.flaw = 'recalled';
+  n.inbox = n.inbox.filter((i) => !(i.kind === 'recall' && i.ref === pid));
+  log(n, `Rappel de « ${p.name} » : ${eur(cost)}.`);
+  return done(n, `« ${p.name} » est rappelé.`);
+}
+
+/** Ignore le défaut : rien à payer, mais un scandale peut éclater quelques semaines plus tard. */
+export function ignoreFlaw(s: GameState, pid: string): Result {
+  const p0 = s.products.find((p) => p.id === pid);
+  if (!p0 || p0.flaw !== 'found') return fail('Aucun défaut à traiter sur ce produit.');
+  const n = clone(s);
+  const p = getP(n, pid);
+  p.flaw = 'ignored';
+  const [a, b] = FLAW.scandalDelay;
+  p.flawWeek = seeded(`scandal:${pid}`) < FLAW.scandalChance ? n.week + a + Math.floor(seeded(`scandal:${pid}:w`) * (b - a + 1)) : null;
+  n.inbox = n.inbox.filter((i) => !(i.kind === 'recall' && i.ref === pid));
+  log(n, `Défaut de « ${p.name} » ignoré.`);
+  return done(n, `Défaut de « ${p.name} » ignoré.`);
+}
+
+/** Étapes datées des défauts : découverte (si le produit est en vente) ou scandale. */
+function advanceFlaws(n: GameState): void {
+  for (const p of n.products) {
+    if (p.flawWeek === null || p.flawWeek > n.week) continue;
+    p.flawWeek = null;
+    if (p.flaw === 'hidden' && p.status === 'market') {
+      p.flaw = 'found';
+      inbox(n, 'recall', p.id, `Défaut sur « ${p.name} »`, [
+        `Des clients signalent un défaut sur « ${p.name} ».`,
+        `Rappeler coûte ${eur(recallCost(p))} et garde la confiance du public.`,
+        'Ignorer ne coûte rien, mais un scandale peut éclater.',
+      ]);
+      log(n, `Défaut découvert sur « ${p.name} ».`);
+    } else if (p.flaw === 'ignored') {
+      p.flaw = 'scandal';
+      const lost = Math.round(n.fans * FLAW.scandalFans);
+      n.fans -= lost;
+      inbox(n, 'scandal', p.id, `Scandale : « ${p.name} »`, [
+        `La presse révèle le défaut caché de « ${p.name} ».`,
+        `−${num(lost)} fans.`,
+        ...(p.status === 'market' ? [`Ses ventes baissent de ${Math.round((1 - FLAW.scandalSales) * 100)} %.`] : []),
+      ]);
+      log(n, `Scandale : « ${p.name} », −${num(lost)} fans.`);
+    }
+  }
+}
+
 export function ack(s: GameState, iid: string): Result {
   const item = s.inbox.find((i) => i.id === iid);
   if (!item) return fail('Rien à confirmer.');
   if (item.kind === 'review') return fail('Choisis d’abord le prix de sortie.');
+  if (item.kind === 'recall') return fail('Choisis : rappeler ou ignorer.');
   const n = clone(s);
   n.inbox = n.inbox.filter((i) => i.id !== iid);
   return done(n);
@@ -1090,11 +1202,11 @@ export function tick(s: GameState): Result {
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
     const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus;
+    q.acc += a.market * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * salePrice(q);
-    const cost = units * q.unitCost;
+    const cost = units * Math.round(q.unitCost * shortageFactor(n, q));
     const r = anonRivals(a, year) + n.rivals.filter((x) => x.arch === q.arch).reduce((t, x) => t + rivalUnits(x, n.week), 0);
     if (units) {
       post(n, `${q.id}:w${n.week}:vente`, revenue, 'vente', `Ventes · ${q.name} (${units})`);
@@ -1106,6 +1218,7 @@ export function tick(s: GameState): Result {
     n.fans += f;
     if (age + 1 >= SALES_CURVE.length) retire(n, q);
   }
+  advanceFlaws(n);
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
@@ -1116,6 +1229,7 @@ export function tick(s: GameState): Result {
   if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
   drawRivals(n, n.week + RIVAL.notice);
   releaseRivals(n);
+  updateEvents(n);
   announceShows(n);
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
@@ -1132,7 +1246,7 @@ function retire(n: GameState, q: Product): void {
   q.status = 'retired';
   const t = productTotals(q);
   log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues`, `Bénéfice : ${eur(t.profit - devCostOf(n, q))}`, `+${num(q.fansGained)} fans`]);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues`, `Bénéfice : ${eur(t.profit - devCostOf(n, q) - recallSpent(n, q))}`, `+${num(q.fansGained)} fans`]);
 }
 
 function review(n: GameState, p: Product): void {
@@ -1439,6 +1553,114 @@ export function companyDef(id: string) {
 }
 
 /** Tire les sorties concurrentes d'une semaine (une fois par semaine et par entreprise). */
+// ------------------------------------------------------------------ Événements du marché (lot 12)
+
+/** Événement qui démarre une année donnée (historique ou tiré), avant d'être daté. */
+export interface EventDraft {
+  id: string;
+  kind: EventKind;
+  target: EventTarget;
+  value: number;
+  weeks: number;
+  title: string;
+  lines: string[];
+}
+
+const pick = <T,>(xs: readonly T[], r: number): T => xs[Math.min(xs.length - 1, Math.floor(r * xs.length))];
+
+function targetLabel(t: EventTarget): string {
+  if (t === 'all') return 'Tous les marchés';
+  return ARCHS.find((a) => a.id === t)?.label ?? SLOT_DEFS[t as SlotId]?.label ?? t;
+}
+
+function effectText(kind: EventKind, target: EventTarget, value: number): string {
+  if (kind === 'shortage') return `${targetLabel(target)} : +${Math.round(value * 100)} %`;
+  const pct = Math.round((value - 1) * 100);
+  return `${targetLabel(target)} : ventes ${pct >= 0 ? '+' : '−'}${Math.abs(pct)} %`;
+}
+
+/** Effet lisible d'un événement en cours : « Consoles : ventes −50 % », « Mémoire : +100 % ». */
+export function eventEffect(e: MarketEvent): string {
+  return effectText(e.kind, e.target, e.value);
+}
+
+/** Événements qui démarrent l'année `year` : l'historique de l'année, sinon 0 ou 1 petit aléa (pur, déterministe). */
+export function drawEvents(year: number, startYear = START_YEAR): EventDraft[] {
+  const h = HISTORIC_EVENTS.find((e) => e.year === year);
+  if (h) {
+    const lines = h.kind === 'news' ? [h.fact] : [`${effectText(h.kind, h.target, h.value)} pendant ${h.weeks} semaines.`, h.fact];
+    return [{ id: h.id, kind: h.kind, target: h.target, value: h.value, weeks: h.weeks, title: h.title, lines }];
+  }
+  if (year <= startYear || seeded(`event:${year}`) >= EVENT_DRAW.chance) return [];
+  const t = seeded(`event:${year}:type`);
+  const r = seeded(`event:${year}:target`);
+  const nameR = seeded(`event:${year}:name`);
+  if (t < EVENT_DRAW.boom.share + EVENT_DRAW.slump.share) {
+    const boom = t < EVENT_DRAW.boom.share;
+    const d = boom ? EVENT_DRAW.boom : EVENT_DRAW.slump;
+    const archs = ARCHS.filter((a) => a.year <= year);
+    // Partie importée qui commence avant le premier produit : rien à toucher.
+    if (!archs.length) return [];
+    const arch = pick(archs, r);
+    const lines = [`${effectText('market', arch.id, d.value)} pendant ${d.weeks} semaines.`];
+    return [{ id: `e${year}`, kind: 'market', target: arch.id, value: d.value, weeks: d.weeks, title: `${pick(boom ? EVENT_NAMES.boom : EVENT_NAMES.slump, nameR)} (${arch.label})`, lines }];
+  }
+  const d = EVENT_DRAW.shortage;
+  const fams = Object.values(SLOT_DEFS).filter((sl) => sl.parts.some((c) => c.year <= year));
+  if (!fams.length) return [];
+  const fam = pick(fams, r);
+  const weeks = d.minWeeks + Math.floor(seeded(`event:${year}:weeks`) * (d.maxWeeks - d.minWeeks + 1));
+  const target = fam.id as SlotId;
+  const lines = [`${effectText('shortage', target, d.value)} pendant ${weeks} semaines.`];
+  return [{ id: `e${year}`, kind: 'shortage', target, value: d.value, weeks, title: `${pick(EVENT_NAMES.shortage, nameR)} (${fam.label})`, lines }];
+}
+
+/** Événements actifs à la semaine en cours. */
+export function activeEvents(s: GameState): MarketEvent[] {
+  return s.events.filter((e) => e.start <= s.week && s.week < e.end);
+}
+
+/** Multiplicateur de la taille du marché d'une architecture (krachs et booms cumulés, plancher 0,4). */
+export function marketMult(s: GameState, arch: ArchId): number {
+  const m = activeEvents(s)
+    .filter((e) => e.kind === 'market' && (e.target === 'all' || e.target === arch))
+    .reduce((a, e) => a * e.value, 1);
+  return Math.max(EVENT_LIMITS.marketFloor, m);
+}
+
+/** Surcoût d'une famille de composants (pénuries cumulées, plafond +150 %). */
+export function shortageOf(s: GameState, slot: SlotId): number {
+  const v = activeEvents(s)
+    .filter((e) => e.kind === 'shortage' && e.target === slot)
+    .reduce((a, e) => a + e.value, 0);
+  return Math.min(EVENT_LIMITS.shortageCap, v);
+}
+
+/** Facteur du coût de fabrication : 1 + Σ surcoût × part de la famille dans le coût des composants (1 pour un OS). */
+export function shortageFactor(s: GameState, p: Pick<Product, 'arch' | 'parts'>): number {
+  if (archDef(p.arch).software || !p.parts) return 1;
+  const slots = slotsOf(p.arch);
+  const costs = p.parts.map((id, i) => partById(p.arch, i, id)?.cost ?? 0);
+  const total = costs.reduce((a, c) => a + c, 0);
+  if (!total) return 1;
+  return 1 + costs.reduce((a, c, i) => a + (slots[i] ? shortageOf(s, slots[i].id as SlotId) * (c / total) : 0), 0);
+}
+
+/** Début d'année : fin des événements échus, puis tirage de l'année (une seule fois). */
+function updateEvents(n: GameState): void {
+  n.events = n.events.filter((e) => e.end > n.week);
+  const y = calYear(n);
+  if (y <= n.lastEventYear) return;
+  n.lastEventYear = y;
+  for (const d of drawEvents(y, n.startYear)) {
+    if (d.kind !== 'news') n.events.push({ id: d.id, kind: d.kind, target: d.target, value: d.value, start: n.week, end: n.week + d.weeks, title: d.title });
+    const old = n.inbox.filter((i) => i.kind === 'event');
+    if (old.length >= 5) n.inbox = n.inbox.filter((i) => i !== old[0]);
+    inbox(n, 'event', d.id, d.title, d.lines);
+    log(n, `${d.title} : ${d.lines[0]}`);
+  }
+}
+
 function drawRivals(n: GameState, week: number): void {
   const year = yearOfWeek(n, week);
   for (const co of COMPANIES) {
@@ -1820,7 +2042,7 @@ export function nextAction(s: GameState): NextAction {
   const ps = devProducts(s);
   const rel = ps.find((p) => p.status === 'review');
   if (rel) return { kind: 'release', product: rel };
-  const item = s.inbox.find((i) => i.kind !== 'review' && i.kind !== 'rival' && i.kind !== 'milestone');
+  const item = s.inbox.find((i) => i.kind !== 'review' && i.kind !== 'rival' && i.kind !== 'milestone' && i.kind !== 'event');
   if (item) return { kind: 'inbox', item };
   const hw = ps.find((p) => p.status === 'needHardware');
   if (hw) return { kind: 'hardware', product: hw };
