@@ -1,7 +1,7 @@
 {
   "name": "idledatalab",
   "private": true,
-  "version": "0.22.0",
+  "version": "0.23.0",
   "type": "module",
   "description": "IdleDataLab — conçois du hardware (PC, serveurs, OS), sors-le et vends-le. Jeu de gestion solo, en français.",
   "scripts": {
