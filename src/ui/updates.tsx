@@ -51,10 +51,12 @@ export interface Updates {
   dismissed: string | null;
   dismiss(version: string): void;
   checkNow(): Promise<void>;
-  /** Application Linux : installation en un clic possible ou non. */
+  /** Application de bureau : installation en un clic possible ou non. */
   support: DesktopSupport;
   install: InstallState;
   installNow(): Promise<void>;
+  /** Signale un échec survenu après le téléchargement (redémarrage ou installeur Windows). */
+  failInstall(message: string): void;
 }
 
 const NO_SUPPORT: DesktopSupport = { kind: null, available: false };
@@ -113,7 +115,8 @@ export function useUpdates(): Updates {
     }
   }, []);
 
-  // Installation automatique : dès qu'une version est trouvée, l'application Linux la télécharge, vérifie sa signature et l'installe.
+  // Installation automatique : dès qu'une version est trouvée, l'application la télécharge et vérifie sa signature,
+  // puis l'installe (sous Windows, l'installation attend le redémarrage).
   useEffect(() => {
     if (platform !== 'desktop' || !autoInst || !support.available || install.step !== 'idle') return;
     if (result?.kind !== 'update' || dismissed === result.release.version) return;
@@ -177,6 +180,7 @@ export function useUpdates(): Updates {
     support,
     install,
     installNow,
+    failInstall: (message) => setInstall({ step: 'error', message }),
   };
 }
 
@@ -227,7 +231,11 @@ export function UpdateBanner({
       setSaveFailed(true);
       return;
     }
-    await restartDesktopApp();
+    try {
+      await restartDesktopApp();
+    } catch (e) {
+      updates.failInstall(e instanceof Error ? e.message : String(e));
+    }
   };
   const reload = async () => {
     // Après un échec, le joueur peut recharger en connaissance de cause.
@@ -359,7 +367,9 @@ const KIND_LABEL: Record<string, string> = {
   appimage: 'application Linux, AppImage',
   deb: 'application Linux, paquet Debian',
   arch: 'application Linux, paquet Arch',
-  none: 'application Linux',
+  windows: 'application Windows',
+  macos: 'application macOS',
+  none: 'application de bureau',
 };
 
 /** Section de l'onglet Système. */

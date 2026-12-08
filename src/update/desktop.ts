@@ -1,11 +1,14 @@
 /**
- * Mise à jour en un clic de l'application Linux (commandes Rust de src-tauri/src/update.rs).
+ * Mise à jour en un clic de l'application de bureau (commandes Rust de src-tauri/src/update.rs).
  *
- * Le paquet (AppImage, .deb ou Arch) est téléchargé depuis la release GitHub, sa signature
- * vérifiée, puis installé. Le joueur redémarre ensuite le jeu, après la sauvegarde de la partie.
+ * Le paquet (AppImage, .deb, Arch, installeur Windows ou archive macOS) est téléchargé depuis la
+ * release GitHub, sa signature vérifiée, puis installé. Le joueur redémarre ensuite le jeu, après la
+ * sauvegarde de la partie. Sous Windows, l'installation elle-même a lieu à ce redémarrage.
  */
 
-export type InstallKind = 'appimage' | 'deb' | 'arch';
+export type InstallKind = 'appimage' | 'deb' | 'arch' | 'windows' | 'macos';
+
+const KINDS: readonly InstallKind[] = ['appimage', 'deb', 'arch', 'windows', 'macos'];
 
 export interface DesktopSupport {
   kind: InstallKind | null;
@@ -49,11 +52,13 @@ export function describeInstall(state: InstallState, kind: InstallKind | null): 
     case 'download':
       return state.percent === null ? 'Téléchargement…' : `Téléchargement : ${state.percent} %`;
     case 'installing':
-      return kind === 'appimage'
-        ? 'Installation…'
-        : 'Installation : saisis ton mot de passe administrateur dans la fenêtre du système.';
+      return kind === 'deb' || kind === 'arch'
+        ? 'Installation : saisis ton mot de passe administrateur dans la fenêtre du système.'
+        : 'Installation…';
     case 'done':
-      return `Version ${state.version} installée. Redémarre le jeu pour l'utiliser.`;
+      return kind === 'windows'
+        ? `Version ${state.version} prête. Redémarre le jeu pour l'installer.`
+        : `Version ${state.version} installée. Redémarre le jeu pour l'utiliser.`;
     case 'error':
       return state.message;
   }
@@ -61,7 +66,7 @@ export function describeInstall(state: InstallState, kind: InstallKind | null): 
 
 function asSupport(v: unknown): DesktopSupport {
   const o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
-  const kind = o.kind === 'appimage' || o.kind === 'deb' || o.kind === 'arch' ? o.kind : null;
+  const kind = KINDS.find((k) => k === o.kind) ?? null;
   return { kind, available: kind !== null && o.available === true };
 }
 
@@ -87,7 +92,12 @@ export async function installDesktopUpdate(onProgress: (p: InstallProgress) => v
   }
 }
 
+/** Redémarre le jeu (et, sous Windows, lance l'installeur en attente). Lève une Error lisible si c'est impossible. */
 export async function restartDesktopApp(): Promise<void> {
   const { invoke } = await import('@tauri-apps/api/core');
-  await invoke('restart_app');
+  try {
+    await invoke('restart_app');
+  } catch (e) {
+    throw new Error(typeof e === 'string' ? e : 'Redémarrage impossible : ferme puis rouvre le jeu.');
+  }
 }

@@ -100,7 +100,7 @@ describe('Version déployée', () => {
   });
 });
 
-describe('Mise à jour en un clic (application Linux)', () => {
+describe('Mise à jour en un clic (application de bureau)', () => {
   it('suit la progression du téléchargement puis de l’installation', () => {
     let s: InstallState = { step: 'download', percent: null };
     s = applyProgress(s, { event: 'download', data: { downloaded: 512, total: 2048 } });
@@ -124,6 +124,18 @@ describe('Mise à jour en un clic (application Linux)', () => {
 
   it('hors application, l’installation en un clic est indisponible', async () => {
     expect(await desktopSupport()).toEqual({ kind: null, available: false });
+  });
+
+  it('Windows : prête au redémarrage, sans mot de passe', () => {
+    expect(describeInstall({ step: 'done', version: '0.22.0' }, 'windows')).toBe("Version 0.22.0 prête. Redémarre le jeu pour l'installer.");
+    expect(describeInstall({ step: 'installing' }, 'windows')).toBe('Installation…');
+    expect(describeInstall({ step: 'installing' }, 'macos')).toBe('Installation…');
+    expect(describeInstall({ step: 'done', version: '0.22.0' }, 'macos')).toMatch(/installée/);
+  });
+
+  it('fichier proposé pour Windows et macOS', () => {
+    expect(installHints('0.22.0', 'desktop', 'windows')).toEqual(['IdleDataLab_0.22.0_x64-setup.exe']);
+    expect(installHints('0.22.0', 'desktop', 'macos')).toEqual(['IdleDataLab_0.22.0_universal.dmg']);
   });
 
   it('la commande proposée correspond au type d’installation', () => {
