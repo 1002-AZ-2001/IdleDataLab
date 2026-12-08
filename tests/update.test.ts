@@ -134,16 +134,29 @@ describe('Mise à jour en un clic (application Linux)', () => {
 });
 
 describe('Manifeste latest.json de la release', () => {
-  it('donne une adresse et une signature pour AppImage, .deb et Arch', async () => {
+  it('donne une adresse et une signature pour Linux, Windows et macOS', async () => {
     // @ts-expect-error script Node sans déclaration de types
     const { buildManifest, packageFiles } = await import('../scripts/update-manifest.mjs');
-    const files = packageFiles('0.6.0') as Record<string, string>;
-    const signatures = Object.fromEntries(Object.keys(files).map((k) => [k, `sig-${k}`]));
-    const m = buildManifest({ version: '0.6.0', notes: 'n', pubDate: '2026-12-03T00:00:00.000Z', repository: 'o/r', signatures });
-    expect(Object.keys(m.platforms).sort()).toEqual(['linux-x86_64-appimage', 'linux-x86_64-arch', 'linux-x86_64-deb']);
-    expect(m.platforms['linux-x86_64-deb'].url).toBe('https://github.com/o/r/releases/download/v0.6.0/IdleDataLab_0.6.0_amd64.deb');
-    expect(m.platforms['linux-x86_64-arch'].signature).toBe('sig-linux-x86_64-arch');
-    expect(() => buildManifest({ version: '0.6.0', notes: '', pubDate: '', repository: 'o/r', signatures: {} })).toThrow(/Signature manquante/);
+    const files = packageFiles('0.22.0') as Record<string, string>;
+    const signatures = Object.fromEntries(Object.keys(files).map((k) => [k, `sig-${files[k]}`]));
+    const m = buildManifest({ version: '0.22.0', notes: 'n', pubDate: '2026-12-08T00:00:00.000Z', repository: 'o/r', signatures });
+    expect(Object.keys(m.platforms).sort()).toEqual([
+      'darwin-aarch64',
+      'darwin-x86_64',
+      'linux-x86_64-appimage',
+      'linux-x86_64-arch',
+      'linux-x86_64-deb',
+      'windows-x86_64',
+    ]);
+    expect(m.platforms['linux-x86_64-deb'].url).toBe('https://github.com/o/r/releases/download/v0.22.0/IdleDataLab_0.22.0_amd64.deb');
+    expect(m.platforms['linux-x86_64-arch'].signature).toBe('sig-idledatalab-0.22.0-1-x86_64.pkg.tar.zst');
+    expect(m.platforms['windows-x86_64'].url).toBe('https://github.com/o/r/releases/download/v0.22.0/IdleDataLab_0.22.0_x64-setup.exe');
+    expect(m.platforms['darwin-aarch64'].url).toBe('https://github.com/o/r/releases/download/v0.22.0/IdleDataLab_0.22.0_universal.app.tar.gz');
+    expect(m.platforms['darwin-x86_64']).toEqual(m.platforms['darwin-aarch64']);
+    const { 'windows-x86_64': _windows, ...sansWindows } = signatures;
+    expect(() => buildManifest({ version: '0.22.0', notes: '', pubDate: '', repository: 'o/r', signatures: sansWindows })).toThrow(
+      /Signature manquante pour windows-x86_64/,
+    );
   });
 });
 
