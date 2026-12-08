@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EFFORT, PHASES, SALES_CURVE, START_CASH, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { EFFORT, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   eur,
@@ -38,6 +38,11 @@ import {
   weekLedger,
   type GameState,
   type Result,
+  researchItems,
+  research,
+  bonus,
+  fundamentalCost,
+  fundamentalLevel,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
@@ -1820,3 +1825,51 @@ describe('lot 12 : événements du marché', () => {
   });
 });
 
+
+describe('lot 14 : technologies', () => {
+  const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
+
+  it('19 technologies datées, sans marque, avec des effets connus', () => {
+    const dated = UPGRADES.filter((u) => u.year);
+    expect(dated).toHaveLength(19);
+    expect(dated.map((u) => u.year)).toEqual([...dated.map((u) => u.year)].sort((a, b) => a! - b!));
+    expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
+    for (const u of dated) expect(['dev', 'fab', 'sales', 'fans', 'rp', 'review']).toContain(u.effect);
+  });
+
+  it('une technologie est verrouillée avant son année', () => {
+    const vpc = UPGRADES.find((u) => u.label === 'Vente en ligne')!;
+    const before = inYear(newGame(), 1994);
+    const item = researchItems(before).find((x) => x.id === `up:${vpc.id}`)!;
+    expect(item.state).toBe('locked');
+    expect(item.lock).toBe('Disponible en 1995.');
+    expect(research({ ...before, rp: 99_999 }, `up:${vpc.id}`).ok).toBe(false);
+    const after = ok(research({ ...inYear(newGame(), 1995), rp: 99_999 }, `up:${vpc.id}`));
+    expect(bonus(after, 'sales')).toBeCloseTo(0.15);
+  });
+
+  it('recherche fondamentale : coût croissant, bonus cumulé', () => {
+    expect(fundamentalCost(1)).toBe(600);
+    expect(fundamentalCost(2)).toBe(690);
+    expect(fundamentalCost(10)).toBe(Math.round((600 * 1.15 ** 9) / 10) * 10);
+    let s = { ...inYear(newGame(), 1980), rp: 10_000 };
+    expect(researchItems(s).find((x) => x.id === 'fond:1')!.state).toBe('ready');
+    s = ok(research(s, 'fond:1'));
+    s = ok(research(s, 'fond:2'));
+    expect(fundamentalLevel(s)).toBe(2);
+    expect(s.rp).toBe(10_000 - 600 - 690);
+    expect(bonus(s, 'dev')).toBeCloseTo(0.04);
+    expect(researchItems(s).find((x) => x.id.startsWith('fond:'))!.id).toBe('fond:3');
+  });
+
+  it('recherche fondamentale verrouillée avant 1980 et sans double achat', () => {
+    const early = { ...inYear(newGame(), 1975), rp: 10_000 };
+    const it0 = researchItems(early).find((x) => x.id === 'fond:1')!;
+    expect(it0.state).toBe('locked');
+    expect(it0.lock).toBe('Disponible en 1980.');
+    expect(research(early, 'fond:1').ok).toBe(false);
+    const s = ok(research({ ...inYear(newGame(), 1980), rp: 10_000 }, 'fond:1'));
+    expect(research(s, 'fond:1').ok).toBe(false);
+    expect(s.rp).toBe(10_000 - 600);
+  });
+});

@@ -94,6 +94,8 @@ export interface UpgradeDef {
   /** +0,15 = +15 % (points de dev, ventes, fans) ; −0,1 = −10 % (fabrication). */
   value: number;
   requires?: string;
+  /** Année (calendrier) à partir de laquelle la technologie peut être recherchée. */
+  year?: number;
 }
 
 export const UPGRADES: UpgradeDef[] = [
@@ -103,7 +105,30 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'chaine', label: 'Chaîne optimisée', blurb: 'Moins de rebuts : fabrication −10 %.', cost: 80, effect: 'fab', value: -0.1 },
   { id: 'simulation', label: 'Simulation numérique', blurb: 'Prototypes virtuels : encore +15 % de points de développement.', cost: 200, effect: 'dev', value: 0.15, requires: 'outils' },
   { id: 'marketing', label: 'Campagnes ciblées', blurb: 'Publicité au bon endroit : ventes +15 %.', cost: 160, effect: 'sales', value: 0.15, requires: 'sav' },
+  // Technologies d'entreprise datées (lot 14) : un usage aux points de recherche à chaque époque.
+  { id: 'qualite', label: 'Contrôle qualité statistique', blurb: 'Mesurer chaque lot pour corriger les défauts : notes +0,25.', cost: 400, effect: 'review', value: 0.25, year: 1976 },
+  { id: 'labo', label: 'Laboratoire de mesure', blurb: 'Oscilloscopes et bancs d’essai : points de recherche +10 %.', cost: 500, effect: 'rp', value: 0.1, year: 1978 },
+  { id: 'cms', label: 'Composants montés en surface', blurb: 'Des cartes plus petites, posées par machine : fabrication −10 %.', cost: 700, effect: 'fab', value: -0.1, year: 1981 },
+  { id: 'tele', label: 'Publicité télévisée', blurb: 'Tes produits au journal de 20 h : ventes +10 %.', cost: 800, effect: 'sales', value: 0.1, year: 1983 },
+  { id: 'jat', label: 'Production juste-à-temps', blurb: 'Moins de stock qui dort à l’usine : fabrication −5 %.', cost: 900, effect: 'fab', value: -0.05, year: 1985 },
+  { id: 'puces', label: 'Conception de puces maison', blurb: 'Tu dessines tes puces, un fondeur les grave : développement +10 %.', cost: 1100, effect: 'dev', value: 0.1, year: 1987 },
+  { id: 'distrib', label: 'Réseau de distributeurs', blurb: 'Tes produits dans les grandes surfaces : ventes +10 %.', cost: 1300, effect: 'sales', value: 0.1, year: 1990 },
+  { id: 'web', label: 'Site web de l’entreprise', blurb: 'Le Web devient libre : tes fans te trouvent en ligne, +15 % à chaque sortie.', cost: 1400, effect: 'fans', value: 0.15, year: 1993 },
+  { id: 'enligne', label: 'Vente en ligne', blurb: 'Commander depuis chez soi : ventes +15 %.', cost: 1700, effect: 'sales', value: 0.15, year: 1995 },
+  { id: 'forum', label: 'Forum d’entraide en ligne', blurb: 'Tes clients se répondent entre eux : fans +15 % à chaque sortie.', cost: 1800, effect: 'fans', value: 0.15, year: 1998 },
+  { id: 'tests', label: 'Tests automatisés', blurb: 'Chaque version vérifiée par des robots de test : notes +0,25.', cost: 2000, effect: 'review', value: 0.25, year: 2000 },
+  { id: 'soustraitance', label: 'Usines sous-traitées', blurb: 'Des partenaires fabriquent à grande échelle : fabrication −10 %.', cost: 2300, effect: 'fab', value: -0.1, year: 2003 },
+  { id: 'nuage', label: 'Calcul dans le nuage', blurb: 'Des serveurs loués à la demande pour simuler : points de recherche +15 %.', cost: 2500, effect: 'rp', value: 0.15, year: 2006 },
+  { id: 'reseaux', label: 'Réseaux sociaux', blurb: 'Chaque sortie partagée des milliers de fois : fans +20 %.', cost: 2600, effect: 'fans', value: 0.2, year: 2007 },
+  { id: 'ota', label: 'Mises à jour à distance', blurb: 'Les défauts se corrigent après la vente : notes +0,25.', cost: 2900, effect: 'review', value: 0.25, year: 2010 },
+  { id: 'profond', label: 'Apprentissage profond', blurb: 'Des réseaux de neurones optimisent tes circuits : développement +10 %.', cost: 3200, effect: 'dev', value: 0.1, year: 2012 },
+  { id: 'impression3d', label: 'Impression 3D des prototypes', blurb: 'Un boîtier d’essai en une nuit : développement +10 %.', cost: 3400, effect: 'dev', value: 0.1, year: 2014 },
+  { id: 'ia', label: 'Conception assistée par IA', blurb: 'Une IA propose les meilleurs schémas : développement +15 %.', cost: 3800, effect: 'dev', value: 0.15, year: 2017 },
+  { id: 'autonome', label: 'Usine autonome', blurb: 'Des lignes qui tournent jour et nuit sans arrêt : fabrication −10 %.', cost: 4200, effect: 'fab', value: -0.1, year: 2019 },
 ];
+
+/** Recherche fondamentale (lot 14) : rachetable sans fin, chaque niveau donne développement +2 %. */
+export const FUNDAMENTAL = { year: 1980, base: 600, growth: 1.15, step: 0.02 };
 
 /** Une année de jeu : 12 mois de 4 semaines. */
 export const WEEKS_PER_MONTH = 4;

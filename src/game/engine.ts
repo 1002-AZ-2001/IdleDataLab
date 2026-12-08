@@ -26,6 +26,7 @@ import {
   START_CASH,
   START_YEAR,
   UPGRADES,
+  FUNDAMENTAL,
   WEEKS_PER_MONTH,
   WEEKS_PER_YEAR,
   slotsOf,
@@ -464,7 +465,8 @@ export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] 
 
 /** Somme des effets des améliorations recherchées (0,15 = +15 %). */
 export function bonus(s: GameState, effect: UpgradeEffect): number {
-  const up = UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
+  const fond = effect === 'dev' ? FUNDAMENTAL.step * fundamentalLevel(s) : 0;
+  const up = fond + UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
   return up + INVESTMENTS.filter((i) => i.effect === effect && s.investments.includes(i.id)).reduce((a, i) => a + i.value, 0);
 }
 
@@ -533,14 +535,38 @@ export function researchItems(s: GameState): ResearchItem[] {
       prev = c;
     }
   }
-  for (const u of UPGRADES) {
+  // Améliorations sans date d'abord, puis technologies datées par année.
+  for (const u of [...UPGRADES].sort((a, b) => (a.year ?? 0) - (b.year ?? 0))) {
     const id = `up:${u.id}`;
     const doneU = s.researched.includes(id);
     const req = u.requires ? UPGRADES.find((x) => x.id === u.requires)! : null;
-    const lock = req && !s.researched.includes(`up:${req.id}`) ? `Après « ${req.label} ».` : null;
-    items.push({ id, kind: 'upgrade', label: u.label, blurb: u.blurb, group: '', cost: u.cost, state: doneU ? 'done' : lock ? 'locked' : 'ready', lock: doneU ? null : lock });
+    const lock = u.year && year < u.year ? `Disponible en ${u.year}.` : req && !s.researched.includes(`up:${req.id}`) ? `Après « ${req.label} ».` : null;
+    const blurb = u.year ? `${u.year} · ${u.blurb}` : u.blurb;
+    items.push({ id, kind: 'upgrade', label: u.label, blurb, group: '', cost: u.cost, state: doneU ? 'done' : lock ? 'locked' : 'ready', lock: doneU ? null : lock, year: u.year });
   }
+  const level = fundamentalLevel(s);
+  const fondLock = year < FUNDAMENTAL.year ? `Disponible en ${FUNDAMENTAL.year}.` : null;
+  items.push({
+    id: `fond:${level + 1}`,
+    kind: 'upgrade',
+    label: `Recherche fondamentale (niveau ${level + 1})`,
+    blurb: `Sans fin : chaque niveau donne développement +${Math.round(FUNDAMENTAL.step * 100)} %. Acquis : +${Math.round(FUNDAMENTAL.step * 100 * level)} %.`,
+    group: '',
+    cost: fundamentalCost(level + 1),
+    state: fondLock ? 'locked' : 'ready',
+    lock: fondLock,
+  });
   return items;
+}
+
+/** Niveau de recherche fondamentale atteint : nombre d'entrées `fond:N` recherchées. */
+export function fundamentalLevel(s: GameState): number {
+  return s.researched.filter((x) => x.startsWith('fond:')).length;
+}
+
+/** Coût du niveau `level` (1, 2, …) de la recherche fondamentale. */
+export function fundamentalCost(level: number): number {
+  return Math.round((FUNDAMENTAL.base * FUNDAMENTAL.growth ** (level - 1)) / 10) * 10;
 }
 
 /** Identifiants de recherche connus (validation des sauvegardes). */
