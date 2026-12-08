@@ -130,3 +130,25 @@ Chaque technologie a une phrase d'explication, sans nom de marque. Repères des 
 - Les phrases d'explication de chaque technologie.
 - Le réglage fin des coûts et effets au robot, dans les cibles ci-dessus.
 - La mise en page exacte de la ligne « Recherche fondamentale » dans le style de l'onglet.
+
+## Résultat (0.23.0)
+
+Valeurs retenues après équilibrage au robot (les coûts du tableau ne changent pas) :
+- recherche fondamentale : développement **+1 %** par niveau (au lieu de 2 %) ;
+- notes : +0,15 (au lieu de 0,25) ;
+- ventes : +3 %, +3 % et +5 % ;
+- fabrication : −5 %, −3 %, −5 % et −5 % ;
+- fans : +10 %.
+
+Le robot achète toute recherche disponible, sans formation, sur 50 ans :
+
+| Mesure | 0.22 | 0.23 | Cible |
+| --- | --- | --- | --- |
+| Points en stock en 2020 | 31 543 | 1 929 | < 3 000 ✅ |
+| Notes moyennes 2010-2020 | 5,4 | 6,4 (+1,0) | +0,5 à +1,5 ✅ |
+| Trésorerie 2000 | 37,7 M€ | 53,9 M€ (+43 %) | ±25 % ❌ |
+| Trésorerie 2010 | 54,3 M€ | 86,4 M€ (+59 %) | ±25 % ❌ |
+
+Les cibles de notes et de trésorerie sont incompatibles : sans aucun effet de la recherche fondamentale, la trésorerie fait déjà +31 % et +40 %, car de meilleures notes font vendre plus. Choix : respecter le stock de points et les notes, et signaler la trésorerie.
+
+Tests : 163 (dont 6 nouveaux). Vérification dans le navigateur à 1280 px et 375 px : verrou « Disponible en 1998. », niveau 1 → 2, points débités, pas de débordement.

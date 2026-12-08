@@ -50,6 +50,8 @@ Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1
 | Composants : ceux de 1970 sont offerts ; les suivants sortent à leur date et se recherchent dans l'ordre de leur famille (aussi depuis la fenêtre Composants). L'onglet Recherche les range en arbre, une branche par famille. | Technique du composant × 0,6 |
 | Architectures, une fois leur année et les fans atteints (voir la chronologie). | 25 à 250 |
 | Améliorations : Communauté (fans +25 %), Service après-vente (ventes +10 %), Outils de conception (développement +15 %), Chaîne optimisée (fabrication −10 %), puis Simulation numérique (+15 %) et Campagnes ciblées (ventes +15 %). | 40 à 200 |
+| Technologies d'entreprise datées, de 1976 à 2019 (19, une par époque) : contrôle qualité, montage en surface, juste-à-temps, puces maison, vente en ligne, réseaux sociaux, conception assistée par IA… Chacune apparaît à son année et donne un bonus (notes, ventes, fans, fabrication, développement ou recherche). | 400 à 4 200 |
+| Recherche fondamentale, dès 1980 : rachetable sans fin, chaque niveau donne développement +1 %. Elle absorbe les points de fin de partie. | 600, puis +15 % par niveau |
 | Formation : +2 points sur une stat d'un employé ; son salaire suit. | 20, puis +10 par formation |
 
 **La chronologie** : la partie commence en 1970 et l'horloge affiche l'année. Chaque architecture apparaît à sa date, puis se recherche une fois les fans atteints. Un bandeau annonce chaque nouvelle année.

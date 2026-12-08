@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.23.0]
+
+- **19 technologies d'entreprise datées** (onglet Recherche, Améliorations), de 1976 à 2019 : contrôle qualité statistique, composants montés en surface, production juste-à-temps, puces maison, site web, vente en ligne, calcul dans le nuage, réseaux sociaux, apprentissage profond, conception assistée par IA… Chacune apparaît à son année et coûte de 400 à 4 200 points.
+- **Recherche fondamentale** : dès 1980, rachetable sans fin. Chaque niveau donne développement +1 % ; son coût monte de 15 % par niveau. Les points de fin de partie servent enfin à quelque chose.
+- Les parties 0.22 se chargent sans changement.
+
 ## [0.22.0]
 
 - **Windows et macOS** : le jeu s'installe aussi sur Windows 10 et 11 (installeur `.exe`, sans droits administrateur) et sur macOS 10.15 ou plus (`.dmg` universel, Mac Intel et Apple Silicon).

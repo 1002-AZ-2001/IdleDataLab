@@ -75,9 +75,21 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
-## Lot 14 — Plus de technologies de recherche (idée, à concevoir)
+## Lot 14 — Plus de technologies de recherche (fait, 0.23)
 
-- Idée retenue : enrichir l'arbre de recherche du jeu. Le contenu exact reste à concevoir.
+- 19 technologies d'entreprise datées (1976-2019, 400 à 4 200 points) et une recherche fondamentale rachetable sans fin (dès 1980, développement +1 % par niveau, coût ×1,15 par niveau).
+- Pas de changement de format de sauvegarde : les niveaux sont des entrées `fond:N` de la liste des recherches.
+
+Équilibrage simulé (robot qui achète toute recherche disponible, sans formation, 50 ans), avant puis après :
+
+| Mesure | 0.22 | 0.23 |
+| --- | --- | --- |
+| Points en stock en 2020 | 31 543 | 1 929 |
+| Notes moyennes 2010-2020 | 5,4 | 6,4 |
+| Trésorerie 2000 | 37,7 M€ | 53,9 M€ (+43 %) |
+| Trésorerie 2010 | 54,3 M€ | 86,4 M€ (+59 %) |
+
+La trésorerie monte plus que la cible de ±25 % : de meilleures notes font vendre plus, même sans la recherche fondamentale (+31 % et +40 %).
 
 ## Lot 13 — Windows et macOS (fait, 0.22)
 
