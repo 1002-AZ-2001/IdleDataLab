@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EFFORT, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { EFFORT, FUNDAMENTAL, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   eur,
@@ -1845,7 +1845,8 @@ describe('lot 14 : technologies', () => {
     expect(item.lock).toBe('Disponible en 1995.');
     expect(research({ ...before, rp: 99_999 }, `up:${vpc.id}`).ok).toBe(false);
     const after = ok(research({ ...inYear(newGame(), 1995), rp: 99_999 }, `up:${vpc.id}`));
-    expect(bonus(after, 'sales')).toBeCloseTo(0.15);
+    expect(bonus(after, 'sales')).toBeCloseTo(vpc.value);
+    expect(vpc.value).toBeGreaterThan(0);
   });
 
   it('recherche fondamentale : coût croissant, bonus cumulé', () => {
@@ -1858,7 +1859,7 @@ describe('lot 14 : technologies', () => {
     s = ok(research(s, 'fond:2'));
     expect(fundamentalLevel(s)).toBe(2);
     expect(s.rp).toBe(10_000 - 600 - 690);
-    expect(bonus(s, 'dev')).toBeCloseTo(0.04);
+    expect(bonus(s, 'dev')).toBeCloseTo(2 * FUNDAMENTAL.step);
     expect(researchItems(s).find((x) => x.id.startsWith('fond:'))!.id).toBe('fond:3');
   });
 
