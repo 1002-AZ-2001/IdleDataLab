@@ -42,3 +42,38 @@ jobs:
       - name: Tests Rust (mise à jour en un clic)
         run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npx tauri build --bundles deb,appimage
+
+  # Windows (installeur NSIS) et macOS (dmg universel) : construits à chaque PR pour voir une casse
+  # avant le merge ; collect-bundle.sh vérifie les noms de fichiers attendus par la release.
+  desktop-other:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Tests Rust (mise à jour en un clic)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Installeur Windows
+        if: matrix.os == 'windows-latest'
+        run: npx tauri build --bundles nsis
+      - name: Application macOS universelle
+        if: matrix.os == 'macos-latest'
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: Vérifier les fichiers produits
+        run: bash scripts/collect-bundle.sh ${{ matrix.os == 'windows-latest' && 'windows' || 'macos' }} "$(node scripts/check-version.mjs)" out

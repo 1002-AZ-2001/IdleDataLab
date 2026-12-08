@@ -75,6 +75,16 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 14 — Plus de technologies de recherche (idée, à concevoir)
+
+- Idée retenue : enrichir l'arbre de recherche du jeu. Le contenu exact reste à concevoir.
+
+## Lot 13 — Windows et macOS (fait, 0.22)
+
+- Installeur Windows (NSIS, pour l'utilisateur courant) et `.dmg` macOS universel, construits par la release sur des machines GitHub Windows et macOS, et à chaque PR par la CI.
+- Pas de signature payante : Windows non signé, macOS signé ad hoc. Les notes de release expliquent le premier lancement.
+- Mise à jour en un clic étendue (`windows-x86_64`, `darwin-aarch64`, `darwin-x86_64` dans `latest.json`), vérifiée par minisign. Sous Windows, l'installeur est lancé au redémarrage, après la sauvegarde, car il ferme le jeu.
+
 ## Lot 12 — Événements du marché (fait, 0.21)
 
 - Calendrier historique sourcé : micro-informatique (1977, PC ×1,25), krach du jeu vidéo (1983, consoles ×0,5 pendant 2 ans), pénurie de mémoire (1988, +100 %), processeur rappelé (1994, nouvelle), bulle Internet (2001) et crise (2009) (tous les marchés ×0,9), inondations en Thaïlande (2011, stockage +100 %).

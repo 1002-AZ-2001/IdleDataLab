@@ -1,4 +1,4 @@
-// Signe les paquets Linux d'une release et écrit latest.json, le manifeste lu par la mise à jour
+// Signe les paquets de bureau d'une release (Linux, Windows, macOS) et écrit latest.json, le manifeste lu par la mise à jour
 // en un clic de l'application (src-tauri/src/update.rs).
 //
 // Usage : node scripts/update-manifest.mjs <dossier> <version> <fichier-nouveautés>
@@ -9,12 +9,19 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Paquet de chaque cible du manifeste (clé de `platforms`, lue par update.rs). */
+/**
+ * Paquet de chaque cible du manifeste (clé de `platforms`, lue par update.rs).
+ * Windows : l'installeur NSIS lui-même. macOS : une archive universelle pour Intel et Apple Silicon.
+ */
 export function packageFiles(version) {
+  const mac = `IdleDataLab_${version}_universal.app.tar.gz`;
   return {
     'linux-x86_64-appimage': `IdleDataLab_${version}_amd64.AppImage`,
     'linux-x86_64-deb': `IdleDataLab_${version}_amd64.deb`,
     'linux-x86_64-arch': `idledatalab-${version}-1-x86_64.pkg.tar.zst`,
+    'windows-x86_64': `IdleDataLab_${version}_x64-setup.exe`,
+    'darwin-aarch64': mac,
+    'darwin-x86_64': mac,
   };
 }
 
@@ -48,16 +55,19 @@ function main() {
     console.error('src-tauri/updater-key.pub est vide : ajoute la clé publique, sinon le jeu ne pourra pas vérifier les mises à jour.');
     process.exit(1);
   }
-  const signatures = {};
-  for (const [target, file] of Object.entries(packageFiles(version))) {
+  const files = packageFiles(version);
+  // Chaque fichier n'est signé qu'une fois (l'archive macOS sert à deux cibles).
+  const signatureOf = {};
+  for (const file of new Set(Object.values(files))) {
     const path = join(dir, file);
     if (!existsSync(path)) {
       console.error(`Fichier absent : ${path}`);
       process.exit(1);
     }
     execFileSync('npx', ['tauri', 'signer', 'sign', path], { stdio: ['ignore', 'ignore', 'inherit'], env: process.env });
-    signatures[target] = readFileSync(`${path}.sig`, 'utf8').trim();
+    signatureOf[file] = readFileSync(`${path}.sig`, 'utf8').trim();
   }
+  const signatures = Object.fromEntries(Object.entries(files).map(([target, file]) => [target, signatureOf[file]]));
   const manifest = buildManifest({
     version,
     notes: notesFile && existsSync(notesFile) ? readFileSync(notesFile, 'utf8').trim() : '',

@@ -198,13 +198,15 @@ export async function deployedVersion(fetchImpl: typeof fetch, baseUrl: string):
 export function installHints(
   version: string,
   platform: 'desktop' | 'web',
-  kind: 'appimage' | 'deb' | 'arch' | null = null,
+  kind: 'appimage' | 'deb' | 'arch' | 'windows' | 'macos' | null = null,
 ): string[] {
   if (platform === 'desktop') {
     const all = {
       deb: `sudo apt install ./IdleDataLab_${version}_amd64.deb`,
       arch: `sudo pacman -U idledatalab-${version}-1-x86_64.pkg.tar.zst`,
       appimage: `chmod +x IdleDataLab_${version}_amd64.AppImage`,
+      windows: `IdleDataLab_${version}_x64-setup.exe`,
+      macos: `IdleDataLab_${version}_universal.dmg`,
     };
     return kind ? [all[kind]] : [all.deb, all.arch];
   }

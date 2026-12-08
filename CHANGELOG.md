@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.22.0]
+
+- **Windows et macOS** : le jeu s'installe aussi sur Windows 10 et 11 (installeur `.exe`, sans droits administrateur) et sur macOS 10.15 ou plus (`.dmg` universel, Mac Intel et Apple Silicon).
+- Ces versions ne sont pas signées par Microsoft ni par Apple : le système avertit au premier lancement. Les notes de la release expliquent comment ouvrir le jeu quand même.
+- **Mise à jour en un clic** sur Windows et macOS, vérifiée avec la même signature que sous Linux. Sous Windows, la mise à jour est téléchargée en arrière-plan puis installée au redémarrage, après la sauvegarde de la partie.
+
 ## [0.21.0]
 
 - **Événements du marché** : de grands événements réels arrivent à leur date (essor du micro-ordinateur en 1977, krach du jeu vidéo en 1983, pénurie de mémoire en 1988, bulle Internet en 2001, crise de 2009, inondations de 2011), avec le fait historique dans la nouvelle. Entre eux, un petit aléa est tiré certaines années : engouement, ralentissement ou pénurie.
