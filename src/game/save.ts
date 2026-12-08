@@ -126,8 +126,13 @@ function checkWorld(raw: unknown): GameState {
   int(w.hires, 'Les embauches', 0);
   int(w.rp, 'Les points de recherche', 0);
   int(w.startYear, 'L’année de départ', 1900, 2100);
-  const researched = list(w.researched, 'Les recherches').map((x) => oneOf(x, 'Une recherche', RESEARCH_IDS));
+  // Recherches connues, plus les niveaux de recherche fondamentale `fond:1` à `fond:N` (lot 14).
+  const researched = list(w.researched, 'Les recherches').map((x) =>
+    typeof x === 'string' && /^fond:[1-9]\d*$/.test(x) ? x : oneOf(x, 'Une recherche', RESEARCH_IDS),
+  );
   unique(researched, 'Les recherches');
+  const levels = researched.filter((x) => x.startsWith('fond:')).map((x) => Number(x.slice(5)));
+  if (levels.some((n) => n > levels.length)) throw new E('Les niveaux de recherche fondamentale doivent se suivre.');
   list(w.seen, 'Les annonces').forEach((x) => str(x, 'Une annonce', 40));
   const staff = list(w.staff, 'L’équipe').map((x) => {
     const e = obj(x, 'Un employé');

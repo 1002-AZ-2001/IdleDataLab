@@ -1862,6 +1862,21 @@ describe('lot 14 : technologies', () => {
     expect(researchItems(s).find((x) => x.id.startsWith('fond:'))!.id).toBe('fond:3');
   });
 
+  it('sauvegarde : niveaux de recherche fondamentale consécutifs', () => {
+    const s = newGame();
+    const withR = (r: string[]) => {
+      const a = JSON.parse(JSON.stringify(makeSave(s, 1)));
+      a.world.researched = r;
+      return validateSave(a);
+    };
+    expect(withR(['fond:1', 'fond:2', 'up:web']).ok).toBe(true);
+    expect(withR(['fond:0']).ok).toBe(false);
+    expect(withR(['fond:2']).ok).toBe(false);
+    expect(withR(['fond:1', 'fond:1']).ok).toBe(false);
+    expect(withR(['fond:abc']).ok).toBe(false);
+    expect(withR([]).ok).toBe(true);
+  });
+
   it('recherche fondamentale verrouillée avant 1980 et sans double achat', () => {
     const early = { ...inYear(newGame(), 1975), rp: 10_000 };
     const it0 = researchItems(early).find((x) => x.id === 'fond:1')!;
