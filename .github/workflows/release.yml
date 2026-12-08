@@ -1,5 +1,7 @@
 # Publie une release quand la version de package.json n'a pas encore de tag vX.Y.Z.
-# Construit et teste, puis crée le tag sur le commit testé et la release avec ses fichiers.
+# Construit et teste (Linux, Windows, macOS), puis crée le tag sur le commit testé et la release avec ses fichiers.
+# Les installeurs Windows et macOS ne sont pas signés par une autorité ; la mise à jour en un clic les vérifie
+# avec minisign, signature faite ici dans le job release (aucun secret sur les machines Windows et macOS).
 name: Release
 
 on:
@@ -71,6 +73,67 @@ jobs:
           path: out/
           if-no-files-found: error
 
+  windows:
+    needs: version
+    if: needs.version.outputs.exists == 'false'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Installeur Windows (NSIS)
+        run: npx tauri build --bundles nsis
+      - name: Rassembler les fichiers
+        run: bash scripts/collect-bundle.sh windows "$VERSION" out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: out/
+          if-no-files-found: error
+
+  macos:
+    needs: version
+    if: needs.version.outputs.exists == 'false'
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Application macOS universelle (Intel et Apple Silicon)
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: Rassembler les fichiers
+        run: bash scripts/collect-bundle.sh macos "$VERSION" out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: out/
+          if-no-files-found: error
+
   arch:
     needs: [version, build]
     runs-on: ubuntu-24.04
@@ -92,7 +155,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [version, build, arch]
+    needs: [version, build, arch, windows, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -133,12 +196,22 @@ jobs:
 
           $(cat changes.md)
 
+          ### Premier lancement (Windows et macOS)
+
+          Ces versions ne sont pas signées par Microsoft ni par Apple : le système avertit au premier lancement.
+
+          - **Windows** : sur « Windows a protégé votre ordinateur », clique sur « Informations complémentaires », puis « Exécuter quand même ».
+          - **macOS** : ouvre le \`.dmg\` et glisse IdleDataLab dans Applications. Au premier refus, va dans Réglages système, puis Confidentialité et sécurité, puis « Ouvrir quand même ». Si macOS dit que l'application est « endommagée », lance dans le Terminal : \`xattr -dr com.apple.quarantine /Applications/IdleDataLab.app\`
+
           ### Fichiers
 
           | Fichier | Usage |
           | --- | --- |
           | \`IdleDataLab_${VERSION}_amd64.deb\` | Debian 13+, Ubuntu 24.04+ : \`sudo apt install ./IdleDataLab_${VERSION}_amd64.deb\` |
           | \`idledatalab-${VERSION}-1-x86_64.pkg.tar.zst\` | Arch Linux : \`sudo pacman -U idledatalab-${VERSION}-1-x86_64.pkg.tar.zst\` |
+          | \`IdleDataLab_${VERSION}_x64-setup.exe\` | Windows 10 et 11 : lancer l'installeur |
+          | \`IdleDataLab_${VERSION}_universal.dmg\` | macOS 10.15+ (Intel et Apple Silicon) : ouvrir puis glisser IdleDataLab dans Applications |
+          | \`IdleDataLab_${VERSION}_universal.app.tar.gz\` | Mise à jour en un clic macOS (inutile à télécharger) |
           | \`IdleDataLab_${VERSION}_amd64.AppImage\` | Distributions récentes (glibc 2.39+, comme Ubuntu 24.04) : \`chmod +x IdleDataLab_${VERSION}_amd64.AppImage\` puis lancer le fichier |
           | \`*.sig\`, \`latest.json\` | Signatures et manifeste de la mise à jour en un clic (si présents) |
           | \`idledatalab-web-${VERSION}.tar.gz\` | Site statique à servir derrière n'importe quel serveur web |
