@@ -13,6 +13,7 @@ fn main() {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
     }
     builder
+        .manage(update::PendingUpdate::default())
         .invoke_handler(tauri::generate_handler![
             update::update_support,
             update::install_update,
