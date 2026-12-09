@@ -4,11 +4,12 @@
  */
 import { useEffect, useState } from 'react';
 import type { KeyValue } from '../../../update/update';
-import { pickScene, sceneMode, setSceneMode, type SceneMode } from './prefs';
+import { createScenePref, pickScene, type SceneMode } from './prefs';
 import { webglAvailable } from './webgl';
 
 const EVENT = 'idledatalab-scene';
 let lost = false;
+let pref: ReturnType<typeof createScenePref> | null = null;
 
 function storage(): KeyValue | null {
   try {
@@ -16,6 +17,10 @@ function storage(): KeyValue | null {
   } catch {
     return null;
   }
+}
+
+function shared(): ReturnType<typeof createScenePref> {
+  return (pref ??= createScenePref(storage()));
 }
 
 export interface SceneChoice {
@@ -32,12 +37,12 @@ export interface SceneChoice {
 }
 
 export function useSceneChoice(): SceneChoice {
-  const [mode, setModeState] = useState<SceneMode>(() => sceneMode(storage()));
+  const [mode, setModeState] = useState<SceneMode>(() => shared().get());
   const [isLost, setLost] = useState(lost);
   const webgl = webglAvailable();
   useEffect(() => {
     const sync = () => {
-      setModeState(sceneMode(storage()));
+      setModeState(shared().get());
       setLost(lost);
     };
     window.addEventListener(EVENT, sync);
@@ -46,7 +51,7 @@ export function useSceneChoice(): SceneChoice {
   return {
     mode,
     setMode: (m) => {
-      setSceneMode(storage(), m);
+      shared().set(m);
       window.dispatchEvent(new Event(EVENT));
     },
     webgl,

@@ -21,6 +21,21 @@ export function setSceneMode(store: KeyValue | null, m: SceneMode): void {
   }
 }
 
+/**
+ * Préférence partagée : la valeur choisie vaut pour la session même si le stockage local refuse l'écriture
+ * (navigation privée, quota) ; l'enregistrement n'est qu'un bonus.
+ */
+export function createScenePref(store: KeyValue | null): { get(): SceneMode; set(m: SceneMode): void } {
+  let current = sceneMode(store);
+  return {
+    get: () => current,
+    set: (m) => {
+      current = m;
+      setSceneMode(store, m);
+    },
+  };
+}
+
 /** Scène affichée : 3D seulement si elle est voulue, possible et pas tombée en panne pendant la session. */
 export function pickScene(mode: SceneMode, webgl: boolean, lost: boolean): SceneMode {
   return mode === '3d' && webgl && !lost ? '3d' : '2d';

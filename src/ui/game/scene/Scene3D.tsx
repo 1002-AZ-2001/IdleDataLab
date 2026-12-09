@@ -12,6 +12,7 @@ import type { GameState } from '../../../game/engine';
 import { Icon } from '../../common/Icon';
 import { PreviewArt } from '../Preview';
 import type { Bubble, GarageTarget } from '../Garage';
+import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
 import { AssemblyLine } from './parts/AssemblyLine';
 import { Bench } from './parts/Bench';
@@ -131,7 +132,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
   const lively = m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = working || (running && lively && !calm);
+  const animate = shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length });
   return (
     <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={m.desc}>
       <Canvas

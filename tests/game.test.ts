@@ -48,8 +48,9 @@ import {
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
-import { pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
-import { webglAvailable } from '../src/ui/game/scene/webgl';
+import { createScenePref, pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
+import { shouldAnimate } from '../src/ui/game/scene/animate';
+import { webgl2Supported, webglAvailable } from '../src/ui/game/scene/webgl';
 import { posterDataUrl } from '../src/ui/game/scene/posterTexture';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -2001,5 +2002,33 @@ describe('lot 15 : affiches 3D', () => {
     expect(svg).toContain('8/10');
     expect(svg).toContain('<svg');
     expect(svg).toContain(art);
+  });
+});
+
+describe('lot 15 : corrections après relecture', () => {
+  it('3D seulement si WebGL 2 existe (three.js ne gère plus WebGL 1)', () => {
+    const canvas = (ok2: boolean, ok1: boolean) => ({ getContext: (k: string) => (k === 'webgl2' ? (ok2 ? {} : null) : k === 'webgl' ? (ok1 ? {} : null) : null) });
+    expect(webgl2Supported(canvas(true, true))).toBe(true);
+    expect(webgl2Supported(canvas(false, true))).toBe(false);
+    expect(webgl2Supported({ getContext: () => { throw new Error('x'); } })).toBe(false);
+  });
+
+  it('la scène s’anime pendant les bulles des chercheurs, même sans produit', () => {
+    const base = { working: false, running: true, lively: false, calm: false, bubbles: 0 };
+    expect(shouldAnimate(base)).toBe(false);
+    expect(shouldAnimate({ ...base, bubbles: 2 })).toBe(true);
+    expect(shouldAnimate({ ...base, bubbles: 2, running: false })).toBe(false);
+    expect(shouldAnimate({ ...base, lively: true })).toBe(true);
+    expect(shouldAnimate({ ...base, lively: true, calm: true })).toBe(false);
+    expect(shouldAnimate({ ...base, working: true, running: false })).toBe(true);
+  });
+
+  it('le choix 2D/3D s’applique même si le stockage local échoue', () => {
+    const broken = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
+    const pref = createScenePref(broken);
+    expect(pref.get()).toBe('3d');
+    pref.set('2d');
+    expect(pref.get()).toBe('2d');
+    expect(createScenePref(null).get()).toBe('3d');
   });
 });

@@ -48,6 +48,7 @@ import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
 import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
+import { SceneBoundary } from './scene/SceneBoundary';
 import { useSceneChoice } from './scene/useSceneChoice';
 
 /** Scène 3D chargée à part : la 2D s'affiche pendant son chargement. */
@@ -434,9 +435,11 @@ export function GameApp({ session, updates }: Props) {
 
       <main className="g-stage">
         {scene.scene === '3d' ? (
-          <Suspense fallback={<Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />}>
-            <Scene3D world={s} bubbles={running ? bubbles : []} working={working && running} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
-          </Suspense>
+          <SceneBoundary onError={scene.markLost} fallback={<Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />}>
+            <Suspense fallback={<Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />}>
+              <Scene3D world={s} bubbles={running ? bubbles : []} working={working && running} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
+            </Suspense>
+          </SceneBoundary>
         ) : (
           <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />
         )}
