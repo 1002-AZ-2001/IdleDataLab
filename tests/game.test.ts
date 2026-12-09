@@ -50,6 +50,10 @@ import { HISTORIC_EVENTS } from '../src/content/events';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
 import { pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
 import { webglAvailable } from '../src/ui/game/scene/webgl';
+import { posterDataUrl } from '../src/ui/game/scene/posterTexture';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PreviewArt } from '../src/ui/game/Preview';
 
 function ok(r: Result): GameState {
   if (!r.ok) throw new Error(r.error);
@@ -1984,5 +1988,18 @@ describe('lot 15 : choix de la scène', () => {
 
   it('sans WebGL (jsdom), webglAvailable rend false sans lever', () => {
     expect(webglAvailable()).toBe(false);
+  });
+});
+
+describe('lot 15 : affiches 3D', () => {
+  it('affiche : data URL SVG sans blob, avec le dessin et la note', () => {
+    const art = renderToStaticMarkup(createElement(PreviewArt, { arch: 'pc', style: { shape: 'tour', finish: 'metal', color: 'noir' } }));
+    const u = posterDataUrl(art, 8);
+    expect(u.startsWith('data:image/svg+xml')).toBe(true);
+    expect(u).not.toContain('blob:');
+    const svg = decodeURIComponent(u.slice(u.indexOf(',') + 1));
+    expect(svg).toContain('8/10');
+    expect(svg).toContain('<svg');
+    expect(svg).toContain(art);
   });
 });

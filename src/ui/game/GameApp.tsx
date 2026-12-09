@@ -435,7 +435,7 @@ export function GameApp({ session, updates }: Props) {
       <main className="g-stage">
         {scene.scene === '3d' ? (
           <Suspense fallback={<Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />}>
-            <Scene3D world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
+            <Scene3D world={s} bubbles={running ? bubbles : []} working={working && running} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
           </Suspense>
         ) : (
           <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />

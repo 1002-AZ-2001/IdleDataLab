@@ -2317,3 +2317,9 @@
   outline: 2px solid var(--g-accent, #2f7d82);
   outline-offset: 2px;
 }
+.g-scene3d-art {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}

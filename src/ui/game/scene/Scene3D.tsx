@@ -3,29 +3,64 @@
  * L'affichage ne décide de rien : il montre l'état du moteur.
  * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement, bouton « Recentrer ».
  */
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { GameState } from '../../../game/engine';
 import { Icon } from '../../common/Icon';
+import { PreviewArt } from '../Preview';
 import type { Bubble, GarageTarget } from '../Garage';
-import { PX } from './iso3d';
+import { PX, toWorld } from './iso3d';
 import { AssemblyLine } from './parts/AssemblyLine';
 import { Bench } from './parts/Bench';
 import { Desk } from './parts/Desk';
-import { PosterWall } from './parts/PosterWall';
+import { Bubbles, Coin, Confetti, Megaphone } from './parts/Effects';
+import { PosterFace } from './parts/PosterFace';
+import { Prototype } from './parts/Prototype';
+import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
-import { sceneOf, type Layout } from './sceneModel';
+import { sceneOf, type Layout, type ScenePoster } from './sceneModel';
 
 export interface Scene3DProps {
   world: GameState;
   bubbles: Bubble[];
   working: boolean;
+  /** Le temps avance (sinon : pause, fenêtre ouverte ou onglet caché). */
+  running?: boolean;
   speed: number;
   onOpen(t: GarageTarget): void;
   onLost(): void;
+}
+
+/** Dessin d'une affiche rendu par React dans un SVG caché, puis relu en texte pour la texture 3D. */
+function PosterArtSource({ p, onArt }: { p: ScenePoster; onArt(id: string, art: string): void }) {
+  const ref = useRef<SVGGElement>(null);
+  const key = JSON.stringify(p.style);
+  useLayoutEffect(() => {
+    if (ref.current) onArt(p.id, ref.current.innerHTML);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id, key]);
+  return p.style ? (
+    <g ref={ref}>
+      <PreviewArt arch={p.arch} style={p.style} />
+    </g>
+  ) : null;
+}
+
+/** `prefers-reduced-motion` : pas de confettis ni de pièces, bulles fixes. */
+function useCalm(): boolean {
+  const q = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [calm, setCalm] = useState(q);
+  useEffect(() => {
+    const m = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!m) return;
+    const on = () => setCalm(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return calm;
 }
 
 /** Direction de la caméra : vue isométrique du coin avant (+x, +y), comme la 2D. */
@@ -68,11 +103,14 @@ function Rig({ L, controls }: { L: Layout; controls: RefObject<OrbitControlsImpl
   );
 }
 
-export default function Scene3D({ world, working, onOpen, onLost }: Scene3DProps) {
+export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost }: Scene3DProps) {
+  const calm = useCalm();
   const m = sceneOf(world);
   const L = m.layout;
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [hover, setHover] = useState<GarageTarget | null>(null);
+  const [arts, setArts] = useState<Record<string, string>>({});
+  const onArt = (id: string, art: string) => setArts((a) => (a[id] === art ? a : { ...a, [id]: art }));
   const [bx, by] = L.bench;
   const hit = (t: GarageTarget) => ({
     onClick: (e: { stopPropagation(): void }) => {
@@ -90,13 +128,17 @@ export default function Scene3D({ world, working, onOpen, onLost }: Scene3DProps
     },
   });
   const founder = m.desks.find((d) => d.founder)!;
+  const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
+  const lively = m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
+  // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
+  const animate = working || (running && lively && !calm);
   return (
     <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={m.desc}>
       <Canvas
         orthographic
         shadows
         dpr={[1, 2]}
-        frameloop={working ? 'always' : 'demand'}
+        frameloop={animate ? 'always' : 'demand'}
         camera={{ position: [20, 20, 20], zoom: 40, near: -100, far: 200 }}
         onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost)}
       >
@@ -116,11 +158,31 @@ export default function Scene3D({ world, working, onOpen, onLost }: Scene3DProps
         </group>
         <group {...hit('bench')}>
           <Bench x={bx} y={by} empty={m.protos.length < 2} hover={hover === 'bench'} />
+          {m.protos.map((p, i) => (
+            <Prototype key={p.id} p={p} bx={bx + (m.protos.length > 1 ? 0.45 + i * 0.7 : 0.9)} by={by + 0.55} />
+          ))}
         </group>
         <group {...hit('wall')}>
-          <PosterWall posters={m.posters} line={L.line} hover={hover === 'wall'} />
+          <PosterWall posters={m.posters} line={L.line} hover={hover === 'wall'} face={(_, p) => <PosterFace art={arts[p.id]} score={p.score} />} />
         </group>
+        {m.promo && <Megaphone x={bx + 0.25} y={by + 0.25} calm={calm} />}
+        {running && !calm &&
+          m.posters.map((p, i) => {
+            if (!p) return null;
+            const s = posterSpot(i, L.line);
+            const top = (s.z + 70) * PX;
+            return (
+              <group key={`fx-${p.id}`}>
+                {p.fresh && <Confetti x={s.x + 0.65} y={top} seed={p.id} />}
+                {p.selling && <Coin key={`coin-${world.week}`} x={s.x + 0.65} y={top} speed={speed} />}
+              </group>
+            );
+          })}
+        <Bubbles bubbles={bubbles} screens={screens} speed={speed} calm={calm} />
       </Canvas>
+      <svg className="g-scene3d-art" width={0} height={0} aria-hidden="true">
+        {m.posters.map((p) => (p ? <PosterArtSource key={p.id} p={p} onArt={onArt} /> : null))}
+      </svg>
       <div className="g-scene3d-targets">
         <button type="button" className="sr-only" aria-label={m.labels.desk} onClick={() => onOpen('desk')} />
         <button type="button" className="sr-only" aria-label={m.labels.bench} onClick={() => onOpen('bench')} />
