@@ -417,6 +417,11 @@ export function locationDef(id: LocationId): LocationDef {
 }
 
 /** Lieu suivant (null à l'usine). */
+/** Rang d'un lieu (garage 0, atelier 1, usine 2, campus 3) : « au moins l'usine » vaut aussi pour le campus. */
+export function locIndex(id: LocationId): number {
+  return LOCATIONS.findIndex((l) => l.id === id);
+}
+
 export function nextLocation(s: GameState): LocationDef | null {
   const i = LOCATIONS.findIndex((l) => l.id === s.location);
   return LOCATIONS[i + 1] ?? null;
@@ -645,7 +650,7 @@ export function waitingDecision(s: GameState): boolean {
 export function archLock(s: GameState, a: ArchDef): string | null {
   if (s.archs.includes(a.id)) return null;
   if (calYear(s) < a.year) return `Apparaît en ${a.year}.`;
-  if (a.location !== 'garage' && s.location !== a.location) return `Il faut l’${locationDef(a.location).label.toLowerCase()}.`;
+  if (locIndex(s.location) < locIndex(a.location)) return `Il faut l’${locationDef(a.location).label.toLowerCase()}.`;
   if (s.fans < a.fans) return `Il faut ${num(a.fans)} fans.`;
   return `À rechercher : ${num(a.research)} points.`;
 }
@@ -1324,8 +1329,7 @@ export function clientDef(id: string) {
   return CLIENTS.find((c) => c.id === id)!;
 }
 
-const LOC_ORDER: LocationId[] = ['garage', 'atelier', 'usine'];
-const locAtLeast = (s: GameState, loc: LocationId) => LOC_ORDER.indexOf(s.location) >= LOC_ORDER.indexOf(loc);
+const locAtLeast = (s: GameState, loc: LocationId) => locIndex(s.location) >= locIndex(loc);
 
 /** Nouvelles offres : remplacent les anciennes, tirées d'une graine (semaine). */
 function refreshOffers(n: GameState): void {
@@ -1872,7 +1876,7 @@ function milestoneValue(s: GameState, id: string): number {
       return new Set(out.map((p) => p.arch)).size;
     case 'atelier':
     case 'usine':
-      return ['garage', 'atelier', 'usine'].indexOf(s.location);
+      return locIndex(s.location);
     case 'equipe-8':
       return s.staff.length;
     case 'recherches-25':
@@ -1938,8 +1942,7 @@ export function investmentDef(id: string): InvestmentDef | undefined {
 
 /** Pourquoi un investissement n'est pas encore possible (null : possible, hors argent). */
 export function investmentLock(s: GameState, def: InvestmentDef): string | null {
-  const order: LocationId[] = ['garage', 'atelier', 'usine'];
-  if (order.indexOf(s.location) < order.indexOf(def.location)) return `Il faut l’${locationDef(def.location).label.toLowerCase()}.`;
+  if (locIndex(s.location) < locIndex(def.location)) return `Il faut l’${locationDef(def.location).label.toLowerCase()}.`;
   if (def.year && calYear(s) < def.year) return `Apparaît en ${def.year}.`;
   if (def.fans && s.fans < def.fans) return `Il faut ${num(def.fans)} fans.`;
   return null;

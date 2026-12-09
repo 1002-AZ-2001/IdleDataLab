@@ -10,7 +10,7 @@ export const START_CASH = 1_500_000;
 /** Loyer du garage et salaire du fondateur, chaque semaine. */
 export const WEEKLY_COST = 30_000;
 
-export type LocationId = 'garage' | 'atelier' | 'usine';
+export type LocationId = 'garage' | 'atelier' | 'usine' | 'campus';
 
 export interface LocationDef {
   id: LocationId;
@@ -43,6 +43,17 @@ export const LOCATIONS: LocationDef[] = [
     seats: 8,
     parallel: 2,
     fab: 0.8,
+  },
+  {
+    id: 'campus',
+    label: 'Campus',
+    blurb: 'Seize postes, trois produits en parallèle et une fabrication robotisée (−30 %).',
+    price: 3_000_000_000,
+    fans: 200_000,
+    rent: 2_000_000,
+    seats: 16,
+    parallel: 3,
+    fab: 0.7,
   },
 ];
 

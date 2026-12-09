@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EFFORT, FUNDAMENTAL, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { ARCHS, EFFORT, FUNDAMENTAL, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   eur,
@@ -44,9 +44,16 @@ import {
   fundamentalCost,
   fundamentalLevel,
   hire,
+  moveTo,
+  nextLocation,
+  locationDef,
+  locIndex,
+  archLock,
+  investmentLock,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
+import { INVESTMENTS } from '../src/content/career';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
 import { createScenePref, pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
 import { shouldAnimate } from '../src/ui/game/scene/animate';
@@ -2030,5 +2037,42 @@ describe('lot 15 : corrections après relecture', () => {
     pref.set('2d');
     expect(pref.get()).toBe('2d');
     expect(createScenePref(null).get()).toBe('3d');
+  });
+});
+
+describe('lot 16 : campus', () => {
+  const gift = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: 'test:capital', week: s.week, amount, kind: 'vente', label: 'Capital de test' }] });
+  const usineRich = (): GameState => {
+    let s = gift({ ...newGame(), fans: 1_000_000 }, 10_000_000_000);
+    s = ok(moveTo(s, 'atelier'));
+    return ok(moveTo(s, 'usine'));
+  };
+  const withStaff = (s: GameState, n: number): GameState => {
+    const h = ok(hire(s, 0));
+    const e = h.staff[0];
+    return { ...h, staff: Array.from({ length: n }, (_, i) => ({ ...e, id: `e${i}`, name: `Nom${i}` })) };
+  };
+
+  it('le Campus suit l’usine et demande ses conditions', () => {
+    const s = usineRich();
+    expect(nextLocation(s)!.id).toBe('campus');
+    expect(ok(moveTo(s, 'campus')).location).toBe('campus');
+    expect(locationDef('campus')).toMatchObject({ seats: 16, parallel: 3, fab: 0.7 });
+    expect(moveTo({ ...s, fans: 0 }, 'campus').ok).toBe(false);
+  });
+
+  it('le Campus compte comme « au moins l’usine »', () => {
+    const c = ok(moveTo(usineRich(), 'campus'));
+    expect(locIndex('campus')).toBeGreaterThan(locIndex('usine'));
+    const big = ARCHS.find((a) => a.location === 'usine')!;
+    expect(archLock({ ...c, archs: c.archs.filter((x) => x !== big.id) }, big) ?? '').not.toMatch(/Il faut l’usine/);
+    const inv = INVESTMENTS.find((i) => i.location === 'usine')!;
+    expect(investmentLock(c, inv) ?? '').not.toMatch(/Il faut l’usine/);
+  });
+
+  it('16 bureaux au Campus', () => {
+    const c = withStaff(ok(moveTo(usineRich(), 'campus')), 16);
+    expect(sceneOf(c).desks).toHaveLength(17);
+    expect(sceneOf(c).layout.line).toBe(true);
   });
 });
