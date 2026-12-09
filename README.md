@@ -6,7 +6,7 @@ Jeu de gestion en solo et en français : pars d'un garage, conçois du hardware 
 
 Tu démarres seul dans un garage en 1970, avec 15 000 €. Le loyer et ton salaire coûtent 300 € par semaine. Le jeu s'ouvre directement sur le garage.
 
-**La scène** : le garage, puis l'atelier et l'usine, s'affichent en 3D low-poly. Fais glisser la souris ou le doigt pour tourner la pièce (jusqu'à 45° de chaque côté), et utilise la molette ou le pincement pour zoomer. Le bouton maison remet la vue de départ. Clique sur le bureau, l'établi ou le mur des produits, ou atteins-les au clavier (Tab, puis Entrée). Si ton système n'affiche pas la 3D, ou si tu décoches « Scène en 3D » dans **Partie**, la scène reste en 2D, avec les mêmes informations.
+**La scène** : le garage, puis l'atelier, l'usine et le campus, s'affichent en 3D low-poly. Fais glisser la souris ou le doigt pour tourner la pièce (jusqu'à 45° de chaque côté), et utilise la molette ou le pincement pour zoomer. Le bouton maison remet la vue de départ. Clique sur le bureau, l'établi ou le mur des produits, ou atteins-les au clavier (Tab, puis Entrée). Si ton système n'affiche pas la 3D, ou si tu décoches « Scène en 3D » dans **Partie**, la scène reste en 2D, avec les mêmes informations.
 
 Chaque produit suit les mêmes étapes :
 
@@ -40,6 +40,7 @@ La note dépend de la qualité (Technique + Design face à ce que le marché att
 | Garage | — | — | 300 €/sem | 0 | Le fondateur, seul. |
 | Atelier | 50 000 € | 2 000 | 800 €/sem | 4 | Recrutement d'une équipe. |
 | Usine | 300 000 € | 25 000 | 3 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
+| Campus | 45 M€ | 250 000 | 60 000 €/sem | 16 | 3 produits en parallèle, fabrication robotisée −30 %. |
 
 Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (50 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
 
@@ -86,7 +87,7 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 
 **Les salons** sont annoncés 4 semaines avant : CEX chaque janvier, COMDIX chaque novembre de 1979 à 2003, E4 chaque juin de 1995 à 2021. Un stand (petit au garage, moyen à l'atelier, grand à l'usine) donne de la hype aux produits en cours et des fans.
 
-**Les concurrents** (bureau, onglet Marché) : des entreprises parodiques datées sortent leurs propres produits notés sur les mêmes architectures que toi. Par exemple, IBN et Texas Instrumentos dès 1970, Atarix (1972-1996), Microdur (1975), Pomme (1976), Compac (1982-2002), Nintendou (1983), Sonix (1994) et Samsong (2009). Chaque sortie est annoncée 4 semaines avant, note cachée. En vente, un produit concurrent prend une part de tes ventes sur la même architecture, plus fort s'il est mieux noté que le tien, mais jamais plus de la moitié. L'onglet Marché montre les parts entre marques, les sorties annoncées et les dernières sorties.
+**Les concurrents** (bureau, onglet Marché) : des entreprises parodiques datées sortent leurs propres produits notés sur les mêmes architectures que toi. Par exemple, IBN et Texas Instrumentos dès 1970, Atarix (1972-1996), Microdur (1975), Pomme (1976), Compac (1982-2002), Nintendou (1983), Sonix (1994) et Samsong (2009). Chaque sortie est annoncée 4 semaines avant, note cachée. En vente, un produit concurrent prend une part de tes ventes sur la même architecture, plus fort s'il est mieux noté que le tien, mais jamais plus de la moitié. L'onglet Marché montre les parts entre marques, les sorties annoncées et les dernières sorties. Dès l'usine, tu peux racheter un concurrent encore en activité (au moins 20 M€, environ 8 ans de son revenu) : il devient ta filiale, ne prend plus tes ventes avec ses nouveaux produits et te reverse 30 % de sa marge chaque semaine, tant qu'il existe. Ses ventes comptent dans ta part de marché ; la liste des filiales est dans Statistiques.
 
 **Les gammes** : à la création d'un produit, choisis une nouvelle gamme ou une gamme existante de la même architecture (le nom « Atlas 2 » est proposé). La réputation d'une gamme est la moyenne pondérée des notes de ses 3 derniers produits sortis (poids 3, 2, 1). Elle change les ventes de 5 % par point au-dessus ou au-dessous de 6 (entre −20 % et +20 %). À partir de 7, elle donne aussi de la hype de départ (jusqu'à +15). Un produit mal noté abîme la gamme.
 

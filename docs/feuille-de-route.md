@@ -75,9 +75,22 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
-## Lot 16 — Campus et filiales (à faire)
+## Lot 16 — Campus et filiales (fait, 0.25)
 
-- Conception validée : `docs/superpowers/specs/2026-12-08-lot16-campus-filiales-design.md`. Campus (16 postes, 3 projets) et rachat de concurrents en filiales.
+- Campus après l'usine : 45 M€, 250 000 fans, 60 000 €/sem, 16 postes, 3 projets en parallèle, fabrication ×0,7. Scène 2D et 3D.
+- Rachat de concurrents actifs dès l'usine : prix max(20 M€, 8 ans de revenu), 30 % de leur marge reversée chaque semaine (60 000 € par unité), fin de leur pression sur tes ventes, ventes comptées dans ta part. Sauvegarde v11.
+
+Équilibrage simulé (robot, 50 ans, rachats une fois au campus), trésorerie :
+
+| Mesure | 0.24 | 0.25 |
+| --- | --- | --- |
+| Arrivée au campus | — | 2002 |
+| Trésorerie 2010 | 86,4 M€ | 33,7 M€ (déménagement et rachats) |
+| Trésorerie 2020 | 150,3 M€ | 243,4 M€ (+62 %) |
+| Filiales en 2020 | — | 7 (rachetées de 2008 à 2015) |
+| Revenu des filiales | — | 14 à 18 M€ par an après 2015 |
+
+La trésorerie 2020 dépasse la cible de +50 % : avec un loyer plus haut, les filiales ne se remboursaient plus en 10 ans. Choix validé : des filiales rentables (8 à 10 ans) plutôt qu'une fin de partie plus serrée.
 
 ## Lot 15 — Scène 3D low-poly (fait, 0.24)
 
