@@ -43,9 +43,11 @@ import {
   bonus,
   fundamentalCost,
   fundamentalLevel,
+  hire,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
+import { sceneOf } from '../src/ui/game/scene/sceneModel';
 
 function ok(r: Result): GameState {
   if (!r.ok) throw new Error(r.error);
@@ -1887,5 +1889,63 @@ describe('lot 14 : technologies', () => {
     const s = ok(research({ ...inYear(newGame(), 1980), rp: 10_000 }, 'fond:1'));
     expect(research(s, 'fond:1').ok).toBe(false);
     expect(s.rp).toBe(10_000 - 600);
+  });
+});
+
+describe('lot 15 : modèle de scène', () => {
+  const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
+  const staffed = (loc: GameState['location'], n: number): GameState => {
+    const s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
+    const e = s.staff[0];
+    return { ...s, location: loc, staff: Array.from({ length: n }, (_, i) => ({ ...e, id: `e${i}`, name: `Nom${i}` })) };
+  };
+
+  it('un bureau par employé dans la limite des places, fondateur en premier', () => {
+    expect(sceneOf(newGame()).desks.map((d) => d.seat)).toEqual([0]);
+    const m = sceneOf(staffed('atelier', 6));
+    expect(m.desks).toHaveLength(5);
+    expect(m.desks.filter((d) => d.founder).map((d) => d.seat)).toEqual([0]);
+    expect(sceneOf(staffed('usine', 6)).desks).toHaveLength(7);
+  });
+
+  it('chaîne de montage seulement à l’usine', () => {
+    expect(sceneOf(newGame()).layout.line).toBe(false);
+    expect(sceneOf(staffed('usine', 1)).layout.line).toBe(true);
+  });
+
+  it('écran rétro avant 1984', () => {
+    expect(sceneOf(inYear(newGame(), 1983)).retro).toBe(true);
+    expect(sceneOf(inYear(newGame(), 1984)).retro).toBe(false);
+  });
+
+  it('trois cases d’affiches, confettis la semaine de la sortie, pièce les semaines de vente', () => {
+    expect(sceneOf(newGame()).posters).toEqual([null, null, null]);
+    const r = released();
+    const m = sceneOf(r);
+    expect(m.posters[0]!.id).toBe(r.products[0].id);
+    expect(m.posters[0]!.fresh).toBe(true);
+    expect(m.posters[1]).toBeNull();
+    const later = clear(ticks(r, 3));
+    expect(sceneOf(later).posters[0]!.fresh).toBe(false);
+    expect(sceneOf(later).posters[0]!.selling).toBe(true);
+  });
+
+  it('prototypes limités à 2, sans produit en conception', () => {
+    expect(sceneOf(ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'))).protos).toEqual([]);
+    const b = buildPc(newGame(), 'Atlas');
+    expect(sceneOf(b).protos.map((p) => p.id)).toEqual([devProduct(b)!.id]);
+  });
+
+  it('mégaphone la semaine d’une campagne', () => {
+    const s = newGame();
+    expect(sceneOf(s).promo).toBe(false);
+    const withPub = { ...s, ledger: [...s.ledger, { ...(s.ledger[0] ?? {}), id: 'p1:pub:1', week: s.week, amount: -1, kind: 'marketing', label: 'Pub' }] } as GameState;
+    expect(sceneOf(withPub).promo).toBe(true);
+  });
+
+  it('description identique au texte de la scène 2D', () => {
+    expect(sceneOf(newGame()).desc).toBe('Garage. Aucun produit en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
+    const b = buildPc(newGame(), 'Atlas');
+    expect(sceneOf(b).desc).toBe('Garage. « Atlas » en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
   });
 });

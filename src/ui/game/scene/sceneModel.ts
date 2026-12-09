@@ -1,0 +1,220 @@
+/**
+ * Modèle de la scène du bureau (lot 15) : ce qu'il faut dessiner, calculé depuis l'état du jeu.
+ * Pur et testé ; la scène 2D (Garage.tsx) et la scène 3D (Scene3D.tsx) dessinent ce même modèle.
+ */
+import { styleOf, type ArchId, type LocationId } from '../../../content/hardware';
+import { activeContracts, calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
+
+export interface Layout {
+  w: number;
+  d: number;
+  h: number;
+  /** Bureaux des employés (coin arrière du bureau). */
+  seats: [number, number][];
+  bench: [number, number];
+  line: boolean;
+  floor: string;
+  floorLine: string;
+  wallL: string;
+  wallR: string;
+  wallTop: string;
+  plinthL: string;
+  plinthR: string;
+}
+
+/** Disposition de chaque lieu ; le bureau du fondateur reste sous la fenêtre. */
+export const LAYOUT: Record<LocationId, Layout> = {
+  garage: { w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false, floor: '#f4b98a', floorLine: '#e9a777', wallL: '#5f9ea0', wallR: '#4f8b8e', wallTop: '#3f7275', plinthL: '#4c8487', plinthR: '#3f7679' },
+  atelier: {
+    w: 9,
+    d: 7,
+    h: 160,
+    seats: [
+      [2.6, 1.8],
+      [0.25, 4.3],
+      [2.6, 4.3],
+      [4.95, 4.3],
+    ],
+    bench: [6.6, 1.6],
+    line: false,
+    floor: '#e7c99c',
+    floorLine: '#d6b583',
+    wallL: '#7d8fb8',
+    wallR: '#6c7ea6',
+    wallTop: '#55658a',
+    plinthL: '#66779e',
+    plinthR: '#5a6a90',
+  },
+  usine: {
+    w: 12,
+    d: 9,
+    h: 175,
+    seats: [
+      [2.6, 2.2],
+      [4.95, 2.2],
+      [7.3, 2.2],
+      [9.65, 2.2],
+      [0.25, 4.9],
+      [2.6, 4.9],
+      [4.95, 4.9],
+      [7.3, 4.9],
+    ],
+    bench: [9.6, 5.4],
+    line: true,
+    floor: '#cfd2c9',
+    floorLine: '#bcc0b6',
+    wallL: '#8d979c',
+    wallR: '#7c868b',
+    wallTop: '#636c71',
+    plinthL: '#f2c230',
+    plinthR: '#e0b020',
+  },
+};
+
+/** Palette commune des meubles et du fondateur. */
+export const C = {
+  floor: '#f4b98a',
+  floorLine: '#e9a777',
+  wallL: '#5f9ea0',
+  wallR: '#4f8b8e',
+  wallTop: '#3f7275',
+  wood: '#c98a52',
+  woodSide: '#a96f3d',
+  woodTop: '#dca06a',
+  carton: '#d7a565',
+  cartonSide: '#b8864a',
+  cartonTop: '#e6bc80',
+  hoodie: '#f5c518',
+  hoodieShade: '#d9a90b',
+  jeans: '#35507a',
+  skin: '#f0c19b',
+  hair: '#4a3020',
+};
+
+export interface Look {
+  hoodie: string;
+  shade: string;
+  hair: string;
+  skin: string;
+}
+export const FOUNDER: Look = { hoodie: C.hoodie, shade: C.hoodieShade, hair: C.hair, skin: C.skin };
+const HOODIES = [
+  ['#e85d4a', '#c94a39'],
+  ['#4f9d69', '#3d8155'],
+  ['#7a5bd1', '#6247b3'],
+  ['#2f8fd0', '#2276ad'],
+  ['#e08a2e', '#c2741f'],
+  ['#d45a91', '#b6477a'],
+];
+const HAIRS = ['#4a3020', '#1f1a17', '#a0642b', '#d9b26a', '#6b3a2a'];
+const SKINS = ['#f0c19b', '#d9a07a', '#a8714f', '#7a4e34', '#f5d0b0'];
+export function lookOf(name: string): Look {
+  const r = (k: string) => seeded(`look:${name}:${k}`);
+  const h = HOODIES[Math.floor(r('h') * HOODIES.length)];
+  return { hoodie: h[0], shade: h[1], hair: HAIRS[Math.floor(r('c') * HAIRS.length)], skin: SKINS[Math.floor(r('s') * SKINS.length)] };
+}
+
+export interface SceneDesk {
+  seat: number;
+  x: number;
+  y: number;
+  look: Look;
+  name: string;
+  founder: boolean;
+}
+
+export interface SceneProto {
+  id: string;
+  arch: ArchId;
+  hex: string;
+  finish: string;
+  shape: string;
+  /** Faux si le produit n'a pas encore d'esthétique (simple prototype). */
+  styled: boolean;
+  product: Product;
+}
+
+export interface ScenePoster {
+  id: string;
+  name: string;
+  arch: ArchId;
+  style: Product['style'];
+  score: number;
+  /** Sorti la semaine en cours ou la précédente : confettis. */
+  fresh: boolean;
+  /** Ventes la semaine précédente : pièce « € ». */
+  selling: boolean;
+  fans: number;
+  product: Product;
+}
+
+export interface SceneModel {
+  location: LocationId;
+  layout: Layout;
+  /** Fondateur (seat 0) puis employés, triés de l'arrière vers l'avant. */
+  desks: SceneDesk[];
+  /** Écrans à phosphore vert avant les interfaces graphiques (1984). */
+  retro: boolean;
+  /** Un contrat est en cours : dossier sur le bureau du fondateur. */
+  folder: boolean;
+  /** Au plus 2 prototypes sur l'établi. */
+  protos: SceneProto[];
+  /** Toujours 3 cases : les 3 derniers produits sortis. */
+  posters: (ScenePoster | null)[];
+  /** Campagne ou stand payé la semaine en cours ou la précédente. */
+  promo: boolean;
+  /** Description pour lecteur d'écran. */
+  desc: string;
+}
+
+export function sceneOf(world: GameState): SceneModel {
+  const layout = LAYOUT[world.location];
+  const released = world.products.filter((p) => p.status === 'market' || p.status === 'retired').slice(-3);
+  const devs = devProducts(world);
+  const deal = activeContracts(world)[0];
+  const promo = world.ledger.some((e) => e.week >= world.week - 1 && (e.id.includes(':pub:') || e.id.endsWith(':stand')));
+  const label = locationDef(world.location).label;
+  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.`;
+  const desks: SceneDesk[] = [
+    { seat: 0, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur', founder: true },
+    ...world.staff.slice(0, layout.seats.length).map((e, i) => ({
+      seat: i + 1,
+      x: layout.seats[i][0],
+      y: layout.seats[i][1],
+      look: e.role === 'chercheur' ? { ...lookOf(e.name), hoodie: '#f4f1ea', shade: '#d8d2c6' } : lookOf(e.name),
+      name: e.role === 'chercheur' ? `${e.name}, chercheur` : e.name,
+      founder: false,
+    })),
+  ].sort((a, b) => a.x + a.y - (b.x + b.y));
+  const protos: SceneProto[] = devs
+    .slice(0, 2)
+    .filter((p) => p.status !== 'conception' && p.status !== 'needHardware')
+    .map((p) => {
+      const st = styleOf(p.arch);
+      return {
+        id: p.id,
+        arch: p.arch,
+        hex: p.style ? st.colors.find((c) => c.id === p.style!.color)?.hex ?? '#9aa1a9' : '#c9c2b6',
+        finish: p.style?.finish ?? 'plastique',
+        shape: p.style?.shape ?? 'compact',
+        styled: !!p.style,
+        product: p,
+      };
+    });
+  const posters: (ScenePoster | null)[] = [0, 1, 2].map((i) => {
+    const p = released[i];
+    if (!p) return null;
+    return {
+      id: p.id,
+      name: p.name,
+      arch: p.arch,
+      style: p.style,
+      score: p.score ?? 0,
+      fresh: p.releaseWeek !== null && world.week - p.releaseWeek <= 1,
+      selling: p.status === 'market' && (p.history.find((h) => h.week === world.week - 1)?.units ?? 0) > 0,
+      fans: p.fansGained,
+      product: p,
+    };
+  });
+  return { location: world.location, layout, desks, retro: calYear(world) < 1984, folder: !!deal, protos, posters, promo, desc };
+}
