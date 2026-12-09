@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.24.0]
+
+- **Scène en 3D** : le garage, l'atelier et l'usine sont maintenant en 3D low-poly, avec des lumières, des ombres douces et des personnages animés. Tu peux tourner la pièce de 45° de chaque côté et zoomer ; le bouton maison recentre la vue.
+- Tout ce que montrait la scène s'y retrouve : bureaux et écrans (verts avant 1984), établi et prototypes, mur des produits avec leurs affiches, bulles Technique, Design et Recherche, confettis à la sortie, pièces des ventes, mégaphone des campagnes, chaîne de montage de l'usine.
+- La 3D se charge à part : le jeu s'ouvre aussi vite qu'avant. Elle ne calcule rien quand rien ne bouge.
+- **Scène en 2D** au choix (Partie, Affichage), et automatiquement si ton système n'affiche pas la 3D ou si elle s'arrête en cours de partie.
+
 ## [0.23.0]
 
 - **19 technologies d'entreprise datées** (onglet Recherche, Améliorations), de 1976 à 2019 : contrôle qualité statistique, composants montés en surface, production juste-à-temps, puces maison, site web, vente en ligne, calcul dans le nuage, réseaux sociaux, apprentissage profond, conception assistée par IA… Chacune apparaît à son année et coûte de 400 à 4 200 points.

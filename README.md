@@ -6,6 +6,8 @@ Jeu de gestion en solo et en français : pars d'un garage, conçois du hardware 
 
 Tu démarres seul dans un garage en 1970, avec 15 000 €. Le loyer et ton salaire coûtent 300 € par semaine. Le jeu s'ouvre directement sur le garage.
 
+**La scène** : le garage, puis l'atelier et l'usine, s'affichent en 3D low-poly. Fais glisser la souris ou le doigt pour tourner la pièce (jusqu'à 45° de chaque côté), et utilise la molette ou le pincement pour zoomer. Le bouton maison remet la vue de départ. Clique sur le bureau, l'établi ou le mur des produits, ou atteins-les au clavier (Tab, puis Entrée). Si ton système n'affiche pas la 3D, ou si tu décoches « Scène en 3D » dans **Partie**, la scène reste en 2D, avec les mêmes informations.
+
 Chaque produit suit les mêmes étapes :
 
 1. **Nouveau produit** : choisis une architecture (Calculatrice au départ ; les autres arrivent avec la chronologie, voir plus bas), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
