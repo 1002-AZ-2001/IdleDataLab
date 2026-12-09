@@ -78,6 +78,12 @@ export const COMPANIES: CompanyDef[] = [
   { id: 'samsong', label: 'Samsong', from: 2009, to: null, archs: [{ arch: 'mobile', from: 2009, model: 'Galaxie' }], quality: 7, every: 30 },
 ];
 
+/**
+ * Filiales (lot 16) : un concurrent racheté continue de sortir ses modèles et te reverse une part de ses ventes.
+ * Montants en centimes. `margin` : marge par unité vendue ; `payback` : prix = années de revenu ; `fans` : fans gagnés par unité vendue sur un an.
+ */
+export const SUB = { share: 0.3, min: 2_000_000_000, margin: 2_000, payback: 6, fans: 0.02 };
+
 export const RIVAL = {
   /** Semaines d'avance de l'annonce d'une sortie. */
   notice: 4,

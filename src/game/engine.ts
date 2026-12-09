@@ -51,7 +51,7 @@ import {
   type UpgradeEffect,
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
-import { CANNIBAL, COMPANIES, LINE, RIVAL } from '../content/rivals';
+import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -141,6 +141,13 @@ export interface MarketEvent {
 }
 
 /** Produit sorti (ou annoncé, si `week` est dans le futur) par une entreprise concurrente. */
+/** Concurrent racheté (lot 16) : semaine et prix du rachat. */
+export interface Subsidiary {
+  company: string;
+  week: number;
+  price: number;
+}
+
 export interface RivalRelease {
   id: string;
   company: string;
@@ -264,6 +271,8 @@ export interface GameState {
   bought: Record<string, number>;
   /** Événements du marché en cours (lot 12). */
   events: MarketEvent[];
+  /** Concurrents rachetés (lot 16). */
+  subsidiaries: Subsidiary[];
   /** Dernière année du calendrier déjà tirée (événements historiques et petits aléas). */
   lastEventYear: number;
 }
@@ -390,6 +399,7 @@ export function createGame(name = 'Mon entreprise'): GameState {
     investments: [],
     bought: {},
     events: [],
+    subsidiaries: [],
     lastEventYear: START_YEAR - 1,
   };
   refreshOffers(n);
@@ -1250,6 +1260,8 @@ export function tick(s: GameState): Result {
     if (age + 1 >= SALES_CURVE.length) retire(n, q);
   }
   advanceFlaws(n);
+  const subs = n.subsidiaries.reduce((t, x) => t + subsidiaryIncome(n, x.company, n.week), 0);
+  if (subs > 0) post(n, `filiales:${n.week}`, subs, 'vente', 'Filiales');
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
@@ -1578,6 +1590,64 @@ function anonRivals(a: ArchDef, gameYear: number): number {
   return Math.round(a.rivals * (1 + RIVALS_GROWTH * (gameYear - 1)));
 }
 
+// ------------------------------------------------------------------ Filiales (lot 16)
+
+/** L'entreprise est en activité cette année-là. */
+function companyActive(id: string, year: number): boolean {
+  const co = COMPANIES.find((c) => c.id === id);
+  return !!co && co.from <= year && (co.to === null || year <= co.to);
+}
+
+/** Rachetée à cette semaine ou avant : ses sorties de cette semaine ne te font plus concurrence. */
+export function isSubsidiary(s: GameState, company: string, week: number): boolean {
+  return s.subsidiaries.some((x) => x.company === company && x.week <= week);
+}
+
+/** Part des ventes d'une entreprise reversée pour une semaine (0 si elle a fermé). */
+export function subsidiaryIncome(s: GameState, company: string, week: number): number {
+  if (!companyActive(company, yearOfWeek(s, week))) return 0;
+  const units = s.rivals.filter((r) => r.company === company).reduce((t, r) => t + rivalUnits(r, week), 0);
+  return Math.round(units * SUB.margin * SUB.share);
+}
+
+/** Unités vendues par une entreprise sur les 48 dernières semaines. */
+function yearUnits(s: GameState, company: string): number {
+  let u = 0;
+  for (let w = Math.max(1, s.week - WEEKS_PER_YEAR); w < s.week; w++) u += s.rivals.filter((r) => r.company === company).reduce((t, r) => t + rivalUnits(r, w), 0);
+  return u;
+}
+
+/** Prix de rachat : au moins SUB.min, sinon quelques années du revenu que l'entreprise aurait reversé sur un an. */
+export function acquirePrice(s: GameState, company: string): number {
+  let year = 0;
+  for (let w = Math.max(1, s.week - WEEKS_PER_YEAR); w < s.week; w++) year += subsidiaryIncome(s, company, w);
+  return Math.max(SUB.min, Math.round(year * SUB.payback));
+}
+
+/** Pourquoi le rachat est impossible (null : possible). */
+export function acquireLock(s: GameState, company: string): string | null {
+  if (locIndex(s.location) < locIndex('usine')) return 'Il faut l’usine.';
+  if (s.subsidiaries.some((x) => x.company === company)) return 'Déjà ta filiale.';
+  if (!companyActive(company, calYear(s))) return 'Cette entreprise n’existe plus.';
+  const price = acquirePrice(s, company);
+  if (s.cash < price) return `Il manque ${eur(price - s.cash)}.`;
+  return null;
+}
+
+export function acquire(s: GameState, company: string): Result {
+  const lock = acquireLock(s, company);
+  if (lock) return fail(lock);
+  const price = acquirePrice(s, company);
+  const label = companyDef(company).label;
+  const n = clone(s);
+  post(n, `acq:${company}`, -price, 'charges', `Rachat · ${label}`);
+  const fans = Math.round(SUB.fans * yearUnits(s, company));
+  n.fans += fans;
+  n.subsidiaries.push({ company, week: n.week, price });
+  log(n, `Rachat de ${label} pour ${eur(price)} : c’est maintenant ta filiale.`);
+  return done(n, `${label} est ta filiale${fans ? ` (+${num(fans)} fans)` : ''}.`);
+}
+
 export function companyDef(id: string) {
   return COMPANIES.find((c) => c.id === id)!;
 }
@@ -1741,7 +1811,7 @@ export function rivalPressure(s: GameState, p: Product, week: number): number {
   let sum = 0;
   for (const r of s.rivals) {
     const k = week - r.week;
-    if (r.arch !== p.arch || k < 0 || k >= SALES_CURVE.length) continue;
+    if (r.arch !== p.arch || k < 0 || k >= SALES_CURVE.length || isSubsidiary(s, r.company, r.week)) continue;
     sum += SALES_CURVE[k] * (r.score / Math.max(1, p.score ?? 1)) ** 2 * RIVAL.weight;
   }
   return Math.max(RIVAL.floor, 1 / (1 + sum));
@@ -1775,7 +1845,7 @@ export function companyShares(s: GameState): { id: string; label: string; share:
   const add = (k: string, v: number) => units.set(k, (units.get(k) ?? 0) + v);
   for (let w = Math.max(1, s.week - RIVAL.shareWeeks); w < s.week; w++) {
     for (const p of s.products) add('toi', p.history.find((h) => h.week === w)?.units ?? 0);
-    for (const r of s.rivals) add(r.company, rivalUnits(r, w));
+    for (const r of s.rivals) add(isSubsidiary(s, r.company, r.week) ? 'toi' : r.company, rivalUnits(r, w));
   }
   const total = [...units.values()].reduce((a, v) => a + v, 0);
   const label = (id: string) => (id === 'toi' ? s.companyName : companyDef(id).label);
