@@ -2323,3 +2323,30 @@
   height: 0;
   overflow: hidden;
 }
+/* Cibles de la scène 3D au clavier : cachées, sauf celle qui a le focus (étiquette lisible). */
+.g-scene3d-target {
+  position: absolute;
+  left: 16px;
+  bottom: 84px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.g-scene3d-target:focus-visible {
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  clip: auto;
+  white-space: normal;
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid var(--g-line, #e2d6c3);
+  background: var(--g-panel, #fffaf1);
+  color: inherit;
+  font: inherit;
+}

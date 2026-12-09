@@ -184,9 +184,12 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         {m.posters.map((p) => (p ? <PosterArtSource key={p.id} p={p} onArt={onArt} /> : null))}
       </svg>
       <div className="g-scene3d-targets">
-        <button type="button" className="sr-only" aria-label={m.labels.desk} onClick={() => onOpen('desk')} />
-        <button type="button" className="sr-only" aria-label={m.labels.bench} onClick={() => onOpen('bench')} />
-        <button type="button" className="sr-only" aria-label={m.labels.wall} onClick={() => onOpen('wall')} />
+        {(['desk', 'bench', 'wall'] as const).map((t) => (
+          // Invisible à la souris ; au clavier, le bouton actif s'affiche et l'objet s'éclaire dans la scène.
+          <button key={t} type="button" className="g-scene3d-target" onClick={() => onOpen(t)} onFocus={() => setHover(t)} onBlur={() => setHover(null)}>
+            {m.labels[t]}
+          </button>
+        ))}
       </div>
       <button type="button" className="g-scene3d-reset" title="Recentrer la vue" aria-label="Recentrer la vue" onClick={() => controls.current?.reset()}>
         <Icon name="home" size={18} />
