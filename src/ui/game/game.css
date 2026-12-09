@@ -2299,3 +2299,21 @@
   display: block;
   touch-action: none;
 }
+.g-scene3d-reset {
+  position: absolute;
+  right: 16px;
+  bottom: 84px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--g-line, #e2d6c3);
+  background: var(--g-panel, #fffaf1);
+  color: inherit;
+  cursor: pointer;
+}
+.g-scene3d-reset:focus-visible {
+  outline: 2px solid var(--g-accent, #2f7d82);
+  outline-offset: 2px;
+}

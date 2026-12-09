@@ -69,10 +69,6 @@ function Founder({ look = FOUNDER, delay = 0 }: { look?: Look; delay?: number })
 }
 
 /** Libellé du prototype : nom et forme choisie (lot 10). */
-function protoLabel(p: Product): string {
-  const shape = p.style && styleOf(p.arch).shapes.find((o) => o.id === p.style!.shape)?.label;
-  return shape ? `prototype de « ${p.name} », ${shape.toLowerCase()}` : `prototype de « ${p.name} »`;
-}
 
 /** Prototype posé sur l'établi : volumes du produit aux couleurs choisies, ou en carton tant que le style n'est pas fixé. */
 function Prototype({ p, bx, by }: { p: Product; bx: number; by: number }) {
@@ -243,7 +239,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       <circle cx={P(0, door + 0.15, 50)[0]} cy={P(0, door + 0.15, 50)[1]} r={2.2} fill="#8c6b43" />
 
       {/* affiches des produits sortis (mur droit) */}
-      <g role="button" tabIndex={0} aria-label={`Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`} className="g-hit" onClick={() => onOpen('wall')} onKeyDown={key(() => onOpen('wall'))}>
+      <g role="button" tabIndex={0} aria-label={m.labels.wall} className="g-hit" onClick={() => onOpen('wall')} onKeyDown={key(() => onOpen('wall'))}>
         {[0, 1, 2].map((i) => {
           const p = released[i];
           const x0 = (L.line ? 2.6 : 0.6) + i * 1.45;
@@ -292,7 +288,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       {desks.map((d) => (
         <g key={d.seat}>
           {d.seat === 0 ? (
-            <g role="button" tabIndex={0} aria-label="Bureau : statistiques, journal et partie" className="g-hit" onClick={() => onOpen('desk')} onKeyDown={key(() => onOpen('desk'))}>
+            <g role="button" tabIndex={0} aria-label={m.labels.desk} className="g-hit" onClick={() => onOpen('desk')} onKeyDown={key(() => onOpen('desk'))}>
               <Desk x={d.x} y={d.y} working={working} retro={retro} />
               <Box x={d.x + 0.5} y={d.y + 1.3} w={0.2} d={0.2} h={10} z={34} top="#e85d4a" left="#c94a39" right="#a83c2e" />
               {deal && (
@@ -314,7 +310,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       ))}
 
       {/* établi et prototypes */}
-      <g role="button" tabIndex={0} aria-label={devs.length ? `Établi : ${devs.slice(0, 2).map(protoLabel).join(', ')}.` : 'Établi vide.'} className="g-hit" onClick={() => onOpen('bench')} onKeyDown={key(() => onOpen('bench'))}>
+      <g role="button" tabIndex={0} aria-label={m.labels.bench} className="g-hit" onClick={() => onOpen('bench')} onKeyDown={key(() => onOpen('bench'))}>
         <Box x={bx} y={by} w={1.6} d={1.1} h={4} z={30} top={C.woodTop} left={C.wood} right={C.woodSide} />
         <Box x={bx + 0.05} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
         <Box x={bx + 1.45} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />

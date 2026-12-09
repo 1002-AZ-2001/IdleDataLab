@@ -1945,6 +1945,14 @@ describe('lot 15 : modèle de scène', () => {
     expect(sceneOf(withPub).promo).toBe(true);
   });
 
+  it('libellés des cibles identiques à la scène 2D', () => {
+    const g = sceneOf(newGame());
+    expect(g.labels).toEqual({ desk: 'Bureau : statistiques, journal et partie', bench: 'Établi vide.', wall: 'Mur des produits : aucun produit. Ouvrir les statistiques.' });
+    const b = buildPc(newGame(), 'Atlas');
+    expect(sceneOf(b).labels.bench).toBe('Établi : prototype de « Atlas », grand boîtier.');
+    expect(sceneOf(released()).labels.wall).toBe('Mur des produits : « Atlas ». Ouvrir les statistiques.');
+  });
+
   it('description identique au texte de la scène 2D', () => {
     expect(sceneOf(newGame()).desc).toBe('Garage. Aucun produit en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
     const b = buildPc(newGame(), 'Atlas');

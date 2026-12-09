@@ -165,6 +165,14 @@ export interface SceneModel {
   promo: boolean;
   /** Description pour lecteur d'écran. */
   desc: string;
+  /** Libellés des trois cibles cliquables (bureau, établi, mur des produits). */
+  labels: { desk: string; bench: string; wall: string };
+}
+
+/** « prototype de « Nom », forme » : libellé d'un produit sur l'établi. */
+export function protoLabel(p: Product): string {
+  const shape = p.style && styleOf(p.arch).shapes.find((o) => o.id === p.style!.shape)?.label;
+  return shape ? `prototype de « ${p.name} », ${shape.toLowerCase()}` : `prototype de « ${p.name} »`;
 }
 
 export function sceneOf(world: GameState): SceneModel {
@@ -216,5 +224,10 @@ export function sceneOf(world: GameState): SceneModel {
       product: p,
     };
   });
-  return { location: world.location, layout, desks, retro: calYear(world) < 1984, folder: !!deal, protos, posters, promo, desc };
+  const labels = {
+    desk: 'Bureau : statistiques, journal et partie',
+    bench: devs.length ? `Établi : ${devs.slice(0, 2).map(protoLabel).join(', ')}.` : 'Établi vide.',
+    wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
+  };
+  return { location: world.location, layout, desks, retro: calYear(world) < 1984, folder: !!deal, protos, posters, promo, desc, labels };
 }
