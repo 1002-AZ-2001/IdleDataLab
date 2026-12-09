@@ -2289,3 +2289,13 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Lot 15 : scène 3D (canvas plein cadre derrière les panneaux, comme la scène 2D). */
+.g-scene3d {
+  position: absolute;
+  inset: 0;
+}
+.g-scene3d canvas {
+  display: block;
+  touch-action: none;
+}

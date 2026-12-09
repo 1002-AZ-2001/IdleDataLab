@@ -71,6 +71,7 @@ import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import { CompanyNameDialog } from './Dialogs';
 import type { GameSession } from './useGameSession';
+import { SceneSettings } from './scene/SceneSettings';
 
 export type OfficeTab = 'stats' | 'entreprise' | 'contrats' | 'marche' | 'carriere' | 'recherche' | 'journal' | 'partie';
 
@@ -921,6 +922,8 @@ function Game({ session, updates, readOnly }: { session: GameSession; updates: U
           Recommencer
         </button>
       </div>
+      <h3>Affichage</h3>
+      <SceneSettings />
       <h3>Mises à jour</h3>
       <UpdateSettings updates={updates} />
       {confirmNew && (

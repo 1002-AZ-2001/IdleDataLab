@@ -48,6 +48,8 @@ import {
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
+import { pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
+import { webglAvailable } from '../src/ui/game/scene/webgl';
 
 function ok(r: Result): GameState {
   if (!r.ok) throw new Error(r.error);
@@ -1947,5 +1949,32 @@ describe('lot 15 : modèle de scène', () => {
     expect(sceneOf(newGame()).desc).toBe('Garage. Aucun produit en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
     const b = buildPc(newGame(), 'Atlas');
     expect(sceneOf(b).desc).toBe('Garage. « Atlas » en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
+  });
+});
+
+describe('lot 15 : choix de la scène', () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  };
+
+  it('préférence de scène : 3D par défaut, mémorisée, robuste', () => {
+    const store = mem();
+    expect(sceneMode(store)).toBe('3d');
+    setSceneMode(store, '2d');
+    expect(sceneMode(store)).toBe('2d');
+    expect(sceneMode({ getItem: () => { throw new Error('x'); }, setItem: () => {} })).toBe('3d');
+    expect(sceneMode(null)).toBe('3d');
+  });
+
+  it('repli 2D sans WebGL ou après perte du contexte', () => {
+    expect(pickScene('3d', true, false)).toBe('3d');
+    expect(pickScene('3d', false, false)).toBe('2d');
+    expect(pickScene('3d', true, true)).toBe('2d');
+    expect(pickScene('2d', true, false)).toBe('2d');
+  });
+
+  it('sans WebGL (jsdom), webglAvailable rend false sans lever', () => {
+    expect(webglAvailable()).toBe(false);
   });
 });

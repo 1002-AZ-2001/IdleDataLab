@@ -4,7 +4,7 @@
  * Le temps avance seul (une semaine toutes les 4 s à ×1) et s'arrête à chaque décision, fenêtre ouverte,
  * onglet masqué ou pause. Rien n'avance hors ligne : le jeu fermé, le calendrier est figé.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_PARTS, ARCHS, PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
 import {
   activeContracts,
@@ -48,6 +48,10 @@ import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
 import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
+import { useSceneChoice } from './scene/useSceneChoice';
+
+/** Scène 3D chargée à part : la 2D s'affiche pendant son chargement. */
+const Scene3D = lazy(() => import('./scene/Scene3D'));
 import { Office, ProductCards, type OfficeTab } from './Office';
 import type { GameSession } from './useGameSession';
 
@@ -120,6 +124,7 @@ export function GameApp({ session, updates }: Props) {
   const readOnly = session.role !== 'writer';
   const reduced = useReducedMotion();
   const hidden = useHidden();
+  const scene = useSceneChoice();
   const [dialog, setDialog] = useState<Dialog>('none');
   const [preset, setPreset] = useState<ProductPreset | null>(null);
   const [office, setOffice] = useState<OfficeTab | null>(null);
@@ -428,7 +433,13 @@ export function GameApp({ session, updates }: Props) {
       })()}
 
       <main className="g-stage">
-        <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />
+        {scene.scene === '3d' ? (
+          <Suspense fallback={<Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />}>
+            <Scene3D world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
+          </Suspense>
+        ) : (
+          <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />
+        )}
         {era !== null && !reduced && (
           <div className="g-era" key={era} aria-hidden="true" onAnimationEnd={() => setEra(null)}>
             <strong>{era}</strong>
