@@ -75,6 +75,16 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 16 — Campus et filiales (à faire)
+
+- Conception validée : `docs/superpowers/specs/2026-12-08-lot16-campus-filiales-design.md`. Campus (16 postes, 3 projets) et rachat de concurrents en filiales.
+
+## Lot 15 — Scène 3D low-poly (fait, 0.24)
+
+- Scène du bureau en react-three-fiber (three.js) : meubles et personnages construits en code, lumières et ombres, caméra isométrique orientable (±45°, zoom ×0,8 à ×1,6, bouton Recentrer).
+- Un modèle de scène commun (`src/ui/game/scene/sceneModel.ts`), testé, alimente la 2D et la 3D : la 2D reste identique au pixel près et sert de secours (option Partie, pas de WebGL, contexte perdu).
+- Chargement différé : code principal +0,8 % ; la 3D pèse 950 Ko (248 Ko compressés), chargés à part.
+
 ## Lot 14 — Plus de technologies de recherche (fait, 0.23)
 
 - 19 technologies d'entreprise datées (1976-2019, 400 à 4 200 points) et une recherche fondamentale rachetable sans fin (dès 1980, développement +1 % par niveau, coût ×1,15 par niveau).

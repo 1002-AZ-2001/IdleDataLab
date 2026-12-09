@@ -43,9 +43,18 @@ import {
   bonus,
   fundamentalCost,
   fundamentalLevel,
+  hire,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
+import { sceneOf } from '../src/ui/game/scene/sceneModel';
+import { createScenePref, pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
+import { shouldAnimate } from '../src/ui/game/scene/animate';
+import { webgl2Supported, webglAvailable } from '../src/ui/game/scene/webgl';
+import { posterDataUrl } from '../src/ui/game/scene/posterTexture';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PreviewArt } from '../src/ui/game/Preview';
 
 function ok(r: Result): GameState {
   if (!r.ok) throw new Error(r.error);
@@ -1887,5 +1896,139 @@ describe('lot 14 : technologies', () => {
     const s = ok(research({ ...inYear(newGame(), 1980), rp: 10_000 }, 'fond:1'));
     expect(research(s, 'fond:1').ok).toBe(false);
     expect(s.rp).toBe(10_000 - 600);
+  });
+});
+
+describe('lot 15 : modèle de scène', () => {
+  const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
+  const staffed = (loc: GameState['location'], n: number): GameState => {
+    const s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
+    const e = s.staff[0];
+    return { ...s, location: loc, staff: Array.from({ length: n }, (_, i) => ({ ...e, id: `e${i}`, name: `Nom${i}` })) };
+  };
+
+  it('un bureau par employé dans la limite des places, fondateur en premier', () => {
+    expect(sceneOf(newGame()).desks.map((d) => d.seat)).toEqual([0]);
+    const m = sceneOf(staffed('atelier', 6));
+    expect(m.desks).toHaveLength(5);
+    expect(m.desks.filter((d) => d.founder).map((d) => d.seat)).toEqual([0]);
+    expect(sceneOf(staffed('usine', 6)).desks).toHaveLength(7);
+  });
+
+  it('chaîne de montage seulement à l’usine', () => {
+    expect(sceneOf(newGame()).layout.line).toBe(false);
+    expect(sceneOf(staffed('usine', 1)).layout.line).toBe(true);
+  });
+
+  it('écran rétro avant 1984', () => {
+    expect(sceneOf(inYear(newGame(), 1983)).retro).toBe(true);
+    expect(sceneOf(inYear(newGame(), 1984)).retro).toBe(false);
+  });
+
+  it('trois cases d’affiches, confettis la semaine de la sortie, pièce les semaines de vente', () => {
+    expect(sceneOf(newGame()).posters).toEqual([null, null, null]);
+    const r = released();
+    const m = sceneOf(r);
+    expect(m.posters[0]!.id).toBe(r.products[0].id);
+    expect(m.posters[0]!.fresh).toBe(true);
+    expect(m.posters[1]).toBeNull();
+    const later = clear(ticks(r, 3));
+    expect(sceneOf(later).posters[0]!.fresh).toBe(false);
+    expect(sceneOf(later).posters[0]!.selling).toBe(true);
+  });
+
+  it('prototypes limités à 2, sans produit en conception', () => {
+    expect(sceneOf(ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'))).protos).toEqual([]);
+    const b = buildPc(newGame(), 'Atlas');
+    expect(sceneOf(b).protos.map((p) => p.id)).toEqual([devProduct(b)!.id]);
+  });
+
+  it('mégaphone la semaine d’une campagne', () => {
+    const s = newGame();
+    expect(sceneOf(s).promo).toBe(false);
+    const withPub = { ...s, ledger: [...s.ledger, { ...(s.ledger[0] ?? {}), id: 'p1:pub:1', week: s.week, amount: -1, kind: 'marketing', label: 'Pub' }] } as GameState;
+    expect(sceneOf(withPub).promo).toBe(true);
+  });
+
+  it('libellés des cibles identiques à la scène 2D', () => {
+    const g = sceneOf(newGame());
+    expect(g.labels).toEqual({ desk: 'Bureau : statistiques, journal et partie', bench: 'Établi vide.', wall: 'Mur des produits : aucun produit. Ouvrir les statistiques.' });
+    const b = buildPc(newGame(), 'Atlas');
+    expect(sceneOf(b).labels.bench).toBe('Établi : prototype de « Atlas », grand boîtier.');
+    expect(sceneOf(released()).labels.wall).toBe('Mur des produits : « Atlas ». Ouvrir les statistiques.');
+  });
+
+  it('description identique au texte de la scène 2D', () => {
+    expect(sceneOf(newGame()).desc).toBe('Garage. Aucun produit en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
+    const b = buildPc(newGame(), 'Atlas');
+    expect(sceneOf(b).desc).toBe('Garage. « Atlas » en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
+  });
+});
+
+describe('lot 15 : choix de la scène', () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  };
+
+  it('préférence de scène : 3D par défaut, mémorisée, robuste', () => {
+    const store = mem();
+    expect(sceneMode(store)).toBe('3d');
+    setSceneMode(store, '2d');
+    expect(sceneMode(store)).toBe('2d');
+    expect(sceneMode({ getItem: () => { throw new Error('x'); }, setItem: () => {} })).toBe('3d');
+    expect(sceneMode(null)).toBe('3d');
+  });
+
+  it('repli 2D sans WebGL ou après perte du contexte', () => {
+    expect(pickScene('3d', true, false)).toBe('3d');
+    expect(pickScene('3d', false, false)).toBe('2d');
+    expect(pickScene('3d', true, true)).toBe('2d');
+    expect(pickScene('2d', true, false)).toBe('2d');
+  });
+
+  it('sans WebGL (jsdom), webglAvailable rend false sans lever', () => {
+    expect(webglAvailable()).toBe(false);
+  });
+});
+
+describe('lot 15 : affiches 3D', () => {
+  it('affiche : data URL SVG sans blob, avec le dessin et la note', () => {
+    const art = renderToStaticMarkup(createElement(PreviewArt, { arch: 'pc', style: { shape: 'tour', finish: 'metal', color: 'noir' } }));
+    const u = posterDataUrl(art, 8);
+    expect(u.startsWith('data:image/svg+xml')).toBe(true);
+    expect(u).not.toContain('blob:');
+    const svg = decodeURIComponent(u.slice(u.indexOf(',') + 1));
+    expect(svg).toContain('8/10');
+    expect(svg).toContain('<svg');
+    expect(svg).toContain(art);
+  });
+});
+
+describe('lot 15 : corrections après relecture', () => {
+  it('3D seulement si WebGL 2 existe (three.js ne gère plus WebGL 1)', () => {
+    const canvas = (ok2: boolean, ok1: boolean) => ({ getContext: (k: string) => (k === 'webgl2' ? (ok2 ? {} : null) : k === 'webgl' ? (ok1 ? {} : null) : null) });
+    expect(webgl2Supported(canvas(true, true))).toBe(true);
+    expect(webgl2Supported(canvas(false, true))).toBe(false);
+    expect(webgl2Supported({ getContext: () => { throw new Error('x'); } })).toBe(false);
+  });
+
+  it('la scène s’anime pendant les bulles des chercheurs, même sans produit', () => {
+    const base = { working: false, running: true, lively: false, calm: false, bubbles: 0 };
+    expect(shouldAnimate(base)).toBe(false);
+    expect(shouldAnimate({ ...base, bubbles: 2 })).toBe(true);
+    expect(shouldAnimate({ ...base, bubbles: 2, running: false })).toBe(false);
+    expect(shouldAnimate({ ...base, lively: true })).toBe(true);
+    expect(shouldAnimate({ ...base, lively: true, calm: true })).toBe(false);
+    expect(shouldAnimate({ ...base, working: true, running: false })).toBe(true);
+  });
+
+  it('le choix 2D/3D s’applique même si le stockage local échoue', () => {
+    const broken = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
+    const pref = createScenePref(broken);
+    expect(pref.get()).toBe('3d');
+    pref.set('2d');
+    expect(pref.get()).toBe('2d');
+    expect(createScenePref(null).get()).toBe('3d');
   });
 });

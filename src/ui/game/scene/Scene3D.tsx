@@ -1,0 +1,200 @@
+/**
+ * Scène 3D low-poly du bureau (lot 15), chargée en différé : elle dessine le même modèle que la scène 2D.
+ * L'affichage ne décide de rien : il montre l'état du moteur.
+ * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement, bouton « Recentrer ».
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import { Vector3 } from 'three';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import type { GameState } from '../../../game/engine';
+import { Icon } from '../../common/Icon';
+import { PreviewArt } from '../Preview';
+import type { Bubble, GarageTarget } from '../Garage';
+import { shouldAnimate } from './animate';
+import { PX, toWorld } from './iso3d';
+import { AssemblyLine } from './parts/AssemblyLine';
+import { Bench } from './parts/Bench';
+import { Desk } from './parts/Desk';
+import { Bubbles, Coin, Confetti, Megaphone } from './parts/Effects';
+import { PosterFace } from './parts/PosterFace';
+import { Prototype } from './parts/Prototype';
+import { PosterWall, posterSpot } from './parts/PosterWall';
+import { Room } from './parts/Room';
+import { sceneOf, type Layout, type ScenePoster } from './sceneModel';
+
+export interface Scene3DProps {
+  world: GameState;
+  bubbles: Bubble[];
+  working: boolean;
+  /** Le temps avance (sinon : pause, fenêtre ouverte ou onglet caché). */
+  running?: boolean;
+  speed: number;
+  onOpen(t: GarageTarget): void;
+  onLost(): void;
+}
+
+/** Dessin d'une affiche rendu par React dans un SVG caché, puis relu en texte pour la texture 3D. */
+function PosterArtSource({ p, onArt }: { p: ScenePoster; onArt(id: string, art: string): void }) {
+  const ref = useRef<SVGGElement>(null);
+  const key = JSON.stringify(p.style);
+  useLayoutEffect(() => {
+    if (ref.current) onArt(p.id, ref.current.innerHTML);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id, key]);
+  return p.style ? (
+    <g ref={ref}>
+      <PreviewArt arch={p.arch} style={p.style} />
+    </g>
+  ) : null;
+}
+
+/** `prefers-reduced-motion` : pas de confettis ni de pièces, bulles fixes. */
+function useCalm(): boolean {
+  const q = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [calm, setCalm] = useState(q);
+  useEffect(() => {
+    const m = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!m) return;
+    const on = () => setCalm(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return calm;
+}
+
+/** Direction de la caméra : vue isométrique du coin avant (+x, +y), comme la 2D. */
+const DIR = new Vector3(1, 0.82, 1).normalize();
+const BASE_AZIMUTH = Math.atan2(DIR.x, DIR.z);
+const POLAR = Math.acos(DIR.y);
+
+function Rig({ L, controls }: { L: Layout; controls: RefObject<OrbitControlsImpl | null> }) {
+  const { camera, size } = useThree();
+  const [base, setBase] = useState(40);
+  useLayoutEffect(() => {
+    const center = new Vector3(L.w / 2, L.h * PX * 0.35, L.d / 2);
+    camera.position.copy(center).addScaledVector(DIR, 40);
+    const zoom = Math.min(size.width / ((L.w + L.d) * 0.82), size.height / ((L.w + L.d) * 0.47 + L.h * PX * 0.9));
+    camera.zoom = zoom;
+    camera.lookAt(center);
+    camera.updateProjectionMatrix();
+    setBase(zoom);
+    const c = controls.current;
+    if (c) {
+      c.target.copy(center);
+      c.update();
+      c.saveState();
+    }
+  }, [L, size.width, size.height, camera, controls]);
+  return (
+    <OrbitControls
+      ref={controls}
+      makeDefault
+      enablePan={false}
+      // Pas d'inertie : avec le rendu à la demande, l'élan non consommé ferait tourner la vue au clic suivant.
+      enableDamping={false}
+      minPolarAngle={POLAR}
+      maxPolarAngle={POLAR}
+      minAzimuthAngle={BASE_AZIMUTH - Math.PI / 4}
+      maxAzimuthAngle={BASE_AZIMUTH + Math.PI / 4}
+      minZoom={base * 0.8}
+      maxZoom={base * 1.6}
+    />
+  );
+}
+
+export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost }: Scene3DProps) {
+  const calm = useCalm();
+  const m = sceneOf(world);
+  const L = m.layout;
+  const controls = useRef<OrbitControlsImpl | null>(null);
+  const [hover, setHover] = useState<GarageTarget | null>(null);
+  const [arts, setArts] = useState<Record<string, string>>({});
+  const onArt = (id: string, art: string) => setArts((a) => (a[id] === art ? a : { ...a, [id]: art }));
+  const [bx, by] = L.bench;
+  const hit = (t: GarageTarget) => ({
+    onClick: (e: { stopPropagation(): void }) => {
+      e.stopPropagation();
+      onOpen(t);
+    },
+    onPointerOver: (e: { stopPropagation(): void }) => {
+      e.stopPropagation();
+      setHover(t);
+      document.body.style.cursor = 'pointer';
+    },
+    onPointerOut: () => {
+      setHover(null);
+      document.body.style.cursor = '';
+    },
+  });
+  const founder = m.desks.find((d) => d.founder)!;
+  const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
+  const lively = m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
+  // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
+  const animate = shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length });
+  return (
+    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={m.desc}>
+      <Canvas
+        orthographic
+        shadows
+        dpr={[1, 2]}
+        frameloop={animate ? 'always' : 'demand'}
+        camera={{ position: [20, 20, 20], zoom: 40, near: -100, far: 200 }}
+        onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost)}
+      >
+        <color attach="background" args={['#f5efe3']} />
+        <ambientLight intensity={0.75} />
+        <hemisphereLight args={['#fff6e6', '#c9b79c', 0.45]} />
+        <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} />
+        <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
+        <Rig L={L} controls={controls} />
+        <Room L={L} />
+        {L.line && <AssemblyLine w={L.w} working={working} />}
+        {m.desks.map((d) =>
+          d.founder ? null : <Desk key={d.seat} desk={d} working={working} retro={m.retro} folder={false} hover={false} />,
+        )}
+        <group {...hit('desk')}>
+          <Desk desk={founder} working={working} retro={m.retro} folder={m.folder} hover={hover === 'desk'} />
+        </group>
+        <group {...hit('bench')}>
+          <Bench x={bx} y={by} empty={m.protos.length < 2} hover={hover === 'bench'} />
+          {m.protos.map((p, i) => (
+            <Prototype key={p.id} p={p} bx={bx + (m.protos.length > 1 ? 0.45 + i * 0.7 : 0.9)} by={by + 0.55} />
+          ))}
+        </group>
+        <group {...hit('wall')}>
+          <PosterWall posters={m.posters} line={L.line} hover={hover === 'wall'} face={(_, p) => <PosterFace art={arts[p.id]} score={p.score} />} />
+        </group>
+        {m.promo && <Megaphone x={bx + 0.25} y={by + 0.25} calm={calm} />}
+        {running && !calm &&
+          m.posters.map((p, i) => {
+            if (!p) return null;
+            const s = posterSpot(i, L.line);
+            const top = (s.z + 70) * PX;
+            return (
+              <group key={`fx-${p.id}`}>
+                {p.fresh && <Confetti x={s.x + 0.65} y={top} seed={p.id} />}
+                {p.selling && <Coin key={`coin-${world.week}`} x={s.x + 0.65} y={top} speed={speed} />}
+              </group>
+            );
+          })}
+        <Bubbles bubbles={bubbles} screens={screens} speed={speed} calm={calm} />
+      </Canvas>
+      <svg className="g-scene3d-art" width={0} height={0} aria-hidden="true">
+        {m.posters.map((p) => (p ? <PosterArtSource key={p.id} p={p} onArt={onArt} /> : null))}
+      </svg>
+      <div className="g-scene3d-targets">
+        {(['desk', 'bench', 'wall'] as const).map((t) => (
+          // Invisible à la souris ; au clavier, le bouton actif s'affiche et l'objet s'éclaire dans la scène.
+          <button key={t} type="button" className="g-scene3d-target" onClick={() => onOpen(t)} onFocus={() => setHover(t)} onBlur={() => setHover(null)}>
+            {m.labels[t]}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="g-scene3d-reset" title="Recentrer la vue" aria-label="Recentrer la vue" onClick={() => controls.current?.reset()}>
+        <Icon name="home" size={18} />
+      </button>
+    </div>
+  );
+}

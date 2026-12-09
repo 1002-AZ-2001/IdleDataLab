@@ -6,8 +6,9 @@
  * sortent de l'écran chaque semaine de développement.
  */
 import type { KeyboardEvent } from 'react';
-import { styleOf, type LocationId } from '../../content/hardware';
-import { activeContracts, calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../game/engine';
+import { styleOf } from '../../content/hardware';
+import { devProducts, seeded, type GameState, type Product } from '../../game/engine';
+import { C, FOUNDER, sceneOf, type Look } from './scene/sceneModel';
 import { P, TH, TW, pts, wallMatrix } from './iso';
 import { PreviewArt } from './Preview';
 import { faceColors, protoVolumes } from './protoVolumes';
@@ -15,71 +16,6 @@ import { faceColors, protoVolumes } from './protoVolumes';
 export type GarageTarget = 'desk' | 'bench' | 'wall';
 
 
-interface Layout {
-  w: number;
-  d: number;
-  h: number;
-  /** Bureaux des employés (coin arrière du bureau). */
-  seats: [number, number][];
-  bench: [number, number];
-  line: boolean;
-  floor: string;
-  floorLine: string;
-  wallL: string;
-  wallR: string;
-  wallTop: string;
-  plinthL: string;
-  plinthR: string;
-}
-
-/** Disposition de chaque lieu ; le bureau du fondateur reste sous la fenêtre. */
-const LAYOUT: Record<LocationId, Layout> = {
-  garage: { w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false, floor: '#f4b98a', floorLine: '#e9a777', wallL: '#5f9ea0', wallR: '#4f8b8e', wallTop: '#3f7275', plinthL: '#4c8487', plinthR: '#3f7679' },
-  atelier: {
-    w: 9,
-    d: 7,
-    h: 160,
-    seats: [
-      [2.6, 1.8],
-      [0.25, 4.3],
-      [2.6, 4.3],
-      [4.95, 4.3],
-    ],
-    bench: [6.6, 1.6],
-    line: false,
-    floor: '#e7c99c',
-    floorLine: '#d6b583',
-    wallL: '#7d8fb8',
-    wallR: '#6c7ea6',
-    wallTop: '#55658a',
-    plinthL: '#66779e',
-    plinthR: '#5a6a90',
-  },
-  usine: {
-    w: 12,
-    d: 9,
-    h: 175,
-    seats: [
-      [2.6, 2.2],
-      [4.95, 2.2],
-      [7.3, 2.2],
-      [9.65, 2.2],
-      [0.25, 4.9],
-      [2.6, 4.9],
-      [4.95, 4.9],
-      [7.3, 4.9],
-    ],
-    bench: [9.6, 5.4],
-    line: true,
-    floor: '#cfd2c9',
-    floorLine: '#bcc0b6',
-    wallL: '#8d979c',
-    wallR: '#7c868b',
-    wallTop: '#636c71',
-    plinthL: '#f2c230',
-    plinthR: '#e0b020',
-  },
-};
 
 /** Boîte isométrique : dessus, face gauche (+y) et face droite (+x). */
 function Box({ x, y, z = 0, w, d, h, top, left, right, stroke = '#00000022' }: { x: number; y: number; z?: number; w: number; d: number; h: number; top: string; left: string; right: string; stroke?: string }) {
@@ -102,47 +38,7 @@ function WallL({ y0, y1, z0, z1, fill, stroke }: { y0: number; y1: number; z0: n
   return <polygon points={pts(P(0, y0, z0), P(0, y1, z0), P(0, y1, z1), P(0, y0, z1))} fill={fill} stroke={stroke} />;
 }
 
-const C = {
-  floor: '#f4b98a',
-  floorLine: '#e9a777',
-  wallL: '#5f9ea0',
-  wallR: '#4f8b8e',
-  wallTop: '#3f7275',
-  wood: '#c98a52',
-  woodSide: '#a96f3d',
-  woodTop: '#dca06a',
-  carton: '#d7a565',
-  cartonSide: '#b8864a',
-  cartonTop: '#e6bc80',
-  hoodie: '#f5c518',
-  hoodieShade: '#d9a90b',
-  jeans: '#35507a',
-  skin: '#f0c19b',
-  hair: '#4a3020',
-};
 
-interface Look {
-  hoodie: string;
-  shade: string;
-  hair: string;
-  skin: string;
-}
-const FOUNDER: Look = { hoodie: C.hoodie, shade: C.hoodieShade, hair: C.hair, skin: C.skin };
-const HOODIES = [
-  ['#e85d4a', '#c94a39'],
-  ['#4f9d69', '#3d8155'],
-  ['#7a5bd1', '#6247b3'],
-  ['#2f8fd0', '#2276ad'],
-  ['#e08a2e', '#c2741f'],
-  ['#d45a91', '#b6477a'],
-];
-const HAIRS = ['#4a3020', '#1f1a17', '#a0642b', '#d9b26a', '#6b3a2a'];
-const SKINS = ['#f0c19b', '#d9a07a', '#a8714f', '#7a4e34', '#f5d0b0'];
-function lookOf(name: string): Look {
-  const r = (k: string) => seeded(`look:${name}:${k}`);
-  const h = HOODIES[Math.floor(r('h') * HOODIES.length)];
-  return { hoodie: h[0], shade: h[1], hair: HAIRS[Math.floor(r('c') * HAIRS.length)], skin: SKINS[Math.floor(r('s') * SKINS.length)] };
-}
 
 /** Personne assise à son bureau (fondateur : sweat jaune). Origine aux pieds. */
 function Founder({ look = FOUNDER, delay = 0 }: { look?: Look; delay?: number }) {
@@ -173,10 +69,6 @@ function Founder({ look = FOUNDER, delay = 0 }: { look?: Look; delay?: number })
 }
 
 /** Libellé du prototype : nom et forme choisie (lot 10). */
-function protoLabel(p: Product): string {
-  const shape = p.style && styleOf(p.arch).shapes.find((o) => o.id === p.style!.shape)?.label;
-  return shape ? `prototype de « ${p.name} », ${shape.toLowerCase()}` : `prototype de « ${p.name} »`;
-}
 
 /** Prototype posé sur l'établi : volumes du produit aux couleurs choisies, ou en carton tant que le style n'est pas fixé. */
 function Prototype({ p, bx, by }: { p: Product; bx: number; by: number }) {
@@ -292,9 +184,10 @@ export interface Bubble {
 }
 
 export function Garage({ world, bubbles, working, speed, onOpen }: { world: GameState; bubbles: Bubble[]; working: boolean; speed: number; onOpen(t: GarageTarget): void }) {
-  const L = LAYOUT[world.location];
+  const m = sceneOf(world);
+  const L = m.layout;
   const ROOM = L;
-  const released = world.products.filter((p) => p.status === 'market' || p.status === 'retired').slice(-3);
+  const released = m.posters.filter((x) => x !== null).map((x) => x!.product);
   const key = (fn: () => void) => (ev: KeyboardEvent) => {
     if (ev.key === 'Enter' || ev.key === ' ') {
       ev.preventDefault();
@@ -302,25 +195,19 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
     }
   };
   const devs = devProducts(world);
-  const deal = activeContracts(world)[0];
-  // Campagne ou stand payé la semaine écoulée ou celle-ci.
-  const promo = world.ledger.some((e) => e.week >= world.week - 1 && (e.id.includes(':pub:') || e.id.endsWith(':stand')));
-  const label = locationDef(world.location).label;
-  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.`;
+  const deal = m.folder;
+  const promo = m.promo;
+  const desc = m.desc;
   const [bx, by] = L.bench;
   const door = ROOM.d - 1.3;
 
   // Postes de travail : fondateur puis employés, dessinés de l'arrière vers l'avant.
-  const desks = [
-    { seat: 0, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur' },
-    ...world.staff.slice(0, L.seats.length).map((e, i) => ({ seat: i + 1, x: L.seats[i][0], y: L.seats[i][1], look: e.role === 'chercheur' ? { ...lookOf(e.name), hoodie: '#f4f1ea', shade: '#d8d2c6' } : lookOf(e.name), name: e.role === 'chercheur' ? `${e.name}, chercheur` : e.name })),
-  ].sort((a, b) => a.x + a.y - (b.x + b.y));
+  const desks = m.desks;
   const screenOf = (seat: number): [number, number] => {
     const d = desks.find((x) => x.seat === seat)!;
     return P(d.x + 0.25, d.y + 0.8, 66);
   };
-  // Écrans à phosphore vert avant les interfaces graphiques (1984).
-  const retro = calYear(world) < 1984;
+  const retro = m.retro;
   const vb = `${-ROOM.d * TW - 20} ${-ROOM.h - 40} ${(ROOM.w + ROOM.d) * TW + 40} ${(ROOM.w + ROOM.d) * TH + ROOM.h + 60}`;
 
   return (
@@ -352,7 +239,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       <circle cx={P(0, door + 0.15, 50)[0]} cy={P(0, door + 0.15, 50)[1]} r={2.2} fill="#8c6b43" />
 
       {/* affiches des produits sortis (mur droit) */}
-      <g role="button" tabIndex={0} aria-label={`Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`} className="g-hit" onClick={() => onOpen('wall')} onKeyDown={key(() => onOpen('wall'))}>
+      <g role="button" tabIndex={0} aria-label={m.labels.wall} className="g-hit" onClick={() => onOpen('wall')} onKeyDown={key(() => onOpen('wall'))}>
         {[0, 1, 2].map((i) => {
           const p = released[i];
           const x0 = (L.line ? 2.6 : 0.6) + i * 1.45;
@@ -401,7 +288,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       {desks.map((d) => (
         <g key={d.seat}>
           {d.seat === 0 ? (
-            <g role="button" tabIndex={0} aria-label="Bureau : statistiques, journal et partie" className="g-hit" onClick={() => onOpen('desk')} onKeyDown={key(() => onOpen('desk'))}>
+            <g role="button" tabIndex={0} aria-label={m.labels.desk} className="g-hit" onClick={() => onOpen('desk')} onKeyDown={key(() => onOpen('desk'))}>
               <Desk x={d.x} y={d.y} working={working} retro={retro} />
               <Box x={d.x + 0.5} y={d.y + 1.3} w={0.2} d={0.2} h={10} z={34} top="#e85d4a" left="#c94a39" right="#a83c2e" />
               {deal && (
@@ -423,7 +310,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       ))}
 
       {/* établi et prototypes */}
-      <g role="button" tabIndex={0} aria-label={devs.length ? `Établi : ${devs.slice(0, 2).map(protoLabel).join(', ')}.` : 'Établi vide.'} className="g-hit" onClick={() => onOpen('bench')} onKeyDown={key(() => onOpen('bench'))}>
+      <g role="button" tabIndex={0} aria-label={m.labels.bench} className="g-hit" onClick={() => onOpen('bench')} onKeyDown={key(() => onOpen('bench'))}>
         <Box x={bx} y={by} w={1.6} d={1.1} h={4} z={30} top={C.woodTop} left={C.wood} right={C.woodSide} />
         <Box x={bx + 0.05} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
         <Box x={bx + 1.45} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />

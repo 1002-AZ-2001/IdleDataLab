@@ -159,3 +159,24 @@ Aucun changement : `GAME_VERSION` reste 10. La scène ne lit que l'état du jeu.
 - Le réglage des lumières et des ombres.
 - L'implémentation des bulles : sprites 3D ou petits éléments HTML ancrés dans la scène.
 - Le choix de faire migrer `Garage.tsx` vers `sceneModel` ou de dupliquer seulement les règles, du moment que les tests couvrent la parité.
+
+## Résultat (0.24.0)
+
+- **Parité** : un modèle `sceneOf(world)` alimente la 2D et la 3D. Il est testé : bureaux, chaîne, écrans rétro, affiches, confettis, ventes, prototypes, mégaphone, description et libellés des cibles. Les captures de la scène 2D avant et après la refonte sont identiques au pixel (garage, atelier, usine, à 1 280 et 375 px).
+- **Navigateur** : Chromium avec WebGL logiciel, à 1 280 et 375 px.
+  - garage, atelier (1983) et usine (1995) ;
+  - Tab puis Entrée sur « Bureau » ouvre le bureau ;
+  - rotation puis « Recentrer » donne une image identique ;
+  - affiches texturées, confettis, pièce, mégaphone, bulles et prototype ;
+  - perte du contexte WebGL : retour en 2D, case désactivée avec le message ;
+  - aucun débordement, aucune erreur dans la console.
+- **Poids** :
+  - code principal : 438 849 → 442 395 octets (+0,8 %), compressé 136 412 → 137 798 ;
+  - morceau 3D à part : 949 837 octets (248 036 compressés).
+- **Écarts au plan**, tous notés :
+  - libellés des cibles intégrés au modèle ;
+  - inertie de la caméra désactivée : avec le rendu à la demande, l'élan revenait après « Recentrer » ;
+  - texture d'affiche construite à partir du dessin rendu par React, plutôt qu'avec `react-dom/server`, qui ajoutait environ 200 Ko ;
+  - textes des bulles dessinés sur canvas, sans police téléchargée ;
+  - prop `running` ajoutée, pour ne pas animer la scène pendant une pause.
+- **Limite** : rendu vérifié en logiciel seulement. Le rendu réel par la carte graphique se vérifie chez l'utilisateur.
