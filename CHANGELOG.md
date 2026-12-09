@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.25.0]
+
+- **Campus** : un quatrième lieu, après l'usine (45 M€, 250 000 fans, 60 000 € de loyer par semaine). Seize postes, trois produits en parallèle et une fabrication robotisée (−30 %). Il s'affiche en 2D et en 3D.
+- **Filiales** : dès l'usine, rachète un concurrent encore en activité (onglet Marché, section Concurrents). Il te reverse 30 % de sa marge chaque semaine tant qu'il existe, ses nouveaux produits ne prennent plus tes ventes et ses ventes comptent dans ta part de marché. Prix : au moins 20 M€, environ 8 ans de son revenu. Un rachat donne aussi des fans.
+- **Statistiques** : liste de tes filiales, année et prix du rachat, revenu par semaine.
+- Les parties 0.24 se chargent sans changement.
+
 ## [0.24.0]
 
 - **Scène en 3D** : le garage, l'atelier et l'usine sont maintenant en 3D low-poly, avec des lumières, des ombres douces et des personnages animés. Tu peux tourner la pièce de 45° de chaque côté et zoomer ; le bouton maison recentre la vue.

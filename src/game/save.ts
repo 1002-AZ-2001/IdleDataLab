@@ -110,6 +110,10 @@ function migrate(raw: unknown): unknown {
     const year = (typeof w.startYear === 'number' ? w.startYear : START_YEAR) + Math.floor(((typeof w.week === 'number' ? w.week : 1) - 1) / WEEKS_PER_YEAR);
     w = { ...w, version: 10, products, events: [], lastEventYear: year };
   }
+  if (w.version === 10) {
+    // Lot 16 : aucune filiale.
+    w = { ...w, version: 11, subsidiaries: [] };
+  }
   return w;
 }
 
@@ -253,6 +257,13 @@ function checkWorld(raw: unknown): GameState {
     return str(e.id, 'Un événement', 40);
   });
   unique(events, 'Les événements');
+  const subs = list(w.subsidiaries, 'Les filiales').map((x) => {
+    const f = obj(x, 'Une filiale');
+    int(f.week, 'La semaine d’un rachat', 1, w.week as number);
+    int(f.price, 'Le prix d’un rachat', 0, Number.MAX_SAFE_INTEGER);
+    return oneOf(f.company, 'Une filiale', COMPANIES.map((c) => c.id));
+  });
+  unique(subs, 'Les filiales');
   const rivals = list(w.rivals, 'Les concurrents').map((x) => {
     const r = obj(x, 'Une sortie concurrente');
     const co = COMPANIES.find((c) => c.id === oneOf(r.company, 'Une entreprise', COMPANIES.map((c) => c.id)))!;
@@ -331,7 +342,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

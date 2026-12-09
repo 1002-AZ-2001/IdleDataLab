@@ -26,6 +26,17 @@ Ce lot fait grandir l'entreprise (un 4ᵉ lieu) et donne un usage à l'argent : 
   - 20 % de ses fans récupérés ;
   - une filiale fermée historiquement cesse de rapporter.
 
+## Correction avant le plan (2026-12-09)
+
+Les chiffres du Campus validés plus haut (150 M€, loyer 1 M€ par semaine) sont incompatibles avec l'économie du jeu. Le robot (0.23, 50 ans) gagne environ 2 à 6 M€ par an. Sa trésorerie est de 31,7 M€ en 1990, 53,9 M€ en 2000, 86,4 M€ en 2010 et 150,3 M€ en 2020. Un loyer de 52 M€ par an ruinerait l'entreprise, et le prix ne serait atteint que vers 2020, contrairement à la cible « Campus entre 1995 et 2010 ».
+
+Décision de l'utilisateur : « Régler au robot ». Point de départ :
+- prix 30 000 000 € ;
+- 200 000 fans requis ;
+- loyer 20 000 € par semaine.
+
+Ces valeurs sont ajustées au robot, dans les cibles d'équilibrage ci-dessous. Les postes (16), les projets en parallèle (3) et la fabrication (×0,7) ne changent pas. Le minimum de rachat reste de 20 M€.
+
 ## Objectifs
 
 1. Un 4ᵉ lieu, le Campus, qui permet une équipe et une production plus grandes.
@@ -152,3 +163,8 @@ Cibles :
 - Les valeurs exactes de `SUB.margin`, `SUB.payback` et `SUB.fans`, dans les cibles.
 - Les textes des confirmations et des messages.
 - La présentation de la liste des filiales.
+
+## Résultat (0.25.0)
+
+- Le robot a montré que deux cibles se contredisent : remboursement en 5 à 10 ans et trésorerie 2020 au plus +50 %. Choix validé : campus 45 M€, 250 000 fans, 60 000 €/sem ; `SUB.margin` 6 000 000 (60 000 € par unité), `SUB.payback` 8, `SUB.fans` 0,02, `SUB.min` 20 M€ inchangé.
+- Robot (50 ans, rachats une fois au campus) : campus en 2002, 7 filiales de 2008 à 2015, revenu 14 à 18 M€ par an après 2015, remboursement 8 à 10 ans, trésorerie 2020 243,4 M€ (+62 % contre 0.24), creux 2010 à 33,7 M€, pas de faillite.
