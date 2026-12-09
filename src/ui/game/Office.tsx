@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardware';
-import { CANNIBAL } from '../../content/rivals';
+import { CANNIBAL, COMPANIES } from '../../content/rivals';
 import { FLAW } from '../../content/events';
 import {
   renameCompany,
@@ -20,7 +20,12 @@ import {
   announcedRivals,
   archDef,
   companyDef,
+  acquire,
+  acquireLock,
+  acquirePrice,
+  calYear,
   companyShares,
+  subsidiaryIncome,
   audienceDef,
   buyInvestment,
   investmentLock,
@@ -203,7 +208,7 @@ export function Office({
         {tab === 'stats' && <Stats session={session} onNew={onNew} onSuccessor={onSuccessor} readOnly={readOnly} />}
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
         {tab === 'contrats' && <Contracts session={session} readOnly={readOnly} />}
-        {tab === 'marche' && <Market world={session.world} />}
+        {tab === 'marche' && <Market session={session} readOnly={readOnly} />}
         {tab === 'carriere' && <Career session={session} readOnly={readOnly} />}
         {tab === 'recherche' && <Research session={session} readOnly={readOnly} />}
         {tab === 'journal' && <Journal world={session.world} />}
@@ -267,6 +272,26 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
           <i className="pos" /> Entrées <i className="neg" /> Sorties <i className="line" /> Trésorerie
         </p>
       </section>
+      {world.subsidiaries.length > 0 && (
+        <section className="g-chart">
+          <h3>Filiales</h3>
+          <ul className="g-list">
+            {world.subsidiaries.map((x) => {
+              const co = COMPANIES.find((c) => c.id === x.company)!;
+              const closed = co.to !== null && calYear(world) > co.to;
+              return (
+                <li key={x.company} className="g-row">
+                  <span>
+                    <strong>{co.label}</strong>
+                    <span className="g-sub"> · rachetée en {yearAt(world, x.week)} pour {eur(x.price)}</span>
+                  </span>
+                  <span>{closed ? `Fermée en ${co.to}` : `${eur(weeklyAverage(world, x.company))} / sem.`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {pub.length === 0 ? (
         <div className="g-empty">
           <Icon name="cube" size={28} />
@@ -948,7 +973,70 @@ function Game({ session, updates, readOnly }: { session: GameSession; updates: U
 
 const score1 = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
-function Market({ world: s }: { world: GameState }) {
+/** Revenu moyen d'une filiale sur les 12 dernières semaines (estimation du rachat ou suivi). */
+function weeklyAverage(s: GameState, company: string): number {
+  let t = 0;
+  for (let w = Math.max(1, s.week - 12); w < s.week; w++) t += subsidiaryIncome(s, company, w);
+  return Math.round(t / 12);
+}
+
+/** Année de la semaine `week` dans la partie. */
+const yearAt = (s: GameState, week: number) => calYear({ ...s, week });
+
+/** Concurrents rachetables (lot 16) : prix, raison d'un refus, confirmation. */
+function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+  const s = session.world;
+  const year = calYear(s);
+  const [target, setTarget] = useState<string | null>(null);
+  const active = COMPANIES.filter((c) => c.from <= year && (c.to === null || year <= c.to));
+  const owned = new Set(s.subsidiaries.map((x) => x.company));
+  const t = target ? COMPANIES.find((c) => c.id === target)! : null;
+  return (
+    <section className="g-chart">
+      <h3>Concurrents</h3>
+      <p className="g-sub">Dès l’usine, rachète un concurrent : il garde sa marque et ses modèles, ne te fait plus concurrence et te reverse 30 % de ses ventes chaque semaine.</p>
+      <ul className="g-list">
+        {active.map((c) => {
+          if (owned.has(c.id)) {
+            const since = yearAt(s, s.subsidiaries.find((x) => x.company === c.id)!.week);
+            return (
+              <li key={c.id} className="g-row">
+                <span>
+                  <strong>{c.label}</strong>
+                  <span className="g-sub"> · Ta filiale depuis {since}</span>
+                </span>
+              </li>
+            );
+          }
+          const lock = acquireLock(s, c.id);
+          const price = acquirePrice(s, c.id);
+          return (
+            <li key={c.id} className="g-row g-acq">
+              <span>
+                <strong>{c.label}</strong>
+                {lock && <span className="g-sub"> · {lock}</span>}
+              </span>
+              <button type="button" className="btn" disabled={readOnly || lock !== null} onClick={() => setTarget(c.id)}>
+                Racheter · {eur(price)}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <ConfirmDialog
+        open={t !== null}
+        title={`Racheter ${t?.label ?? ''} ?`}
+        text={t ? `Racheter ${t.label} pour ${eur(acquirePrice(s, t.id))} ? Elle te reversera environ ${eur(weeklyAverage(s, t.id))} par semaine.` : ''}
+        confirmLabel={`Racheter ${t?.label ?? ''}`}
+        onConfirm={() => target && session.run((w) => acquire(w, target))}
+        onClose={() => setTarget(null)}
+      />
+    </section>
+  );
+}
+
+function Market({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+  const s = session.world;
   const shares = companyShares(s).slice(0, 8);
   const top = Math.max(0.0001, ...shares.map((x) => x.share));
   const soon = announcedRivals(s);
@@ -991,6 +1079,8 @@ function Market({ world: s }: { world: GameState }) {
           ))}
         </ul>
       </section>
+
+      <Acquisitions session={session} readOnly={readOnly} />
 
       <section className="g-chart">
         <h3>Annoncés</h3>
