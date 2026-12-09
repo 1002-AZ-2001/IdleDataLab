@@ -1,4 +1,6 @@
-# Lot 15 — Campus et filiales (conception)
+# Lot 16 — Campus et filiales (conception)
+
+> Renuméroté : d'abord prévu en lot 15, il passe après la scène 3D (lot 15), à la demande de l'utilisateur.
 
 ## Intention
 
@@ -36,7 +38,7 @@ Ce lot fait grandir l'entreprise (un 4ᵉ lieu) et donne un usage à l'argent : 
 - Piloter les produits d'une filiale.
 - Rachats par les concurrents.
 - Bourse.
-- Nouveau dessin 3D dédié au Campus : il réutilise le décor de l'usine, avec son propre nom et ses propres chiffres.
+- Nouveau décor dédié au Campus : il réutilise la scène de l'usine (3D du lot 15 et 2D), avec son propre nom et ses propres chiffres.
 
 ## Anti-objectifs
 
@@ -69,7 +71,7 @@ Nouvelle entrée de `LOCATIONS` :
 
 - On y déménage depuis l'usine, comme on passe de l'atelier à l'usine (fonction existante).
 - Les grands projets restent ouverts.
-- La scène du bureau réutilise le décor de l'usine. Le nom et les chiffres affichés sont ceux du Campus.
+- La scène du bureau réutilise celle de l'usine, en 3D (lot 15) comme en 2D. Le nom et les chiffres affichés sont ceux du Campus.
 
 ### Filiales
 
@@ -129,7 +131,7 @@ Cibles :
 
 ### Version
 
-0.24.0.
+0.25.0 (après le lot 15, en 0.24.0).
 
 ## Vérification
 
