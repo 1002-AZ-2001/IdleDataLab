@@ -1,0 +1,13 @@
+﻿semaine,rythme,indice,picParMinute,delaiSecondes,action,role
+1,Étape,0,300,90,Signer le devis des Docks,Test indicatif sans facturation
+2,Étape,2,305,89,Installer le ou les serveurs,Test indicatif sans facturation
+3,Étape,9,317,86,Essayer la charge ou la reprise,Test indicatif sans facturation
+4,Jalon,33,367,75,Diffuser le concert,4 unités de calcul et maintien optionnel du direct
+5,Répit,15,330,83,Publier une offre et vendre,Test indicatif sans facturation
+6,Étape,43,386,71,Préparer la copie du studio,Test indicatif sans facturation
+7,Étape,57,414,64,Répéter la restauration,Test indicatif sans facturation
+8,Jalon,85,470,52,Restaurer le fichier effacé,Restauration en 52 s ou moins sur le stockage isolé
+9,Étape,82,463,53,Traiter le support et renouveler,Test indicatif sans facturation
+10,Répit,76,453,56,Réserver la capacité du pic,Test indicatif sans facturation
+11,Étape,98,495,46,Répéter l’ouverture du site,Test indicatif sans facturation
+12,Jalon,100,500,45,Ouvrir les inscriptions,5 unités de calcul et reprise facultative en 45 s ou moins

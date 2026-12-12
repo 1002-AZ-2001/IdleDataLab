@@ -313,6 +313,10 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 
 Le moteur ne dépend ni de React ni du navigateur. Chaque semaine n'est traitée qu'une fois et chaque écriture du grand livre a un identifiant unique : une vente ne peut pas être comptée deux fois. Le hasard (notes des testeurs) est tiré d'une graine fixe : la même partie donne les mêmes notes.
 
+## Projet Datacenter
+
+Le [dossier de conception](docs/datacenter/README.md) décrit un mode expérimental en préparation. Il contient le simulateur de la saison pilote et le [prompt du premier lot pour Codex](docs/datacenter/PROMPT_CODEX.md).
+
 ## Licence
 
 IdleDataLab est un logiciel libre distribué sous licence [GNU AGPL v3](LICENSE). Si tu héberges une version modifiée pour d'autres personnes, tu dois leur donner accès à son code source.

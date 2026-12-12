@@ -1,0 +1,11 @@
+﻿nom,standard,continuite,ecart,objectifStandard,objectifContinuite
+Référence,941000,945000,4000,True,True
+Sans prime,941000,900000,-41000,True,True
+Test de reprise final omis,941000,900000,-41000,True,True
+Surcoût B de 10 € par semaine,941000,937000,-4000,True,True
+Sans location,821000,765000,-56000,True,True
+Sans support,900000,880000,-20000,False,False
+Sans copie du studio,826000,830000,4000,True,True
+Restauration non répétée,781000,785000,4000,True,True
+Recrue en S9,893000,897000,4000,True,True
+Échec du secours au concert,941000,555000,-386000,True,False

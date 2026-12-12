@@ -1,0 +1,25 @@
+﻿voie,semaine,action,ouverture,contrat,abonnements,materiel,reservation,fixes,salaires,variables,flux,caisse,clients
+standard,1,Signer le devis des Docks,800000,120000,0,0,0,35000,0,0,85000,885000,0
+standard,2,Installer le ou les serveurs,885000,0,0,120000,0,35000,0,0,-155000,730000,0
+standard,3,Essayer la charge ou la reprise,730000,0,0,0,0,35000,0,0,-35000,695000,0
+standard,4,Diffuser le concert,695000,180000,0,0,0,35000,0,0,145000,840000,0
+standard,5,Publier une offre et vendre,840000,0,27000,0,0,35000,0,0,-8000,832000,3
+standard,6,Préparer la copie du studio,832000,0,27000,115000,0,35000,0,0,-123000,709000,3
+standard,7,Répéter la restauration,709000,0,27000,0,0,35000,0,0,-8000,701000,3
+standard,8,Restaurer le fichier effacé,701000,160000,27000,0,0,35000,0,0,152000,853000,3
+standard,9,Traiter le support et renouveler,853000,0,27000,0,0,35000,0,0,-8000,845000,3
+standard,10,Réserver la capacité du pic,845000,0,27000,0,0,35000,0,0,-8000,837000,3
+standard,11,Répéter l’ouverture du site,837000,0,27000,0,0,35000,0,0,-8000,829000,3
+standard,12,Ouvrir les inscriptions,829000,160000,27000,0,40000,35000,0,0,112000,941000,3
+continuite,1,Signer le devis des Docks,800000,172000,0,0,0,35000,0,0,137000,937000,0
+continuite,2,Installer le ou les serveurs,937000,0,0,330000,0,35000,0,0,-365000,572000,0
+continuite,3,Essayer la charge ou la reprise,572000,0,0,0,0,35000,0,0,-35000,537000,0
+continuite,4,Diffuser le concert,537000,258000,0,0,0,35000,0,0,223000,760000,0
+continuite,5,Publier une offre et vendre,760000,0,30000,0,0,35000,0,0,-5000,755000,2
+continuite,6,Préparer la copie du studio,755000,0,30000,115000,0,35000,0,0,-120000,635000,2
+continuite,7,Répéter la restauration,635000,0,30000,0,0,35000,0,0,-5000,630000,2
+continuite,8,Restaurer le fichier effacé,630000,160000,30000,0,0,35000,0,0,155000,785000,2
+continuite,9,Traiter le support et renouveler,785000,0,30000,0,0,35000,0,0,-5000,780000,2
+continuite,10,Réserver la capacité du pic,780000,0,30000,0,0,35000,0,0,-5000,775000,2
+continuite,11,Répéter l’ouverture du site,775000,0,30000,0,0,35000,0,0,-5000,770000,2
+continuite,12,Ouvrir les inscriptions,770000,205000,30000,0,25000,35000,0,0,175000,945000,2

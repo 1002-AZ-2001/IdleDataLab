@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IdleDataLab · Simulateur de saison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#15353e;background:#f4f6f1;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:30px 26px 54px}header,.line,.controls label,.numbers,.key{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #b9d1c9;padding-bottom:15px}header b{font-size:20px;letter-spacing:-.7px}b strong{color:#05746b}header span,small,p{color:#4d676c}h1{font-size:clamp(26px,4vw,36px);margin:24px 0 0;letter-spacing:-1.3px}p{margin:7px 0 20px}h2{font-size:17px;margin:0;letter-spacing:-.3px}.grid{display:grid;grid-template-columns:315px 1fr;gap:20px}.card{background:white;border:1px solid #d8e2de;border-radius:16px;padding:22px;min-width:0}button,select{border:1px solid #b8cfc8;border-radius:8px;color:#114943;background:#fff;padding:7px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}button:hover,select:hover{background:#e2f7f1}select{width:100%;margin:16px 0 2px}.controls label{font-size:14px;margin:19px 0 4px;cursor:pointer}.controls input{accent-color:#00776a;cursor:pointer}.controls input[type=range]{width:100%;margin:4px 0 0}.controls input[type=checkbox]{width:18px;height:18px;flex-shrink:0}output{color:#006e63;font-weight:700;white-space:nowrap}hr{border:0;border-bottom:1px solid #dce5df;margin:22px 0}.controls label.check{margin:10px 0}.controls small{display:block;font-size:12px;margin:10px 0 0}.numbers{align-items:flex-start;padding-bottom:15px;border-bottom:1px solid #d8e2de;margin-bottom:16px}.numbers div{flex:1}.numbers span{display:block;font-size:13px;font-weight:600}.numbers b{display:block;white-space:nowrap;font-size:clamp(21px,2.5vw,33px);letter-spacing:-.9px}.a{color:#b64a20}.b{color:#007165}.note{background:#e2f4ec;border-radius:10px;padding:14px 16px;font-size:14px;min-height:70px;color:#104c44}#chart{display:block;width:100%;margin:8px 0}#chart text{font:13px system-ui;fill:#52696d}.key{justify-content:flex-start;gap:20px;font-size:13px;margin:15px 0 0}.key span{display:inline-flex;align-items:center;gap:6px}.key i{width:16px;height:4px;background:currentColor}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:8px 7px;border-bottom:1px solid #e0eae5}td:first-child,th:first-child{text-align:left}th{font-size:12px;color:#4b6065}td:not(:first-child){white-space:nowrap}tr:last-child td{border:none}.detail{margin-top:20px}.detail table{margin-top:10px}.scroll{overflow:auto}#ledger tr:nth-child(4n){background:#eaf6f2}footer{margin-top:14px;color:#476167;font-size:13px}.contrast{font-weight:600}small{line-height:1.55}.negative{background:#fff0e3;color:#823516}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:0 24px}.controls .line,.controls select,.controls small{grid-column:1/-1}.controls hr{display:none}.controls label.check{margin:8px 0}.res{grid-row:1}.controls .slide{margin-bottom:12px}}
+@media(max-width:540px){main{padding:18px 12px}.card{padding:15px}header span{font-size:11px}header b{font-size:17px}table{font-size:12px}td,th{padding:7px 3px}.numbers{gap:4px}.numbers span{font-size:11px}.numbers b{font-size:19px}.controls{display:block}.grid{gap:12px}.note{font-size:13px}.res{grid-row:auto}.controls label{font-size:13px;margin-top:12px}.controls .check{display:flex}.controls small{display:none}.controls input[type=checkbox]{margin:0}.key{gap:10px}#chart text{font-size:17px}}
+</style></head>
+<body><main>
+<header><b>IdleData<strong>Lab</strong></b><span>Datacenter &nbsp; / &nbsp; Saison pilote</span></header>
+<h1>Le secours vaut-il son prix ?</h1>
+<p>Compare les deux installations sur douze semaines. Chaque réglage rejoue la même saison avec un capital de 8 000 €.</p>
+<div class="grid"><section class="card controls">
+<div class="line"><h2>Scénario</h2><button id="reset">Réinitialiser</button></div>
+<select id="preset" aria-label="Cas à simuler"><option value="ref">Saison de référence</option><option value="par">Égalité des résultats</option><option value="none">Sans prime</option><option value="panne">Panne au concert</option><option value="late">Restauration tardive</option><option value="custom" disabled>Réglages personnalisés</option></select>
+<div class="slide"><label for="prime">Prime de reprise <output id="primet"></output></label><input id="prime" type="range" min="0" max="500" step="5" value="450"></div>
+<div class="slide"><label for="coutB">Surcoût B par semaine <output id="coutBt"></output></label><input id="coutB" type="range" min="0" max="40" step="1" value="0"></div>
+<small>La prime dépend de la reprise en S12. Le surcoût ne concerne que la voie Continuité, de S5 à S12.</small>
+<hr>
+<label class="check">Secours validé au concert<input id="bascule" type="checkbox" checked></label>
+<label class="check">Copie distincte du studio<input id="copie" type="checkbox" checked></label>
+<label class="check">Restauration répétée<input id="essaiStudio" type="checkbox" checked></label>
+<label class="check">Support par le fondateur<input id="support" type="checkbox" checked></label>
+<label class="check">Recrue en S9, 120 €/sem.<input id="recrue" type="checkbox"></label>
+<label class="check">Location pour les inscriptions<input id="location" type="checkbox" checked></label>
+<label class="check">Reprise répétée avant S12<input id="repetition" type="checkbox" checked></label>
+<small>Une recrue peut assurer le support. En l’absence de réponse, les clients partent après S9. Le scénario conserve le public choisi au départ.</small>
+</section>
+<section class="card res">
+<div class="numbers" aria-live="polite"><div class="a"><span>Standard</span><b id="st"></b></div><div class="b"><span>Continuité</span><b id="co"></b></div><div><span>Écart C − S</span><b id="delta"></b></div></div>
+<h2>Trésorerie en fin de semaine</h2>
+<div class="key"><span class="a"><i></i>Standard</span><span class="b"><i></i>Continuité</span></div>
+<svg id="chart" viewBox="0 0 660 231" role="img" aria-label="Trésorerie comparée en euros. Les valeurs sont détaillées dans le tableau hebdomadaire."></svg>
+<div id="note" class="note" aria-live="polite"></div>
+<table><thead><tr><th>Sur la saison</th><th>Standard</th><th>Continuité</th></tr></thead><tbody id="recap"></tbody></table>
+</section></div>
+<section class="card detail"><div class="line"><h2>Les 12 clôtures</h2><button id="export">Exporter le CSV</button></div>
+<div class="scroll"><table><thead><tr><th>Semaine et activité</th><th>Standard</th><th>Continuité</th><th>Écart C − S</th></tr></thead><tbody id="ledger"></tbody></table></div></section>
+<footer>Modèle de conception hors ligne. Les tarifs sont fictifs. Chaque clôture inclut 350 € de charges. Les quatre premières semaines servent à préparer et livrer le direct. Les soldes ne tiennent compte d’aucun crédit de rattrapage après un échec.</footer>
+</main>
+<script>
+// Modèle de conception autonome. Les montants sont des centimes entiers.
+// Chaque simulation repart à zéro. Aucune sauvegarde de jeu n’est ouverte.
+function concert(c, choix = {}) {
+  const d = c.concert;
+  const h = c.serveur;
+  const w = c.progression[3];
+  const { devis = 'standard', plan = 'A', capacite = 3, essai = 'charge',
+          preuveValide = true } = choix;
+  if (!['standard', 'continuite'].includes(devis) || !['A', 'AA', 'AB'].includes(plan)
+      || !Number.isInteger(capacite) || capacite < 0 || capacite > d.jetons
+      || !['charge', 'reprise'].includes(essai)) throw new Error('Choix du concert invalide');
+  const besoin = Math.ceil(w.picParMinute / h.debitParUnite);
+  const preparation = d.chargeInitiale + capacite + Number(essai === 'charge');
+  const disponible = plan === 'AA' ? h.capacite * 2 : h.capacite;
+  const servies = Math.min(besoin, preparation, disponible);
+  const apres = plan === 'AB' && essai === 'reprise' && preuveValide
+    && d.repriseSecondes <= w.delaiSecondes ? Math.min(h.capacite, servies) : 0;
+  const baseOK = servies === besoin;
+  const promesseOK = baseOK && (devis === 'standard' || apres === besoin);
+  const reference = promesseOK && devis === 'continuite';
+  const finition = Math.min(d.jetons, d.jetons - capacite + Number(essai === 'reprise'));
+  const acompte = Math.round(d[devis] * d.acomptePourcent / 100);
+  const solde = baseOK ? (promesseOK ? d[devis] : d.standard) - acompte : 0;
+  const materiel = (plan === 'A' ? 1 : 2) * h.prix + (plan === 'AB' ? h.prixBaieB : 0);
+  const caisse = c.depart + acompte + solde - materiel - 3 * c.fixeHebdomadaire;
+  return {besoin, servies, apres, baseOK, promesseOK, reference, acompte, solde, materiel,
+    note: 4 * Number(baseOK) + 3 * Number(promesseOK) + finition, caisse};
+}
+
+function offre(c, segment, prix, reference, libre) {
+  const o = c.offres[segment];
+  if (!o || !Number.isSafeInteger(prix) || prix < 0 || !Number.isInteger(libre) || libre < 0)
+    throw new Error('Offre invalide');
+  if (prix > o.plafond) return {clients:0, cause:'prix'};
+  if (segment === 'continuite' && !reference) return {clients:0, cause:'référence'};
+  return {clients: Math.min(o.prospects, libre), cause: libre < o.prospects ? 'capacité' : ''};
+}
+
+function saison(c, voie='standard', options={}) {
+  if (!['standard','continuite'].includes(voie)) throw new Error('Voie inconnue');
+  const premium = voie === 'continuite';
+  const {
+    bascule = true, support = true, recrue = false, copie = true, essaiStudio = true,
+    repetition = true, location = true, prix = c.offres[voie].plafond,
+    prime = c.inscriptions.prime, coutB = c.coutSupplementaireHoteB,
+  } = options;
+  if (![prime,coutB].every(x=>Number.isSafeInteger(x) && x >= 0)) throw new Error('Montant invalide');
+  const concert4 = concert(c, premium ?
+    {devis:voie, plan:'AB', essai:'reprise', capacite:1, preuveValide:bascule} : {});
+  const h = c.serveur, s = c.studio, i = c.inscriptions;
+  const vente = offre(c,voie,prix,concert4.reference,h.capacite);
+  const travaux = [];
+  let caisse = c.depart;
+  const dureeRestauration = copie ? (essaiStudio ? s.testeeSecondes : s.nonTesteeSecondes) : null;
+  const studioOK = copie && dureeRestauration <= c.progression[7].delaiSecondes;
+  const renouveles = support || recrue ? Math.min(vente.clients,c.offres.ticketsParPersonne) : 0;
+  const debut = 5, echeance = debut + c.offres.duree;
+  const requises = Math.ceil(c.progression[11].picParMinute / h.debitParUnite);
+  const libres = h.capacite - renouveles;
+  const manque = Math.max(0, requises - libres);
+  const louees = location ? Math.min(manque, i.maximumLouable) : 0;
+  const coutLocation = louees * (premium ? i.locationProtegee : i.locationSimple);
+  const reprise = repetition ? i.testeeSecondes : i.nonTesteeSecondes;
+  const picOK = libres + louees >= requises && i.base <= i.plafond;
+  const bonusOK = picOK && concert4.reference && reprise <= c.progression[11].delaiSecondes
+    && i.base + prime <= i.plafond;
+  for (const w of c.progression) {
+    const n = w.semaine;
+    const ouverture = caisse;
+    const clients = n < debut ? 0 : (n < echeance + c.offres.graceSemaines ? vente.clients : renouveles);
+    const abonnements = clients * prix;
+    const contrat = n === 1 ? concert4.acompte : n === 4 ? concert4.solde :
+      n === 8 && studioOK ? s.prix : n === 12 && picOK ? i.base + (bonusOK ? prime : 0) : 0;
+    const materiel = n === 2 ? concert4.materiel : n === 6 ? s.nas + (copie ? s.copie : 0) : 0;
+    const reservation = n === 12 ? coutLocation : 0;
+    const fixes = c.fixeHebdomadaire;
+    const salaires = recrue && n >= echeance ? c.recrueHebdomadaire : 0;
+    const variables = premium && n >= debut ? coutB : 0;
+    const flux = abonnements + contrat - materiel - reservation - fixes - salaires - variables;
+    caisse += flux;
+    travaux.push({voie, semaine:n, action:w.action, ouverture, contrat, abonnements, materiel,
+                  reservation, fixes, salaires, variables, flux, caisse, clients});
+  }
+  return {voie,concert4,vente,dureeRestauration,studioOK,renouveles,requises,libres,manque,louees,
+    coutLocation,picOK,bonusOK,caisse,pointBas:Math.min(...travaux.map(w=>w.caisse)),
+    decouverte:concert4.baseOK && renouveles > 0 && caisse > 0,travaux};
+}
+
+const cfg={
+  "version": 1,
+  "uniteMonetaire": "centime",
+  "depart": 800000,
+  "fixeHebdomadaire": 35000,
+  "recrueHebdomadaire": 12000,
+  "coutSupplementaireHoteB": 0,
+  "serveur": {
+    "prix": 120000,
+    "capacite": 6,
+    "hauteurU": 2,
+    "debitParUnite": 100,
+    "prixBaieB": 90000,
+    "baieU": 8
+  },
+  "concert": {
+    "standard": 300000,
+    "continuite": 430000,
+    "acomptePourcent": 40,
+    "chargeInitiale": 3,
+    "jetons": 3,
+    "repriseSecondes": 60
+  },
+  "offres": {
+    "standard": {
+      "prospects": 3,
+      "plafond": 9000
+    },
+    "continuite": {
+      "prospects": 2,
+      "plafond": 15000
+    },
+    "duree": 4,
+    "graceSemaines": 1,
+    "ticketsParPersonne": 3
+  },
+  "studio": {
+    "nas": 70000,
+    "copie": 45000,
+    "prix": 160000,
+    "testeeSecondes": 48,
+    "nonTesteeSecondes": 68
+  },
+  "inscriptions": {
+    "base": 160000,
+    "prime": 45000,
+    "plafond": 210000,
+    "locationSimple": 20000,
+    "locationProtegee": 25000,
+    "maximumLouable": 2,
+    "testeeSecondes": 40,
+    "nonTesteeSecondes": 60
+  },
+  "progression": [
+    {
+      "semaine": 1,
+      "rythme": "Étape",
+      "indice": 0,
+      "picParMinute": 300,
+      "delaiSecondes": 90,
+      "action": "Signer le devis des Docks",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 2,
+      "rythme": "Étape",
+      "indice": 2,
+      "picParMinute": 305,
+      "delaiSecondes": 89,
+      "action": "Installer le ou les serveurs",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 3,
+      "rythme": "Étape",
+      "indice": 9,
+      "picParMinute": 317,
+      "delaiSecondes": 86,
+      "action": "Essayer la charge ou la reprise",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 4,
+      "rythme": "Jalon",
+      "indice": 33,
+      "picParMinute": 367,
+      "delaiSecondes": 75,
+      "action": "Diffuser le concert",
+      "role": "4 unités de calcul et maintien optionnel du direct"
+    },
+    {
+      "semaine": 5,
+      "rythme": "Répit",
+      "indice": 15,
+      "picParMinute": 330,
+      "delaiSecondes": 83,
+      "action": "Publier une offre et vendre",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 6,
+      "rythme": "Étape",
+      "indice": 43,
+      "picParMinute": 386,
+      "delaiSecondes": 71,
+      "action": "Préparer la copie du studio",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 7,
+      "rythme": "Étape",
+      "indice": 57,
+      "picParMinute": 414,
+      "delaiSecondes": 64,
+      "action": "Répéter la restauration",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 8,
+      "rythme": "Jalon",
+      "indice": 85,
+      "picParMinute": 470,
+      "delaiSecondes": 52,
+      "action": "Restaurer le fichier effacé",
+      "role": "Restauration en 52 s ou moins sur le stockage isolé"
+    },
+    {
+      "semaine": 9,
+      "rythme": "Étape",
+      "indice": 82,
+      "picParMinute": 463,
+      "delaiSecondes": 53,
+      "action": "Traiter le support et renouveler",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 10,
+      "rythme": "Répit",
+      "indice": 76,
+      "picParMinute": 453,
+      "delaiSecondes": 56,
+      "action": "Réserver la capacité du pic",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 11,
+      "rythme": "Étape",
+      "indice": 98,
+      "picParMinute": 495,
+      "delaiSecondes": 46,
+      "action": "Répéter l’ouverture du site",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 12,
+      "rythme": "Jalon",
+      "indice": 100,
+      "picParMinute": 500,
+      "delaiSecondes": 45,
+      "action": "Ouvrir les inscriptions",
+      "role": "5 unités de calcul et reprise facultative en 45 s ou moins"
+    }
+  ]
+}
+;
+const el=id=>document.getElementById(id);
+const fm=v=>(v/100).toLocaleString('fr-FR')+' €',sg=v=>(v>0?'+':'')+fm(v);
+const keys=['bascule','support','recrue','copie','essaiStudio','location','repetition'];
+let led=[];
+function plot(a,b){
+  const values=[a,b].map(t=>t.travaux.map(w=>w.caisse/100));
+  const min=Math.floor(Math.min(...values.flat())/1000)*1000,max=Math.ceil(Math.max(...values.flat())/1000)*1000;
+  let x=n=>62+52.8*n,y=n=>199-(n-min)/(max-min)*180,svg='';
+  for(let j=0;j<=4;j++){let v=min+(max-min)*j/4;svg+='<path d="M56 '+y(v)+' H655" stroke="#d7e3dc"/><text x="50" y="'+(y(v)+4)+'" text-anchor="end">'+v.toLocaleString('fr-FR')+'</text>';}
+  a.travaux.forEach((v,n)=>{svg+='<text x="'+x(n)+'" y="221" text-anchor="middle">'+(n+1)+'</text>';});
+  values.forEach((set,j)=>{let color=['#b64a20','#007165'][j];svg+='<polyline stroke="'+color+'" stroke-width="3" fill="none" points="'+set.map((v,n)=>x(n)+','+y(v)).join(' ')+'"/>';set.forEach((v,n)=>{svg+='<circle cx="'+x(n)+'" cy="'+y(v)+'" r="4" stroke="'+color+'" stroke-width="2.5" fill="#fff"/>';});});
+  el('chart').innerHTML=svg;
+}
+function draw(){
+ const opts=Object.fromEntries(keys.map(k=>[k,el(k).checked]));
+ for(const k of ['prime','coutB']){opts[k]=Number(el(k).value)*100;el(k+'t').textContent=fm(opts[k]);}
+ const a=saison(cfg,'standard',opts),b=saison(cfg,'continuite',opts),d=b.caisse-a.caisse;
+ el('st').textContent=fm(a.caisse);el('co').textContent=fm(b.caisse);el('delta').textContent=sg(d);
+ plot(a,b);
+ let msg=d===0?'Les deux installations finissent à égalité.':(d>0?'Continuité':'Standard')+' termine avec '+fm(Math.abs(d))+' de plus.';
+ if(!b.concert4.reference) msg+=' Sans référence de continuité, les organisateurs refusent de signer. Le scénario ne bascule pas automatiquement vers les associations.';
+ else if(!b.picOK)msg+=' Le site manque de capacité en S12. Le dernier contrat ne rapporte rien.';
+ else if(!b.bonusOK)msg+=' La reprise dépasse 45 secondes. Seul le prix de base est versé.';
+ else msg+=' La prime finale couvre '+fm(opts.prime)+' et les frais supplémentaires de B totalisent '+fm(opts.coutB*8)+'.';
+ if(!a.studioOK)msg+=' Le studio ne paie pas les 1 600 € prévus.';
+ if(!opts.support&&!opts.recrue)msg+=' Les abonnés partent après la semaine de grâce.';
+ el('note').textContent=msg;el('note').className='note'+(d<0?' negative':'');
+ const row=arr=>'<tr>'+arr.map(t=>'<td>'+t+'</td>').join('')+'</tr>';
+ el('recap').innerHTML=[['Solde le plus bas',t=>fm(t.pointBas)],['Abonnés en S12',t=>t.renouveles],['Abonnements encaissés',t=>fm(t.travaux.reduce((n,w)=>n+w.abonnements,0))],['Location du pic',t=>fm(t.coutLocation)],['Contrat final',t=>fm(t.travaux[11].contrat)],['Objectif de découverte',t=>t.decouverte?'Atteint':'Manqué']].map(([n,fn])=>row([n,fn(a),fn(b)])).join('');
+ led=a.travaux.map((w,k)=>[k+1,w.action,w.caisse,b.travaux[k].caisse,b.travaux[k].caisse-w.caisse]);
+ el('ledger').innerHTML=led.map(([n,s,x,y,z])=>row(['S'+n+' · '+s,fm(x),fm(y),sg(z)])).join('');
+}
+function preset(v){
+ for(const i of document.querySelectorAll('input'))if(i.type==='checkbox')i.checked=i.defaultChecked;else i.value=i.defaultValue;
+ if(v==='par')el('prime').value=410;if(v==='none')el('prime').value=0;
+ if(v==='panne')el('bascule').checked=false;if(v==='late')el('essaiStudio').checked=false;
+ el('preset').value=v;draw();
+}
+el('preset').onchange=e=>preset(e.target.value);
+el('reset').onclick=()=>preset('ref');
+document.querySelectorAll('input').forEach(t=>t.oninput=()=>{el('preset').value='custom';draw()});
+el('export').onclick=()=>{
+ const body=[['Semaine','Action','Standard_centimes','Continuite_centimes','Ecart_centimes'],...led].map(l=>l.join(';')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff',body],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='IdleDataLab_scenario.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+draw();
+</script></body></html>
