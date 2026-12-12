@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "uniteMonetaire": "centime",
+  "depart": 800000,
+  "fixeHebdomadaire": 35000,
+  "recrueHebdomadaire": 12000,
+  "coutSupplementaireHoteB": 0,
+  "serveur": {
+    "prix": 120000,
+    "capacite": 6,
+    "hauteurU": 2,
+    "debitParUnite": 100,
+    "prixBaieB": 90000,
+    "baieU": 8
+  },
+  "concert": {
+    "standard": 300000,
+    "continuite": 430000,
+    "acomptePourcent": 40,
+    "chargeInitiale": 3,
+    "jetons": 3,
+    "repriseSecondes": 60
+  },
+  "offres": {
+    "standard": {
+      "prospects": 3,
+      "plafond": 9000
+    },
+    "continuite": {
+      "prospects": 2,
+      "plafond": 15000
+    },
+    "duree": 4,
+    "graceSemaines": 1,
+    "ticketsParPersonne": 3
+  },
+  "studio": {
+    "nas": 70000,
+    "copie": 45000,
+    "prix": 160000,
+    "testeeSecondes": 48,
+    "nonTesteeSecondes": 68
+  },
+  "inscriptions": {
+    "base": 160000,
+    "prime": 45000,
+    "plafond": 210000,
+    "locationSimple": 20000,
+    "locationProtegee": 25000,
+    "maximumLouable": 2,
+    "testeeSecondes": 40,
+    "nonTesteeSecondes": 60
+  },
+  "progression": [
+    {
+      "semaine": 1,
+      "rythme": "Étape",
+      "indice": 0,
+      "picParMinute": 300,
+      "delaiSecondes": 90,
+      "action": "Signer le devis des Docks",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 2,
+      "rythme": "Étape",
+      "indice": 2,
+      "picParMinute": 305,
+      "delaiSecondes": 89,
+      "action": "Installer le ou les serveurs",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 3,
+      "rythme": "Étape",
+      "indice": 9,
+      "picParMinute": 317,
+      "delaiSecondes": 86,
+      "action": "Essayer la charge ou la reprise",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 4,
+      "rythme": "Jalon",
+      "indice": 33,
+      "picParMinute": 367,
+      "delaiSecondes": 75,
+      "action": "Diffuser le concert",
+      "role": "4 unités de calcul et maintien optionnel du direct"
+    },
+    {
+      "semaine": 5,
+      "rythme": "Répit",
+      "indice": 15,
+      "picParMinute": 330,
+      "delaiSecondes": 83,
+      "action": "Publier une offre et vendre",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 6,
+      "rythme": "Étape",
+      "indice": 43,
+      "picParMinute": 386,
+      "delaiSecondes": 71,
+      "action": "Préparer la copie du studio",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 7,
+      "rythme": "Étape",
+      "indice": 57,
+      "picParMinute": 414,
+      "delaiSecondes": 64,
+      "action": "Répéter la restauration",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 8,
+      "rythme": "Jalon",
+      "indice": 85,
+      "picParMinute": 470,
+      "delaiSecondes": 52,
+      "action": "Restaurer le fichier effacé",
+      "role": "Restauration en 52 s ou moins sur le stockage isolé"
+    },
+    {
+      "semaine": 9,
+      "rythme": "Étape",
+      "indice": 82,
+      "picParMinute": 463,
+      "delaiSecondes": 53,
+      "action": "Traiter le support et renouveler",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 10,
+      "rythme": "Répit",
+      "indice": 76,
+      "picParMinute": 453,
+      "delaiSecondes": 56,
+      "action": "Réserver la capacité du pic",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 11,
+      "rythme": "Étape",
+      "indice": 98,
+      "picParMinute": 495,
+      "delaiSecondes": 46,
+      "action": "Répéter l’ouverture du site",
+      "role": "Test indicatif sans facturation"
+    },
+    {
+      "semaine": 12,
+      "rythme": "Jalon",
+      "indice": 100,
+      "picParMinute": 500,
+      "delaiSecondes": 45,
+      "action": "Ouvrir les inscriptions",
+      "role": "5 unités de calcul et reprise facultative en 45 s ou moins"
+    }
+  ]
+}
