@@ -2350,3 +2350,94 @@
   color: inherit;
   font: inherit;
 }
+
+/* ------------------------------------------------------------------ Lot 17 : bandeau fixe des jauges */
+.g-dialog-bar {
+  padding: 0.5rem 1.25rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.g-pbar {
+  display: grid;
+  gap: 0.35rem;
+}
+.g-gauge {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+.g-gauge-label {
+  font-weight: 600;
+}
+.g-gauge.is-tech .g-gauge-label {
+  color: var(--tech);
+}
+.g-gauge.is-design .g-gauge-label {
+  color: var(--design);
+}
+.g-gauge-track {
+  position: relative;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.g-gauge-have,
+.g-gauge-plus {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+.g-gauge.is-tech .g-gauge-have {
+  background: var(--tech);
+}
+.g-gauge.is-tech .g-gauge-plus {
+  background: var(--tech);
+  opacity: 0.35;
+}
+.g-gauge.is-design .g-gauge-have {
+  background: var(--design);
+}
+.g-gauge.is-design .g-gauge-plus {
+  background: var(--design);
+  opacity: 0.35;
+}
+.g-gauge-goal {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.g-gauge-num {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.g-gauge-num strong {
+  color: var(--text);
+}
+.g-pbar-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.g-pbar-extra .g-points {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .g-gauge {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .g-gauge-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
