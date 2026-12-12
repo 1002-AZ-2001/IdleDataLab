@@ -2441,3 +2441,41 @@
     grid-row: 2;
   }
 }
+
+/* Lot 17 : Carrière compacte. */
+.g-goal-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 1.25rem;
+}
+.g-chips {
+  list-style: none;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.g-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: var(--panel-2);
+}
+.g-chip.is-done svg {
+  color: var(--ok);
+}
+.g-goal-todo .g-row.g-goal,
+.g-goal-todo .g-goal {
+  grid-template-columns: minmax(0, 1fr) minmax(3rem, 5rem) auto;
+  gap: 0.5rem;
+  padding-block: 0.2rem;
+  font-size: 0.875rem;
+}
+.g-invest-text .g-sub {
+  display: block;
+}
