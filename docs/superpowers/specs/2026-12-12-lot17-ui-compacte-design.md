@@ -65,3 +65,12 @@ Le but est de garder l'essentiel visible sans défiler, et de mieux comprendre l
   - la barre reste visible après défilement ;
   - Carrière sans défilement de la section Jalons à 1280×800 ;
   - pas de débordement horizontal.
+
+## Résultat (0.26.0)
+
+- Moteur : `targetPoints` et `phaseForecast`. Le calcul hebdomadaire de `tick` passe dans `weekPoints`, partagé avec la prévision. 4 tests, et la prévision égale les points réellement ajoutés.
+- Navigateur (sauvegarde usine 1991, 19 jalons) :
+  - le bandeau reste visible après défilement, à 1280 px comme à 375 px ;
+  - la section Jalons tient à 1280×800 (bas à 739 px pour une zone visible jusqu'à 743 px) ;
+  - aucun débordement horizontal, aucune erreur console.
+- Écart avec la conception : pour tenir sans défiler, le « Prochain jalon » et le texte d'introduction sont passés dans l'en-tête de la section Jalons, et l'explication des investissements dans leur propre section.

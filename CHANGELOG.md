@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.26.0]
+
+- **Jauges Technique et Design** en haut des fenêtres Composants, Modules et Esthétique. Elles restent visibles quand tu fais défiler et montrent les points déjà gagnés, ce que la phase va ajouter (équipe comprise) et un trait pour ce que les testeurs attendent de ce public.
+- Le compteur d'effort et le coût passent aussi en haut de la fenêtre.
+- **Carrière compacte** : jalons atteints en pastilles (date au survol), prochain jalon en tête, jalons en cours sur une ligne, investissements plus courts. Plus besoin de défiler pour voir tous les jalons sur un écran de 1280×800.
+- Les parties 0.25 se chargent sans changement.
+
 ## [0.25.0]
 
 - **Campus** : un quatrième lieu, après l'usine (45 M€, 250 000 fans, 60 000 € de loyer par semaine). Seize postes, trois produits en parallèle et une fabrication robotisée (−30 %). Il s'affiche en 2D et en 3D.
