@@ -1177,16 +1177,14 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
   const stopDef = INVESTMENTS.find((i) => i.id === stopping);
   return (
     <div className="g-stack">
-      <p className="g-sub">
-        Jalons atteints : {s.milestones.length} sur {MILESTONES.length}. Chaque jalon rapporte une petite récompense. Les investissements de prestige donnent un bonus permanent, contre un entretien chaque semaine.
-      </p>
-
-      {next && (
-        <section className="g-chart g-goal-next">
-          <h3>Prochain jalon</h3>
-          <div className="g-goal">
+      <section className="g-chart">
+        <h3>
+          Jalons <span className="g-sub">· {s.milestones.length} sur {MILESTONES.length} atteints, chacun rapporte une petite récompense</span>
+        </h3>
+        {next && (
+          <div className="g-goal g-goal-next" aria-label="Prochain jalon">
             <span className="g-res-text">
-              <strong>{next.def.label}</strong>
+              <strong>Prochain : {next.def.label}</strong>
               <span className="g-sub">
                 {next.def.blurb} {rewardText(next.def) && `Récompense : ${rewardText(next.def)}.`}
               </span>
@@ -1196,61 +1194,70 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
               {goalValue(next.def, next.value)} / {goalValue(next.def, next.target)}
             </span>
           </div>
-        </section>
-      )}
-
-      <section className="g-chart">
-        <h3>Jalons</h3>
-        {MILESTONE_GROUPS.map((g) => (
-          <div key={g.id} className="g-goal-group">
-            <h4>{g.label}</h4>
-            <ul className="g-list">
-              {MILESTONES.filter((m) => m.group === g.id).map((m) => {
-                const got = reached.get(m.id);
-                const p = milestoneProgress(s, m.id);
-                return (
-                  <li key={m.id} className={`g-row g-goal${got ? ' is-done' : ''}`}>
-                    <span className="g-res-text">
-                      <strong className="g-goal-title">
-                        {got && <Icon name="check" size={14} />}
-                        {m.label}
-                      </strong>
-                      <span className="g-sub">
-                        {got ? `${dateLabel(got.week, s.startYear)}${got.retro ? ' (avant la 0.16)' : ''}` : `${m.blurb}${rewardText(m) ? ` ${rewardText(m)}.` : ''}`}
-                      </span>
-                    </span>
-                    {!got && (
-                      <>
-                        <GoalBar value={p.value} target={p.target} />
-                        <span className="g-sub g-goal-num">
-                          {goalValue(m, p.value)} / {goalValue(m, p.target)}
-                        </span>
-                      </>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+        )}
+        <div className="g-goal-cols">
+          {MILESTONE_GROUPS.map((g) => {
+            const list = MILESTONES.filter((m) => m.group === g.id);
+            const done = list.filter((m) => reached.has(m.id));
+            const todo = list.filter((m) => !reached.has(m.id));
+            return (
+              <div key={g.id} className="g-goal-group">
+                <h4>{g.label}</h4>
+                {done.length > 0 && (
+                  <ul className="g-chips">
+                    {done.map((m) => {
+                      const got = reached.get(m.id)!;
+                      const when = `${dateLabel(got.week, s.startYear)}${got.retro ? ' (avant la 0.16)' : ''}`;
+                      return (
+                        <li key={m.id} className="g-chip is-done" title={`${m.blurb} Atteint : ${when}.`}>
+                          <Icon name="check" size={13} />
+                          {m.label}
+                          <span className="sr-only">, atteint {when}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {todo.length > 0 && (
+                  <ul className="g-list g-goal-todo">
+                    {todo.map((m) => {
+                      const p = milestoneProgress(s, m.id);
+                      const tip = `${m.blurb}${rewardText(m) ? ` ${rewardText(m)}.` : ''}`;
+                      return (
+                        <li key={m.id} className="g-row g-goal" title={tip}>
+                          <strong className="g-goal-title">{m.label}</strong>
+                          <GoalBar value={p.value} target={p.target} />
+                          <span className="g-sub g-goal-num">
+                            {goalValue(m, p.value)} / {goalValue(m, p.target)}
+                          </span>
+                          <span className="sr-only">{tip}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className="g-chart">
         <h3>Investissements</h3>
+        <p className="g-sub">Un bonus permanent, contre un entretien chaque semaine.</p>
         <ul className="g-list">
           {INVESTMENTS.map((i) => {
             const on = s.investments.includes(i.id);
             const lock = investmentLock(s, i);
             return (
               <li key={i.id} className={`g-row g-mrow g-invest${on ? ' is-on' : ''}`}>
-                <span className="g-res-text">
+                <span className="g-res-text g-invest-text">
                   <strong className="g-goal-title">
                     {on && <Icon name="check" size={14} />}
                     {i.label}
                   </strong>
-                  <span className="g-sub">{i.blurb}</span>
                   <span className="g-sub">
-                    {eur(i.price)} · entretien {eur(i.upkeep)} par semaine
+                    {i.blurb} · {eur(i.price)} · {eur(i.upkeep)}/sem.
                   </span>
                 </span>
                 {on ? (

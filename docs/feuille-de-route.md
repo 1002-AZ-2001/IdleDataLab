@@ -75,6 +75,13 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 17 — UI compacte (fait, 0.26)
+
+- Bandeau fixe en haut de la conception (Composants, Modules, Esthétique) : jauges Technique et Design (acquis, prévu par la phase avec l'équipe, trait « visé » = formule de la note), compteur d'effort et coût.
+- Carrière compacte : prochain jalon dans l'en-tête des jalons, pastilles pour les jalons atteints, lignes d'une hauteur pour les jalons en cours, investissements raccourcis.
+- Vérifié au navigateur : à 1280×800 la section Jalons tient sans défiler (19 jalons sur 27) ; à 375 px, pas de débordement et le bandeau reste visible.
+- Prochains lots : 18 nouveaux produits, 19 scène détaillée (flux de l'usine, postes par métier, décor d'époque, campus et extérieur).
+
 ## Lot 16 — Campus et filiales (fait, 0.25)
 
 - Campus après l'usine : 45 M€, 250 000 fans, 60 000 €/sem, 16 postes, 3 projets en parallèle, fabrication ×0,7. Scène 2D et 3D.

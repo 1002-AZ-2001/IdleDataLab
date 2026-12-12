@@ -754,6 +754,41 @@ export function modulesCost(arch: ArchId, parts: string[]): number {
   return parts.reduce((a, id, i) => a + (partById(arch, i, id)?.cost ?? 0), 0);
 }
 
+/** Points d'une semaine de phase : part des choix (la dernière semaine prend le reste) plus part de l'équipe. */
+function weekPoints(tot: { tech: number; design: number }, weeks: number, week: number, team: { tech: number; design: number }, phase: number, projects: number, devMult: number): { tech: number; design: number } {
+  const last = week === weeks - 1;
+  const share = (v: number) => (last ? v - Math.floor(v / weeks) * (weeks - 1) : Math.floor(v / weeks));
+  const f = STAFF.focus[phase];
+  return {
+    tech: Math.round((share(tot.tech) + (team.tech * f.tech) / projects) * devMult),
+    design: Math.round((share(tot.design) + (team.design * f.design) / projects) * devMult),
+  };
+}
+
+/** Points que la phase ajoutera au produit si l'équipe et les projets en cours ne changent pas (lot 17). */
+export function phaseForecast(s: GameState, p: Product, phase: number): { tech: number; design: number } {
+  const active = devProducts(s).filter((x) => x.status === 'conception' || x.status === 'prototype' || x.status === 'finitions');
+  const projects = active.length + activeContracts(s).length + (active.some((x) => x.id === p.id) ? 0 : 1);
+  const tot = phasePoints(p, phase, eraOf(s, p));
+  const weeks = phaseWeeks(p, phase);
+  const team = staffPoints(s);
+  const devMult = 1 + bonus(s, 'dev');
+  const out = { tech: 0, design: 0 };
+  for (let w = 0; w < weeks; w++) {
+    const x = weekPoints(tot, weeks, w, team, phase, projects, devMult);
+    out.tech += x.tech;
+    out.design += x.design;
+  }
+  return out;
+}
+
+/** Points visés par les testeurs pour ce produit : le total attendu, réparti comme le public l'aime (formule de la note). */
+export function targetPoints(s: GameState, p: Product): { tech: number; design: number } {
+  const total = expectedTotal(s) * archDef(p.arch).weeksMult;
+  const share = audienceDef(p.audience).tech;
+  return { tech: Math.round(total * share), design: Math.round(total * (1 - share)) };
+}
+
 // ------------------------------------------------------------------ Note
 
 const AFF = [0.55, 0.75, 0.9, 1];
@@ -1206,13 +1241,8 @@ export function tick(s: GameState): Result {
   const finished: Product[] = [];
   for (const p of active) {
     const ph = phaseIndex(p);
-    const tot = phasePoints(p, ph, eraOf(n, p));
     const weeks = phaseWeeks(p, ph);
-    const last = p.phaseWeek === weeks - 1;
-    const share = (v: number) => (last ? v - Math.floor(v / weeks) * (weeks - 1) : Math.floor(v / weeks));
-    const f = STAFF.focus[ph];
-    const t = Math.round((share(tot.tech) + (team.tech * f.tech) / projects) * devMult);
-    const d = Math.round((share(tot.design) + (team.design * f.design) / projects) * devMult);
+    const { tech: t, design: d } = weekPoints(phasePoints(p, ph, eraOf(n, p)), weeks, p.phaseWeek, team, ph, projects, devMult);
     const r = Math.round(RESEARCH.dev[ph] * (1 + bonus(n, 'rp')));
     p.tech += t;
     p.design += d;

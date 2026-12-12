@@ -25,14 +25,14 @@ import {
   eur,
   modulesCost,
   num,
+  phaseForecast,
+  targetPoints,
   calYear,
-  eraOf,
   nextPartYear,
   partCost,
   partsAvailable,
   prefillHardware,
   prefillStyle,
-  phasePoints,
   unitCostOf,
   unitPriceOf,
   recallCost,
@@ -58,6 +58,7 @@ export function Modal({
   onSubmit,
   children,
   footer,
+  bar,
   className = '',
 }: {
   title: string;
@@ -67,6 +68,8 @@ export function Modal({
   onSubmit?(): void;
   children: ReactNode;
   footer: ReactNode;
+  /** Bandeau fixe sous l'en-tête : il ne défile pas avec le contenu (lot 17). */
+  bar?: ReactNode;
   className?: string;
 }) {
   const ref = useModal(true);
@@ -95,6 +98,7 @@ export function Modal({
             ✕
           </button>
         </header>
+        {bar && <div className="g-dialog-bar">{bar}</div>}
         <div className="g-dialog-body">{children}</div>
         <footer className="actions g-dialog-foot">{footer}</footer>
       </form>
@@ -364,6 +368,40 @@ export function NewProductDialog({
 
 // ------------------------------------------------------------------ Matériel
 
+/** Jauges Technique et Design : points gagnés, ce que la phase ajoutera et ce que visent les testeurs (lot 17). */
+function PointsBar({ world, product, phase, extra }: { world: GameState; product: Product; phase: number; extra?: ReactNode }) {
+  const goal = targetPoints(world, product);
+  const add = phaseForecast(world, product, phase);
+  const rows = [
+    { key: 'tech', label: 'Technique', have: product.tech, plus: add.tech, want: goal.tech },
+    { key: 'design', label: 'Design', have: product.design, plus: add.design, want: goal.design },
+  ];
+  return (
+    <div className="g-pbar">
+      {rows.map((r) => {
+        const total = r.have + r.plus;
+        const max = Math.max(r.want * 1.25, total, 1);
+        const pct = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+        return (
+          <div key={r.key} className={`g-gauge is-${r.key}`}>
+            <span className="g-gauge-label">{r.label}</span>
+            <span className="g-gauge-track" role="meter" aria-valuemin={0} aria-valuemax={Math.round(max)} aria-valuenow={total} aria-label={`${r.label} : ${num(total)} sur ${num(r.want)} visés`}>
+              <span className="g-gauge-have" style={{ width: pct(r.have) }} />
+              <span className="g-gauge-plus" style={{ left: pct(r.have), width: pct(r.plus) }} />
+              <span className="g-gauge-goal" style={{ left: pct(r.want) }} />
+            </span>
+            <span className="g-gauge-num">
+              <strong>{num(total)}</strong> / {num(r.want)}
+              <span className="g-gauge-unit"> visés</span>
+            </span>
+          </div>
+        );
+      })}
+      {extra && <div className="g-pbar-extra">{extra}</div>}
+    </div>
+  );
+}
+
 export function HardwareDialog({
   world,
   product,
@@ -397,7 +435,6 @@ export function HardwareDialog({
   const used = effort.reduce((a, v) => a + v, 0);
   const left = total - used;
   const draft = { ...product, parts, effort, style: null };
-  const tech = phasePoints(draft, 1, eraOf(world, draft)).tech;
   const mods = modulesCost(product.arch, parts);
   const unit = sw ? 0 : Math.round(unitCostOf(draft) * shortageFactor(world, draft));
   const set = (i: number, v: number) =>
@@ -413,6 +450,24 @@ export function HardwareDialog({
       kicker={`${product.name} · ${archDef(product.arch).label}`}
       title={sw ? 'Modules du système' : 'Composants'}
       className="g-hw"
+      bar={
+        <PointsBar
+          world={world}
+          product={draft}
+          phase={1}
+          extra={
+            <>
+              <p className="g-points" aria-live="polite">
+                {Array.from({ length: total }, (_, i) => (
+                  <i key={i} className={i < used ? 'on' : ''} aria-hidden="true" />
+                ))}
+                <span>{left ? `${left} cran${left > 1 ? 's' : ''} à placer` : 'Tout l’effort est réparti'}</span>
+              </p>
+              <span className="g-sub">{sw ? `Modules ${eur(mods)}` : `${eur(unit)}/unité`}</span>
+            </>
+          }
+        />
+      }
       onClose={onClose}
       onSubmit={() => can && onConfirm(parts, effort)}
       footer={
@@ -478,22 +533,6 @@ export function HardwareDialog({
           </section>
         ))}
       </div>
-      <p className="g-points" aria-live="polite">
-        {Array.from({ length: total }, (_, i) => (
-          <i key={i} className={i < used ? 'on' : ''} aria-hidden="true" />
-        ))}
-        <span>{left ? `${left} cran${left > 1 ? 's' : ''} à placer` : 'Tout l’effort est réparti'}</span>
-      </p>
-      <dl className="g-mini">
-        <div>
-          <dt>Technique (prototype)</dt>
-          <dd className="g-tech">+{tech}</dd>
-        </div>
-        <div>
-          <dt>{sw ? 'Coût des modules' : 'Coût des composants'}</dt>
-          <dd>{sw ? eur(mods) : `${eur(unit)}/unité`}</dd>
-        </div>
-      </dl>
       {mods > 0 && world.cash < mods && (
         <p className="g-priority" role="alert">
           <Icon name="alert" size={16} /> Il manque {eur(mods - world.cash)}.
@@ -515,7 +554,6 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
   /** Options qui sortiront plus tard (affichées grisées, pour donner envie). */
   const soon = (list: StyleOption[]) => list.filter((o) => !o.hidden && (o.year ?? 0) > year).slice(0, 1);
   const draft = { ...product, style };
-  const design = phasePoints(draft, 2, eraOf(world, draft)).design;
   const sw = archDef(product.arch).software;
   const tastes = world.products.some((p) => p.audience === product.audience && (p.status === 'market' || p.status === 'retired'));
   const label = (list: { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label.toLowerCase();
@@ -524,6 +562,7 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
       kicker={`${product.name} · ${aud.label}`}
       title={sw ? 'Interface et boîte' : 'Esthétique'}
       className="g-style"
+      bar={<PointsBar world={world} product={draft} phase={2} extra={!sw && <span className="g-sub">{eur(unitCostOf(draft))}/unité</span>} />}
       onClose={onClose}
       onSubmit={() => !readOnly && onConfirm(style)}
       footer={
@@ -541,10 +580,6 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
       <div className="g-style-grid">
         <div className="g-style-preview">
           <Preview arch={product.arch} style={style} />
-          <p className="g-sub">
-            Design <strong className="g-design">+{design}</strong>
-            {!sw && <> · {eur(unitCostOf(draft))}/unité</>}
-          </p>
           <p className="g-tastes small">
             {tastes
               ? `La clientèle ${aud.label} aime : ${label(all.shapes, aud.shape)}, ${label(all.finishes, aud.finish)}, ${aud.colors.map((c) => label(all.colors, c)).join(' ou ')}, détail ${label(all.details, aud.detail)}.`
