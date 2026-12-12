@@ -57,6 +57,12 @@ import {
   isSubsidiary,
   rivalPressure,
   companyShares,
+  targetPoints,
+  phaseForecast,
+  expectedTotal,
+  archDef,
+  audienceDef,
+  phaseWeeks,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
@@ -2177,5 +2183,69 @@ describe('lot 16 : filiales', () => {
     expect(withSubs([{ company: 'ibn', week: 50, price: 1 }, { company: 'ibn', week: 60, price: 1 }])).toBe(false);
     expect(withSubs([{ company: 'ibn', week: 500, price: 1 }])).toBe(false);
     expect(withSubs([{ company: 'ibn', week: 50, price: -1 }])).toBe(false);
+  });
+});
+
+describe('lot 17 : jauges', () => {
+  const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `j${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
+  /** Atelier, 2 employés, un PC lancé, conception finie : prêt pour le choix des composants. */
+  const ready = (): { s: GameState; id: string } => {
+    let s = ok(moveTo(gift(newGame(), 20_000_000, 2_000), 'atelier'));
+    s = ok(hire(s, 0));
+    s = ok(hire(s, 0));
+    s = ok(startProduct(s, 'pc', 'joueurs', 'Jauge'));
+    const id = devProduct(s)!.id;
+    s = ticks(s, phaseWeeks(devProduct(s)!, 0));
+    return { s, id };
+  };
+  const pick = (s: GameState, id: string) => prefillHardware(s, s.products.find((p) => p.id === id)!);
+
+  it('le visé suit la formule de la note', () => {
+    const s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Visé'));
+    const t = targetPoints(s, devProduct(s)!);
+    const total = expectedTotal(s) * archDef('pc').weeksMult;
+    expect(Math.abs(t.tech + t.design - total)).toBeLessThanOrEqual(1);
+    expect(t.tech / (t.tech + t.design)).toBeCloseTo(audienceDef('joueurs').tech, 2);
+  });
+
+  it('la prévision égale les points ajoutés par la phase', () => {
+    const r = ready();
+    const h = pick(r.s, r.id);
+    const draft = { ...r.s.products.find((p) => p.id === r.id)!, parts: h.parts, effort: h.effort };
+    const early = phaseForecast(r.s, draft, 1);
+    const s = ok(chooseHardware(r.s, r.id, h.parts, h.effort));
+    const before = s.products.find((p) => p.id === r.id)!;
+    const f = phaseForecast(s, before, 1);
+    expect(early).toEqual(f); // avant le choix (produit en attente), la prévision compte déjà ce produit
+    const w = phaseWeeks(before, 1);
+    const after = ticks(s, w).products.find((p) => p.id === r.id)!;
+    expect(Math.abs(after.tech - before.tech - f.tech)).toBeLessThanOrEqual(w);
+    expect(Math.abs(after.design - before.design - f.design)).toBeLessThanOrEqual(w);
+    expect(f.tech).toBeGreaterThan(phaseForecast({ ...s, staff: [] }, before, 1).tech);
+  });
+
+  it('la prévision partage l’équipe entre les projets actifs', () => {
+    const r = ready();
+    const h = pick(r.s, r.id);
+    const s = ok(chooseHardware(r.s, r.id, h.parts, h.effort));
+    const p = s.products.find((x) => x.id === r.id)!;
+    const solo = phaseForecast(s, p, 1);
+    const alone = phaseForecast({ ...s, staff: [] }, p, 1);
+    const two = { ...s, location: 'usine' as const };
+    const both = ok(startProduct(two, 'calc', 'bureau', 'Second'));
+    const shared = phaseForecast(both, p, 1);
+    const w = phaseWeeks(p, 1);
+    expect(Math.abs((solo.tech - alone.tech) - 2 * (shared.tech - alone.tech))).toBeLessThanOrEqual(2 * w);
+    expect(shared.tech).toBeLessThan(solo.tech);
+  });
+
+  it('la prévision tient sans effort (produit d’avant le lot 8) et en conception', () => {
+    const s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Ancien'));
+    const p = { ...devProduct(s)!, effort: undefined } as unknown as Parameters<typeof phaseForecast>[1];
+    for (const ph of [0, 1, 2]) {
+      const f = phaseForecast(s, p, ph);
+      expect(Number.isFinite(f.tech) && f.tech >= 0).toBe(true);
+      expect(Number.isFinite(f.design) && f.design >= 0).toBe(true);
+    }
   });
 });
