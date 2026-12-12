@@ -1177,16 +1177,14 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
   const stopDef = INVESTMENTS.find((i) => i.id === stopping);
   return (
     <div className="g-stack">
-      <p className="g-sub">
-        Jalons atteints : {s.milestones.length} sur {MILESTONES.length}. Chaque jalon rapporte une petite récompense. Les investissements de prestige donnent un bonus permanent, contre un entretien chaque semaine.
-      </p>
-
-      {next && (
-        <section className="g-chart g-goal-next">
-          <h3>Prochain jalon</h3>
-          <div className="g-goal">
+      <section className="g-chart">
+        <h3>
+          Jalons <span className="g-sub">· {s.milestones.length} sur {MILESTONES.length} atteints, chacun rapporte une petite récompense</span>
+        </h3>
+        {next && (
+          <div className="g-goal g-goal-next" aria-label="Prochain jalon">
             <span className="g-res-text">
-              <strong>{next.def.label}</strong>
+              <strong>Prochain : {next.def.label}</strong>
               <span className="g-sub">
                 {next.def.blurb} {rewardText(next.def) && `Récompense : ${rewardText(next.def)}.`}
               </span>
@@ -1196,11 +1194,7 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
               {goalValue(next.def, next.value)} / {goalValue(next.def, next.target)}
             </span>
           </div>
-        </section>
-      )}
-
-      <section className="g-chart">
-        <h3>Jalons</h3>
+        )}
         <div className="g-goal-cols">
           {MILESTONE_GROUPS.map((g) => {
             const list = MILESTONES.filter((m) => m.group === g.id);
@@ -1250,6 +1244,7 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
 
       <section className="g-chart">
         <h3>Investissements</h3>
+        <p className="g-sub">Un bonus permanent, contre un entretien chaque semaine.</p>
         <ul className="g-list">
           {INVESTMENTS.map((i) => {
             const on = s.investments.includes(i.id);

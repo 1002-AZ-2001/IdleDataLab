@@ -391,7 +391,8 @@ function PointsBar({ world, product, phase, extra }: { world: GameState; product
               <span className="g-gauge-goal" style={{ left: pct(r.want) }} />
             </span>
             <span className="g-gauge-num">
-              <strong>{num(total)}</strong> / {num(r.want)} visés
+              <strong>{num(total)}</strong> / {num(r.want)}
+              <span className="g-gauge-unit"> visés</span>
             </span>
           </div>
         );
