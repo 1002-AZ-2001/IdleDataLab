@@ -4,7 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
-import { ARCHS, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardware';
+import { ARCHS, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
 import { CANNIBAL, COMPANIES } from '../../content/rivals';
 import { FLAW } from '../../content/events';
 import {
@@ -679,6 +679,16 @@ interface ResearchFamily {
 }
 
 /** Points de recherche : arbre par famille (architectures, composants, améliorations) et formation. */
+/** Famille d'une amélioration dans l'onglet Recherche (lot 23). */
+function upFamily(itemId: string): string {
+  const e = UPGRADES.find((u) => `up:${u.id}` === itemId)?.effect;
+  if (e === 'routeCost' || e === 'shipDelay' || e === 'export') return 'logistique';
+  if (e === 'audience') return 'etudes';
+  if (e === 'catReview' || e === 'catSales' || e === 'catFab') return 'categories';
+  if (e === 'patent') return 'brevets';
+  return 'up';
+}
+
 function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const items = researchItems(s);
@@ -689,7 +699,12 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
   const fams: ResearchFamily[] = [
     { id: 'arch', label: 'Architectures', icon: 'cube' as IconName, items: items.filter((x) => x.kind === 'arch') },
     ...RESEARCH_FAMILIES.map((sl) => ({ id: sl.id, label: sl.label, icon: sl.icon as IconName, items: items.filter((x) => x.slot === sl.id) })),
-    { id: 'up', label: 'Améliorations', icon: 'wrench' as IconName, items: items.filter((x) => x.kind === 'upgrade') },
+    { id: 'up', label: 'Améliorations', icon: 'wrench' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'up') },
+    // Lot 23 : nouvelles familles de recherche.
+    { id: 'logistique', label: 'Logistique', icon: 'box' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'logistique') },
+    { id: 'etudes', label: 'Études de marché', icon: 'users' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'etudes') },
+    { id: 'categories', label: 'Technologies par catégorie', icon: 'cpu' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'categories') },
+    { id: 'brevets', label: 'Brevets', icon: 'flag' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'brevets') },
   ].filter((f) => f.items.length > 0);
   const ready = (f: ResearchFamily) => f.items.filter((x) => x.state === 'ready').length;
   const todo = fams.filter((f) => ready(f) > 0);
