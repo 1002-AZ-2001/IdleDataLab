@@ -1,9 +1,17 @@
-## Lots 23 et 24 — à faire
+## Lot 24 — à faire
 
-- 23 : recherche (logistique, études de marché par public, technologies par catégorie, brevets et licences).
-- 24 : scène (usine séparée des bureaux selon l'étape, camions, bateaux et avions visibles).
+- Scène : l'usine séparée des bureaux selon l'étape ; camions, bateaux et avions visibles.
 
-## Lot 22 — Logistique et export (fait, 0.31)
+## Lot 23 — Nouvelles recherches (fait, 0.32)
+
+- 15 améliorations dans 4 familles :
+  - **Logistique** : entretien des routes −25 %, bateau 3 semaines plus tôt, +3 points par route ouverte.
+  - **Études de marché** (une par public) : révèlent les affinités, ventes +5 % pour ce public.
+  - **Technologies par catégorie** : notes Ordinateurs, Jeu et Image +0,3 ; ventes Calcul +10 % ; fabrication Mobile −10 %.
+  - **Brevets** (Ordinateurs, Jeu, Mobile) : 1 500 € par unité vendue par les concurrents de la catégorie, filiales exclues.
+- Équilibrage simulé (robot, 50 ans, routes ouvertes), trésorerie 2020 : 282,9 M€ en grands projets d'abord (−12 %), 283,2 M€ en petits produits d'abord (+44 %), sans faillite.
+
+## Lot 22 — Logistique et export (fait, 0.31, publié avec la 0.32)
 
 - Trois routes d'export (onglet Entreprise) qui s'additionnent :
   - camion : +10 %, dès l'usine ;

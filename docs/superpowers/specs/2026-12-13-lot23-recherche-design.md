@@ -50,3 +50,15 @@ Robot sur 50 ans, comparé à la 0.31 (323 M€ avec les grands projets d'abord,
   - la redevance des brevets est versée et ignore les filiales ;
   - une sauvegarde 0.31 se charge.
 - **Navigateur** : onglet Recherche avec les nouvelles améliorations, à 1280 px et à 375 px.
+
+## Résultat (0.32.0)
+
+- 15 nouvelles améliorations, réparties dans 4 familles de l'onglet Recherche : Logistique, Études de marché, Technologies par catégorie, Brevets.
+- 5 nouveaux tests. Le test du lot 14 ne compte plus que ses propres effets.
+- Robot sur 50 ans, routes ouvertes, trésorerie 2020 :
+  - grands projets d'abord : 282,9 M€ (−12 % par rapport à la 0.31) ;
+  - petits produits d'abord : 283,2 M€ (+44 %, contre 195,9 M€ en 0.31) ;
+  - aucune faillite.
+
+  Les deux stratégies se rejoignent autour de la référence 0.30 (275 M€).
+- Navigateur : les familles et les brevets s'affichent à 1280 et à 375 px, sans erreur.
