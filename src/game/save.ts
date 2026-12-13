@@ -2,7 +2,7 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SCALE, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { INVESTMENTS, MILESTONES } from '../content/career';
@@ -131,6 +131,27 @@ function migrate(raw: unknown): unknown {
       return { ...rest, tune: Array.isArray(effort) ? effort.map(tuneOf) : (effort ?? null) };
     };
     w = { ...w, version: 14, products: Array.isArray(w.products) ? (w.products as Record<string, unknown>[]).map(conv) : w.products };
+  }
+  if (w.version === 14) {
+    // Lot 29 : tout passe à l'échelle ×SCALE (argent, fans, volumes) ; prix et coûts par unité inchangés.
+    const k = (v: unknown) => (typeof v === 'number' ? Math.round(v * SCALE) : v);
+    const each = (list: unknown, f: (o: Record<string, unknown>) => Record<string, unknown>) => (Array.isArray(list) ? list.map((o) => (o && typeof o === 'object' ? f(o as Record<string, unknown>) : o)) : list);
+    w = {
+      ...w,
+      version: 15,
+      cash: k(w.cash),
+      fans: k(w.fans),
+      ledger: each(w.ledger, (e) => ({ ...e, amount: k(e.amount) })),
+      products: each(w.products, (p) => ({
+        ...p,
+        fansGained: k(p.fansGained),
+        fanUnits: k(p.fanUnits),
+        history: each(p.history, (h) => ({ ...h, units: k(h.units), revenue: k(h.revenue), cost: k(h.cost), rivals: k(h.rivals) })),
+      })),
+      staff: each(w.staff, (e) => ({ ...e, salary: k(e.salary) })),
+      contracts: each(w.contracts, (c) => ({ ...c, pay: k(c.pay), penalty: k(c.penalty) })),
+      subsidiaries: each(w.subsidiaries, (x) => ({ ...x, price: k(x.price) })),
+    };
   }
   return w;
 }
@@ -364,7 +385,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));
