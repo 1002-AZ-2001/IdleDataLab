@@ -50,3 +50,15 @@ Le cadrage (`view`) couvre l'usine, son camion et ses véhicules.
   - le cadrage contient tout ;
   - les tests des lots 19 et 20 sont adaptés au nouveau repère.
 - **Navigateur** : captures 3D et 2D de l'usine et du campus, routes ouvertes et fermées, à 1280 et 375 px.
+
+## Résultat (0.33.0)
+
+- L'usine est un bâtiment séparé, derrière à droite des bureaux. En première version, elle était à droite au même niveau : vue de la caméra, elle passait devant les postes de droite et son mur les cachait.
+- Bâtiment de 8 × 6 cases à l'usine et de 9 × 7 au campus. Il contient la réception, la chaîne (avec bras robotisés si l'usine est automatisée), le banc de test, l'emballage, le quai et le camion.
+- Les bureaux gardent l'étagère du fond, les postes, l'établi et le mur des produits.
+- Devant l'usine : un semi-remorque (route camion), des conteneurs (bateau), un avion-cargo sur tarmac (avion) et le kiosque des boutiques.
+- Tests :
+  - 3 nouveaux (pas d'usine avant l'étape usine, bâtiment séparé, véhicules sans chevauchement et dans le cadre) ;
+  - tests des lots 19 et 20 passés en repère local ;
+  - 236 tests au total.
+- Navigateur : usine 1995 et campus 2015 avec les routes ouvertes, en 3D et en 2D à 1280 px, et en 3D à 375 px. Les 3 cibles restent présentes, sans débordement ni erreur.
