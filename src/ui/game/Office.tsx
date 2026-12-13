@@ -19,6 +19,10 @@ import {
   activeContracts,
   announcedRivals,
   archDef,
+  closeRoute,
+  openRoute,
+  routeLock,
+  routesUpkeep,
   marketShareAt,
   marketTrend,
   companyDef,
@@ -74,6 +78,7 @@ import {
   eventEffect,
 } from '../../game/engine';
 import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
+import { ROUTES } from '../../content/business';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import { CompanyNameDialog } from './Dialogs';
@@ -428,6 +433,60 @@ function Skill({ tech, design, research: r = 0 }: { tech: number; design: number
 }
 
 /** Lieu, déménagement, équipe et recrutement. */
+/** Logistique et export (lot 22) : routes ouvertes, coûts et bonus de ventes. */
+function Logistics({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+  const s = session.world;
+  const [closing, setClosing] = useState<string | null>(null);
+  const closeDef = ROUTES.find((r) => r.id === closing);
+  const upkeep = routesUpkeep(s);
+  return (
+    <section className="g-chart">
+      <h3>Logistique et export</h3>
+      <p className="g-sub">Exporte tes produits pour vendre plus. Les bonus des routes ouvertes s’additionnent.</p>
+      <ul className="g-list">
+        {ROUTES.map((r) => {
+          const on = s.routes.includes(r.id);
+          const lock = routeLock(s, r.id);
+          return (
+            <li key={r.id} className={`g-row g-mrow g-invest${on ? ' is-on' : ''}`}>
+              <span className="g-res-text g-invest-text">
+                <strong className="g-goal-title">
+                  {on && <Icon name="check" size={14} />}
+                  {r.label}
+                </strong>
+                <span className="g-sub">
+                  {r.blurb} Ventes +{Math.round(r.bonus * 100)} %{r.delay ? ` à partir de la ${r.delay}e semaine de vente` : ''} · {eur(r.setup)} · {eur(r.weekly)}/sem.
+                </span>
+              </span>
+              {on ? (
+                <button type="button" className="btn" disabled={readOnly} onClick={() => setClosing(r.id)}>
+                  Fermer
+                </button>
+              ) : lock ? (
+                <span className="g-sub g-res-lock">{lock}</span>
+              ) : (
+                <button type="button" className="btn" disabled={readOnly || s.cash < r.setup} onClick={() => session.run((w) => openRoute(w, r.id))}>
+                  Ouvrir
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="g-sub">{upkeep ? `Logistique : ${eur(upkeep)} par semaine.` : 'Aucune route ouverte : tu vends seulement dans ton pays.'}</p>
+      <ConfirmDialog
+        open={closeDef !== undefined}
+        title={`Fermer ${closeDef?.label ?? ''} ?`}
+        text="Le bonus et l’entretien s’arrêtent. La mise en place n’est pas remboursée : rouvrir la route coûtera le prix complet."
+        confirmLabel={`Fermer ${closeDef?.label ?? ''}`}
+        destructive
+        onConfirm={() => closing && session.run((w) => closeRoute(w, closing))}
+        onClose={() => setClosing(null)}
+      />
+    </section>
+  );
+}
+
 function Company({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const loc = locationDef(s.location);
@@ -492,6 +551,8 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
           </div>
         </section>
       )}
+
+      <Logistics session={session} readOnly={readOnly} />
 
       <section className="g-chart">
         <h3>
