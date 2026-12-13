@@ -44,6 +44,9 @@ import {
   routeLock,
   routesUpkeep,
   exportBoost,
+  bonusFor,
+  affinityKnown,
+  patentIncome,
   marketCurve,
   marketShareAt,
   marketTrend,
@@ -1871,7 +1874,9 @@ describe('lot 14 : technologies', () => {
   const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
 
   it('19 technologies datées, sans marque, avec des effets connus', () => {
-    const dated = UPGRADES.filter((u) => u.year);
+    // Lot 23 : les nouvelles recherches (logistique, études, catégories, brevets) ont leurs propres effets ; on garde ici les 19 du lot 14.
+    const LOT23 = ['routeCost', 'shipDelay', 'export', 'audience', 'catReview', 'catSales', 'catFab', 'patent'];
+    const dated = UPGRADES.filter((u) => u.year && !LOT23.includes(u.effect));
     expect(dated).toHaveLength(19);
     expect(dated.map((u) => u.year)).toEqual([...dated.map((u) => u.year)].sort((a, b) => a! - b!));
     expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
@@ -2674,5 +2679,61 @@ describe('lot 22 : logistique', () => {
     expect(validateSave(bad).ok).toBe(false);
     bad.world.routes = ['teleport'];
     expect(validateSave(bad).ok).toBe(false);
+  });
+});
+
+describe('lot 23 : recherches', () => {
+  const money = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: `test:r23:${s.ledger.length}`, week: s.week, amount, kind: 'vente' as const, label: 'test' }] });
+  const learn = (s: GameState, ...ids: string[]): GameState => ({ ...s, researched: [...s.researched, ...ids.map((i) => `up:${i}`)] });
+  const usine = (): GameState => money({ ...newGame(), location: 'usine', fans: 100_000, startYear: 2012, lastEventYear: 2011 }, 5_000_000_000);
+
+  it('bonus ignore les améliorations ciblées ; bonusFor les additionne par cible', () => {
+    const s = learn(newGame(), 'moteur3d', 'ergonomie', 'etude-joueurs');
+    expect(bonus(s, 'review')).toBe(0);
+    expect(bonusFor(s, 'catReview', 'jeu')).toBeCloseTo(0.3, 5);
+    expect(bonusFor(s, 'catReview', 'mobile')).toBe(0);
+    expect(bonusFor(s, 'audience', 'joueurs')).toBeCloseTo(0.05, 5);
+  });
+
+  it('logistique : entretien −25 %, délai du bateau −3 semaines (jamais négatif), +3 points par route', () => {
+    let s = ok(openRoute(usine(), 'camion'));
+    s = ok(openRoute(s, 'bateau'));
+    const base = routesUpkeep(s);
+    expect(routesUpkeep(learn(s, 'entrepots'))).toBe(Math.round(base * 0.75));
+    expect(exportBoost(s, 3)).toBeCloseTo(1.1, 5);
+    expect(exportBoost(learn(s, 'conteneurs'), 3)).toBeCloseTo(1.25, 5);
+    expect(exportBoost(learn(s, 'suivi'), 0)).toBeCloseTo(1 + 0.1 + 0.03, 5);
+    expect(exportBoost(learn(s, 'suivi'), 10)).toBeCloseTo(1 + 0.1 + 0.15 + 0.06, 5);
+    expect(exportBoost(learn(usine(), 'suivi'), 10)).toBe(1);
+  });
+
+  it('une étude de marché révèle les affinités de son public', () => {
+    const s = newGame();
+    expect(affinityKnown(s, 'pc', 'joueurs')).toBe(false);
+    expect(affinityKnown(learn(s, 'etude-joueurs'), 'pc', 'joueurs')).toBe(true);
+    expect(affinityKnown(learn(s, 'etude-joueurs'), 'pc', 'bureau')).toBe(false);
+  });
+
+  it('technologie de catégorie : +0,3 à la note des produits de la catégorie seulement', () => {
+    const plain = buildPc(newGame(), 'Atlas');
+    const tech = buildPc(learn(newGame(), 'ergonomie'), 'Atlas');
+    const sc = (s: GameState) => s.products.find((p) => p.name === 'Atlas')!.score!;
+    expect(sc(tech)).toBeGreaterThanOrEqual(sc(plain));
+    const other = buildPc(learn(newGame(), 'moteur3d'), 'Atlas');
+    expect(sc(other)).toBe(sc(plain));
+  });
+
+  it('brevets : redevance sur les ventes des concurrents de la catégorie, filiales exclues', () => {
+    const s = { ...learn(usine(), 'brevet-ordinateurs'), week: 60 };
+    const week = s.week;
+    const rivals = [{ id: 'rv:test', company: 'ibn', arch: 'pc' as const, name: 'Test', score: 7, week: week - 2 }];
+    const w = { ...s, rivals };
+    const inc = patentIncome(w, week);
+    expect(inc).toBeGreaterThan(0);
+    expect(patentIncome({ ...w, subsidiaries: [{ company: 'ibn', week: 1, price: 1 }] }, week)).toBe(0);
+    expect(patentIncome({ ...s, rivals }, week)).toBe(inc);
+    expect(patentIncome({ ...usine(), week: 60, rivals }, week)).toBe(0);
+    const t = ok(tick(w));
+    expect(t.ledger.some((e) => e.id === `brevets:${week}`)).toBe(true);
   });
 });

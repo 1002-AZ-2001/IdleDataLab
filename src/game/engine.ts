@@ -491,8 +491,13 @@ export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] 
 /** Somme des effets des améliorations recherchées (0,15 = +15 %). */
 export function bonus(s: GameState, effect: UpgradeEffect): number {
   const fond = effect === 'dev' ? FUNDAMENTAL.step * fundamentalLevel(s) : 0;
-  const up = fond + UPGRADES.filter((u) => u.effect === effect && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
+  const up = fond + UPGRADES.filter((u) => u.effect === effect && !u.target && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
   return up + INVESTMENTS.filter((i) => i.effect === effect && s.investments.includes(i.id)).reduce((a, i) => a + i.value, 0);
+}
+
+/** Somme des améliorations recherchées qui visent un public ou une catégorie (lot 23). */
+export function bonusFor(s: GameState, effect: UpgradeEffect, target: string): number {
+  return UPGRADES.filter((u) => u.effect === effect && u.target === target && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
 }
 
 /** Multiplicateur de fabrication : lieu (usine) et améliorations. */
@@ -700,7 +705,8 @@ export function partById(arch: ArchId, slot: number, id: string): ComponentDef |
 
 /** Affinité affichée : connue après une première sortie sur ce couple, sinon « ? ». */
 export function affinityKnown(s: GameState, arch: ArchId, audience: AudienceId): boolean {
-  return s.known.includes(`${arch}:${audience}`);
+  // Lot 23 : une étude de marché révèle les affinités de son public pour tous les produits.
+  return s.known.includes(`${arch}:${audience}`) || UPGRADES.some((u) => u.effect === 'audience' && u.target === audience && s.researched.includes(`up:${u.id}`));
 }
 
 /**
@@ -996,7 +1002,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   const p = getP(n, pid);
   p.status = 'market';
   p.price = price;
-  p.unitCost = unitCostOf(p, fabOf(n));
+  p.unitCost = unitCostOf(p, fabOf(n) * (1 + bonusFor(n, 'catFab', archDef(p.arch).category)));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
   if (seeded(`flaw:${p.id}`) < flawChance(p.score ?? 1)) {
@@ -1085,7 +1091,7 @@ export function recallSpent(s: GameState, p: Product): number {
 
 /** Coût unitaire affiché à la sortie : coût de base du lieu, pénuries en cours comprises. */
 export function releaseUnitCost(s: GameState, p: Product): number {
-  return Math.round(unitCostOf(p, fabOf(s)) * shortageFactor(s, p));
+  return Math.round(unitCostOf(p, fabOf(s) * (1 + bonusFor(s, 'catFab', archDef(p.arch).category))) * shortageFactor(s, p));
 }
 
 /** Coût d'un rappel : la moitié du coût de fabrication des unités déjà vendues. */
@@ -1283,7 +1289,7 @@ export function tick(s: GameState): Result {
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
     const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * salePrice(q);
@@ -1302,6 +1308,8 @@ export function tick(s: GameState): Result {
   advanceFlaws(n);
   const subs = n.subsidiaries.reduce((t, x) => t + subsidiaryIncome(n, x.company, n.week), 0);
   if (subs > 0) post(n, `filiales:${n.week}`, subs, 'vente', 'Filiales');
+  const royalties = patentIncome(n, n.week);
+  if (royalties > 0) post(n, `brevets:${n.week}`, royalties, 'vente', 'Brevets');
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
@@ -1338,7 +1346,7 @@ function review(n: GameState, p: Product): void {
   const { score, parts } = baseScore(n, p);
   p.reviews = REVIEWERS.map((r) => {
     const off = Math.round((seeded(`${p.id}:${r.id}`) * 2 - 1) * 1.2);
-    const v = Math.max(1, Math.min(10, Math.round(score + bonus(n, 'review')) + off));
+    const v = Math.max(1, Math.min(10, Math.round(score + bonus(n, 'review') + bonusFor(n, 'catReview', archDef(p.arch).category)) + off));
     return { reviewer: r.name, score: v, text: reviewText(v, p, parts) };
   });
   p.score = Math.round((p.reviews.reduce((a, r) => a + r.score, 0) / p.reviews.length) * 10) / 10;
@@ -2139,12 +2147,29 @@ export function closeRoute(s: GameState, id: string): Result {
 
 /** Entretien hebdomadaire des routes ouvertes. */
 export function routesUpkeep(s: GameState): number {
-  return ROUTES.filter((r) => s.routes.includes(r.id)).reduce((t, r) => t + r.weekly, 0);
+  const base = ROUTES.filter((r) => s.routes.includes(r.id)).reduce((t, r) => t + r.weekly, 0);
+  return Math.round(base * Math.max(0, 1 + bonus(s, 'routeCost')));
 }
 
 /** Bonus de ventes des routes ouvertes pour un produit en vente depuis `age` semaines (le bateau arrive plus tard). */
 export function exportBoost(s: GameState, age: number): number {
-  return 1 + ROUTES.filter((r) => s.routes.includes(r.id) && age >= r.delay).reduce((t, r) => t + r.bonus, 0);
+  const shift = bonus(s, 'shipDelay');
+  const extra = bonus(s, 'export');
+  return 1 + ROUTES.filter((r) => s.routes.includes(r.id) && age >= Math.max(0, r.delay + (r.delay ? shift : 0))).reduce((t, r) => t + r.bonus + extra, 0);
+}
+
+/** Redevances des brevets pour une semaine : unités vendues par les concurrents (hors filiales) × redevance de la catégorie. */
+export function patentIncome(s: GameState, week: number): number {
+  const patents = UPGRADES.filter((u) => u.effect === 'patent' && s.researched.includes(`up:${u.id}`));
+  if (!patents.length) return 0;
+  let total = 0;
+  for (const r of s.rivals) {
+    if (isSubsidiary(s, r.company, r.week)) continue;
+    const cat = archDef(r.arch).category;
+    const fee = patents.filter((u) => u.target === cat).reduce((t, u) => t + u.value, 0);
+    if (fee) total += rivalUnits(r, week) * fee;
+  }
+  return Math.round(total);
 }
 
 export function weeklyUpkeep(s: GameState): number {

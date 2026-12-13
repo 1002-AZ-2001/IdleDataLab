@@ -94,7 +94,7 @@ export const RESEARCH = {
   partFactor: 0.6,
 };
 
-export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans' | 'rp' | 'review';
+export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans' | 'rp' | 'review' | 'routeCost' | 'shipDelay' | 'export' | 'audience' | 'catReview' | 'catSales' | 'catFab' | 'patent';
 
 export interface UpgradeDef {
   id: string;
@@ -107,6 +107,8 @@ export interface UpgradeDef {
   requires?: string;
   /** Année (calendrier) à partir de laquelle la technologie peut être recherchée. */
   year?: number;
+  /** Lot 23 : public (études de marché) ou catégorie (technologies, brevets) visé. */
+  target?: string;
 }
 
 export const UPGRADES: UpgradeDef[] = [
@@ -136,6 +138,25 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'impression3d', label: 'Impression 3D des prototypes', blurb: 'Un boîtier d’essai en une nuit : développement +10 %.', cost: 3400, effect: 'dev', value: 0.1, year: 2014 },
   { id: 'ia', label: 'Conception assistée par IA', blurb: 'Une IA propose les meilleurs schémas : développement +15 %.', cost: 3800, effect: 'dev', value: 0.15, year: 2017 },
   { id: 'autonome', label: 'Usine autonome', blurb: 'Des lignes qui tournent jour et nuit sans arrêt : fabrication −5 %.', cost: 4200, effect: 'fab', value: -0.05, year: 2019 },
+  // Lot 23 : logistique et export.
+  { id: 'entrepots', label: 'Entrepôts régionaux', blurb: 'Des stocks près des clients : entretien des routes d’export −25 %.', cost: 900, effect: 'routeCost', value: -0.25, year: 1978 },
+  { id: 'conteneurs', label: 'Conteneurs optimisés', blurb: 'Des bateaux remplis plus vite : l’export par bateau agit 3 semaines plus tôt.', cost: 1200, effect: 'shipDelay', value: -3, year: 1985 },
+  { id: 'suivi', label: 'Suivi des colis', blurb: 'Des livraisons fiables : chaque route d’export ouverte vend 3 points de plus.', cost: 1500, effect: 'export', value: 0.03, year: 1995 },
+  // Lot 23 : études de marché (révèlent les affinités du public et le servent mieux).
+  { id: 'etude-bureau', label: 'Étude de marché : Bureau', blurb: 'Révèle les affinités du public Bureau ; ventes pour ce public +5 %.', cost: 500, effect: 'audience', value: 0.05, year: 1975, target: 'bureau' },
+  { id: 'etude-joueurs', label: 'Étude de marché : Joueurs', blurb: 'Révèle les affinités du public Joueurs ; ventes pour ce public +5 %.', cost: 500, effect: 'audience', value: 0.05, year: 1975, target: 'joueurs' },
+  { id: 'etude-createurs', label: 'Étude de marché : Créateurs', blurb: 'Révèle les affinités du public Créateurs ; ventes pour ce public +5 %.', cost: 500, effect: 'audience', value: 0.05, year: 1975, target: 'createurs' },
+  { id: 'etude-entreprises', label: 'Étude de marché : Entreprises', blurb: 'Révèle les affinités du public Entreprises ; ventes pour ce public +5 %.', cost: 500, effect: 'audience', value: 0.05, year: 1975, target: 'entreprises' },
+  // Lot 23 : technologies par catégorie.
+  { id: 'ergonomie', label: 'Ergonomie', blurb: 'Des ordinateurs plus agréables à utiliser : notes des Ordinateurs +0,3.', cost: 1000, effect: 'catReview', value: 0.3, year: 1984, target: 'ordinateurs' },
+  { id: 'moteur3d', label: 'Moteur 3D', blurb: 'Des mondes en trois dimensions : notes des produits Jeu +0,3.', cost: 1600, effect: 'catReview', value: 0.3, year: 1995, target: 'jeu' },
+  { id: 'optique', label: 'Optique numérique', blurb: 'Des capteurs et des sons plus fidèles : notes Image et son +0,3.', cost: 1400, effect: 'catReview', value: 0.3, year: 1998, target: 'image' },
+  { id: 'virtualisation', label: 'Virtualisation', blurb: 'Plusieurs systèmes sur une seule machine : ventes Calcul et pro +10 %.', cost: 1500, effect: 'catSales', value: 0.1, year: 1999, target: 'calcul' },
+  { id: 'miniaturisation', label: 'Miniaturisation', blurb: 'Des circuits plus petits et moins chers : fabrication Mobile −10 %.', cost: 1800, effect: 'catFab', value: -0.1, year: 2005, target: 'mobile' },
+  // Lot 23 : brevets (redevance par unité vendue par les concurrents de la catégorie, en centimes).
+  { id: 'brevet-ordinateurs', label: 'Brevets : ordinateurs', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par ordinateur vendu.', cost: 2000, effect: 'patent', value: 150_000, year: 1985, target: 'ordinateurs' },
+  { id: 'brevet-jeu', label: 'Brevets : jeu', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Jeu vendu.', cost: 2200, effect: 'patent', value: 150_000, year: 1990, target: 'jeu' },
+  { id: 'brevet-mobile', label: 'Brevets : mobile', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Mobile vendu.', cost: 2600, effect: 'patent', value: 150_000, year: 2010, target: 'mobile' },
 ];
 
 /** Recherche fondamentale (lot 14) : rachetable sans fin, chaque niveau donne développement +1 %. */
