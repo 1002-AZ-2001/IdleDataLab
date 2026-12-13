@@ -8,7 +8,8 @@
 import type { KeyboardEvent } from 'react';
 import { styleOf } from '../../content/hardware';
 import { devProducts, seeded, type GameState, type Product } from '../../game/engine';
-import { C, FOUNDER, sceneOf, type Look } from './scene/sceneModel';
+import { C, FOUNDER, sceneOf, type Layout, type Look, type SceneDesk, type SceneFlow, type SceneProps, type ScreenEra } from './scene/sceneModel';
+import { DECADE, plantSpots } from './scene/parts/Props';
 import { P, TH, TW, pts, wallMatrix } from './iso';
 import { PreviewArt } from './Preview';
 import { faceColors, protoVolumes } from './protoVolumes';
@@ -126,24 +127,119 @@ function Confetti({ x, y, seed, fans }: { x: number; y: number; seed: string; fa
 }
 
 /** Bureau avec écran ; (x, y) = coin arrière gauche. La personne s'assoit devant. */
-function Desk({ x, y, working, retro }: { x: number; y: number; working: boolean; retro: boolean }) {
+function Desk({ desk, working, screens }: { desk: SceneDesk; working: boolean; screens: ScreenEra }) {
+  const { x, y, station } = desk;
+  const top = station === 'labo' ? ['#f1efe9', '#d8d4ca', '#c9c5bb'] : station === 'soudure' ? ['#5b6270', '#4a505c', '#41464f'] : [C.woodTop, C.wood, C.woodSide];
+  const glow = screens === 'vert' ? (working ? '#7dff9a' : '#2f6b3a') : working ? '#ffd23f' : '#8fd3ff';
   return (
     <>
-      <Box x={x} y={y} w={0.12} d={1.6} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
-      <Box x={x} y={y} w={0.95} d={1.6} h={4} z={30} top={C.woodTop} left={C.wood} right={C.woodSide} />
-      <Box x={x + 0.83} y={y} w={0.12} d={0.12} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
-      <Box x={x + 0.83} y={y + 1.48} w={0.12} d={0.12} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
-      <Box x={x + 0.15} y={y + 0.4} w={0.1} d={0.8} h={30} z={36} top="#2b2a33" left="#2b2a33" right="#3a3946" />
-      <polygon className="g-screen" points={pts(P(x + 0.25, y + 0.45, 39), P(x + 0.25, y + 1.15, 39), P(x + 0.25, y + 1.15, 63), P(x + 0.25, y + 0.45, 63))} fill={retro ? (working ? '#7dff9a' : '#2f6b3a') : working ? '#ffd23f' : '#8fd3ff'} />
-      <Box x={x + 0.45} y={y + 0.5} w={0.25} d={0.6} h={2} z={34} top="#dfe3e8" left="#c3c8cf" right="#aab0b8" />
+      <Box x={x} y={y} w={0.12} d={1.6} h={30} top={top[2]} left={top[2]} right={top[1]} />
+      <Box x={x} y={y} w={0.95} d={1.6} h={4} z={30} top={top[0]} left={top[1]} right={top[2]} />
+      <Box x={x + 0.83} y={y} w={0.12} d={0.12} h={30} top={top[2]} left={top[2]} right={top[1]} />
+      <Box x={x + 0.83} y={y + 1.48} w={0.12} d={0.12} h={30} top={top[2]} left={top[2]} right={top[1]} />
+      {station !== 'labo' && (
+        <>
+          {screens === 'plat' ? (
+            <Box x={x + 0.2} y={y + 0.35} w={0.04} d={0.9} h={30} z={42} top="#2b2a33" left="#2b2a33" right="#3a3946" />
+          ) : (
+            <Box x={x + 0.1} y={y + 0.4} w={0.32} d={0.8} h={30} z={34} top="#e6e1d6" left="#cfcac0" right="#bdb8ad" />
+          )}
+          <polygon
+            className="g-screen"
+            points={screens === 'plat' ? pts(P(x + 0.24, y + 0.4, 44), P(x + 0.24, y + 1.2, 44), P(x + 0.24, y + 1.2, 70), P(x + 0.24, y + 0.4, 70)) : pts(P(x + 0.42, y + 0.47, 38), P(x + 0.42, y + 1.13, 38), P(x + 0.42, y + 1.13, 60), P(x + 0.42, y + 0.47, 60))}
+            fill={glow}
+          />
+          <Box x={x + 0.5} y={y + 0.5} w={0.25} d={0.6} h={2} z={34} top="#dfe3e8" left="#c3c8cf" right="#aab0b8" />
+        </>
+      )}
+      {station === 'soudure' && <Box x={x + 0.15} y={y + 1.22} w={0.35} d={0.32} h={14} z={34} top="#3a3d42" left="#2b2a33" right="#7dff9a" />}
+      {station === 'dessin' && <Box x={x + 0.5} y={y + 0.8} w={0.4} d={0.7} h={14} z={34} top="#f7f3ea" left="#e3ddd0" right="#2f6fb3" />}
+      {station === 'labo' && (
+        <>
+          <Box x={x + 0.3} y={y + 0.55} w={0.2} d={0.2} h={32} z={34} top="#2b2a33" left="#e6e9ee" right="#c9cdd2" />
+          <Box x={x + 0.3} y={y + 1.1} w={0.1} d={0.1} h={12} z={34} top="#a9cdf0" left="#7fb2e5" right="#5f93c4" />
+          <Box x={x + 0.45} y={y + 1.3} w={0.1} d={0.1} h={9} z={34} top="#7ae0a6" left="#3ddc84" right="#2fb36b" />
+        </>
+      )}
     </>
   );
 }
 
+/** Téléphone du fondateur selon l'époque. */
+function Phone({ x, y, kind }: { x: number; y: number; kind: SceneProps['phone'] }) {
+  return kind === 'smartphone' ? (
+    <Box x={x} y={y} w={0.12} d={0.22} h={1} z={34} top="#2b2a33" left="#2b2a33" right="#3a3946" />
+  ) : (
+    <Box x={x} y={y} w={0.26} d={0.22} h={7} z={34} top={kind === 'cadran' ? '#e85d4a' : '#e9e4d8'} left={kind === 'cadran' ? '#c94a39' : '#cfc8b8'} right={kind === 'cadran' ? '#a83c2e' : '#b8b1a2'} />
+  );
+}
+
+/** Flux de l'usine en blocs simples : réception, banc de test, emballage, quai. */
+function FlowBack({ f }: { f: SceneFlow }) {
+  const { reception: r, test: t, packing: p, dock: d } = f;
+  const crate = { top: C.cartonTop, left: C.carton, right: C.cartonSide };
+  return (
+    <g aria-hidden="true">
+      <Box x={r.x + 0.05} y={r.y + 0.1} w={0.85} d={0.6} h={6} top="#c99a62" left="#b98a52" right="#9c7342" />
+      <Box x={r.x + 0.1} y={r.y + 0.15} w={0.5} d={0.5} h={22} z={6} {...crate} />
+      <Box x={r.x + 1} y={r.y + 0.6} w={0.85} d={0.6} h={6} top="#c99a62" left="#b98a52" right="#9c7342" />
+      <Box x={r.x + 1.05} y={r.y + 0.65} w={0.5} d={0.5} h={28} z={6} {...crate} />
+      <Box x={t.x} y={t.y} w={t.w} d={t.d} h={33} top="#3a3d42" left="#4a505c" right="#5b6270" />
+      <Box x={t.x + 0.15} y={t.y + 0.15} w={0.4} d={0.08} h={22} z={33} top="#2b2a33" left="#9bd0ff" right="#2b2a33" />
+      <Box x={t.x + 0.8} y={t.y + 0.4} w={0.14} d={0.14} h={8} z={33} top={f.shipping ? '#3ddc84' : '#c8443a'} left={f.shipping ? '#2fb36b' : '#a8372e'} right={f.shipping ? '#2fb36b' : '#a8372e'} />
+      <Box x={p.x} y={p.y} w={p.w} d={p.d} h={33} top={C.woodTop} left={C.wood} right={C.woodSide} />
+      {Array.from({ length: f.cartons }, (_, i) => (
+        <Box key={i} x={p.x + 0.12 + i * 0.45} y={p.y + 0.22} w={0.38} d={0.38} h={16} z={33} {...crate} />
+      ))}
+      <polygon points={pts(P(d.x, d.y), P(d.x + d.w, d.y), P(d.x + d.w, d.y + d.d), P(d.x, d.y + d.d))} fill="#f2c230" />
+      <polygon points={pts(P(d.x + 0.1, d.y + 0.1), P(d.x + d.w - 0.1, d.y + 0.1), P(d.x + d.w - 0.1, d.y + d.d - 0.1), P(d.x + 0.1, d.y + d.d - 0.1))} fill="#3a3d42" />
+    </g>
+  );
+}
+
+/** Camion garé dehors et carton qui part (animation CSS, coupée si l'on réduit les animations). */
+function Truck({ f }: { f: SceneFlow }) {
+  if (!f.shipping) return null;
+  const { truck: k, packing: p, dock: d } = f;
+  const [x0, y0] = P(p.x + p.w / 2, p.y + p.d + 0.3);
+  const [x1, y1] = P(k.x + 0.2, d.y + d.d / 2);
+  return (
+    <g aria-hidden="true">
+      <g className="g-ship" style={{ ['--bx' as string]: `${x1 - x0}px`, ['--by' as string]: `${y1 - y0}px` }}>
+        <Box x={p.x + p.w / 2 - 0.16} y={p.y + p.d + 0.14} w={0.32} d={0.32} h={14} top={C.cartonTop} left={C.carton} right={C.cartonSide} />
+      </g>
+      <Box x={k.x} y={k.y + 0.2} w={k.w * 0.7} d={k.d - 0.4} h={90} z={10} top="#fdfaf3" left="#e9e4d8" right="#f5f1e8" />
+      <Box x={k.x + k.w * 0.7} y={k.y + 0.35} w={k.w * 0.3} d={k.d - 0.7} h={60} z={10} top="#3f80c3" left="#2f6fb3" right="#245a94" />
+      {[0.35, k.w * 0.55, k.w * 0.85].map((dx) => (
+        <Box key={dx} x={k.x + dx - 0.18} y={k.y + k.d - 0.24} w={0.36} d={0.12} h={20} top="#2b2a33" left="#2b2a33" right="#3a3946" />
+      ))}
+    </g>
+  );
+}
+
+/** Plantes et distributeur d'eau, le long du bord avant. */
+function FrontProps({ L, props }: { L: Layout; props: SceneProps }) {
+  const spots = plantSpots(L, props.plants + (props.water ? 1 : 0));
+  return (
+    <g aria-hidden="true">
+      {spots.slice(0, props.plants).map(([x, y]) => (
+        <g key={x}>
+          <Box x={x} y={y} w={0.36} d={0.36} h={16} top="#c99a62" left="#b8864a" right="#9c7342" />
+          <circle cx={P(x + 0.18, y + 0.18, 32)[0]} cy={P(x + 0.18, y + 0.18, 32)[1]} r={11} fill="#3aa676" stroke="#2c8a5f" />
+        </g>
+      ))}
+      {props.water && (
+        <>
+          <Box x={spots[props.plants][0]} y={spots[props.plants][1]} w={0.36} d={0.36} h={52} top="#f5f1e8" left="#e9e4d8" right="#d6d0c2" />
+          <Box x={spots[props.plants][0] + 0.05} y={spots[props.plants][1] + 0.05} w={0.26} d={0.26} h={26} z={52} top="#a9cdf0" left="#7fb2e5" right="#5f93c4" />
+        </>
+      )}
+    </g>
+  );
+}
+
 /** Chaîne de montage le long du mur du fond (usine) : tapis, bras et cartons qui avancent. */
-function AssemblyLine({ w }: { w: number }) {
-  const x0 = 2.4;
-  const x1 = w - 0.4;
+function AssemblyLine({ x0, x1 }: { x0: number; x1: number }) {
   const [dx, dy] = [P(x1 - x0 - 0.6, 0)[0] - P(0, 0)[0], P(x1 - x0 - 0.6, 0)[1] - P(0, 0)[1]];
   return (
     <g>
@@ -207,8 +303,9 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
     const d = desks.find((x) => x.seat === seat)!;
     return P(d.x + 0.25, d.y + 0.8, 66);
   };
-  const retro = m.retro;
-  const vb = `${-ROOM.d * TW - 20} ${-ROOM.h - 40} ${(ROOM.w + ROOM.d) * TW + 40} ${(ROOM.w + ROOM.d) * TH + ROOM.h + 60}`;
+  // Le camion garé dehors élargit la vue vers la droite.
+  const W = m.flow ? Math.max(ROOM.w, m.flow.truck.x + m.flow.truck.w) : ROOM.w;
+  const vb = `${-ROOM.d * TW - 20} ${-ROOM.h - 40} ${(W + ROOM.d) * TW + 40} ${(W + ROOM.d) * TH + ROOM.h + 60}`;
 
   return (
     <svg className={`garage g-loc-${world.location}${working ? ' is-working' : ''}`} viewBox={vb} role="group" aria-label={desc} style={{ ['--g-speed' as string]: String(speed) }}>
@@ -220,7 +317,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       {Array.from({ length: ROOM.d - 1 }, (_, i) => (
         <line key={`fy${i}`} x1={P(0, i + 1)[0]} y1={P(0, i + 1)[1]} x2={P(ROOM.w, i + 1)[0]} y2={P(ROOM.w, i + 1)[1]} stroke={L.floorLine} strokeWidth={0.7} />
       ))}
-      {L.line && <polygon points={pts(P(1.9, 1.6), P(ROOM.w - 0.2, 1.6), P(ROOM.w - 0.2, 1.75), P(1.9, 1.75))} fill="#f2c230" />}
+      {m.flow && <polygon points={pts(P(1.9, 1.6), P(m.flow.line[1] + 0.2, 1.6), P(m.flow.line[1] + 0.2, 1.75), P(1.9, 1.75))} fill="#f2c230" />}
       {/* murs */}
       <polygon points={pts(P(0, 0), P(0, ROOM.d), P(0, ROOM.d, ROOM.h), P(0, 0, ROOM.h))} fill={L.wallL} />
       <polygon points={pts(P(0, 0), P(ROOM.w, 0), P(ROOM.w, 0, ROOM.h), P(0, 0, ROOM.h))} fill={L.wallR} />
@@ -277,20 +374,29 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
         })}
       </g>
 
-      {/* étagère du fond */}
-      <Box x={0} y={0.25} w={0.5} d={1.1} h={92} top={C.woodTop} left={C.wood} right={C.woodSide} />
-      <Box x={0.05} y={0.4} w={0.4} d={0.35} h={22} z={40} top="#e6bc80" left="#d7a565" right="#b8864a" />
-      <Box x={0.05} y={0.85} w={0.4} d={0.35} h={16} z={66} top="#9bc4e2" left="#7fb2e5" right="#5f93c4" />
+      {/* affiche de la décennie (mur gauche) */}
+      <WallL y0={3.6} y1={4.5} z0={70} z1={130} fill={DECADE[m.props.poster][0]} />
+      <WallL y0={3.8} y1={4.3} z0={90} z1={114} fill={DECADE[m.props.poster][1]} />
 
-      {L.line && <AssemblyLine w={ROOM.w} />}
+      {/* étagère du fond (remplacée par la réception à l'usine et au campus) */}
+      {!m.flow && (
+        <>
+          <Box x={0} y={0.25} w={0.5} d={1.1} h={92} top={C.woodTop} left={C.wood} right={C.woodSide} />
+          <Box x={0.05} y={0.4} w={0.4} d={0.35} h={22} z={40} top="#e6bc80" left="#d7a565" right="#b8864a" />
+          <Box x={0.05} y={0.85} w={0.4} d={0.35} h={16} z={66} top="#9bc4e2" left="#7fb2e5" right="#5f93c4" />
+        </>
+      )}
+
+      {m.flow && <FlowBack f={m.flow} />}
+      {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} />}
 
       {/* bureaux : fondateur et employés */}
       {desks.map((d) => (
         <g key={d.seat}>
           {d.seat === 0 ? (
             <g role="button" tabIndex={0} aria-label={m.labels.desk} className="g-hit" onClick={() => onOpen('desk')} onKeyDown={key(() => onOpen('desk'))}>
-              <Desk x={d.x} y={d.y} working={working} retro={retro} />
-              <Box x={d.x + 0.5} y={d.y + 1.3} w={0.2} d={0.2} h={10} z={34} top="#e85d4a" left="#c94a39" right="#a83c2e" />
+              <Desk desk={d} working={working} screens={m.screens} />
+              <Phone x={d.x + 0.45} y={d.y + 1.25} kind={m.props.phone} />
               {deal && (
                 <g className="g-folder">
                   <Box x={d.x + 0.42} y={d.y + 0.05} w={0.4} d={0.32} h={3} z={34} top="#e9c46a" left="#d4a94a" right="#b98f35" />
@@ -300,7 +406,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
             </g>
           ) : (
             <g aria-label={d.name}>
-              <Desk x={d.x} y={d.y} working={working} retro={retro} />
+              <Desk desk={d} working={working} screens={m.screens} />
             </g>
           )}
           <g transform={`translate(${P(d.x + 1.45, d.y + 0.9)[0]}, ${P(d.x + 1.45, d.y + 0.9)[1]})`}>
@@ -347,6 +453,9 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
           );
         })}
       </g>
+
+      <FrontProps L={L} props={m.props} />
+      {m.flow && <Truck f={m.flow} />}
 
       {/* cartons à l'avant */}
       <Box x={ROOM.w - 1.4} y={ROOM.d - 1.5} w={0.8} d={0.7} h={26} top={C.cartonTop} left={C.carton} right={C.cartonSide} />
