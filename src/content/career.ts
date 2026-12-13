@@ -78,7 +78,7 @@ export const INVESTMENTS: InvestmentDef[] = [
   { id: 'centre-design', label: 'Centre de design', blurb: 'Des designers reconnus : +0,2 point sur chaque test.', price: 60_000_000 * SCALE, upkeep: 60_000 * SCALE, effect: 'review', value: 0.2, location: 'atelier' },
   { id: 'boutiques', label: 'Réseau de boutiques', blurb: 'Tes produits en vitrine dans les grandes villes : ventes +15 %.', price: 150_000_000 * SCALE, upkeep: 150_000 * SCALE, effect: 'sales', value: 0.15, location: 'usine' },
   { id: 'usine-auto', label: 'Usine automatisée', blurb: 'Robots de montage : fabrication −15 %.', price: 250_000_000 * SCALE, upkeep: 250_000 * SCALE, effect: 'fab', value: -0.15, location: 'usine' },
-  { id: 'siege', label: 'Siège emblématique', blurb: 'Une tour à ton nom : +20 % de fans à chaque sortie.', price: 300_000_000 * SCALE, upkeep: 300_000 * SCALE, effect: 'fans', value: 0.2, location: 'usine', fans: 100_000 },
+  { id: 'siege', label: 'Siège emblématique', blurb: 'Une tour à ton nom : +20 % de fans à chaque sortie.', price: 300_000_000 * SCALE, upkeep: 300_000 * SCALE, effect: 'fans', value: 0.2, location: 'usine', fans: 100_000 * SCALE },
   { id: 'musee', label: 'Musée de l’informatique', blurb: 'Ton histoire exposée au public : +30 % de fans à chaque sortie.', price: 600_000_000 * SCALE, upkeep: 600_000 * SCALE, effect: 'fans', value: 0.3, location: 'usine', year: 1990 },
 ];
 

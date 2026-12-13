@@ -3154,5 +3154,15 @@ describe('lot 29 : échelle ×100', () => {
     expect(n.subsidiaries[0].price).toBe(2_000_000_000 * SCALE);
     expect(n.cash).toBe(START_CASH + n.ledger.reduce((a, e) => a + e.amount, 0));
   });
+
+  it('le Siège demande toujours 10 millions de fans (seuil à l’échelle)', async () => {
+    const { INVESTMENTS } = await import('../src/content/career');
+    const { investmentLock } = await import('../src/game/engine');
+    const siege = INVESTMENTS.find((i) => i.id === 'siege')!;
+    expect(siege.fans).toBe(100_000 * SCALE);
+    const s = { ...newGame(), location: 'usine' as const, cash: siege.price * 2 };
+    expect(investmentLock({ ...s, fans: 100_000 * SCALE - 1 }, siege)).not.toBeNull();
+    expect(investmentLock({ ...s, fans: 100_000 * SCALE }, siege)).toBeNull();
+  });
 });
 
