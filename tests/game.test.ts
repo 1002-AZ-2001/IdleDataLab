@@ -3166,3 +3166,28 @@ describe('lot 29 : échelle ×100', () => {
   });
 });
 
+
+describe('lot 30 : recherche matériel', () => {
+  it('12 composants intermédiaires datés, chaîne de recherche respectée', async () => {
+    const { SLOT_DEFS } = await import('../src/content/hardware');
+    const { researchItems } = await import('../src/game/engine');
+    const want: Record<string, [string, number]> = {
+      cpu6b: ['cpu', 1982], cpu7b: ['cpu', 1989], cpu9b: ['cpu', 2003], cpu11b: ['cpu', 2011], cpu11c: ['cpu', 2015],
+      ram7b: ['ram', 1993], ram9b: ['ram', 2004], ram11b: ['ram', 2016], st6b: ['storage', 1996], io4b: ['io', 1999], io6b: ['io', 2011], sc6b: ['screen', 2010],
+    };
+    for (const [id, [slot, year]] of Object.entries(want)) {
+      const c = SLOT_DEFS[slot as keyof typeof SLOT_DEFS].parts.find((x) => x.id === id);
+      expect(c, id).toBeDefined();
+      expect(c!.year, id).toBe(year);
+    }
+    for (const sl of Object.values(SLOT_DEFS))
+      for (let i = 1; i < sl.parts.length; i++) {
+        expect(sl.parts[i].year, `${sl.id} ${sl.parts[i].id}`).toBeGreaterThanOrEqual(sl.parts[i - 1].year);
+        expect(sl.parts[i].tech, `${sl.id} ${sl.parts[i].id}`).toBeGreaterThan(sl.parts[i - 1].tech);
+      }
+    const y = { ...newGame(), week: 15 * WEEKS_PER_YEAR + 1, researched: [...newGame().researched, 'part:cpu3', 'part:cpu4', 'part:cpu5', 'part:cpu6'] };
+    expect(researchItems(y).find((x) => x.id === 'part:cpu7')!.lock).toBe('Il faut d’abord : Intol 80286.');
+    const done = { ...y, researched: [...y.researched, 'part:cpu7'] };
+    expect(partsAvailable(done, 'pc', 0).map((c) => c.id)).toContain('cpu7');
+  });
+});
