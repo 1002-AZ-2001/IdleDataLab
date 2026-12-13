@@ -36,6 +36,8 @@ import {
   buyInvestment,
   investmentLock,
   milestoneProgress,
+  shortEur,
+  shortNum,
   nextMilestone,
   rewardText,
   stopInvestment,
@@ -1266,11 +1268,11 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
 
 /** Valeur d'un jalon dans son unité : euros, note, pourcentage ou nombre. */
 function goalValue(def: MilestoneDef, v: number): string {
-  if (def.group === 'argent') return eur(v);
+  if (def.group === 'argent') return shortEur(v);
   if (def.id === 'gamme-rep-8') return score1(v / 10);
   if (def.id === 'note-8' || def.id === 'note-9') return score1(v);
   if (def.id.startsWith('part-')) return `${v} %`;
-  return num(v);
+  return shortNum(v);
 }
 
 function GoalBar({ value, target }: { value: number; target: number }) {
