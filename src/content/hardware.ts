@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 12;
+export const GAME_VERSION = 13;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 export const START_CASH = 1_500_000;
@@ -1069,6 +1069,13 @@ export const EXPECTED = {
 };
 /** Fans gagnés à une sortie : note² × ce facteur. */
 export const FANS_PER_SCORE2 = 3;
+
+/**
+ * Fans et ventes (lot 26) : `buy` = part des fans qui achète un produit noté 10 à sa sortie,
+ * répartie sur 4 semaines selon `weeks` ; `boost` = poids du bonus de ventes log10(1 + fans/1000) ;
+ * `perUnit` = fans gagnés par unité hors fans et par point de note au-dessus de 5.
+ */
+export const FAN = { buy: 0.005, boost: 1, perUnit: 0.125, weeks: [0.4, 0.3, 0.2, 0.1] };
 /** Croissance des concurrents par année écoulée. */
 export const RIVALS_GROWTH = 0.03;
 

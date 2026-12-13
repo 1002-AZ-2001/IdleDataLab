@@ -109,6 +109,8 @@ export interface Product {
   acc: number;
   history: SalesWeek[];
   fansGained: number;
+  /** Unités achetées par les fans pendant les 4 premières semaines (lot 26). */
+  fanUnits: number;
   /** Attente du public (0 à 100) : campagnes et salons ; augmente les premières ventes. */
   hype: number;
   /** Campagnes déjà achetées pour ce produit. */
@@ -890,6 +892,7 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     acc: 0,
     history: [],
     fansGained: 0,
+    fanUnits: 0,
     hype: lineHype,
     campaigns: [],
     line: lineName,

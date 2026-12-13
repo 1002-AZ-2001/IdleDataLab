@@ -631,7 +631,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(12);
+    expect(v.save.world.version).toBe(13);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -835,7 +835,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(12);
+    expect(v.save.world.version).toBe(13);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -981,7 +981,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(12);
+    expect(g.version).toBe(13);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -1003,7 +1003,7 @@ describe('lot 7 : carrière', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(12);
+    expect(w.version).toBe(13);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1207,7 +1207,7 @@ describe('lot 8 : atelier', () => {
   });
 
   it('nom d’entreprise : par défaut ou choisi à la création', () => {
-    expect(createGame().version).toBe(12);
+    expect(createGame().version).toBe(13);
     expect(createGame().companyName).toBe('Mon entreprise');
     expect(createGame('Atari').companyName).toBe('Atari');
   });
@@ -1232,7 +1232,7 @@ describe('lot 8 : atelier', () => {
     const v = validateSave(v7Save());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(12);
+    expect(v.save.world.version).toBe(13);
     expect(v.save.world.companyName).toBe('Mon entreprise');
     expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
   });
@@ -1448,7 +1448,7 @@ describe('lot 11 : générations', () => {
 
   it('nouvelle partie en version 9 ; un produit neuf n’est ni soldé ni successeur', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(12);
+    expect(n.version).toBe(13);
     expect(n.products[0].discount).toBe(0);
     expect(n.products[0].prev).toBeNull();
   });
@@ -1461,7 +1461,7 @@ describe('lot 11 : générations', () => {
     const v = validateSave({ ...makeSave(w, 1), version: 8, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(12);
+    expect(v.save.world.version).toBe(13);
     expect(v.save.world.products[0]).toMatchObject({ discount: 0, prev: null, unitPrice: w.products[0].unitPrice });
     expect(v.save.world.cash).toBe(w.cash);
   });
@@ -1614,7 +1614,7 @@ describe('lot 11 : générations', () => {
 describe('lot 12 : événements du marché', () => {
   it('nouvelle partie en version 10, sans événement ; un produit neuf n’a pas de défaut', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(12);
+    expect(n.version).toBe(13);
     expect(n.events).toEqual([]);
     expect(n.lastEventYear).toBe(n.startYear - 1);
     expect(n.products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
@@ -1631,7 +1631,7 @@ describe('lot 12 : événements du marché', () => {
     const v = validateSave({ ...makeSave(at, 1), version: 9, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world).toMatchObject({ version: 12, events: [], subsidiaries: [], routes: [], lastEventYear: 1988, cash: w.cash });
+    expect(v.save.world).toMatchObject({ version: 13, events: [], subsidiaries: [], routes: [], lastEventYear: 1988, cash: w.cash });
     expect(v.save.world.products[0]).toMatchObject({ flaw: 'none', flawWeek: null, unitCost: w.products[0].unitCost });
   });
 
@@ -2181,7 +2181,7 @@ describe('lot 16 : filiales', () => {
 
   it('sauvegarde : v10 → v11 avec subsidiaries vide, validation des filiales', () => {
     const s = newGame();
-    expect(s.version).toBe(12);
+    expect(s.version).toBe(13);
     const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
     old.version = 10;
     old.world.version = 10;
@@ -2836,5 +2836,32 @@ describe('lot 25 : nouveau produit', () => {
     expect(soonLine({ ...mobile, locked: [] })).toBe('');
     const s = { ...newGame(), archs: [...newGame().archs, 'vr' as const] };
     expect(archGroups(s).find((x) => x.id === 'jeu')!.open.map((d) => d.id)).toContain('vr');
+  });
+});
+
+describe('lot 26 : fans et ventes', () => {
+  it('nouvelle partie en version 13, produit neuf à 0 unité fan', () => {
+    expect(createGame().version).toBe(13);
+    const n = ok(startProduct(newGame(), 'calc', 'bureau', 'Calc'));
+    expect(devProduct(n)!.fanUnits).toBe(0);
+  });
+
+  it('sauvegarde v12 migrée : fanUnits à 0', () => {
+    const w = released();
+    const old = JSON.parse(JSON.stringify(w)) as Record<string, unknown>;
+    old.version = 12;
+    old.products = (old.products as Record<string, unknown>[]).map(({ fanUnits: _f, ...rest }) => rest);
+    const v = validateSave({ ...makeSave(w, 1), version: 12, world: old });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.version).toBe(13);
+    expect(v.save.world.products[0].fanUnits).toBe(0);
+    expect(tick(v.save.world).ok).toBe(true);
+  });
+
+  it('fanUnits négatif refusé', () => {
+    const w = released();
+    const bad = { ...w, products: w.products.map((p) => ({ ...p, fanUnits: -1 })) };
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(bad, 1)))).ok).toBe(false);
   });
 });
