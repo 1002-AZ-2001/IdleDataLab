@@ -1,3 +1,13 @@
+## Lot 28 — Bouton Maison retiré, Carrière lisible (fait, 0.37)
+
+- Le bouton « Recentrer la vue » de la scène 3D est retiré.
+- Carrière : titre du jalon sur sa ligne, barre et chiffre en dessous ; `shortNum` / `shortEur` abrègent au-delà du million (« 1,85 M€ », « 2,5 Md »).
+
+## Lots 29 et 30 — à faire
+
+- 29 : tout à l'échelle ×100. Ventes (joueur et concurrents), argent (départ, loyers, salaires, lieux, développement, investissements, routes, salons, contrats, rachats, jalons) et fans (gains, seuils, récompenses) multipliés par 100 ; prix et coûts par unité, points de recherche, Technique et Design inchangés. Robot : trésorerie = 0.36 × 100. Migration des sauvegardes.
+- 30 : recherche matériel. Composants intermédiaires entre les générations (dates sourcées) et une douzaine de technologies matériel à bonus (Technique ou coût d'un type de composant).
+
 ## Lot 27 — Réglage Éco / Normal / Perf (fait, 0.36)
 
 - `Product.tune` remplace `effort` (sauvegarde v14, migration : ≥3 crans → Perf, ≤1 → Éco). `TUNE = { eco: { tech 0,8, coût 0,8 }, perf: { tech 1,25, coût 1,3 }, review 0,15, maxPerf 2 }`.
@@ -222,7 +232,7 @@ La trésorerie 2020 dépasse la cible de +50 % : avec un loyer plus haut, les fi
 
 ## Lot 15 — Scène 3D low-poly (fait, 0.24)
 
-- Scène du bureau en react-three-fiber (three.js) : meubles et personnages construits en code, lumières et ombres, caméra isométrique orientable (±45°, zoom ×0,8 à ×1,6, bouton Recentrer).
+- Scène du bureau en react-three-fiber (three.js) : meubles et personnages construits en code, lumières et ombres, caméra isométrique orientable (±45°, zoom ×0,8 à ×1,6 ; bouton Recentrer retiré au lot 28).
 - Un modèle de scène commun (`src/ui/game/scene/sceneModel.ts`), testé, alimente la 2D et la 3D : la 2D reste identique au pixel près et sert de secours (option Partie, pas de WebGL, contexte perdu).
 - Chargement différé : code principal +0,8 % ; la 3D pèse 950 Ko (248 Ko compressés), chargés à part.
 

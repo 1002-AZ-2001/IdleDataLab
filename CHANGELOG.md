@@ -2,6 +2,11 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.37.0]
+
+- **Bouton Maison retiré** : la scène n'a plus de bouton « Recentrer la vue ». La caméra se tourne et se zoome toujours à la souris ou au doigt.
+- **Onglet Carrière lisible** : chaque jalon à atteindre affiche son titre sur sa propre ligne, puis la barre et le chiffre sur toute la largeur. Les grands nombres sont abrégés : « 1,85 M€ / 10 M€ », « 143 529 / 1 M ».
+
 ## [0.36.0]
 
 - **Fini les crans d'effort** : chaque composant a un réglage **Éco**, **Normal** ou **Perf**. Perf donne +25 % de Technique et coûte 30 % de plus par unité ; Éco donne −20 % de Technique et coûte 20 % de moins. Le prix de vente ne bouge pas : Perf rogne la marge, Éco l'améliore. L'équipe pousse 2 emplacements au plus en Perf.

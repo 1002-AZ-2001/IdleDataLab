@@ -1,7 +1,7 @@
 /**
  * Scène 3D low-poly du bureau (lot 15), chargée en différé : elle dessine le même modèle que la scène 2D.
  * L'affichage ne décide de rien : il montre l'état du moteur.
- * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement, bouton « Recentrer ».
+ * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement (lot 28 : plus de bouton « Recentrer »).
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -9,7 +9,6 @@ import { OrbitControls } from '@react-three/drei';
 import { Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { GameState } from '../../../game/engine';
-import { Icon } from '../../common/Icon';
 import { PreviewArt } from '../Preview';
 import type { Bubble, GarageTarget } from '../Garage';
 import { shouldAnimate } from './animate';
@@ -214,9 +213,6 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           </button>
         ))}
       </div>
-      <button type="button" className="g-scene3d-reset" title="Recentrer la vue" aria-label="Recentrer la vue" onClick={() => controls.current?.reset()}>
-        <Icon name="home" size={18} />
-      </button>
     </div>
   );
 }
