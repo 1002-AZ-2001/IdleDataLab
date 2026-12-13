@@ -69,6 +69,13 @@ const PATHS = {
   calc: 'M6 3h12v18H6z M8.5 5.5h7v3h-7z M9 12h.01 M12 12h.01 M15 12h.01 M9 15h.01 M12 15h.01 M15 15h.01 M9 18h.01 M12 18h.01 M15 18h.01',
   laptop: 'M5 5h14v10H5z M2.5 19h19l-2-4h-15z',
   phone: 'M7.5 2.5h9v19h-9z M11 18.5h2',
+  // Lot 18
+  handheld: 'M6 2.5h12v19H6z M8.5 5h7v6h-7z M9.5 15h3 M11 13.5v3 M15.5 14.5h.01 M14.5 16.5h.01',
+  camera: 'M3 7h4l2-2.5h6L17 7h4v12H3z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+  player: 'M7 2.5h10v19H7z M9 5h6v5H9z M12 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  tablet: 'M4 3h16v18H4z M11 18.5h2',
+  watch: 'M8.5 2.5h7l.5 4 M8.5 21.5h7l.5-4 M6.5 6.5h11v11h-11z M12 9.5V12l1.5 1.5',
+  vr: 'M3 8h18v8h-6l-1.5-2h-3L9 16H3z M3 11H1.5 M21 11h1.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;

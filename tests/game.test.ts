@@ -1346,7 +1346,7 @@ describe('lot 8 : atelier', () => {
 });
 
 describe('lot 9 : vitrine', () => {
-  const HW = ['calc', 'server', 'console', 'pc', 'supercalc', 'portable', 'mobile'] as const;
+  const HW = ['calc', 'server', 'console', 'pc', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr'] as const;
   const BASE = {
     shapes: { tour: [15, 3_000], compact: [22, 4_500], rack: [18, 6_000] },
     finishes: { plastique: [10, 0], metal: [20, 4_000], alu: [32, 11_000] },
@@ -2246,6 +2246,69 @@ describe('lot 17 : jauges', () => {
       const f = phaseForecast(s, p, ph);
       expect(Number.isFinite(f.tech) && f.tech >= 0).toBe(true);
       expect(Number.isFinite(f.design) && f.design >= 0).toBe(true);
+    }
+  });
+});
+
+describe('lot 18 : nouveaux produits', () => {
+  const NEW = {
+    handheld: { year: 1989, location: 'usine', slots: ['cpu', 'ram', 'board', 'screen', 'sound', 'battery'] },
+    camera: { year: 1995, location: 'atelier', slots: ['cpu', 'ram', 'board', 'storage', 'screen', 'battery'] },
+    player: { year: 2001, location: 'atelier', slots: ['cpu', 'ram', 'board', 'storage', 'sound', 'battery'] },
+    tablet: { year: 2010, location: 'usine', slots: ['cpu', 'ram', 'board', 'storage', 'screen', 'battery'] },
+    watch: { year: 2013, location: 'atelier', slots: ['cpu', 'ram', 'board', 'screen', 'battery', 'io'] },
+    vr: { year: 2016, location: 'campus', slots: ['cpu', 'ram', 'board', 'gpu', 'screen', 'sound'] },
+  } as const;
+  type NewId = keyof typeof NEW;
+  const IDS = Object.keys(NEW) as NewId[];
+  /** Partie à une année et un lieu donnés, riche en fans et en points de recherche. */
+  const at = (year: number, location: GameState['location'], fans = 1_000_000): GameState => ({ ...createGame(), startYear: year, lastEventYear: year - 1, location, fans, rp: 100_000 });
+
+  it('chaque nouveau produit apparaît à son année, avec son lieu', () => {
+    for (const id of IDS) {
+      const a = archDef(id as never);
+      expect(a.year, id).toBe(NEW[id].year);
+      expect(a.location, id).toBe(NEW[id].location);
+      expect(archLock(at(a.year - 1, 'campus'), a), id).toBe(`Apparaît en ${a.year}.`);
+    }
+  });
+
+  it('le casque VR demande le campus', () => {
+    const s = at(2016, 'usine');
+    expect(archLock(s, archDef('vr' as never))).toBe('Il faut le campus.');
+    expect(researchItems(s).find((x) => x.id === 'arch:vr')?.state).toBe('locked');
+    expect(research(s, 'arch:vr').ok).toBe(false);
+  });
+
+  it('les emplacements des nouveaux produits sont valides', () => {
+    for (const id of IDS) expect(slotsOf(id as never).map((x) => x.id), id).toEqual([...NEW[id].slots]);
+  });
+
+  it('chaque nouveau produit se développe de bout en bout', () => {
+    for (const id of IDS) {
+      let s = at(NEW[id].year, 'campus');
+      s = { ...s, cash: s.cash + 50_000_000, ledger: [...s.ledger, { id: `don:${id}`, week: 1, amount: 50_000_000, kind: 'vente' as const, label: 'test' }] };
+      if (!s.archs.includes(id as never)) s = ok(research(s, `arch:${id}`));
+      s = ok(startProduct(s, id as never, 'joueurs', `Test ${id}`));
+      const pid = devProduct(s)!.id;
+      s = ticks(s, phaseWeeks(devProduct(s)!, 0));
+      const h = prefillHardware(s, s.products.find((p) => p.id === pid)!);
+      s = ok(chooseHardware(s, pid, h.parts, h.effort));
+      s = ticks(s, phaseWeeks(s.products.find((p) => p.id === pid)!, 1));
+      s = ok(chooseStyle(s, pid, prefillStyle(s, s.products.find((p) => p.id === pid)!)));
+      s = ticks(s, phaseWeeks(s.products.find((p) => p.id === pid)!, 2));
+      expect(s.products.find((p) => p.id === pid)!.status, id).toBe('review');
+    }
+  });
+
+  it('une partie 0.26 au campus en 2020 débloque les nouveaux produits', () => {
+    const old = at(2020, 'campus');
+    const v = validateSave(JSON.parse(JSON.stringify(makeSave(old, 1))));
+    expect(v.ok).toBe(true);
+    const s = ok(tick((v as { save: { world: GameState } }).save.world));
+    for (const id of IDS) {
+      const item = researchItems(s).find((x) => x.id === `arch:${id}`);
+      expect(s.archs.includes(id as never) || item?.state === 'ready', id).toBe(true);
     }
   });
 });

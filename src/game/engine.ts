@@ -432,6 +432,12 @@ export function locIndex(id: LocationId): number {
   return LOCATIONS.findIndex((l) => l.id === id);
 }
 
+/** « Il faut l’usine. », « Il faut le campus. » : article élidé devant une voyelle. */
+export function needLocation(id: LocationId): string {
+  const l = locationDef(id).label.toLowerCase();
+  return /^[aeiouyhéè]/.test(l) ? `Il faut l’${l}.` : `Il faut le ${l}.`;
+}
+
 export function nextLocation(s: GameState): LocationDef | null {
   const i = LOCATIONS.findIndex((l) => l.id === s.location);
   return LOCATIONS[i + 1] ?? null;
@@ -532,7 +538,7 @@ export function researchItems(s: GameState): ResearchItem[] {
       year < a.year
         ? `Apparaît en ${a.year}.`
         : order.indexOf(s.location) < order.indexOf(a.location)
-          ? `Il faut l’${locationDef(a.location).label.toLowerCase()}.`
+          ? needLocation(a.location)
           : s.fans < a.fans
             ? `Il faut ${num(a.fans)} fans.`
             : null;
@@ -660,7 +666,7 @@ export function waitingDecision(s: GameState): boolean {
 export function archLock(s: GameState, a: ArchDef): string | null {
   if (s.archs.includes(a.id)) return null;
   if (calYear(s) < a.year) return `Apparaît en ${a.year}.`;
-  if (locIndex(s.location) < locIndex(a.location)) return `Il faut l’${locationDef(a.location).label.toLowerCase()}.`;
+  if (locIndex(s.location) < locIndex(a.location)) return needLocation(a.location);
   if (s.fans < a.fans) return `Il faut ${num(a.fans)} fans.`;
   return `À rechercher : ${num(a.research)} points.`;
 }
@@ -1420,7 +1426,7 @@ export function contractWeeks(s: GameState, c: Contract): number {
 export function contractLock(s: GameState, c: Contract): string | null {
   if (c.status !== 'offer') return 'Cette offre n’est plus disponible.';
   const z = CONTRACT_SIZES.find((x) => x.id === c.size)!;
-  if (!locAtLeast(s, z.location)) return `Il faut l’${locationDef(z.location).label.toLowerCase()}.`;
+  if (!locAtLeast(s, z.location)) return needLocation(z.location);
   return projectLock(s);
 }
 
@@ -1562,7 +1568,7 @@ export function showOf(s: GameState, key: string): { label: string; week: number
 }
 
 function standLock(s: GameState, def: StandDef, cost: number): string | null {
-  if (!locAtLeast(s, def.location)) return `Il faut l’${locationDef(def.location).label.toLowerCase()}.`;
+  if (!locAtLeast(s, def.location)) return needLocation(def.location);
   if (s.cash < cost) return `Il manque ${eur(cost - s.cash)}.`;
   return null;
 }
@@ -2042,7 +2048,7 @@ export function investmentDef(id: string): InvestmentDef | undefined {
 
 /** Pourquoi un investissement n'est pas encore possible (null : possible, hors argent). */
 export function investmentLock(s: GameState, def: InvestmentDef): string | null {
-  if (locIndex(s.location) < locIndex(def.location)) return `Il faut l’${locationDef(def.location).label.toLowerCase()}.`;
+  if (locIndex(s.location) < locIndex(def.location)) return needLocation(def.location);
   if (def.year && calYear(s) < def.year) return `Apparaît en ${def.year}.`;
   if (def.fans && s.fans < def.fans) return `Il faut ${num(def.fans)} fans.`;
   return null;
