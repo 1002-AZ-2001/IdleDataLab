@@ -127,6 +127,9 @@ export const HYPE = {
   max: 100,
   /** Semaines de vente qui profitent de la hype (effet décroissant). */
   weeks: 6,
+  /** Lot 21 : force de la hype sur les ventes et durée (multiple de `weeks`). */
+  power: 2,
+  length: 1.5,
   /** Déception : note sous ce seuil avec au moins `letdownHype` de hype. */
   letdownScore: 6,
   letdownHype: 40,
