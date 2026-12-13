@@ -75,6 +75,27 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 18 — Six nouveaux produits (fait, 0.27)
+
+- Console portable, appareil photo numérique, baladeur numérique, tablette, montre connectée, casque VR. Chacun a ses emplacements, son catalogue de styles, ses dessins, son prototype, son icône et des concurrents parodiques.
+- Dates réelles :
+  - Game Boy, 21 avril 1989 au Japon ([Wikipedia](https://www.wikipedia.org/wiki/Game_Boy)) ;
+  - Casio QV-10, premier appareil grand public à écran LCD, vendu en 1995 ([PetaPixel](https://petapixel.com/2012/09/05/casio-qv-10-the-first-digital-camera-that-offered-an-lcd-screen-and-live-view)) ;
+  - iPod, 23 octobre 2001 ([Apple](https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/)) ;
+  - iPad, 3 avril 2010 ([Apple](https://www.apple.com/newsroom/2010/04/05Apple-Sells-Over-300-000-iPads-First-Day)) ;
+  - Pebble, Kickstarter 2013 ([TidBITS](https://tidbits.com/2015/02/24/pebble-time-announced-before-apple-watch/)) ;
+  - Oculus Rift, 28 mars 2016 ([TechCrunch](https://techcrunch.com/2016/01/06/oculus-rift-headset-priced-at-599-for-consumers-ships-in-march/)).
+
+Équilibrage simulé (robot, 50 ans, rachats au campus) :
+
+| Stratégie | Trésorerie 2020 | Sorties des nouveaux produits (note moyenne) |
+| --- | --- | --- |
+| 0.26, sans nouveaux produits | 231,2 M€ | — |
+| Grands projets d'abord | 251,9 M€ (+9 %) | console portable 34 (8,0), tablette 58 (7,7), casque VR 16 (9,8) |
+| Petits produits d'abord | 197,8 M€ (−14 %) | appareil photo 171 (7,9), baladeur 130 (6,9), montre 47 (7,1) |
+
+Aucune faillite (creux de 18,7 M€ en 2004). Les petits produits rapportent moins que les grands projets, mais ils sont accessibles plus tôt.
+
 ## Lot 17 — UI compacte (fait, 0.26)
 
 - Bandeau fixe en haut de la conception (Composants, Modules, Esthétique) : jauges Technique et Design (acquis, prévu par la phase avec l'équipe, trait « visé » = formule de la note), compteur d'effort et coût.

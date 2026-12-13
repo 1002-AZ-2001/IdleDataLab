@@ -89,3 +89,13 @@ Robot sur 50 ans, comparé à 0.26 :
 - Les valeurs exactes après réglage au robot.
 - Les noms des formes, finitions et détails, et le dessin des silhouettes.
 - Les textes de présentation (`blurb`).
+
+## Résultat (0.27.0)
+
+- Valeurs de départ gardées après le robot : trésorerie 2020 entre −14 % et +9 % selon la stratégie, chaque nouveau produit sorti dans au moins une stratégie, aucune faillite (détail dans la feuille de route).
+- Options de style propres sans date, pour ne pas afficher de dates non sourcées.
+- Bug corrigé au passage : « Il faut l’campus. ». Les 5 messages de lieu passent par `needLocation`.
+- Navigateur, 1280 et 375 px :
+  - 14 produits dans « Nouveau produit », sans débordement ;
+  - un casque VR lancé jusqu'à l'Esthétique, avec ses 6 emplacements et son aperçu ;
+  - aucune erreur console.
