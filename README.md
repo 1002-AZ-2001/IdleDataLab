@@ -10,7 +10,7 @@ Tu démarres seul dans un garage en 1970, avec 15 000 €. Le loyer et ton salai
 
 Chaque produit suit les mêmes étapes :
 
-1. **Nouveau produit** : choisis une architecture (Calculatrice au départ ; les autres arrivent avec la chronologie, voir plus bas), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
+1. **Nouveau produit** : choisis une architecture dans l'onglet de sa catégorie (Calculatrice au départ ; les autres arrivent avec la chronologie, voir plus bas), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
 2. **Conception** (2 semaines) : des bulles bleues (Technique) et orange (Design) sortent de l'écran du fondateur.
 3. **Composants** : un composant par emplacement et 2 crans d'effort par emplacement à répartir. Toutes les machines ont un processeur, une mémoire et une carte mère ; chaque architecture ajoute les siens (voir le tableau ci-dessous). Pour un OS : noyau, pilotes, interface. De meilleurs composants sortent au fil des ans ; il faut les rechercher. En haut de la fenêtre, deux jauges restent visibles quand tu fais défiler : Technique et Design, avec les points déjà gagnés, ce que la phase va ajouter (équipe comprise) et un trait pour ce que les testeurs attendent de ce public. La fenêtre Esthétique a les mêmes jauges.
 4. **Prototype** (3 semaines).

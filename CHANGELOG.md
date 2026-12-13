@@ -2,6 +2,11 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.34.0]
+
+- **Nouveau produit plus simple** : un onglet par catégorie (Calcul et pro, Ordinateurs, Jeu, Mobile, Image et son), avec le nombre de produits disponibles. Les cartes sont compactes : nom, coût de développement, part de marché et tendance. Les produits encore verrouillés tiennent sur une ligne, par exemple « Bientôt : Smartphone (2007), Tablette (2010), Montre connectée (2013). ». Plus besoin de faire défiler.
+- **Doublon retiré** : la console de salon ne propose plus la forme « Portable », puisque la console portable est un produit à part. Les parties qui l'utilisent se chargent toujours.
+
 ## [0.33.0]
 
 - **L'usine devient un bâtiment à part**, derrière à droite des bureaux, à l'étape usine et au campus. On y voit la réception, la chaîne, le banc de test, l'emballage, le quai et le camion. Les bureaux gardent les postes, l'établi et le mur des produits. Le garage et l'atelier ne changent pas.
