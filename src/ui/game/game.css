@@ -963,7 +963,8 @@
   transform-origin: left;
   animation: g-week var(--g-week, 4s) linear forwards;
 }
-.is-paused .g-weekbar i {
+.is-paused .g-weekbar i,
+.is-paused .g-ship {
   animation-play-state: paused;
 }
 @keyframes g-week {
@@ -1062,6 +1063,7 @@
   }
 }
 .is-reduced .g-belt-box,
+.is-reduced .g-ship,
 .is-reduced .g-arm,
 .is-reduced .g-bubble,
 .is-reduced .g-typing,
@@ -2531,5 +2533,15 @@
   .g-goal.g-goal-next .g-res-text .g-sub {
     display: block;
     margin-left: 0;
+  }
+}
+
+/* Lot 19 : carton qui part vers le camion. */
+.g-ship {
+  animation: g-belt 4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-ship {
+    animation: none;
   }
 }

@@ -6,9 +6,7 @@ import { C } from '../sceneModel';
 import { PX } from '../iso3d';
 import { Block } from './Block';
 
-export function AssemblyLine({ w, working }: { w: number; working: boolean }) {
-  const x0 = 2.4;
-  const x1 = w - 0.4;
+export function AssemblyLine({ x0, x1, working, robots = false }: { x0: number; x1: number; working: boolean; robots?: boolean }) {
   const len = x1 - x0 - 0.6;
   const boxes = useRef<Group>(null);
   const armsRef = useRef<Group>(null);
@@ -35,7 +33,7 @@ export function AssemblyLine({ w, working }: { w: number; working: boolean }) {
         ))}
       </group>
       <group ref={armsRef}>
-        {[0.33, 0.66].map((f) => {
+        {(robots ? [0.2, 0.4, 0.6, 0.8] : [0.33, 0.66]).map((f) => {
           const x = x0 + (x1 - x0) * f;
           return (
             <group key={f} position={[x, 74 * PX, 0.2]}>

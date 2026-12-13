@@ -75,6 +75,22 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 20 — Campus et extérieur (fait, 0.29)
+
+- `sceneOf` gagne `outside` (terrain, voitures, drapeaux, bâtiments, kiosque, bras robotisés) et `view` (bornes de cadrage). 3D (`parts/Outside.tsx`, `Rig` cadré sur `view`) et 2D (`Garage.tsx`) lisent le même modèle.
+- Les bâtiments sont tous derrière les murs, du côté opposé à la caméra. Devant, il n'y a que des objets bas.
+- Vérifié au navigateur : usine 1995 (2 filiales, 4 investissements), campus 2015 (4 filiales, 7 investissements) et atelier 1985, en 3D et en 2D à 1280 px, en 3D à 375 px ; aucune erreur.
+
+## Lot 19 — Scène intérieure (fait, 0.28)
+
+- Modèle de scène (`sceneOf`) enrichi :
+  - `station` par bureau (bureau, soudure, dessin, labo) ;
+  - `screens` (vert avant 1984, couleur jusqu'en 2003, plat dès 2004, l'année où les écrans plats dépassent les cathodiques dans les ventes mondiales, d'après DisplaySearch : [Tom's Hardware](https://www.tomshardware.com/news/desktop-lcds-outsold-crts-quarter,447.html)) ;
+  - `props` (téléphone, affiche par décennie, plantes, eau) ;
+  - `flow` (réception, test, emballage, quai, camion, cartons selon les ventes).
+- 3D détaillée et 2D en blocs simples lisent le même modèle. Le carton qui part ne s'anime que pendant le rendu continu, et jamais si l'on réduit les animations.
+- Vérifié au navigateur : garage, atelier, usine et campus en 1978, 1995 et 2015, en 3D et en 2D, à 1280 et 375 px ; aucune erreur.
+
 ## Lot 18 — Six nouveaux produits (fait, 0.27)
 
 - Console portable, appareil photo numérique, baladeur numérique, tablette, montre connectée, casque VR. Chacun a ses emplacements, son catalogue de styles, ses dessins, son prototype, son icône et des concurrents parodiques.

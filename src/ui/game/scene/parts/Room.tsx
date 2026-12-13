@@ -5,6 +5,8 @@ import { PX } from '../iso3d';
 import { Block } from './Block';
 
 export function Room({ L }: { L: Layout }) {
+  // À l'usine et au campus, la réception des composants prend la place de l'étagère.
+  const shelf = !L.flow;
   const H = L.h;
   const door = L.d - 1.3;
   return (
@@ -39,9 +41,13 @@ export function Room({ L }: { L: Layout }) {
         <meshStandardMaterial color="#8c6b43" />
       </mesh>
       {/* étagère du fond */}
-      <Block x={0} y={0.25} w={0.5} d={1.1} h={92} color={C.wood} />
-      <Block x={0.05} y={0.4} z={40} w={0.4} d={0.35} h={22} color="#e6bc80" />
-      <Block x={0.05} y={0.85} z={66} w={0.4} d={0.35} h={16} color="#7fb2e5" />
+      {shelf && (
+        <>
+          <Block x={0} y={0.25} w={0.5} d={1.1} h={92} color={C.wood} />
+          <Block x={0.05} y={0.4} z={40} w={0.4} d={0.35} h={22} color="#e6bc80" />
+          <Block x={0.05} y={0.85} z={66} w={0.4} d={0.35} h={16} color="#7fb2e5" />
+        </>
+      )}
       {/* cartons à l'avant */}
       <Block x={L.w - 1.4} y={L.d - 1.5} w={0.8} d={0.7} h={26} color={C.carton} />
       <Block x={L.w - 1.25} y={L.d - 1.4} z={26} w={0.55} d={0.5} h={20} color={C.cartonTop} />
