@@ -2,6 +2,10 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.29.1]
+
+- **Correction** : en 3D, la caméra ne revient plus à la vue de départ chaque semaine ; l'angle et le zoom que tu as choisis restent.
+
 ## [0.29.0]
 
 - **L'extérieur de ton entreprise** : herbe, cour et parking autour de la pièce. Une voiture pour toi et une par employé.

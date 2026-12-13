@@ -251,6 +251,11 @@ export interface SceneView {
   h: number;
 }
 
+/** Clé stable du cadrage : la caméra ne se recadre que si ces bornes changent (pas à chaque semaine). */
+export function viewKey(v: SceneView): string {
+  return [v.x0, v.y0, v.x1, v.y1, v.h].join(',');
+}
+
 const BUILDINGS: Record<BuildingKind, { label: string; w: number; d: number; h: number; side: 'left' | 'right' }> = {
   'bureau-etudes': { label: 'Bureau d’études', w: 2.5, d: 2.5, h: 200, side: 'left' },
   'labo-rd': { label: 'Laboratoire R&D', w: 2.5, d: 2.5, h: 200, side: 'left' },
