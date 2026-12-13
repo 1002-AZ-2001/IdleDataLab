@@ -69,6 +69,12 @@ Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1
 | Supercalculateur | 1976 | 10 000 | 200 | usine |
 | Portable | 1981 | 3 000 | 80 | garage |
 | Smartphone | 2007 | 20 000 | 250 | usine |
+| Console portable | 1989 | 8 000 | 120 | usine |
+| Appareil photo numérique | 1995 | 5 000 | 90 | atelier |
+| Baladeur numérique | 2001 | 10 000 | 100 | atelier |
+| Tablette | 2010 | 25 000 | 200 | usine |
+| Montre connectée | 2013 | 30 000 | 150 | atelier |
+| Casque de réalité virtuelle | 2016 | 60 000 | 300 | campus |
 
 Les composants suivent les grandes étapes réelles, sous des noms parodiques : logique TTL et mémoire à tores en 1970, Intol 4004 en 1971, Intol 8080 en 1974, Zylog Z80 en 1976, Motorala 68000 en 1979, MS-DOZ en 1981, fenêtres et souris en 1984, Lunix en 1991, Intol Pentiom en 1993… jusqu'à la Pomme M1 en 2020. Ils deviennent plus chers à fabriquer à mesure qu'ils progressent.
 

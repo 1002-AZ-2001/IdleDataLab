@@ -602,6 +602,284 @@ function mobile(shape: string): Drawing {
   }
 }
 
+// ------------------------------------------------------------------ Lot 18 : nouveaux produits
+
+/** Croix directionnelle et deux boutons. */
+const pad = (cx: number, cy: number, s = 1) => (
+  <g>
+    <rect x={cx - 7 * s} y={cy - 2.2 * s} width={14 * s} height={4.4 * s} rx={1} fill="#2b2a33" />
+    <rect x={cx - 2.2 * s} y={cy - 7 * s} width={4.4 * s} height={14 * s} rx={1} fill="#2b2a33" />
+  </g>
+);
+const buttons = (cx: number, cy: number, s = 1) => (
+  <g>
+    <circle cx={cx - 4 * s} cy={cy + 2 * s} r={3.2 * s} fill="#c8443a" />
+    <circle cx={cx + 4 * s} cy={cy - 2 * s} r={3.2 * s} fill="#c8443a" />
+  </g>
+);
+
+function handheld(shape: string): Drawing {
+  const classic = (b: Box, glow = '#9bd17a'): Drawing => ({
+    bodies: [b],
+    deco: (
+      <>
+        {screen(b.x + b.w * 0.15, b.y + 8, b.w * 0.7, b.h * 0.4, 2, glow)}
+        {pad(b.x + b.w * 0.28, b.y + b.h * 0.7)}
+        {buttons(b.x + b.w * 0.72, b.y + b.h * 0.7)}
+      </>
+    ),
+  });
+  switch (shape) {
+    case 'tour': // Grand format
+      return classic({ x: 52, y: 8, w: 56, h: 100, rx: 8 });
+    case 'compact': // De poche
+      return classic({ x: 58, y: 22, w: 44, h: 80, rx: 10 });
+    case 'rack': {
+      // Durcie
+      const d = classic({ x: 48, y: 8, w: 64, h: 100, rx: 6 }, '#7be08a');
+      return { ...d, under: <rect x={44} y={30} width={72} height={56} rx={8} fill="#2b2a33" /> };
+    }
+    case 'clapet':
+      return {
+        bodies: [
+          { x: 44, y: 16, w: 72, h: 44, rx: 6 },
+          { x: 44, y: 62, w: 72, h: 44, rx: 6 },
+        ],
+        main: { x: 44, y: 62, w: 72, h: 44, rx: 6 },
+        deco: (
+          <>
+            {screen(54, 22, 52, 32, 2, '#5ee0ff')}
+            {pad(62, 84, 0.9)}
+            {buttons(98, 84, 0.9)}
+          </>
+        ),
+      };
+    case 'double':
+      return {
+        bodies: [
+          { x: 46, y: 10, w: 68, h: 48, rx: 5 },
+          { x: 46, y: 60, w: 68, h: 50, rx: 5 },
+        ],
+        main: { x: 46, y: 60, w: 68, h: 50, rx: 5 },
+        deco: (
+          <>
+            {screen(54, 16, 52, 36, 2, '#5ee0ff')}
+            {screen(58, 66, 44, 30, 2, '#ffd23f')}
+            {pad(50 + 3, 100, 0.55)}
+            {buttons(108, 100, 0.55)}
+          </>
+        ),
+      };
+    default:
+      return generic(shape);
+  }
+}
+
+function camera(shape: string): Drawing {
+  const body = (b: Box, lens: number, grip = false, flash = true): Drawing => ({
+    bodies: [b],
+    deco: (
+      <>
+        <circle cx={b.x + b.w * 0.52} cy={b.y + b.h * 0.55} r={lens} fill="#2b2a33" />
+        <circle cx={b.x + b.w * 0.52} cy={b.y + b.h * 0.55} r={lens * 0.62} fill="#3a4a6a" />
+        <circle cx={b.x + b.w * 0.52 - lens * 0.25} cy={b.y + b.h * 0.55 - lens * 0.25} r={lens * 0.18} fill="#ffffff" opacity={0.5} />
+        {flash && <rect x={b.x + b.w - 18} y={b.y + 6} width={10} height={6} rx={1} fill="#fffaf1" stroke={INK} />}
+        {grip && <rect x={b.x + 4} y={b.y + 8} width={10} height={b.h - 16} rx={4} fill="#2b2a33" opacity={0.85} />}
+        <rect x={b.x + 18} y={b.y - 5} width={12} height={5} rx={1.5} fill="#2b2a33" />
+      </>
+    ),
+  });
+  switch (shape) {
+    case 'tour': {
+      // Reflex
+      const d = body({ x: 30, y: 40, w: 100, h: 64, rx: 6 }, 22, true, false);
+      return { ...d, under: <path d="M62 40 l8 -16 h20 l8 16z" fill="#2b2a33" /> };
+    }
+    case 'compact':
+      return body({ x: 36, y: 44, w: 88, h: 56, rx: 8 }, 15);
+    case 'rack': // Bridge
+      return body({ x: 28, y: 38, w: 104, h: 68, rx: 10 }, 24, true);
+    case 'etanche':
+      return { ...body({ x: 40, y: 34, w: 80, h: 72, rx: 14 }, 16), under: <rect x={34} y={58} width={92} height={10} rx={5} fill="#ffd23f" /> };
+    case 'hybride':
+      return body({ x: 34, y: 46, w: 92, h: 56, rx: 5 }, 20, true, false);
+    default:
+      return generic(shape);
+  }
+}
+
+function player(shape: string): Drawing {
+  const box = (b: Box, wheel: number, scr: number): Drawing => ({
+    bodies: [b],
+    deco: (
+      <>
+        {scr > 0 && screen(b.x + 6, b.y + 6, b.w - 12, scr, 2, '#5ee0ff')}
+        {wheel > 0 && (
+          <>
+            <circle cx={b.x + b.w / 2} cy={b.y + b.h - wheel - 6} r={wheel} fill="#fffaf1" stroke={INK} />
+            <circle cx={b.x + b.w / 2} cy={b.y + b.h - wheel - 6} r={wheel * 0.38} fill="#00000014" stroke={INK} />
+          </>
+        )}
+      </>
+    ),
+  });
+  switch (shape) {
+    case 'tour': // À disque dur
+      return box({ x: 54, y: 10, w: 52, h: 96, rx: 8 }, 17, 36);
+    case 'compact': // Mini
+      return box({ x: 62, y: 30, w: 36, h: 70, rx: 7 }, 12, 0);
+    case 'rack': // Brassard
+      return {
+        ...box({ x: 60, y: 22, w: 40, h: 76, rx: 6 }, 12, 26),
+        under: (
+          <>
+            <rect x={36} y={44} width={88} height={30} rx={6} fill="#2b2a33" />
+            <rect x={36} y={52} width={88} height={2} fill="#ffffff" opacity={0.15} />
+          </>
+        ),
+      };
+    case 'cle':
+      return {
+        bodies: [{ x: 50, y: 50, w: 70, h: 24, rx: 6 }],
+        deco: (
+          <>
+            <rect x={36} y={55} width={14} height={14} rx={2} fill="#c9cdd2" stroke={INK} />
+            {screen(58, 55, 30, 14, 2, '#5ee0ff')}
+            <circle cx={106} cy={62} r={6} fill="#fffaf1" stroke={INK} />
+          </>
+        ),
+      };
+    case 'tactile':
+      return box({ x: 56, y: 8, w: 48, h: 100, rx: 8 }, 0, 84);
+    default:
+      return generic(shape);
+  }
+}
+
+function tablet(shape: string): Drawing {
+  const slab = (b: Box, bezel: number, glow = '#5ee0ff'): Drawing => ({
+    bodies: [b],
+    deco: (
+      <>
+        {screen(b.x + bezel, b.y + bezel, b.w - 2 * bezel, b.h - 2 * bezel, 3, glow)}
+        <circle cx={b.x + b.w / 2} cy={b.y + bezel / 2} r={1} fill={SOFT} />
+      </>
+    ),
+  });
+  switch (shape) {
+    case 'tour': // Grand écran
+      return slab({ x: 22, y: 14, w: 116, h: 88, rx: 8 }, 7);
+    case 'compact': // Mini
+      return slab({ x: 44, y: 18, w: 72, h: 88, rx: 7 }, 6);
+    case 'rack': // Durcie
+      return { ...slab({ x: 28, y: 14, w: 104, h: 86, rx: 12 }, 11), under: <rect x={22} y={8} width={116} height={98} rx={16} fill="#2b2a33" /> };
+    case 'clavier':
+      return {
+        bodies: [
+          { x: 28, y: 8, w: 104, h: 70, rx: 6 },
+          { x: 24, y: 82, w: 112, h: 22, rx: 4 },
+        ],
+        kbd: { x: 24, y: 82, w: 112, h: 22 },
+        deco: (
+          <>
+            {screen(33, 13, 94, 60, 3, '#5ee0ff')}
+            {keys(30, 86, 14, 2, 5.2, 5, 2.2)}
+          </>
+        ),
+      };
+    case 'stylet':
+      return { ...slab({ x: 26, y: 14, w: 104, h: 88, rx: 7 }, 6, '#ffd23f'), under: <path d="M136 20 l6 70 l-3 6 l-3 -6z" fill="#2b2a33" /> };
+    default:
+      return generic(shape);
+  }
+}
+
+function watch(shape: string): Drawing {
+  const face = (b: Box, round: boolean, strap: string): Drawing => ({
+    bodies: [b],
+    under: (
+      <>
+        <rect x={b.x + b.w * 0.22} y={4} width={b.w * 0.56} height={112} rx={6} fill={strap} />
+        <rect x={b.x + b.w + 1} y={b.y + b.h / 2 - 5} width={4} height={10} rx={1.5} fill="#2b2a33" />
+      </>
+    ),
+    deco: round ? (
+      <>
+        <circle cx={b.x + b.w / 2} cy={b.y + b.h / 2} r={b.w / 2 - 5} fill={SCREEN} />
+        <path d={`M${b.x + b.w / 2} ${b.y + b.h / 2} v-12 M${b.x + b.w / 2} ${b.y + b.h / 2} l9 5`} stroke="#5ee0ff" strokeWidth={2} strokeLinecap="round" />
+      </>
+    ) : (
+      screen(b.x + 5, b.y + 5, b.w - 10, b.h - 10, 5, '#5ee0ff')
+    ),
+  });
+  switch (shape) {
+    case 'tour': // Cadran rond
+      return face({ x: 52, y: 32, w: 56, h: 56, rx: 28 }, true, '#2b2a33');
+    case 'compact': // Bracelet sport
+      return face({ x: 56, y: 36, w: 48, h: 50, rx: 12 }, false, '#3ddc84');
+    case 'rack': // Baroudeuse
+      return face({ x: 48, y: 28, w: 64, h: 64, rx: 32 }, true, '#5a4a3a');
+    case 'carre':
+      return face({ x: 54, y: 30, w: 52, h: 60, rx: 10 }, false, '#2b2a33');
+    case 'anneau':
+      return {
+        bodies: [{ x: 52, y: 30, w: 56, h: 56, rx: 28 }],
+        deco: (
+          <>
+            <circle cx={80} cy={58} r={18} fill="#f5efe6" stroke={INK} />
+            <rect x={74} y={33} width={12} height={6} rx={2} fill="#5ee0ff" opacity={0.8} />
+          </>
+        ),
+      };
+    default:
+      return generic(shape);
+  }
+}
+
+function vr(shape: string): Drawing {
+  const visor = (b: Box, strap: string, lenses = true): Drawing => ({
+    bodies: [b],
+    under: <path d={`M${b.x + 4} ${b.y + b.h / 2} Q80 ${b.y - 34} ${b.x + b.w - 4} ${b.y + b.h / 2}`} fill="none" stroke={strap} strokeWidth={7} strokeLinecap="round" />,
+    deco: (
+      <>
+        <rect x={b.x + 6} y={b.y + 6} width={b.w - 12} height={b.h - 12} rx={(b.rx ?? 8) - 3} fill="#2b2a33" opacity={0.85} />
+        {lenses && (
+          <>
+            <circle cx={b.x + b.w * 0.32} cy={b.y + b.h / 2} r={b.h * 0.18} fill="#3a4a6a" />
+            <circle cx={b.x + b.w * 0.68} cy={b.y + b.h / 2} r={b.h * 0.18} fill="#3a4a6a" />
+          </>
+        )}
+      </>
+    ),
+  });
+  switch (shape) {
+    case 'tour': // Casque complet
+      return visor({ x: 26, y: 48, w: 108, h: 52, rx: 14 }, '#2b2a33');
+    case 'compact': // Léger
+      return visor({ x: 34, y: 54, w: 92, h: 42, rx: 12 }, '#9aa1a9');
+    case 'rack': // Arcade
+      return { ...visor({ x: 28, y: 46, w: 104, h: 54, rx: 10 }, '#c8443a'), deco: <>{visor({ x: 28, y: 46, w: 104, h: 54, rx: 10 }, '#c8443a').deco}<path d="M40 100 q40 18 80 0" fill="none" stroke="#2b2a33" strokeWidth={3} /></> };
+    case 'autonome':
+      return { ...visor({ x: 28, y: 50, w: 104, h: 48, rx: 16 }, '#2b2a33', false), deco: <>{visor({ x: 28, y: 50, w: 104, h: 48, rx: 16 }, '#2b2a33', false).deco}{leds(62, 74, 4, 12, '#5ee0ff')}</> };
+    case 'lunettes':
+      return {
+        bodies: [
+          { x: 28, y: 56, w: 46, h: 32, rx: 12 },
+          { x: 86, y: 56, w: 46, h: 32, rx: 12 },
+        ],
+        under: <path d="M16 66 h12 M132 66 h12 M74 70 q6 -6 12 0" fill="none" stroke="#2b2a33" strokeWidth={4} strokeLinecap="round" />,
+        deco: (
+          <>
+            {screen(32, 60, 38, 24, 9, '#5ee0ff')}
+            {screen(90, 60, 38, 24, 9, '#5ee0ff')}
+          </>
+        ),
+      };
+    default:
+      return generic(shape);
+  }
+}
+
 function drawingOf(arch: ArchId, shape: string): Drawing {
   switch (arch) {
     case 'calc':
@@ -618,6 +896,18 @@ function drawingOf(arch: ArchId, shape: string): Drawing {
       return portable(shape);
     case 'mobile':
       return mobile(shape);
+    case 'handheld':
+      return handheld(shape);
+    case 'camera':
+      return camera(shape);
+    case 'player':
+      return player(shape);
+    case 'tablet':
+      return tablet(shape);
+    case 'watch':
+      return watch(shape);
+    case 'vr':
+      return vr(shape);
     default:
       return generic(shape);
   }

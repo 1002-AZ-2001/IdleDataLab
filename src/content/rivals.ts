@@ -56,6 +56,9 @@ export const COMPANIES: CompanyDef[] = [
       { arch: 'pc', from: 1976, model: 'Pomme' },
       { arch: 'portable', from: 1989, model: 'PommeBook' },
       { arch: 'mobile', from: 2007, model: 'jePhone' },
+      { arch: 'player', from: 2001, model: 'jePod' },
+      { arch: 'tablet', from: 2010, model: 'jePad' },
+      { arch: 'watch', from: 2015, model: 'jeMontre' },
     ],
     quality: 7.5,
     every: 40,
@@ -73,9 +76,43 @@ export const COMPANIES: CompanyDef[] = [
     quality: 6,
     every: 30,
   },
-  { id: 'nintendou', label: 'Nintendou', from: 1983, to: null, archs: [{ arch: 'console', from: 1983, model: 'Famicône' }], quality: 7.5, every: 50 },
-  { id: 'sonix', label: 'Sonix', from: 1994, to: null, archs: [{ arch: 'console', from: 1994, model: 'JouStation' }], quality: 7.5, every: 60 },
-  { id: 'samsong', label: 'Samsong', from: 2009, to: null, archs: [{ arch: 'mobile', from: 2009, model: 'Galaxie' }], quality: 7, every: 30 },
+  {
+    id: 'nintendou',
+    label: 'Nintendou',
+    from: 1983,
+    to: null,
+    archs: [
+      { arch: 'console', from: 1983, model: 'Famicône' },
+      { arch: 'handheld', from: 1989, model: 'Jeu Garçon' },
+    ],
+    quality: 7.5,
+    every: 50,
+  },
+  {
+    id: 'sonix',
+    label: 'Sonix',
+    from: 1994,
+    to: null,
+    archs: [
+      { arch: 'console', from: 1994, model: 'JouStation' },
+      { arch: 'camera', from: 1996, model: 'Sonix Clic' },
+    ],
+    quality: 7.5,
+    every: 60,
+  },
+  {
+    id: 'samsong',
+    label: 'Samsong',
+    from: 2009,
+    to: null,
+    archs: [
+      { arch: 'mobile', from: 2009, model: 'Galaxie' },
+      { arch: 'tablet', from: 2011, model: 'Galaxie Tab' },
+    ],
+    quality: 7,
+    every: 30,
+  },
+  { id: 'oculeux', label: 'Oculeux', from: 2016, to: null, archs: [{ arch: 'vr', from: 2016, model: 'Oculeux Faille' }], quality: 7.5, every: 60 },
 ];
 
 /**

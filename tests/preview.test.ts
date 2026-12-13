@@ -39,3 +39,27 @@ describe('lot 10 : dessin réutilisable', () => {
     }
   });
 });
+
+describe('lot 18 : aperçus des nouveaux produits', () => {
+  const NEW = ['handheld', 'camera', 'player', 'tablet', 'watch', 'vr'] as const;
+  const svg = (arch: (typeof NEW)[number], shape: string) =>
+    renderToStaticMarkup(createElement(PreviewArt, { arch, style: { shape, finish: 'plastique', color: 'gris', detail: 'aucun' } as never }));
+
+  it('chaque forme des nouveaux produits a son propre dessin', async () => {
+    const { styleOf } = await import('../src/content/hardware');
+    for (const a of NEW) {
+      const shapes = styleOf(a).shapes.filter((o) => !o.hidden).map((o) => o.id);
+      const fallback = svg(a, 'zzz');
+      const all = shapes.map((sh) => svg(a, sh));
+      for (const [i, s] of all.entries()) {
+        expect(s, `${a}/${shapes[i]}`).toContain('<rect');
+        expect(s, `${a}/${shapes[i]} différent du générique`).not.toBe(fallback);
+      }
+      expect(new Set(all).size, a).toBe(all.length);
+    }
+  });
+
+  it('forme inconnue : repli générique, sans erreur', () => {
+    for (const a of NEW) expect(svg(a, 'zzz')).toContain('<rect');
+  });
+});

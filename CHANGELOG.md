@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.27.0]
+
+- **Six nouveaux produits**, chacun à l'année de son vrai modèle : console portable (1989, usine), appareil photo numérique (1995, atelier), baladeur numérique (2001, atelier), tablette (2010, usine), montre connectée (2013, atelier) et casque de réalité virtuelle (2016, campus).
+- Chacun a ses composants, ses formes, finitions et détails, son dessin d'aperçu et son prototype sur l'établi.
+- **Nouveaux concurrents** : le Jeu Garçon de Nintendou, l'appareil photo de Sonix, le jePod, le jePad et la jeMontre de Pomme, la tablette de Samsong et le casque d'une nouvelle venue, Oculeux.
+- Correction : un lieu manquant s'affiche « Il faut le campus. » et non plus « Il faut l'campus. ».
+- Les parties 0.26 se chargent sans changement ; les nouveaux produits arrivent à leur date.
+
 ## [0.26.0]
 
 - **Jauges Technique et Design** en haut des fenêtres Composants, Modules et Esthétique. Elles restent visibles quand tu fais défiler et montrent les points déjà gagnés, ce que la phase va ajouter (équipe comprise) et un trait pour ce que les testeurs attendent de ce public.
