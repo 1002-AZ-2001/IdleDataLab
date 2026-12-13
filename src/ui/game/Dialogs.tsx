@@ -460,10 +460,12 @@ export function HardwareDialog({
   const year = calYear(world);
   const next = nextPartYear(world);
   const locks = new Map(researchItems(world).map((x) => [x.id, x.state === 'locked' ? x.lock : null]));
-  // Par emplacement : les 3 meilleurs composants disponibles, ceux à rechercher et ceux de la prochaine sortie.
+  // Par emplacement : les 3 meilleurs composants disponibles, ceux qu'on peut rechercher tout de suite et ceux de la prochaine sortie
+  // (lot 27 : ceux qui attendent une autre recherche sont masqués).
   const shown = slots.map((sl, i) => {
-    const avail = partsAvailable(world, product.arch, i).slice(-3);
-    return new Set([...avail, ...sl.parts.filter((c) => !partsAvailable(world, product.arch, i).includes(c) && (c.year <= year || c.year === next))].map((c) => c.id));
+    const all = partsAvailable(world, product.arch, i);
+    const avail = all.slice(-3);
+    return new Set([...avail, ...sl.parts.filter((c) => !all.includes(c) && !locks.get(`part:${c.id}`) && (c.year <= year || c.year === next))].map((c) => c.id));
   });
   const draft = { ...product, parts, tune, style: null };
   const mods = modulesCost(product.arch, parts, tune);

@@ -2620,3 +2620,82 @@
     font-size: 0.8rem;
   }
 }
+
+/* Lot 27 : composants compacts, réglage Éco / Normal / Perf sur la ligne du titre. */
+.g-hw .g-slots {
+  gap: 0.5rem;
+}
+.g-hw .g-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'head tune' 'parts parts';
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.5rem 0.65rem;
+}
+.g-hw .g-slot h3 {
+  grid-area: head;
+  margin: 0;
+}
+.g-hw .g-parts {
+  grid-area: parts;
+}
+.g-hw .g-part {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.5rem;
+}
+.g-tune {
+  grid-area: tune;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+.g-tune-opt {
+  appearance: none;
+  min-height: 2.25rem;
+  min-width: 3.4rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.g-tune-opt[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.g-tune-opt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.g-tune-fx {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 0.72rem;
+}
+.g-key {
+  color: var(--warn);
+  font-weight: 700;
+}
+@media (max-width: 620px) {
+  .g-hw .g-slot {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'tune' 'parts';
+  }
+  .g-tune {
+    justify-content: flex-start;
+  }
+  .g-tune-fx {
+    flex-basis: auto;
+    text-align: left;
+  }
+  .g-hw .g-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

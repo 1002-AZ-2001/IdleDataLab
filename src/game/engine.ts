@@ -766,7 +766,8 @@ export function unitCostOf(p: Product, fab = 1): number {
 /** Prix de vente : calculé sur le coût sans remise, la remise de l'usine reste en marge. */
 export function unitPriceOf(p: Product, price: PriceId): number {
   const m = PRICES.find((x) => x.id === price)!.markup;
-  const raw = archDef(p.arch).software ? (OS_BASE_PRICE * m) / 2 : unitCostOf(p) * m;
+  // Lot 27 : le prix suit le coût en réglage Normal ; Perf et Éco changent la marge, pas le prix.
+  const raw = archDef(p.arch).software ? (OS_BASE_PRICE * m) / 2 : unitCostOf({ ...p, tune: null }) * m;
   return Math.round(raw / 100) * 100;
 }
 
@@ -929,6 +930,7 @@ export function chooseHardware(s: GameState, pid: string, parts: string[], tune:
     if (!partsAvailable(s, p0.arch, i).some((c) => c.id === parts[i])) return fail(`${slots[i].label} : composant indisponible.`);
     if (!TUNES.includes(tune[i])) return fail(`${slots[i].label} : réglage inconnu.`);
   }
+  if (tune.filter((x) => x === 'perf').length > TUNE.maxPerf) return fail(`Perf sur ${TUNE.maxPerf} emplacements au plus.`);
   const extra = modulesCost(p0.arch, parts, tune);
   if (extra > 0 && s.cash < extra) return fail(`Il manque ${eur(extra - s.cash)} pour ces modules.`);
   const n = clone(s);
@@ -974,7 +976,7 @@ export function prefillHardware(s: GameState, p: Product): { parts: string[]; tu
     const old = before?.parts?.[i];
     return old && avail.some((c) => c.id === old) ? old : avail.at(-1)!.id;
   });
-  const keep = before?.tune && before.tune.length === slots.length && before.tune.every((x) => TUNES.includes(x));
+  const keep = before?.tune && before.tune.length === slots.length && before.tune.every((x) => TUNES.includes(x)) && before.tune.filter((x) => x === 'perf').length <= TUNE.maxPerf;
   return { parts, tune: keep ? [...before.tune!] : slots.map((): Tune => 'normal') };
 }
 

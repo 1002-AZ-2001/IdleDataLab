@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHS, FAN, FUNDAMENTAL, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { ARCHS, FAN, FUNDAMENTAL, TUNE, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   eur,
@@ -2992,12 +2992,12 @@ describe('lot 27 : réglage des composants', () => {
     expect(unitCostOf({ ...p, tune: N(6) })).toBe(unitCostOf(legacy));
   });
 
-  it('note : Perf sur les clés +0,4 chacune, Éco −0,4, ailleurs rien', async () => {
+  it('note : Perf sur les clés +TUNE.review chacune, Éco −TUNE.review, ailleurs rien', async () => {
     const { tuneReview } = await import('../src/game/engine');
     const p = { ...released().products[0], audience: 'joueurs' as const }; // clés : graphique (4) et son (5)
     expect(tuneReview({ ...p, tune: N(6) })).toBe(0);
-    expect(tuneReview({ ...p, tune: [...N(4), 'perf', 'perf'] })).toBeCloseTo(0.8);
-    expect(tuneReview({ ...p, tune: [...N(4), 'eco', 'normal'] })).toBeCloseTo(-0.4);
+    expect(tuneReview({ ...p, tune: [...N(4), 'perf', 'perf'] })).toBeCloseTo(2 * TUNE.review);
+    expect(tuneReview({ ...p, tune: [...N(4), 'eco', 'normal'] })).toBeCloseTo(-TUNE.review);
     expect(tuneReview({ ...p, tune: ['perf', 'perf', 'perf', 'perf', 'normal', 'normal'] })).toBe(0);
   });
 
@@ -3026,6 +3026,29 @@ describe('lot 27 : réglage des composants', () => {
     expect(prefillHardware(n, succ).tune).toEqual(['perf', ...N(5)]);
     const odd = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, tune: N(3) } : p)) };
     expect(prefillHardware(odd, succ).tune).toEqual(N(6));
+  });
+
+  it('le prix de vente ne suit pas le réglage : Perf réduit la marge, Éco l’augmente', async () => {
+    const { unitPriceOf, unitCostOf } = await import('../src/game/engine');
+    const p = released().products[0];
+    const normal = { ...p, tune: N(6) };
+    const perf = { ...p, tune: ['perf', 'perf', 'perf', 'perf', 'perf', 'perf'] as Tune[] };
+    const eco = { ...p, tune: ['eco', 'eco', 'eco', 'eco', 'eco', 'eco'] as Tune[] };
+    expect(unitPriceOf(perf, 'juste')).toBe(unitPriceOf(normal, 'juste'));
+    expect(unitPriceOf(eco, 'juste')).toBe(unitPriceOf(normal, 'juste'));
+    expect(unitPriceOf(perf, 'juste') - unitCostOf(perf)).toBeLessThan(unitPriceOf(normal, 'juste') - unitCostOf(normal));
+  });
+
+  it('Perf sur 2 emplacements au plus', () => {
+    const b = released();
+    let s = ok(startProduct(b, 'pc', 'joueurs', 'Atlas Bis'));
+    const id = devProduct(s)!.id;
+    s = ticks(s, PHASES[0].weeks);
+    const parts = ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'];
+    const r = chooseHardware(s, id, parts, ['perf', 'perf', 'perf', 'normal', 'normal', 'normal']);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe(`Perf sur ${TUNE.maxPerf} emplacements au plus.`);
+    expect(chooseHardware(s, id, parts, ['perf', 'perf', 'eco', 'eco', 'eco', 'eco']).ok).toBe(true);
   });
 });
 

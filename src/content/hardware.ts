@@ -845,8 +845,9 @@ export const TUNES: Tune[] = ['eco', 'normal', 'perf'];
 /**
  * Effet d'un réglage : multiplicateurs de Technique et de coût par unité du composant
  * (pour un OS, du coût des modules). `review` : note gagnée (Perf) ou perdue (Éco) par emplacement clé.
+ * `maxPerf` : l'équipe ne peut pousser que 2 emplacements par produit.
  */
-export const TUNE = { eco: { tech: 0.8, cost: 0.7 }, normal: { tech: 1, cost: 1 }, perf: { tech: 1.25, cost: 1.3 }, review: 0.4 };
+export const TUNE = { eco: { tech: 0.8, cost: 0.8 }, normal: { tech: 1, cost: 1 }, perf: { tech: 1.25, cost: 1.3 }, review: 0.15, maxPerf: 2 };
 
 /** Emplacements auxquels chaque clientèle tient, par ordre de priorité (lot 27). */
 const AUDIENCE_SLOTS: Record<AudienceId, string[]> = {
