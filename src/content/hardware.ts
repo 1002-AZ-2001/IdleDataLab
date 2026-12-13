@@ -983,7 +983,7 @@ const HW_STYLES: Record<Exclude<ArchId, 'os'>, Pick<StyleDef, 'shapes' | 'finish
     details: LEGACY_HW.details,
   },
   console: {
-    shapes: [base.tour('Console de salon'), base.compact('Console compacte'), base.rack('Borne d’arcade'), o('cartouche', 'À cartouches', 20, 3_500, 1976), o('poche', 'Portable', 24, 4_000, 1979), o('hybride', 'Hybride', 32, 8_000, 2017)],
+    shapes: [base.tour('Console de salon'), base.compact('Console compacte'), base.rack('Borne d’arcade'), o('cartouche', 'À cartouches', 20, 3_500, 1976), { ...o('poche', 'Portable', 24, 4_000, 1979), hidden: true }, o('hybride', 'Hybride', 32, 8_000, 2017)],
     finishes: [base.plastique(), base.metal(), base.alu(), o('bois', 'Façade bois', 14, 2_500, 1977), o('translucide', 'Translucide', 26, 3_000, 1998)],
     details: [base.aucun(), base.bandes('Bandes colorées'), base.logo(), o('vibrations', 'Vibrations', 16, 2_000, 1997)],
   },

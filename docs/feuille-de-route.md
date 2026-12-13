@@ -1,3 +1,13 @@
+## Lot 25 — Nouveau produit en onglets (fait, 0.34)
+
+- Un onglet par catégorie avec le nombre de produits disponibles, cartes compactes, verrouillés résumés en une ligne « Bientôt : … ».
+- La forme « Portable » de la console de salon est cachée (doublon de la console portable), toujours reconnue par les sauvegardes.
+
+## Lots 26 et 27 — à faire
+
+- 26 : fans et ventes. Une part des fans achète dans les 4 premières semaines (selon la note et le public visé). Le bonus plafonné à ×3 dès 6 000 fans devient une courbe douce sans plafond. Moins de fans gagnés par unité vendue. Le bilan affiche les ventes aux fans. Trésorerie 2020 du robot à ±15 % de la 0.33, sans faillite.
+- 27 : composants. Les crans d'effort sont remplacés par un réglage Éco / Normal / Perf par composant (Éco : Technique −20 %, coût −30 % ; Perf : Technique +25 %, coût +30 %). Chaque public tient à 2 composants marqués d'une étoile : Perf y améliore la note, Éco la baisse. Pour un OS, Perf coûte du développement. Cartes plus compactes. Migration des sauvegardes (beaucoup de crans → Perf, peu → Éco).
+
 ## Lot 24 — Usine séparée et véhicules (fait, 0.33)
 
 - À l'usine et au campus, la fabrication est dans un bâtiment séparé, derrière à droite des bureaux : réception, chaîne, banc de test, emballage, quai et camion. Le garage et l'atelier ne changent pas.

@@ -3,7 +3,7 @@
  * Le temps est arrêté tant qu'une fenêtre est ouverte ; chaque choix est validé par le moteur.
  */
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ARCHS, AUDIENCES, CATEGORIES, EFFORT, PRICES, PHASES, effortTotal, slotsOf, styleOf, type ArchId, type AudienceId, type PriceId, type SlotId, type StyleOption } from '../../content/hardware';
+import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, effortTotal, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption } from '../../content/hardware';
 import {
   styleOptions,
   researchItems,
@@ -50,6 +50,7 @@ import { HYPE, type StandId } from '../../content/business';
 import { useModal } from '../common/ConfirmDialog';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { Preview } from './Preview';
+import { archGroups, soonLine } from './archPicker';
 
 const ic = (n: string) => n as IconName;
 
@@ -227,6 +228,9 @@ export function NewProductDialog({
     return [...ARCHS].reverse().find((d) => !archLock(world, d))?.id ?? 'calc';
   })();
   const [arch, setArch] = useState<ArchId>(first);
+  const groups = archGroups(world);
+  const [tab, setTab] = useState<CategoryId>(archDef(first).category);
+  const group = groups.find((g) => g.id === tab) ?? groups[0];
   const [aud, setAud] = useState<AudienceId | null>(preset?.audience ?? null);
   const defName = (a: ArchId) => `${archDef(a).label} ${world.products.filter((p) => p.arch === a).length + 1}`;
   const [name, setName] = useState(() => preset?.name ?? defName(first));
@@ -264,43 +268,54 @@ export function NewProductDialog({
       }
     >
       <h3 className="g-step">1. Architecture</h3>
-      {CATEGORIES.map((c) => {
-        const list = ARCHS.filter((d) => d.category === c.id);
-        return (
-          <div key={c.id} className="g-cat">
-            <h4 className="g-cat-title">{c.label}</h4>
-            <div className="g-archs" role="group" aria-label={`Architecture : ${c.label}`}>
-              {list.map((d) => {
-                const lock = archLock(world, d);
-                const trend = marketTrend(world, d.id);
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    className="g-arch"
-                    aria-pressed={arch === d.id}
-                    disabled={!!lock}
-                    onClick={() => {
-                      setArch(d.id);
-                      setLine('');
-                      if (!touched) setName(defName(d.id));
-                    }}
-                  >
-                    <Icon name={lock ? 'lock' : ic(d.icon)} size={28} />
+      <div className="g-tabs g-cattabs" role="tablist" aria-label="Catégories de produits">
+        {groups.map((g) => (
+          <button
+            key={g.id}
+            id={`gcat-${g.id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === g.id}
+            aria-controls="g-catpanel"
+            className="g-tab"
+            onClick={() => setTab(g.id)}
+          >
+            {g.label}
+            <span className="g-tab-count">{g.open.length}</span>
+          </button>
+        ))}
+      </div>
+      <div id="g-catpanel" role="tabpanel" aria-labelledby={`gcat-${group.id}`} className="g-catpanel">
+        {group.open.length > 0 && (
+          <div className="g-archs" role="group" aria-label={`Architecture : ${group.label}`}>
+            {group.open.map((d) => {
+              const trend = marketTrend(world, d.id);
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  className="g-arch"
+                  aria-pressed={arch === d.id}
+                  onClick={() => {
+                    setArch(d.id);
+                    setLine('');
+                    if (!touched) setName(defName(d.id));
+                  }}
+                >
+                  <Icon name={ic(d.icon)} size={20} />
+                  <span className="g-arch-text">
                     <strong>{d.label}</strong>
-                    <span className="g-arch-cost">{lock ?? eur(d.devCost)}</span>
-                    {!lock && (
-                      <span className="g-arch-share" title={trend === 'up' ? 'Marché en croissance' : trend === 'down' ? 'Marché en déclin' : 'Marché stable'}>
-                        Marché : {Math.round(marketShareAt(world, d.id) * 100)} % {trend === 'up' ? '↗' : trend === 'down' ? '↘' : '→'}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                    <span className="g-arch-share" title={trend === 'up' ? 'Marché en croissance' : trend === 'down' ? 'Marché en déclin' : 'Marché stable'}>
+                      {eur(d.devCost)} · {Math.round(marketShareAt(world, d.id) * 100)} % {trend === 'up' ? '↗' : trend === 'down' ? '↘' : '→'}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        );
-      })}
+        )}
+        {soonLine(group) && <p className="g-soon">{soonLine(group)}</p>}
+      </div>
       <p className="g-sub">{a.blurb}</p>
       {soon.map((r) => (
         <p key={r.id} className="g-sub g-rival-warn">
