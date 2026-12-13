@@ -70,8 +70,9 @@ Robot sur 50 ans : trésorerie 2020 à ±25 % de la 0.29, sans faillite. Le robo
 - **Écarts réglés au robot** :
   - courbe d'un marché neuf à 0,85 au départ, au lieu de 0,4 ; un marché déjà là en 1970 démarre à 1 ;
   - taille du public de 0,4 à 1, au lieu de 0,5 à 1,25 ;
-  - facteur global des ventes ×1,3 (`MARKET`).
-- **Équilibrage** : trésorerie 2020 entre −10 et −11 % selon la stratégie, sans faillite.
+  - facteur global des ventes ×1,45 (`MARKET`).
+- **Correctif** (relecture Codex) : la formule des ventes recevait l'année de jeu (1, 2, 3…) au lieu de l'année du calendrier, donc la courbe ne changeait rien aux ventes. Corrigé avec `calYear(n)`, et couvert par un test : un micro-ordinateur vend deux fois moins en 2030 qu'en 2011.
+- **Équilibrage**, après le correctif, avec ventes ×1,45 : trésorerie 2020 de +9 % (grands projets d'abord) et +6 % (petits produits d'abord), sans faillite.
 - **Navigateur** :
   - catégories dans « Nouveau produit », avec la part et la flèche ;
   - taille du public, ou « ? » si inconnue ;

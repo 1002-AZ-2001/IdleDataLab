@@ -91,9 +91,10 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 | --- | --- | --- |
 | 0.29 (référence) | 251,9 M€ | — |
 | Lot 21 brut (public ×1,25, départ 0,4/0,7) | 24,4 M€ | 26,4 M€ |
-| Retenu : public 0,4 à 1, départ 0,85, ventes ×1,3 | 226,3 M€ (−10 %) | 223,5 M€ |
+| Public 0,4 à 1, départ 0,85, ventes ×1,3 (courbe inactive, voir le correctif) | 226,3 M€ (−10 %) | 223,5 M€ |
+| Retenu, courbe corrigée (année du calendrier) : ventes ×1,45 | 275,0 M€ (+9 %) | 266,1 M€ (+6 %) |
 
-Aucune faillite.
+Aucune faillite. Correctif relevé par la relecture Codex de la PR #46 : les ventes passaient l'année de jeu (1, 2, 3…) à la courbe au lieu de l'année du calendrier. La courbe restait donc à sa valeur de départ.
 
 ## Lots 22 à 24 — à faire
 

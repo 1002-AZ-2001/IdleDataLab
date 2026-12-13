@@ -2579,3 +2579,24 @@ describe('lot 21 : marché vivant', () => {
     expect(hypeBoost(p, 6)).toBeGreaterThan(1);
   });
 });
+
+describe('correctif lot 21 : la courbe du marché suit l’année du calendrier', () => {
+  it('un micro-ordinateur vend deux fois moins en 2030 qu’en 2011 (pic), à état égal', () => {
+    let s = buildPc(newGame(), 'Atlas');
+    const id = devProduct(s)!.id;
+    s = ok(releaseProduct(s, id, 'juste'));
+    s = { ...s, fans: 1_000_000, rivals: [], events: [] };
+    const sold = (year: number) => {
+      const w = { ...s, startYear: year - dateOfYear(s.week) + 1, lastEventYear: 3000 };
+      const n = ticks(w, 8);
+      return n.products.find((p) => p.id === id)!.history.reduce((t, h) => t + h.units, 0);
+    };
+    const peak = sold(2011);
+    const late = sold(2030);
+    expect(peak).toBeGreaterThan(40);
+    expect(late / peak).toBeCloseTo(marketCurve('pc', 2030) / marketCurve('pc', 2011), 1);
+  });
+});
+function dateOfYear(week: number): number {
+  return Math.floor((week - 1) / WEEKS_PER_YEAR) + 1;
+}
