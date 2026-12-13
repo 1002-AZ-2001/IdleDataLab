@@ -68,7 +68,7 @@ import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
 import { INVESTMENTS } from '../src/content/career';
 import { COMPANIES, SUB } from '../src/content/rivals';
-import { sceneOf } from '../src/ui/game/scene/sceneModel';
+import { cartonsFor, LAYOUT, sceneOf, screenEra } from '../src/ui/game/scene/sceneModel';
 import { createScenePref, pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
 import { shouldAnimate } from '../src/ui/game/scene/animate';
 import { webgl2Supported, webglAvailable } from '../src/ui/game/scene/webgl';
@@ -2348,5 +2348,96 @@ describe('lot 18 : concurrents', () => {
       expect(1988 + Math.floor((r.week - 1) / 48), `${r.company}/${r.arch}`).toBeGreaterThanOrEqual(def.from);
     }
     expect(hh.some((r) => r.company === 'nintendou')).toBe(true);
+  });
+});
+
+describe('lot 19 : scène intérieure', () => {
+  const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
+  const base = (loc: GameState['location']): GameState => {
+    const s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
+    return { ...s, location: loc };
+  };
+  const withStaff = (loc: GameState['location'], people: { role: 'ingenieur' | 'chercheur'; tech: number; design: number }[]): GameState => {
+    const s = base(loc);
+    const e = s.staff[0];
+    return { ...s, staff: people.map((p, i) => ({ ...e, ...p, id: `e${i}`, name: `Nom${i}` })) };
+  };
+
+  it('poste selon le métier', () => {
+    const m = sceneOf(withStaff('usine', [
+      { role: 'ingenieur', tech: 5, design: 3 },
+      { role: 'ingenieur', tech: 4, design: 4 },
+      { role: 'ingenieur', tech: 2, design: 6 },
+      { role: 'chercheur', tech: 0, design: 0 },
+    ]));
+    const by = (n: string) => m.desks.find((d) => d.name.startsWith(n))!;
+    expect(m.desks.find((d) => d.founder)!.station).toBe('bureau');
+    expect(by('Nom0').station).toBe('soudure');
+    expect(by('Nom1').station).toBe('soudure');
+    expect(by('Nom2').station).toBe('dessin');
+    expect(by('Nom3').station).toBe('labo');
+    expect(by('Nom0').name).toContain('poste électronique');
+    expect(by('Nom2').name).toContain('table à dessin');
+    expect(by('Nom3').name).toContain('labo');
+  });
+
+  it('pas de poste fantôme au-delà des places', () => {
+    const m = sceneOf(withStaff('atelier', Array.from({ length: 9 }, () => ({ role: 'ingenieur' as const, tech: 3, design: 3 }))));
+    expect(m.desks).toHaveLength(LAYOUT.atelier.seats.length + 1);
+  });
+
+  it('époque des écrans', () => {
+    expect([1983, 1984, 2003, 2004].map(screenEra)).toEqual(['vert', 'couleur', 'couleur', 'plat']);
+    for (const y of [1980, 1990, 2010]) {
+      const m = sceneOf(inYear(newGame(), y));
+      expect(m.retro, String(y)).toBe(m.screens === 'vert');
+    }
+  });
+
+  it('accessoires par décennie et par lieu', () => {
+    const at = (y: number) => sceneOf(inYear(newGame(), y)).props;
+    expect([at(1975).phone, at(1975).poster]).toEqual(['cadran', 'd70']);
+    expect([at(1985).phone, at(1985).poster]).toEqual(['touches', 'd80']);
+    expect([at(2015).phone, at(2015).poster]).toEqual(['smartphone', 'd10']);
+    expect((['garage', 'atelier', 'usine', 'campus'] as const).map((l) => sceneOf(base(l)).props.plants)).toEqual([0, 1, 2, 3]);
+    expect((['garage', 'atelier', 'usine', 'campus'] as const).map((l) => sceneOf(base(l)).props.water)).toEqual([false, false, true, true]);
+  });
+
+  it('flux seulement à l’usine et au campus', () => {
+    expect(sceneOf(base('garage')).flow).toBeNull();
+    expect(sceneOf(base('atelier')).flow).toBeNull();
+    expect(sceneOf(base('usine')).flow).not.toBeNull();
+    expect(sceneOf(base('campus')).flow).not.toBeNull();
+  });
+
+  it('cartons et camion selon les ventes', () => {
+    expect([0, 1, 99, 100, 999, 1000].map(cartonsFor)).toEqual([0, 1, 1, 2, 2, 3]);
+    const s = buildPc(base('usine'), 'Flux');
+    const p = s.products[s.products.length - 1];
+    const sold: GameState = { ...s, products: s.products.map((x) => (x.id === p.id ? { ...x, status: 'market' as const, history: [{ week: s.week - 1, units: 150, revenue: 0, cost: 0, rivals: 1 }] } : x)) };
+    expect(sceneOf(sold).flow!.cartons).toBe(2);
+    expect(sceneOf(sold).flow!.shipping).toBe(true);
+    const none: GameState = { ...sold, products: sold.products.map((x) => ({ ...x, history: [] })) };
+    expect(sceneOf(none).flow!.cartons).toBe(0);
+    expect(sceneOf(none).flow!.shipping).toBe(false);
+  });
+
+  it('les postes du flux tiennent dans la pièce sans chevaucher', () => {
+    type B = { x: number; y: number; w: number; d: number };
+    const hit = (a: B, b: B) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.d - 1e-9 && b.y < a.y + a.d - 1e-9;
+    for (const loc of ['usine', 'campus'] as const) {
+      const L = LAYOUT[loc];
+      const f = sceneOf(base(loc)).flow!;
+      const boxes = [f.reception, f.test, f.packing, f.dock];
+      const desks: B[] = [{ x: 0.25, y: 1.8, w: 0.95, d: 1.6 }, ...L.seats.map(([x, y]) => ({ x, y, w: 0.95, d: 1.6 }))];
+      const bench: B = { x: L.bench[0], y: L.bench[1], w: 1.8, d: 1.1 };
+      const line: B = { x: f.line[0], y: 0.3, w: f.line[1] - f.line[0], d: 0.8 };
+      for (const [i, b] of boxes.entries()) {
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= L.w && b.y + b.d <= L.d, `${loc} station ${i} dans la pièce`).toBe(true);
+        for (const o of [...desks, bench, line]) expect(hit(b, o), `${loc} station ${i} chevauche ${JSON.stringify(o)}`).toBe(false);
+        for (const [j, c] of boxes.entries()) if (j !== i) expect(hit(b, c), `${loc} stations ${i}/${j}`).toBe(false);
+      }
+      expect(f.truck.x >= L.w || f.truck.y >= L.d, `${loc} camion dehors`).toBe(true);
+    }
   });
 });

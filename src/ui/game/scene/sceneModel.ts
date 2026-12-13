@@ -20,6 +20,26 @@ export interface Layout {
   wallTop: string;
   plinthL: string;
   plinthR: string;
+  /** Flux de fabrication (lot 19) : usine et campus. */
+  flow?: FlowLayout;
+}
+
+/** Boîte au sol, en cases. */
+export interface FlowBox {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+}
+export interface FlowLayout {
+  /** Début et fin de la chaîne d'assemblage (x), le long du mur du fond. */
+  line: [number, number];
+  reception: FlowBox;
+  test: FlowBox;
+  packing: FlowBox;
+  dock: FlowBox;
+  /** Camion garé dehors, contre le quai. */
+  truck: FlowBox;
 }
 
 /** Disposition de chaque lieu ; le bureau du fondateur reste sous la fenêtre. */
@@ -61,6 +81,14 @@ export const LAYOUT: Record<LocationId, Layout> = {
     ],
     bench: [9.6, 5.4],
     line: true,
+    flow: {
+      line: [2.4, 8.6],
+      reception: { x: 0.2, y: 0.2, w: 1.9, d: 1.3 },
+      test: { x: 8.9, y: 0.2, w: 1.2, d: 0.9 },
+      packing: { x: 10.3, y: 0.2, w: 1.5, d: 0.9 },
+      dock: { x: 11.1, y: 1.3, w: 0.9, d: 2 },
+      truck: { x: 12.2, y: 1.1, w: 2.2, d: 2.4 },
+    },
     floor: '#cfd2c9',
     floorLine: '#bcc0b6',
     wallL: '#8d979c',
@@ -94,6 +122,14 @@ export const LAYOUT: Record<LocationId, Layout> = {
     ],
     bench: [9.6, 9.5],
     line: true,
+    flow: {
+      line: [2.4, 9.7],
+      reception: { x: 0.2, y: 0.2, w: 1.9, d: 1.3 },
+      test: { x: 10, y: 0.2, w: 1.2, d: 0.9 },
+      packing: { x: 11.4, y: 0.2, w: 1.5, d: 0.9 },
+      dock: { x: 13, y: 1.3, w: 0.9, d: 2 },
+      truck: { x: 14.2, y: 1.1, w: 2.2, d: 2.4 },
+    },
     floor: '#dfe3e6',
     floorLine: '#cdd2d6',
     wallL: '#6f8fa8',
@@ -147,8 +183,38 @@ export function lookOf(name: string): Look {
   return { hoodie: h[0], shade: h[1], hair: HAIRS[Math.floor(r('c') * HAIRS.length)], skin: SKINS[Math.floor(r('s') * SKINS.length)] };
 }
 
+/** Poste de travail selon le métier (lot 19). */
+export type Station = 'bureau' | 'soudure' | 'dessin' | 'labo';
+/** Écrans : phosphore vert, cathodique couleur, puis écran plat. */
+export type ScreenEra = 'vert' | 'couleur' | 'plat';
+export interface SceneProps {
+  phone: 'cadran' | 'touches' | 'smartphone';
+  poster: 'd70' | 'd80' | 'd90' | 'd00' | 'd10';
+  plants: number;
+  water: boolean;
+}
+export interface SceneFlow extends FlowLayout {
+  /** Cartons prêts, selon les ventes de la semaine précédente. */
+  cartons: 0 | 1 | 2 | 3;
+  /** Des ventes la semaine précédente : le camion est au quai. */
+  shipping: boolean;
+}
+
+/** Écrans verts avant 1984, cathodiques couleur jusqu'en 2003, plats dès 2004 (année où ils dépassent les cathodiques). */
+export function screenEra(year: number): ScreenEra {
+  return year < 1984 ? 'vert' : year < 2004 ? 'couleur' : 'plat';
+}
+
+/** Cartons sur la table d'emballage : 0, 1 dès 1 unité, 2 dès 100, 3 dès 1 000. */
+export function cartonsFor(units: number): 0 | 1 | 2 | 3 {
+  return units >= 1000 ? 3 : units >= 100 ? 2 : units >= 1 ? 1 : 0;
+}
+
+const STATION_NAME: Record<Exclude<Station, 'bureau'>, string> = { soudure: 'poste électronique', dessin: 'table à dessin', labo: 'labo' };
+
 export interface SceneDesk {
   seat: number;
+  station: Station;
   x: number;
   y: number;
   look: Look;
@@ -188,6 +254,10 @@ export interface SceneModel {
   desks: SceneDesk[];
   /** Écrans à phosphore vert avant les interfaces graphiques (1984). */
   retro: boolean;
+  screens: ScreenEra;
+  props: SceneProps;
+  /** Usine et campus : de la réception au quai. */
+  flow: SceneFlow | null;
   /** Un contrat est en cours : dossier sur le bureau du fondateur. */
   folder: boolean;
   /** Au plus 2 prototypes sur l'établi. */
@@ -217,16 +287,30 @@ export function sceneOf(world: GameState): SceneModel {
   const label = locationDef(world.location).label;
   const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.`;
   const desks: SceneDesk[] = [
-    { seat: 0, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur', founder: true },
-    ...world.staff.slice(0, layout.seats.length).map((e, i) => ({
-      seat: i + 1,
-      x: layout.seats[i][0],
-      y: layout.seats[i][1],
-      look: e.role === 'chercheur' ? { ...lookOf(e.name), hoodie: '#f4f1ea', shade: '#d8d2c6' } : lookOf(e.name),
-      name: e.role === 'chercheur' ? `${e.name}, chercheur` : e.name,
-      founder: false,
-    })),
+    { seat: 0, station: 'bureau' as Station, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur', founder: true },
+    ...world.staff.slice(0, layout.seats.length).map((e, i) => {
+      const station: Station = e.role === 'chercheur' ? 'labo' : e.tech >= e.design ? 'soudure' : 'dessin';
+      return {
+        seat: i + 1,
+        station,
+        x: layout.seats[i][0],
+        y: layout.seats[i][1],
+        look: e.role === 'chercheur' ? { ...lookOf(e.name), hoodie: '#f4f1ea', shade: '#d8d2c6' } : lookOf(e.name),
+        name: `${e.role === 'chercheur' ? `${e.name}, chercheur` : e.name}, ${STATION_NAME[station]}`,
+        founder: false,
+      };
+    }),
   ].sort((a, b) => a.x + a.y - (b.x + b.y));
+  const year = calYear(world);
+  const screens = screenEra(year);
+  const props: SceneProps = {
+    phone: year < 1980 ? 'cadran' : year < 2010 ? 'touches' : 'smartphone',
+    poster: year < 1980 ? 'd70' : year < 1990 ? 'd80' : year < 2000 ? 'd90' : year < 2010 ? 'd00' : 'd10',
+    plants: ({ garage: 0, atelier: 1, usine: 2, campus: 3 } as const)[world.location],
+    water: world.location === 'usine' || world.location === 'campus',
+  };
+  const units = world.products.reduce((t, p) => t + (p.history.find((h) => h.week === world.week - 1)?.units ?? 0), 0);
+  const flow: SceneFlow | null = layout.flow ? { ...layout.flow, cartons: cartonsFor(units), shipping: units > 0 } : null;
   const protos: SceneProto[] = devs
     .slice(0, 2)
     .filter((p) => p.status !== 'conception' && p.status !== 'needHardware')
@@ -262,5 +346,5 @@ export function sceneOf(world: GameState): SceneModel {
     bench: devs.length ? `Établi : ${devs.slice(0, 2).map(protoLabel).join(', ')}.` : 'Établi vide.',
     wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
   };
-  return { location: world.location, layout, desks, retro: calYear(world) < 1984, folder: !!deal, protos, posters, promo, desc, labels };
+  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, folder: !!deal, protos, posters, promo, desc, labels };
 }
