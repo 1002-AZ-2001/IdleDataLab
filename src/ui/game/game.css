@@ -2486,8 +2486,9 @@
 }
 .g-goal-todo .g-row.g-goal,
 .g-goal-todo .g-goal {
-  grid-template-columns: minmax(0, 1fr) minmax(3rem, 5rem) auto;
-  gap: 0.5rem;
+  /* Lot 28 : deux colonnes (barre, chiffre) sous le titre, comme la grille nommée plus haut. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.6rem;
   font-size: 0.85rem;
   line-height: 1.3;
 }
