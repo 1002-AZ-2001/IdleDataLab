@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHS, FAN, FUNDAMENTAL, TUNE, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { ARCHS, FAN, FUNDAMENTAL, SCALE, TUNE, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   eur,
@@ -118,6 +118,27 @@ const eurFmt = (c: number) => eur(c);
 const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
 
 /** Un PC complet : conception, matériel, prototype, style, finitions. */
+/**
+ * Lot 29 : ramène une partie à l'échelle d'avant (÷ SCALE), pour simuler une sauvegarde v14 ou plus ancienne.
+ * Inverse exact de la migration 14 → 15 (les valeurs des parties de test sont des multiples de SCALE).
+ */
+function oldScale<T>(world: T): T {
+  const w = JSON.parse(JSON.stringify(world)) as Record<string, any>;
+  const d = (v: unknown) => (typeof v === 'number' ? v / SCALE : v);
+  w.cash = d(w.cash);
+  w.fans = d(w.fans);
+  for (const e of w.ledger ?? []) e.amount = d(e.amount);
+  for (const p of w.products ?? []) {
+    p.fansGained = d(p.fansGained);
+    if ('fanUnits' in p) p.fanUnits = d(p.fanUnits);
+    for (const h of p.history ?? []) for (const k of ['units', 'revenue', 'cost', 'rivals']) h[k] = d(h[k]);
+  }
+  for (const e of w.staff ?? []) e.salary = d(e.salary);
+  for (const c of w.contracts ?? []) { c.pay = d(c.pay); c.penalty = d(c.penalty); }
+  for (const x of w.subsidiaries ?? []) x.price = d(x.price);
+  return w as T;
+}
+
 /** Réglage Normal sur `n` emplacements (lot 27). */
 const N = (n: number): Tune[] => Array.from({ length: n }, (): Tune => 'normal');
 
@@ -227,7 +248,7 @@ describe('sortie et ventes', () => {
   it('les fans rendent le serveur recherchable ; une nouvelle année apporte des composants à rechercher', async () => {
     const { research } = await import('../src/game/engine');
     let s = newGame();
-    s = { ...s, fans: 450 };
+    s = { ...s, fans: 450 * SCALE };
     s = ok(tick(s));
     expect(s.archs).not.toContain('server');
     expect(s.inbox.filter((i) => i.ref === 'arch:server')).toHaveLength(1);
@@ -245,13 +266,13 @@ describe('sortie et ventes', () => {
   });
 
   it('un OS paie ses modules au développement et coûte peu à produire', () => {
-    let s = { ...newGame(), fans: 2000, archs: ['pc', 'server', 'os'] as GameState['archs'] };
+    let s = { ...newGame(), fans: 2000 * SCALE, archs: ['pc', 'server', 'os'] as GameState['archs'] };
     s = ok(startProduct(s, 'os', 'bureau', 'Fenêtre'));
     const id = devProduct(s)!.id;
     s = ticks(s, PHASES[0].weeks);
     const before = s.cash;
     s = ok(chooseHardware(s, id, ['k2', 'd2', 'u2'], N(3)));
-    expect(s.cash).toBe(before - 120_000);
+    expect(s.cash).toBe(before - 120_000 * SCALE);
     s = ticks(s, PHASES[1].weeks);
     s = ok(chooseStyle(s, id, { shape: 'compact', finish: 'plastique', color: 'blanc' }));
     s = ticks(s, PHASES[2].weeks);
@@ -310,7 +331,7 @@ describe('revue de code', () => {
 
   it('accepte des composants gratuits même avec une trésorerie négative', () => {
     let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    s = ticks({ ...s, cash: s.cash - 2_000_000, ledger: [...s.ledger, { id: 'x', week: 1, amount: -2_000_000, kind: 'charges', label: 'test' }] }, PHASES[0].weeks);
+    s = ticks({ ...s, cash: s.cash - 2_000_000 * SCALE, ledger: [...s.ledger, { id: 'x', week: 1, amount: -2_000_000 * SCALE, kind: 'charges', label: 'test' }] }, PHASES[0].weeks);
     expect(s.cash).toBeLessThan(0);
     expect(chooseHardware(s, s.products[0].id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], N(6)).ok).toBe(true);
   });
@@ -325,12 +346,11 @@ describe('revue de code', () => {
 });
 
 describe('lot 2 : lieux, équipe, usine', () => {
-  const rich = (s: GameState, cash: number, fans: number): GameState => ({
-    ...s,
-    fans,
-    cash: s.cash + cash,
-    ledger: [...s.ledger, { id: `cadeau${s.ledger.length}`, week: 1, amount: cash, kind: 'vente' as const, label: 'test' }],
-  });
+  // Lot 29 : les montants et fans des tests sont écrits à l'ancienne échelle, multipliés ici par SCALE.
+  const rich = (s: GameState, cash0: number, fans0: number): GameState => {
+    const cash = cash0 * SCALE;
+    return { ...s, fans: fans0 * SCALE, cash: s.cash + cash, ledger: [...s.ledger, { id: `cadeau${s.ledger.length}`, week: 1, amount: cash, kind: 'vente' as const, label: 'test' }] };
+  };
 
   it('le déménagement demande argent et fans, et s’annonce une seule fois', async () => {
     const { moveTo } = await import('../src/game/engine');
@@ -345,7 +365,7 @@ describe('lot 2 : lieux, équipe, usine', () => {
     const before = r.cash;
     r = ok(moveTo(r, 'atelier'));
     expect(r.location).toBe('atelier');
-    expect(r.cash).toBe(before - 5_000_000);
+    expect(r.cash).toBe(before - 5_000_000 * SCALE);
     expect(sum(r)).toBe(r.cash);
   });
 
@@ -362,7 +382,7 @@ describe('lot 2 : lieux, équipe, usine', () => {
     expect(hire(s, 0).ok).toBe(false);
     const pay = s.staff.reduce((a, e) => a + e.salary, 0);
     const a = ok(tick(s));
-    expect(s.cash - a.cash).toBe(80_000 + pay);
+    expect(s.cash - a.cash).toBe(80_000 * SCALE + pay);
     s = ok(fire(a, a.staff[0].id));
     expect(s.staff).toHaveLength(3);
     expect(sum(s)).toBe(s.cash);
@@ -406,7 +426,7 @@ describe('lot 2 : lieux, équipe, usine', () => {
 
   it('relit une sauvegarde du lot 1 (version 1)', () => {
     const s = buildPc(newGame(), 'Atlas');
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 1;
     old.world.version = 1;
     for (const k of ['location', 'staff', 'hires', 'seen']) delete old.world[k];
@@ -419,7 +439,7 @@ describe('lot 2 : lieux, équipe, usine', () => {
 describe('revue de code (lot 2)', () => {
   it('deux produits finis la même semaine sont notés face aux mêmes attentes', async () => {
     const { moveTo, devProducts, hire } = await import('../src/game/engine');
-    const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
+    const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans * SCALE, cash: s.cash + cash * SCALE, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash * SCALE, kind: 'vente' as const, label: 'test' }] });
     let s = ok(moveTo(gift(newGame(), 5_000_000, 2_000), 'atelier'));
     s = ok(moveTo(gift(s, 32_000_000, 25_000), 'usine'));
     for (let i = 0; i < 8; i++) s = ok(hire(s, 0));
@@ -444,7 +464,7 @@ describe('revue de code (lot 2)', () => {
 });
 
 describe('lot 3 : recherche', () => {
-  const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
+  const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans * SCALE, cash: s.cash + cash * SCALE, ledger: [...s.ledger, { id: `g${s.ledger.length}`, week: s.week, amount: cash * SCALE, kind: 'vente' as const, label: 'test' }] });
 
   it('le développement rapporte des points, plus en conception', () => {
     let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
@@ -477,7 +497,7 @@ describe('lot 3 : recherche', () => {
     expect(train({ ...s, rp: 100 }, e.id, 'research').ok).toBe(false); // ingénieur
     let t = ok(train({ ...s, rp: 100 }, e.id, 'tech'));
     expect(t.staff[0].tech).toBe(e.tech + 2);
-    expect(t.staff[0].salary).toBe(e.salary + 10_000);
+    expect(t.staff[0].salary).toBe(e.salary + 10_000 * SCALE);
     expect(t.rp).toBe(80);
     t = ok(train(t, e.id, 'design'));
     expect(t.rp).toBe(50); // 20 puis 30
@@ -502,7 +522,7 @@ describe('lot 3 : recherche', () => {
   it('relit une sauvegarde 0.11 (version 2) en gardant composants et architectures', () => {
     let s = newGame();
     s = { ...s, week: WEEKS_PER_YEAR * 2 + 1, archs: ['pc', 'server'] };
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 2;
     old.world.version = 2;
     delete old.world.rp;
@@ -544,7 +564,7 @@ describe('lot 4 : chronologie depuis 1970', () => {
 
   it('une architecture se recherche seulement à partir de son année', async () => {
     const { researchItems, research } = await import('../src/game/engine');
-    const s = { ...createGame(), fans: 5000, rp: 500 };
+    const s = { ...createGame(), fans: 5000 * SCALE, rp: 500 };
     expect(researchItems(s).find((x) => x.id === 'arch:portable')!.lock).toBe('Apparaît en 1981.');
     expect(research(s, 'arch:portable').ok).toBe(false);
     const later = { ...s, startYear: 1981 };
@@ -592,7 +612,7 @@ describe('lot 4 : chronologie depuis 1970', () => {
   it('relit une sauvegarde 0.12 (version 3) sans perdre ses composants', () => {
     let s = newGame();
     s = { ...s, week: WEEKS_PER_YEAR * 5 + 1, researched: ['part:cpu3', 'part:cpu7'] };
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 3;
     old.world.version = 3;
     delete old.world.startYear;
@@ -602,7 +622,7 @@ describe('lot 4 : chronologie depuis 1970', () => {
     // An 6 avec l'Intol 80386 (1985) : le calendrier démarre en 1980 pour qu'il soit sorti.
     expect(v.save.world.startYear).toBe(1980);
     expect(partsAvailable(v.save.world, 'pc', 0).map((c) => c.id)).toContain('cpu7');
-    const fresh = JSON.parse(JSON.stringify(makeSave({ ...newGame(), week: 3 }, 1)));
+    const fresh = JSON.parse(JSON.stringify({ ...makeSave({ ...newGame(), week: 3 }, 1), world: oldScale({ ...newGame(), week: 3 }) }));
     fresh.version = 3;
     fresh.world.version = 3;
     delete fresh.world.startYear;
@@ -615,7 +635,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
   /** Offre retouchée pour un test : taille, demande et paiement fixés. */
   function withOffer(s: GameState, tech: number, design: number, weeks = 4): { s: GameState; id: string } {
     const c = s.contracts.find((x) => x.status === 'offer')!;
-    const contracts = s.contracts.map((x) => (x.id === c.id ? { ...x, size: 'petit' as const, tech, design, weeks, pay: 400_000, penalty: 120_000 } : x));
+    const contracts = s.contracts.map((x) => (x.id === c.id ? { ...x, size: 'petit' as const, tech, design, weeks, pay: 400_000 * SCALE, penalty: 120_000 * SCALE } : x));
     return { s: { ...s, contracts }, id: c.id };
   }
 
@@ -623,7 +643,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     let s = newGame();
     s = ok(startProduct(s, 'calc', 'bureau', 'Abaque'));
     s = ticks(s, PHASES[0].weeks);
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 4;
     old.world.version = 4;
     delete old.world.contracts;
@@ -635,7 +655,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(14);
+    expect(v.save.world.version).toBe(15);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -675,8 +695,8 @@ describe('lot 5 : contrats, marketing et salons', () => {
     n = ticks(n, 3);
     const c = n.contracts.find((x) => x.id === id)!;
     expect(c.status).toBe('done');
-    expect(n.ledger.find((e) => e.id === `${id}:paie`)?.amount).toBe(400_000);
-    expect(n.fans).toBe(5);
+    expect(n.ledger.find((e) => e.id === `${id}:paie`)?.amount).toBe(400_000 * SCALE);
+    expect(n.fans).toBe(5 * SCALE);
     expect(n.rp).toBeGreaterThan(0);
     expect(sum(n)).toBe(n.cash);
   });
@@ -693,11 +713,11 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const { s, id } = withOffer(newGame(), 29, 28);
     const n = ticks(ok(acceptContract(s, id)), 4);
     expect(n.contracts.find((x) => x.id === id)!.status).toBe('failed');
-    expect(n.ledger.find((e) => e.id === `${id}:penalite`)?.amount).toBe(-120_000);
+    expect(n.ledger.find((e) => e.id === `${id}:penalite`)?.amount).toBe(-120_000 * SCALE);
     expect(ticks(n, 1).ledger.filter((e) => e.id === `${id}:penalite`)).toHaveLength(1);
     const a = ok(abandonContract(ok(acceptContract(s, id)), id));
     expect(a.contracts.find((x) => x.id === id)!.status).toBe('failed');
-    expect(a.cash).toBe(s.cash - 120_000);
+    expect(a.cash).toBe(s.cash - 120_000 * SCALE);
     expect(abandonContract(a, id).ok).toBe(false);
   });
 
@@ -772,13 +792,13 @@ describe('lot 5 : contrats, marketing et salons', () => {
   it('un mauvais produit très attendu fait perdre des fans', () => {
     const base = buildPc(newGame(), 'Atlas');
     const id = devProduct(base)!.id;
-    const s = { ...base, fans: 1000, milestones: [{ id: 'premier-produit', week: 1 }], products: base.products.map((p) => (p.id === id ? { ...p, hype: 50, score: 4 } : p)) };
+    const s = { ...base, fans: 1000 * SCALE, milestones: [{ id: 'premier-produit', week: 1 }], products: base.products.map((p) => (p.id === id ? { ...p, hype: 50, score: 4 } : p)) };
     const r = releaseProduct(s, id, 'juste');
     expect(r.ok && r.message).toContain('Déception');
-    // +48 fans à la sortie (note 4), −500 de déception.
-    expect(ok(r).fans).toBe(548);
+    // +48 fans à la sortie (note 4), −500 de déception (×SCALE depuis le lot 29).
+    expect(ok(r).fans).toBe(548 * SCALE);
     const fine = { ...s, products: s.products.map((p) => (p.id === id ? { ...p, score: 7 } : p)) };
-    expect(ok(releaseProduct(fine, id, 'juste')).fans).toBe(1000 + 147);
+    expect(ok(releaseProduct(fine, id, 'juste')).fans).toBe((1000 + 147) * SCALE);
   });
 
   it('les salons suivent leurs dates', async () => {
@@ -815,7 +835,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     s = ok(startProduct(s, 'calc', 'bureau', 'Abaque'));
     const fans = s.fans;
     s = ticks(s, WEEKS_PER_YEAR + 2 - s.week);
-    expect(s.fans).toBe(fans + 40);
+    expect(s.fans).toBe(fans + 40 * SCALE);
     expect(devProduct(s)!.hype).toBe(10);
     expect(s.shows[0].done).toBe(true);
     expect(validateSave(makeSave(s, 1)).ok).toBe(true);
@@ -828,7 +848,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const base = buildPc(newGame(), 'Atlas');
     let s = ok(releaseProduct(base, devProduct(base)!.id, 'juste'));
     s = ok(acceptContract(s, contractOffers(s)[0].id));
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 5;
     old.world.version = 5;
     delete old.world.rivals;
@@ -839,7 +859,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(14);
+    expect(v.save.world.version).toBe(15);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -985,7 +1005,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(14);
+    expect(g.version).toBe(15);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -994,7 +1014,7 @@ describe('lot 7 : carrière', () => {
   it('relit une sauvegarde 0.15 (version 6) : jalons déjà atteints marqués, sans récompense', () => {
     const b = buildPc(newGame(), 'Atlas');
     const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 6;
     old.world.version = 6;
     delete old.world.milestones;
@@ -1002,12 +1022,12 @@ describe('lot 7 : carrière', () => {
     delete old.world.bought;
     old.world.inbox = old.world.inbox.filter((i: { kind: string }) => i.kind !== 'milestone');
     old.world.ledger = old.world.ledger.filter((e: { id: string }) => !e.id.startsWith('ms:'));
-    old.world.cash = old.world.ledger.reduce((a: number, e: { amount: number }) => a + e.amount, START_CASH);
+    old.world.cash = old.world.ledger.reduce((a: number, e: { amount: number }) => a + e.amount, START_CASH / SCALE); // échelle d'avant le lot 29
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(14);
+    expect(w.version).toBe(15);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1044,8 +1064,8 @@ describe('lot 7 : carrière', () => {
   it('plusieurs jalons la même semaine : récompenses uniques, 3 nouvelles au plus', async () => {
     const { milestoneNews } = await import('../src/game/engine');
     const g = createGame();
-    const gift = { id: 'test:don', week: 1, amount: 200_000_000, kind: 'vente' as const, label: 'Don' };
-    const s = ok(tick({ ...g, ledger: [...g.ledger, gift], cash: g.cash + gift.amount, fans: 20_000 }));
+    const gift = { id: 'test:don', week: 1, amount: 200_000_000 * SCALE, kind: 'vente' as const, label: 'Don' };
+    const s = ok(tick({ ...g, ledger: [...g.ledger, gift], cash: g.cash + gift.amount, fans: 20_000 * SCALE }));
     const ids = s.milestones.map((m) => m.id);
     expect(ids).toEqual(expect.arrayContaining(['cash-100k', 'cash-1m', 'fans-10k']));
     expect(s.ledger.filter((e) => e.id === 'ms:fans-10k')).toHaveLength(1);
@@ -1057,10 +1077,11 @@ describe('lot 7 : carrière', () => {
 
   it('progression et prochain jalon', async () => {
     const { milestoneProgress, nextMilestone } = await import('../src/game/engine');
-    expect(milestoneProgress(newGame(), 'cash-1m')).toEqual({ value: START_CASH, target: 100_000_000 });
+    expect(milestoneProgress(newGame(), 'cash-1m')).toEqual({ value: START_CASH, target: 100_000_000 * SCALE });
     expect(nextMilestone(newGame())).not.toBeNull();
   });
-  const rich = (g: GameState, amount: number): GameState => {
+  const rich = (g: GameState, amount0: number): GameState => {
+    const amount = amount0 * SCALE; // lot 29 : montants des tests à l'ancienne échelle
     const gift = { id: `test:don:${amount}`, week: g.week, amount, kind: 'vente' as const, label: 'Don' };
     return { ...g, ledger: [...g.ledger, gift], cash: g.cash + amount };
   };
@@ -1105,7 +1126,7 @@ describe('lot 7 : carrière', () => {
     const { buyInvestment } = await import('../src/game/engine');
     const g = createGame();
     const price = (await import('../src/content/career')).INVESTMENTS.find((i) => i.id === 'bureau-etudes')!.price;
-    const s = ok(buyInvestment(rich({ ...g, location: 'atelier' }, price - g.cash + 1), 'bureau-etudes'));
+    const s = ok(buyInvestment(rich({ ...g, location: 'atelier' }, (price - g.cash) / SCALE + 1), 'bureau-etudes'));
     const t = ticks(s, 30);
     expect(t.cash).toBeLessThan(0);
     expect(validateSave(makeSave(t, 1)).ok).toBe(true);
@@ -1209,7 +1230,7 @@ describe('lot 8 : atelier', () => {
   });
 
   it('nom d’entreprise : par défaut ou choisi à la création', () => {
-    expect(createGame().version).toBe(14);
+    expect(createGame().version).toBe(15);
     expect(createGame().companyName).toBe('Mon entreprise');
     expect(createGame('Atari').companyName).toBe('Atari');
   });
@@ -1218,7 +1239,7 @@ describe('lot 8 : atelier', () => {
   function v7Save() {
     const b = buildPc(newGame(), 'Atlas', ['cpu2', 'ram2', 'mb2'], []);
     const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 7;
     old.world.version = 7;
     delete old.world.companyName;
@@ -1234,7 +1255,7 @@ describe('lot 8 : atelier', () => {
     const v = validateSave(v7Save());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(14);
+    expect(v.save.world.version).toBe(15);
     expect(v.save.world.companyName).toBe('Mon entreprise');
     expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
   });
@@ -1450,20 +1471,20 @@ describe('lot 11 : générations', () => {
 
   it('nouvelle partie en version 9 ; un produit neuf n’est ni soldé ni successeur', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(14);
+    expect(n.version).toBe(15);
     expect(n.products[0].discount).toBe(0);
     expect(n.products[0].prev).toBeNull();
   });
 
   it('relit une sauvegarde 0.19 (version 8) : discount 0, prev null, chiffres inchangés', () => {
     const w = released();
-    const old = JSON.parse(JSON.stringify(w)) as Record<string, unknown>;
+    const old = JSON.parse(JSON.stringify(oldScale(w))) as Record<string, unknown>;
     old.version = 8;
     old.products = (old.products as Record<string, unknown>[]).map(({ discount: _d, prev: _p, ...rest }) => rest);
     const v = validateSave({ ...makeSave(w, 1), version: 8, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(14);
+    expect(v.save.world.version).toBe(15);
     expect(v.save.world.products[0]).toMatchObject({ discount: 0, prev: null, unitPrice: w.products[0].unitPrice });
     expect(v.save.world.cash).toBe(w.cash);
   });
@@ -1616,7 +1637,7 @@ describe('lot 11 : générations', () => {
 describe('lot 12 : événements du marché', () => {
   it('nouvelle partie en version 10, sans événement ; un produit neuf n’a pas de défaut', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(14);
+    expect(n.version).toBe(15);
     expect(n.events).toEqual([]);
     expect(n.lastEventYear).toBe(n.startYear - 1);
     expect(n.products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
@@ -1625,7 +1646,7 @@ describe('lot 12 : événements du marché', () => {
   it('relit une sauvegarde 0.20 (version 9) : aucun événement, année marquée tirée, chiffres inchangés', () => {
     const w = released();
     const at = { ...w, week: (1988 - 1970) * WEEKS_PER_YEAR + 10 };
-    const old = JSON.parse(JSON.stringify(at)) as Record<string, unknown>;
+    const old = JSON.parse(JSON.stringify(oldScale(at))) as Record<string, unknown>;
     old.version = 9;
     delete old.events;
     delete old.lastEventYear;
@@ -1633,7 +1654,7 @@ describe('lot 12 : événements du marché', () => {
     const v = validateSave({ ...makeSave(at, 1), version: 9, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world).toMatchObject({ version: 14, events: [], subsidiaries: [], routes: [], lastEventYear: 1988, cash: w.cash });
+    expect(v.save.world).toMatchObject({ version: 15, events: [], subsidiaries: [], routes: [], lastEventYear: 1988, cash: w.cash });
     expect(v.save.world.products[0]).toMatchObject({ flaw: 'none', flawWeek: null, unitCost: w.products[0].unitCost });
   });
 
@@ -1708,7 +1729,7 @@ describe('lot 12 : événements du marché', () => {
   });
 
   it('krach : l’architecture ciblée vend environ moitié moins, les autres pas', () => {
-    const w = { ...released(), fans: 6000 };
+    const w = { ...released(), fans: 6000 * SCALE };
     const crash = (target: string) => ({ ...w, events: [ev('market', target, 0.5)] }) as GameState;
     const units = (s: GameState) => productTotals(ticks(s, 10).products[0]).units;
     const base = units(w);
@@ -2073,9 +2094,9 @@ describe('lot 15 : corrections après relecture', () => {
 });
 
 describe('lot 16 : campus', () => {
-  const gift = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: 'test:capital', week: s.week, amount, kind: 'vente', label: 'Capital de test' }] });
+  const gift = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount * SCALE, ledger: [...s.ledger, { id: 'test:capital', week: s.week, amount: amount * SCALE, kind: 'vente', label: 'Capital de test' }] });
   const usineRich = (): GameState => {
-    let s = gift({ ...newGame(), fans: 1_000_000 }, 10_000_000_000);
+    let s = gift({ ...newGame(), fans: 1_000_000 * SCALE }, 10_000_000_000);
     s = ok(moveTo(s, 'atelier'));
     return ok(moveTo(s, 'usine'));
   };
@@ -2110,9 +2131,9 @@ describe('lot 16 : campus', () => {
 });
 
 describe('lot 16 : filiales', () => {
-  const gift = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: `test:capital:${s.week}`, week: s.week, amount, kind: 'vente', label: 'Capital de test' }] });
+  const gift = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount * SCALE, ledger: [...s.ledger, { id: `test:capital:${s.week}`, week: s.week, amount: amount * SCALE, kind: 'vente', label: 'Capital de test' }] });
   const usineIn = (year: number): GameState => {
-    let s = gift({ ...newGame(), fans: 1_000_000 }, 50_000_000_000);
+    let s = gift({ ...newGame(), fans: 1_000_000 * SCALE }, 50_000_000_000);
     s = ok(moveTo(s, 'atelier'));
     s = ok(moveTo(s, 'usine'));
     return { ...s, week: (year - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: year, rivals: [], inbox: [] };
@@ -2123,7 +2144,7 @@ describe('lot 16 : filiales', () => {
   it('prix de rachat : au moins 20 M€', () => {
     const s = lived(1990);
     expect(acquirePrice(s, 'ibn')).toBeGreaterThanOrEqual(SUB.min);
-    expect(SUB.min).toBe(2_000_000_000);
+    expect(SUB.min).toBe(2_000_000_000 * SCALE);
   });
 
   it('rachat : débit, filiale, fans ; pas deux fois ; pas sans argent ; pas avant l’usine', () => {
@@ -2183,8 +2204,8 @@ describe('lot 16 : filiales', () => {
 
   it('sauvegarde : v10 → v11 avec subsidiaries vide, validation des filiales', () => {
     const s = newGame();
-    expect(s.version).toBe(14);
-    const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    expect(s.version).toBe(15);
+    const old = JSON.parse(JSON.stringify({ ...makeSave(s, 1), world: oldScale(s) }));
     old.version = 10;
     old.world.version = 10;
     delete old.world.subsidiaries;
@@ -2205,7 +2226,7 @@ describe('lot 16 : filiales', () => {
 });
 
 describe('lot 17 : jauges', () => {
-  const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans, cash: s.cash + cash, ledger: [...s.ledger, { id: `j${s.ledger.length}`, week: s.week, amount: cash, kind: 'vente' as const, label: 'test' }] });
+  const gift = (s: GameState, cash: number, fans: number): GameState => ({ ...s, fans: s.fans + fans * SCALE, cash: s.cash + cash * SCALE, ledger: [...s.ledger, { id: `j${s.ledger.length}`, week: s.week, amount: cash * SCALE, kind: 'vente' as const, label: 'test' }] });
   /** Atelier, 2 employés, un PC lancé, conception finie : prêt pour le choix des composants. */
   const ready = (): { s: GameState; id: string } => {
     let s = ok(moveTo(gift(newGame(), 20_000_000, 2_000), 'atelier'));
@@ -2280,7 +2301,7 @@ describe('lot 18 : nouveaux produits', () => {
   type NewId = keyof typeof NEW;
   const IDS = Object.keys(NEW) as NewId[];
   /** Partie à une année et un lieu donnés, riche en fans et en points de recherche. */
-  const at = (year: number, location: GameState['location'], fans = 1_000_000): GameState => ({ ...createGame(), startYear: year, lastEventYear: year - 1, location, fans, rp: 100_000 });
+  const at = (year: number, location: GameState['location'], fans = 1_000_000 * SCALE): GameState => ({ ...createGame(), startYear: year, lastEventYear: year - 1, location, fans, rp: 100_000 });
 
   it('chaque nouveau produit apparaît à son année, avec son lieu', () => {
     for (const id of IDS) {
@@ -2305,7 +2326,7 @@ describe('lot 18 : nouveaux produits', () => {
   it('chaque nouveau produit se développe de bout en bout', () => {
     for (const id of IDS) {
       let s = at(NEW[id].year, 'campus');
-      s = { ...s, cash: s.cash + 50_000_000, ledger: [...s.ledger, { id: `don:${id}`, week: 1, amount: 50_000_000, kind: 'vente' as const, label: 'test' }] };
+      s = { ...s, cash: s.cash + 50_000_000 * SCALE, ledger: [...s.ledger, { id: `don:${id}`, week: 1, amount: 50_000_000 * SCALE, kind: 'vente' as const, label: 'test' }] };
       if (!s.archs.includes(id as never)) s = ok(research(s, `arch:${id}`));
       s = ok(startProduct(s, id as never, 'joueurs', `Test ${id}`));
       const pid = devProduct(s)!.id;
@@ -2429,10 +2450,10 @@ describe('lot 19 : scène intérieure', () => {
   });
 
   it('cartons et camion selon les ventes', () => {
-    expect([0, 1, 99, 100, 999, 1000].map(cartonsFor)).toEqual([0, 1, 1, 2, 2, 3]);
+    expect([0, 1, 99 * SCALE, 100 * SCALE, 999 * SCALE, 1000 * SCALE].map(cartonsFor)).toEqual([0, 1, 1, 2, 2, 3]); // lot 29 : seuils ×SCALE
     const s = buildPc(base('usine'), 'Flux');
     const p = s.products[s.products.length - 1];
-    const sold: GameState = { ...s, products: s.products.map((x) => (x.id === p.id ? { ...x, status: 'market' as const, history: [{ week: s.week - 1, units: 150, revenue: 0, cost: 0, rivals: 1 }] } : x)) };
+    const sold: GameState = { ...s, products: s.products.map((x) => (x.id === p.id ? { ...x, status: 'market' as const, history: [{ week: s.week - 1, units: 150 * SCALE, revenue: 0, cost: 0, rivals: 1 }] } : x)) };
     expect(sceneOf(sold).flow!.cartons).toBe(2);
     expect(sceneOf(sold).flow!.shipping).toBe(true);
     const none: GameState = { ...sold, products: sold.products.map((x) => ({ ...x, history: [] })) };
@@ -2602,7 +2623,7 @@ describe('correctif lot 21 : la courbe du marché suit l’année du calendrier'
     let s = buildPc(newGame(), 'Atlas');
     const id = devProduct(s)!.id;
     s = ok(releaseProduct(s, id, 'juste'));
-    s = { ...s, fans: 1_000_000, rivals: [], events: [] };
+    s = { ...s, fans: 1_000_000 * SCALE, rivals: [], events: [] };
     const sold = (year: number) => {
       const w = { ...s, startYear: year - dateOfYear(s.week) + 1, lastEventYear: 3000 };
       const n = ticks(w, 8);
@@ -2621,12 +2642,12 @@ function dateOfYear(week: number): number {
 
 describe('lot 22 : logistique', () => {
   const money = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: `test:log:${s.ledger.length}`, week: s.week, amount, kind: 'vente' as const, label: 'test' }] });
-  const at = (loc: GameState['location'], fans = 100_000, cash = 5_000_000_000): GameState => money({ ...newGame(), location: loc, fans }, cash);
+  const at = (loc: GameState['location'], fans = 100_000 * SCALE, cash = 5_000_000_000 * SCALE): GameState => money({ ...newGame(), location: loc, fans }, cash);
 
   it('conditions : usine pour le camion, fans pour le bateau, campus pour l’avion', () => {
     expect(routeLock(at('atelier'), 'camion')).toBe('Il faut l’usine.');
     expect(routeLock(at('usine'), 'camion')).toBeNull();
-    expect(routeLock(at('usine', 10_000), 'bateau')).toBe(`Il faut ${(50_000).toLocaleString('fr-FR')} fans.`);
+    expect(routeLock(at('usine', 10_000 * SCALE), 'bateau')).toBe(`Il faut ${(50_000 * SCALE).toLocaleString('fr-FR')} fans.`);
     expect(routeLock(at('usine'), 'avion')).toBe('Il faut le campus.');
     expect(routeLock(at('campus'), 'avion')).toBeNull();
     expect(openRoute(at('usine', 100_000, 0), 'camion').ok).toBe(false);
@@ -2636,7 +2657,7 @@ describe('lot 22 : logistique', () => {
     const s0 = at('usine');
     const s = ok(openRoute(s0, 'camion'));
     expect(s.routes).toEqual(['camion']);
-    expect(s.cash).toBe(s0.cash - 20_000_000);
+    expect(s.cash).toBe(s0.cash - 20_000_000 * SCALE);
     expect(s.ledger.filter((e) => e.id.startsWith('route:camion')).length).toBe(1);
     expect(sum(s)).toBe(s.cash);
     expect(openRoute(s, 'camion').ok).toBe(false);
@@ -2644,9 +2665,9 @@ describe('lot 22 : logistique', () => {
 
   it('entretien chaque semaine et fermeture sans remboursement', () => {
     let s = ok(openRoute(at('usine'), 'camion'));
-    expect(routesUpkeep(s)).toBe(500_000);
+    expect(routesUpkeep(s)).toBe(500_000 * SCALE);
     const t = ok(tick(s));
-    expect(t.ledger.some((e) => e.id === `w${s.week}:logistique` && e.amount === -500_000)).toBe(true);
+    expect(t.ledger.some((e) => e.id === `w${s.week}:logistique` && e.amount === -500_000 * SCALE)).toBe(true);
     s = ok(closeRoute(t, 'camion'));
     expect(s.routes).toEqual([]);
     expect(routesUpkeep(s)).toBe(0);
@@ -2667,7 +2688,7 @@ describe('lot 22 : logistique', () => {
   });
 
   it('une route fait vendre plus', () => {
-    let s = buildPc(money({ ...newGame(), location: 'usine', fans: 100_000 }, 500_000_000), 'Atlas');
+    let s = buildPc(money({ ...newGame(), location: 'usine', fans: 100_000 * SCALE }, 500_000_000 * SCALE), 'Atlas');
     const id = devProduct(s)!.id;
     s = ok(releaseProduct(s, id, 'juste'));
     const units = (w: GameState) => ticks(w, 8).products.find((p) => p.id === id)!.history.reduce((t, h) => t + h.units, 0);
@@ -2678,7 +2699,7 @@ describe('lot 22 : logistique', () => {
     const s = ok(openRoute(at('usine'), 'camion'));
     const v = validateSave(JSON.parse(JSON.stringify(makeSave(s, 1))));
     expect(v.ok).toBe(true);
-    const old = JSON.parse(JSON.stringify(makeSave(at('usine'), 1)));
+    const old = JSON.parse(JSON.stringify({ ...makeSave(at('usine'), 1), world: oldScale(at('usine')) }));
     old.version = 11;
     old.world.version = 11;
     delete old.world.routes;
@@ -2696,7 +2717,7 @@ describe('lot 22 : logistique', () => {
 describe('lot 23 : recherches', () => {
   const money = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: `test:r23:${s.ledger.length}`, week: s.week, amount, kind: 'vente' as const, label: 'test' }] });
   const learn = (s: GameState, ...ids: string[]): GameState => ({ ...s, researched: [...s.researched, ...ids.map((i) => `up:${i}`)] });
-  const usine = (): GameState => money({ ...newGame(), location: 'usine', fans: 100_000, startYear: 2012, lastEventYear: 2011 }, 5_000_000_000);
+  const usine = (): GameState => money({ ...newGame(), location: 'usine', fans: 100_000 * SCALE, startYear: 2012, lastEventYear: 2011 }, 5_000_000_000 * SCALE);
 
   it('bonus ignore les améliorations ciblées ; bonusFor les additionne par cible', () => {
     const s = learn(newGame(), 'moteur3d', 'ergonomie', 'etude-joueurs');
@@ -2794,12 +2815,11 @@ describe('lot 24 : usine séparée et véhicules', () => {
 });
 
 describe('lot 25 : nouveau produit', () => {
-  const rich = (s: GameState, cash: number, fans: number): GameState => ({
-    ...s,
-    fans,
-    cash: s.cash + cash,
-    ledger: [...s.ledger, { id: `cadeau${s.ledger.length}`, week: 1, amount: cash, kind: 'vente' as const, label: 'test' }],
-  });
+  // Lot 29 : les montants et fans des tests sont écrits à l'ancienne échelle, multipliés ici par SCALE.
+  const rich = (s: GameState, cash0: number, fans0: number): GameState => {
+    const cash = cash0 * SCALE;
+    return { ...s, fans: fans0 * SCALE, cash: s.cash + cash, ledger: [...s.ledger, { id: `cadeau${s.ledger.length}`, week: 1, amount: cash, kind: 'vente' as const, label: 'test' }] };
+  };
   it('forme Portable de la console : cachée, reconnue, refusée, pas préremplie', async () => {
     const { styleOf } = await import('../src/content/hardware');
     const { moveTo, research, styleOptions } = await import('../src/game/engine');
@@ -2844,20 +2864,20 @@ describe('lot 25 : nouveau produit', () => {
 
 describe('lot 26 : fans et ventes', () => {
   it('nouvelle partie à jour, produit neuf à 0 unité fan', () => {
-    expect(createGame().version).toBe(14);
+    expect(createGame().version).toBe(15);
     const n = ok(startProduct(newGame(), 'calc', 'bureau', 'Calc'));
     expect(devProduct(n)!.fanUnits).toBe(0);
   });
 
   it('sauvegarde v12 migrée : fanUnits à 0', () => {
     const w = released();
-    const old = JSON.parse(JSON.stringify(w)) as Record<string, unknown>;
+    const old = JSON.parse(JSON.stringify(oldScale(w))) as Record<string, unknown>;
     old.version = 12;
     old.products = (old.products as Record<string, unknown>[]).map(({ fanUnits: _f, ...rest }) => rest);
     const v = validateSave({ ...makeSave(w, 1), version: 12, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(14);
+    expect(v.save.world.version).toBe(15);
     expect(v.save.world.products[0].fanUnits).toBe(0);
     expect(tick(v.save.world).ok).toBe(true);
   });
@@ -2898,13 +2918,13 @@ describe('lot 26 : fans et ventes', () => {
       s = ticks(s, 4);
       return s.products.find((p) => p.id === id)!.history.slice(0, 4).reduce((t, h) => t + h.units, 0);
     };
-    expect(launch(100_000)).toBeGreaterThanOrEqual(1.2 * launch(50_000));
+    expect(launch(100_000 * SCALE)).toBeGreaterThanOrEqual(1.2 * launch(50_000 * SCALE));
   });
 
   it('les acheteurs fans ne créent pas de fans', () => {
     const b = buildPc(newGame(), 'Atlas');
     const id = devProduct(b)!.id;
-    let s = ok(releaseProduct({ ...b, fans: 100_000 }, id, 'juste'));
+    let s = ok(releaseProduct({ ...b, fans: 100_000 * SCALE }, id, 'juste'));
     s = { ...s, products: s.products.map((p) => (p.id === id ? { ...p, score: 9 } : p)) };
     const before = s.products.find((p) => p.id === id)!.fansGained;
     s = ticks(s, 4);
@@ -2918,8 +2938,8 @@ describe('lot 26 : fans et ventes', () => {
   it('bilan : dont X achetées par tes fans', () => {
     const b = buildPc(newGame(), 'Atlas');
     const id = devProduct(b)!.id;
-    let s = ok(releaseProduct({ ...b, fans: 100_000 }, id, 'juste'));
-    s = { ...s, fans: 100_000, products: s.products.map((p) => (p.id === id ? { ...p, score: 8 } : p)) };
+    let s = ok(releaseProduct({ ...b, fans: 100_000 * SCALE }, id, 'juste'));
+    s = { ...s, fans: 100_000 * SCALE, products: s.products.map((p) => (p.id === id ? { ...p, score: 8 } : p)) };
     s = ticks(s, SALES_CURVE.length + 1);
     const p = s.products.find((x) => x.id === id)!;
     const report = s.inbox.find((i) => i.kind === 'report' && i.ref === id)!;
@@ -2947,17 +2967,17 @@ describe('lot 27 : réglage des composants', () => {
 
   it('sauvegarde v13 migrée vers les réglages', () => {
     const w = released();
-    const old = JSON.parse(JSON.stringify(w)) as Record<string, unknown>;
+    const old = JSON.parse(JSON.stringify(oldScale(w))) as Record<string, unknown>;
     old.version = 13;
     old.products = (old.products as Record<string, unknown>[]).map(({ tune: _t, ...rest }) => ({ ...rest, effort: [3, 1, 2, 2, 0, 4] }));
     const v = validateSave({ ...makeSave(w, 1), version: 13, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(14);
+    expect(v.save.world.version).toBe(15);
     expect(v.save.world.products[0].tune).toEqual(['perf', 'eco', 'normal', 'normal', 'eco', 'perf']);
     expect('effort' in v.save.world.products[0]).toBe(false);
     const dev = ok(startProduct(newGame(), 'calc', 'bureau', 'Calc'));
-    const o2 = JSON.parse(JSON.stringify(dev)) as Record<string, unknown>;
+    const o2 = JSON.parse(JSON.stringify(oldScale(dev))) as Record<string, unknown>;
     o2.version = 13;
     o2.products = (o2.products as Record<string, unknown>[]).map(({ tune: _t, ...rest }) => ({ ...rest, effort: null }));
     const v2 = validateSave({ ...makeSave(dev, 1), version: 13, world: o2 });
@@ -3098,3 +3118,51 @@ describe('lot 28 : Carrière lisible', () => {
     expect(shortEur(-150_000_000)).toBe(`−1,5${sp}M€`);
   });
 });
+
+describe('lot 29 : échelle ×100', () => {
+  it('départ, loyer, lieux, bonus des fans et jalons à l’échelle', async () => {
+    const H = await import('../src/content/hardware');
+    const { fanBoost } = await import('../src/game/engine');
+    const { MILESTONES } = await import('../src/content/career');
+    expect(H.SCALE).toBe(100);
+    expect(H.START_CASH).toBe(150_000_000);
+    expect(H.WEEKLY_COST).toBe(3_000_000);
+    expect(H.LOCATIONS.find((l) => l.id === 'campus')).toMatchObject({ price: 450_000_000_000, fans: 22_000_000, rent: 600_000_000 });
+    expect(H.ARCHS.find((a) => a.id === 'pc')).toMatchObject({ market: 400 });
+    expect(fanBoost(600_000)).toBeCloseTo(3 + FAN.boost * Math.log10(2), 10);
+    expect(MILESTONES.find((m) => m.id === 'fans-1m')).toMatchObject({ label: '100 millions de fans', target: 100_000_000 });
+    expect(MILESTONES.find((m) => m.id === 'cash-100m')).toMatchObject({ label: '10 Md€ en caisse', target: 1_000_000_000_000 });
+  });
+
+  it('sauvegarde v14 mise à l’échelle', () => {
+    let w = released();
+    w = ticks(w, 3);
+    w = { ...w, subsidiaries: [{ company: 'ibn', week: 1, price: 2_000_000_000 * SCALE }] };
+    const old = oldScale(w) as unknown as Record<string, unknown>;
+    old.version = 14;
+    const v = validateSave({ ...makeSave(w, 1), version: 14, world: old });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const n = v.save.world;
+    expect(n.version).toBe(15);
+    expect(n.cash).toBe(w.cash);
+    expect(n.fans).toBe(w.fans);
+    expect(n.ledger.map((e) => e.amount)).toEqual(w.ledger.map((e) => e.amount));
+    expect(n.products[0].history).toEqual(w.products[0].history);
+    expect(n.products[0].fansGained).toBe(w.products[0].fansGained);
+    expect(n.contracts.map((c) => c.pay)).toEqual(w.contracts.map((c) => c.pay));
+    expect(n.subsidiaries[0].price).toBe(2_000_000_000 * SCALE);
+    expect(n.cash).toBe(START_CASH + n.ledger.reduce((a, e) => a + e.amount, 0));
+  });
+
+  it('le Siège demande toujours 10 millions de fans (seuil à l’échelle)', async () => {
+    const { INVESTMENTS } = await import('../src/content/career');
+    const { investmentLock } = await import('../src/game/engine');
+    const siege = INVESTMENTS.find((i) => i.id === 'siege')!;
+    expect(siege.fans).toBe(100_000 * SCALE);
+    const s = { ...newGame(), location: 'usine' as const, cash: siege.price * 2 };
+    expect(investmentLock({ ...s, fans: 100_000 * SCALE - 1 }, siege)).not.toBeNull();
+    expect(investmentLock({ ...s, fans: 100_000 * SCALE }, siege)).toBeNull();
+  });
+});
+

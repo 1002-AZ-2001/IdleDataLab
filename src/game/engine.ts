@@ -1295,10 +1295,10 @@ function priceDemand(q: Product): number {
   return demand * (DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1);
 }
 
-/** Bonus de ventes des fans (lot 26) : ×3 à 6 000 fans comme avant, puis une pente douce sans plafond. */
+/** Bonus de ventes des fans (lot 26) : ×3 à FAN.ref fans (600 000 depuis le lot 29), puis une pente douce sans plafond. */
 export function fanBoost(fans: number): number {
   const f = Math.max(0, fans);
-  return 1 + 2 * Math.min(1, f / 6000) + FAN.boost * Math.log10(1 + f / 6000);
+  return 1 + 2 * Math.min(1, f / FAN.ref) + FAN.boost * Math.log10(1 + f / FAN.ref);
 }
 
 /** Unités achetées par les fans pendant les 4 premières semaines d'un produit (lot 26). */

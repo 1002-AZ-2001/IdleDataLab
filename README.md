@@ -4,7 +4,7 @@ Jeu de gestion en solo et en français : pars d'un garage, conçois du hardware 
 
 ## Comment jouer
 
-Tu démarres seul dans un garage en 1970, avec 15 000 €. Le loyer et ton salaire coûtent 300 € par semaine. Le jeu s'ouvre directement sur le garage.
+Tu démarres seul dans un garage en 1970, avec 1,5 M€. Le loyer et ton salaire coûtent 30 000 € par semaine. Depuis la version 0.38, tout le jeu est à une échelle réaliste : tes produits se vendent par milliers ou par centaines de milliers d'unités, et les dépenses suivent. Le jeu s'ouvre directement sur le garage.
 
 **La scène** : le garage, puis l'atelier, l'usine et le campus, s'affichent en 3D low-poly. Fais glisser la souris ou le doigt pour tourner la pièce (jusqu'à 45° de chaque côté), et utilise la molette ou le pincement pour zoomer. Clique sur le bureau, l'établi ou le mur des produits, ou atteins-les au clavier (Tab, puis Entrée). Si ton système n'affiche pas la 3D, ou si tu décoches « Scène en 3D » dans **Partie**, la scène reste en 2D, avec les mêmes informations. Chaque employé a son poste : établi électronique pour les ingénieurs plutôt Technique, table à dessin pour ceux plutôt Design, paillasse de labo pour les chercheurs. Le décor suit l'époque : écrans verts, puis cathodiques couleur, puis plats dès 2004, et téléphone, affiche et plantes changent aussi. À l'usine et au campus, la fabrication a son propre bâtiment, derrière à droite des bureaux. Elle se lit de gauche à droite : réception des composants, chaîne, banc de test, emballage, puis quai. Devant l'usine, les routes d'export ouvertes se voient : semi-remorque, conteneurs, avion-cargo. Un camion attend au quai quand tes produits se vendent, et le nombre de cartons suit les ventes de la semaine. Autour de la pièce, l'extérieur grandit avec l'entreprise : une voiture par membre de l'équipe sur le parking, un drapeau par filiale dans la cour, un kiosque pour le réseau de boutiques. Derrière les murs apparaissent les annexes (bureau d'études, laboratoire R&D, centre de design), le musée et la tour du siège, puis au campus les bureaux et la cafétéria. Avec l'usine automatisée, la chaîne a deux bras robotisés de plus.
 
@@ -37,12 +37,12 @@ La note dépend de la qualité (Technique + Design face à ce que le marché att
 
 | Lieu | Prix | Fans requis | Loyer | Postes | Ce que ça change |
 | --- | --- | --- | --- | --- | --- |
-| Garage | — | — | 300 €/sem | 0 | Le fondateur, seul. |
-| Atelier | 50 000 € | 2 000 | 800 €/sem | 4 | Recrutement d'une équipe. |
-| Usine | 300 000 € | 25 000 | 3 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
-| Campus | 45 M€ | 220 000 | 60 000 €/sem | 16 | 3 produits en parallèle, fabrication robotisée −30 %. |
+| Garage | — | — | 30 000 €/sem | 0 | Le fondateur, seul. |
+| Atelier | 5 M€ | 200 000 | 80 000 €/sem | 4 | Recrutement d'une équipe. |
+| Usine | 30 M€ | 2 500 000 | 300 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
+| Campus | 4,5 Md€ | 22 000 000 | 6 M€/sem | 16 | 3 produits en parallèle, fabrication robotisée −30 %. |
 
-Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (50 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
+Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (5 000 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
 
 Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1,5 fois plus de temps et coûtent plus cher, mais visent de gros marchés ou des machines très chères.
 
@@ -59,7 +59,7 @@ Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1
 
 **La logistique** (onglet Entreprise) : ouvre des routes d'export pour vendre plus. Les bonus s'additionnent :
 - camion vers les pays voisins : +10 %, dès l'usine ;
-- bateau vers les autres continents : +15 % à partir de la 6e semaine de vente, avec 50 000 fans ;
+- bateau vers les autres continents : +15 % à partir de la 6e semaine de vente, avec 5 millions de fans ;
 - fret aérien : +12 %, au campus.
 
 Chaque route se paie une fois, puis chaque semaine. Fermée, elle ne coûte plus rien, mais la rouvrir coûte de nouveau sa mise en place.
@@ -77,19 +77,19 @@ Chaque route se paie une fois, puis chaque semaine. Fermée, elle ne coûte plus
 | Architecture | Apparaît en | Fans requis | Recherche | Lieu |
 | --- | --- | --- | --- | --- |
 | Calculatrice | 1970 | — | offerte | garage |
-| Serveur | 1970 | 400 | 25 | garage |
-| Console | 1972 | 10 000 | 150 | usine |
-| OS | 1974 | 1 500 | 50 | garage |
+| Serveur | 1970 | 40 000 | 25 | garage |
+| Console | 1972 | 1 000 000 | 150 | usine |
+| OS | 1974 | 150 000 | 50 | garage |
 | Micro-ordinateur | 1975 | — | offerte | garage |
-| Supercalculateur | 1976 | 10 000 | 200 | usine |
-| Portable | 1981 | 3 000 | 80 | garage |
-| Smartphone | 2007 | 20 000 | 250 | usine |
-| Console portable | 1989 | 8 000 | 120 | usine |
-| Appareil photo numérique | 1995 | 5 000 | 90 | atelier |
-| Baladeur numérique | 2001 | 10 000 | 100 | atelier |
-| Tablette | 2010 | 25 000 | 200 | usine |
-| Montre connectée | 2013 | 30 000 | 150 | atelier |
-| Casque de réalité virtuelle | 2016 | 60 000 | 300 | campus |
+| Supercalculateur | 1976 | 1 000 000 | 200 | usine |
+| Portable | 1981 | 300 000 | 80 | garage |
+| Smartphone | 2007 | 2 000 000 | 250 | usine |
+| Console portable | 1989 | 800 000 | 120 | usine |
+| Appareil photo numérique | 1995 | 500 000 | 90 | atelier |
+| Baladeur numérique | 2001 | 1 000 000 | 100 | atelier |
+| Tablette | 2010 | 2 500 000 | 200 | usine |
+| Montre connectée | 2013 | 3 000 000 | 150 | atelier |
+| Casque de réalité virtuelle | 2016 | 6 000 000 | 300 | campus |
 
 Les composants suivent les grandes étapes réelles, sous des noms parodiques : logique TTL et mémoire à tores en 1970, Intol 4004 en 1971, Intol 8080 en 1974, Zylog Z80 en 1976, Motorala 68000 en 1979, MS-DOZ en 1981, fenêtres et souris en 1984, Lunix en 1991, Intol Pentiom en 1993… jusqu'à la Pomme M1 en 2020. Ils deviennent plus chers à fabriquer à mesure qu'ils progressent.
 
@@ -104,7 +104,7 @@ Les composants suivent les grandes étapes réelles, sous des noms parodiques : 
 | Bannières web | 1995 | +20 |
 | Réseaux sociaux | 2007 | +30 |
 
-La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie avec 100 de hype). Un produit attendu (hype 40 ou plus) mais noté sous 6 déçoit : il fait perdre 10 fans par point de hype.
+La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie avec 100 de hype). Un produit attendu (hype 40 ou plus) mais noté sous 6 déçoit : il fait perdre 1 000 fans par point de hype.
 
 **Les salons** sont annoncés 4 semaines avant : CEX chaque janvier, COMDIX chaque novembre de 1979 à 2003, E4 chaque juin de 1995 à 2021. Un stand (petit au garage, moyen à l'atelier, grand à l'usine) donne de la hype aux produits en cours et des fans.
 
@@ -116,19 +116,19 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 
 **Les événements du marché** : l'histoire de l'informatique se fait sentir. De grands événements réels arrivent à leur date : essor du micro-ordinateur (1977), krach du jeu vidéo (1983), pénurie de mémoire (1988), bulle Internet (2001), crise financière (2009), inondations qui privent le monde de disques durs (2011). Entre eux, de petits aléas tirés certaines années : un engouement ou un ralentissement sur une architecture, une pénurie sur une famille de composants. Une pénurie renchérit la fabrication de tous les produits concernés, même ceux déjà en vente. Les événements en cours sont dans l'onglet Marché (« Conjoncture »). Enfin, un produit peut cacher un défaut, découvert quelques semaines après sa sortie : « Rappeler » coûte la moitié de la fabrication des unités déjà vendues, « Ignorer » ne coûte rien mais peut tourner au scandale (fans −15 %, ventes divisées par deux). Plus la note est basse, plus le risque est grand.
 
-**La carrière** (bureau, onglet Carrière) : la partie n'a pas de fin, mais 27 jalons donnent des buts à long terme, du premier produit sorti aux 100 M€ en caisse, en passant par les fans, les parts de marché, les gammes et l'équipe. Chaque jalon rapporte une petite récompense (fans ou argent) et une nouvelle en haut de l'écran, sans arrêter le temps. L'onglet montre le prochain jalon, les jalons atteints en pastilles (date au survol) et la progression des autres.
+**La carrière** (bureau, onglet Carrière) : la partie n'a pas de fin, mais 27 jalons donnent des buts à long terme, du premier produit sorti aux 10 Md€ en caisse, en passant par les fans, les parts de marché, les gammes et l'équipe. Chaque jalon rapporte une petite récompense (fans ou argent) et une nouvelle en haut de l'écran, sans arrêter le temps. L'onglet montre le prochain jalon, les jalons atteints en pastilles (date au survol) et la progression des autres.
 
 **Les investissements de prestige** (onglet Carrière) : 7 achats chers donnent un bonus permanent, contre un entretien chaque semaine (0,1 % du prix) :
 
 | Investissement | Condition | Prix | Effet |
 | --- | --- | --- | --- |
-| Bureau d'études | atelier | 500 000 € | développement +15 % |
-| Laboratoire R&D | atelier | 800 000 € | recherche +25 % |
-| Centre de design | atelier | 600 000 € | +0,2 point sur chaque test |
-| Réseau de boutiques | usine | 1,5 M€ | ventes +15 % |
-| Usine automatisée | usine | 2,5 M€ | fabrication −15 % |
-| Siège emblématique | usine, 100 000 fans | 3 M€ | fans +20 % à chaque sortie |
-| Musée de l'informatique | usine, dès 1990 | 6 M€ | fans +30 % à chaque sortie |
+| Bureau d'études | atelier | 50 M€ | développement +15 % |
+| Laboratoire R&D | atelier | 80 M€ | recherche +25 % |
+| Centre de design | atelier | 60 M€ | +0,2 point sur chaque test |
+| Réseau de boutiques | usine | 150 M€ | ventes +15 % |
+| Usine automatisée | usine | 250 M€ | fabrication −15 % |
+| Siège emblématique | usine, 10 millions de fans | 300 M€ | fans +20 % à chaque sortie |
+| Musée de l'informatique | usine, dès 1990 | 600 M€ | fans +30 % à chaque sortie |
 
 Un investissement peut être arrêté : le bonus et l'entretien s'arrêtent, le prix n'est pas remboursé.
 

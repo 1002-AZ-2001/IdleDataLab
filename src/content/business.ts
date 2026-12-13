@@ -3,7 +3,7 @@
  * Montants de base en centimes pour 1970 ; le moteur les met à l'échelle de l'époque.
  * Noms parodiques, dates inspirées de la vraie chronologie (CES 1967, COMDEX 1979-2003, E3 1995).
  */
-import type { LocationId } from './hardware';
+import { SCALE, type LocationId } from './hardware';
 
 export interface ClientDef {
   id: string;
@@ -46,9 +46,9 @@ export interface ContractSizeDef {
 }
 
 export const CONTRACT_SIZES: ContractSizeDef[] = [
-  { id: 'petit', label: 'Petit', weeks: 4, points: 22, pay: 400_000, location: 'garage' },
-  { id: 'moyen', label: 'Moyen', weeks: 8, points: 50, pay: 1_000_000, location: 'garage' },
-  { id: 'grand', label: 'Grand', weeks: 12, points: 120, pay: 3_000_000, location: 'atelier' },
+  { id: 'petit', label: 'Petit', weeks: 4, points: 22, pay: 400_000 * SCALE, location: 'garage' },
+  { id: 'moyen', label: 'Moyen', weeks: 8, points: 50, pay: 1_000_000 * SCALE, location: 'garage' },
+  { id: 'grand', label: 'Grand', weeks: 12, points: 120, pay: 3_000_000 * SCALE, location: 'atelier' },
 ];
 
 export const CONTRACT = {
@@ -63,7 +63,7 @@ export const CONTRACT = {
   /** Points de recherche par semaine de contrat. */
   research: 2,
   /** Fans gagnés à la livraison, par taille. */
-  fans: { petit: 5, moyen: 15, grand: 40 } as Record<ContractSize, number>,
+  fans: { petit: 5 * SCALE, moyen: 15 * SCALE, grand: 40 * SCALE } as Record<ContractSize, number>,
   /** Contrats finis gardés dans la partie. */
   keep: 20,
 };
@@ -81,10 +81,10 @@ export interface CampaignDef {
 }
 
 export const CAMPAIGNS: CampaignDef[] = [
-  { id: 'presse', label: 'Presse spécialisée', year: 1970, cost: 200_000, hype: 10, blurb: 'Une page dans les revues d’électronique.' },
-  { id: 'tele', label: 'Publicité télé', year: 1980, cost: 1_500_000, hype: 25, blurb: 'Trente secondes avant le journal du soir.' },
-  { id: 'web', label: 'Bannières web', year: 1995, cost: 600_000, hype: 20, blurb: 'Des bannières sur les portails et les forums.' },
-  { id: 'social', label: 'Réseaux sociaux', year: 2007, cost: 900_000, hype: 30, blurb: 'Des influenceurs et une vidéo qui tourne partout.' },
+  { id: 'presse', label: 'Presse spécialisée', year: 1970, cost: 200_000 * SCALE, hype: 10, blurb: 'Une page dans les revues d’électronique.' },
+  { id: 'tele', label: 'Publicité télé', year: 1980, cost: 1_500_000 * SCALE, hype: 25, blurb: 'Trente secondes avant le journal du soir.' },
+  { id: 'web', label: 'Bannières web', year: 1995, cost: 600_000 * SCALE, hype: 20, blurb: 'Des bannières sur les portails et les forums.' },
+  { id: 'social', label: 'Réseaux sociaux', year: 2007, cost: 900_000 * SCALE, hype: 30, blurb: 'Des influenceurs et une vidéo qui tourne partout.' },
 ];
 
 export interface ShowDef {
@@ -118,9 +118,9 @@ export interface StandDef {
 }
 
 export const STANDS: StandDef[] = [
-  { id: 'petit', label: 'Petit stand', location: 'garage', cost: 300_000, hype: 10, fans: 40 },
-  { id: 'moyen', label: 'Stand moyen', location: 'atelier', cost: 1_500_000, hype: 25, fans: 250 },
-  { id: 'grand', label: 'Grand stand', location: 'usine', cost: 6_000_000, hype: 45, fans: 1_200 },
+  { id: 'petit', label: 'Petit stand', location: 'garage', cost: 300_000 * SCALE, hype: 10, fans: 40 * SCALE },
+  { id: 'moyen', label: 'Stand moyen', location: 'atelier', cost: 1_500_000 * SCALE, hype: 25, fans: 250 * SCALE },
+  { id: 'grand', label: 'Grand stand', location: 'usine', cost: 6_000_000 * SCALE, hype: 45, fans: 1_200 * SCALE },
 ];
 
 export const HYPE = {
@@ -134,7 +134,7 @@ export const HYPE = {
   letdownScore: 6,
   letdownHype: 40,
   /** Fans perdus par point de hype en cas de déception. */
-  letdownFans: 10,
+  letdownFans: 10 * SCALE,
   /** Semaines d'avance de l'annonce d'un salon. */
   showNotice: 4,
 };
@@ -152,7 +152,7 @@ export interface RouteDef {
   delay: number;
 }
 export const ROUTES: RouteDef[] = [
-  { id: 'camion', label: 'Export par camion', blurb: 'Tes produits partent vers les pays voisins.', location: 'usine', fans: 0, setup: 20_000_000, weekly: 500_000, bonus: 0.1, delay: 0 },
-  { id: 'bateau', label: 'Export par bateau', blurb: 'Des conteneurs vers les autres continents : lent, mais de gros volumes.', location: 'usine', fans: 50_000, setup: 200_000_000, weekly: 2_500_000, bonus: 0.15, delay: 6 },
-  { id: 'avion', label: 'Fret aérien', blurb: 'Tes produits dans le monde entier dès leur sortie.', location: 'campus', fans: 0, setup: 1_000_000_000, weekly: 6_000_000, bonus: 0.12, delay: 0 },
+  { id: 'camion', label: 'Export par camion', blurb: 'Tes produits partent vers les pays voisins.', location: 'usine', fans: 0, setup: 20_000_000 * SCALE, weekly: 500_000 * SCALE, bonus: 0.1, delay: 0 },
+  { id: 'bateau', label: 'Export par bateau', blurb: 'Des conteneurs vers les autres continents : lent, mais de gros volumes.', location: 'usine', fans: 50_000 * SCALE, setup: 200_000_000 * SCALE, weekly: 2_500_000 * SCALE, bonus: 0.15, delay: 6 },
+  { id: 'avion', label: 'Fret aérien', blurb: 'Tes produits dans le monde entier dès leur sortie.', location: 'campus', fans: 0, setup: 1_000_000_000 * SCALE, weekly: 6_000_000 * SCALE, bonus: 0.12, delay: 0 },
 ];

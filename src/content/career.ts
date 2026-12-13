@@ -2,7 +2,7 @@
  * Contenu du lot 7 : jalons de carrière et investissements de prestige.
  * Montants en centimes, comme le reste du jeu.
  */
-import type { LocationId, UpgradeEffect } from './hardware';
+import { SCALE, type LocationId, type UpgradeEffect } from './hardware';
 
 export type MilestoneGroup = 'produits' | 'argent' | 'fans' | 'marche' | 'entreprise' | 'gammes' | 'investissements';
 
@@ -29,33 +29,33 @@ export const MILESTONE_GROUPS: { id: MilestoneGroup; label: string }[] = [
 const m = (id: string, group: MilestoneGroup, label: string, blurb: string, target: number, reward: MilestoneDef['reward']): MilestoneDef => ({ id, group, label, blurb, target, reward });
 
 export const MILESTONES: MilestoneDef[] = [
-  m('premier-produit', 'produits', 'Premier produit', 'Sortir un premier produit.', 1, { fans: 100 }),
-  m('produits-10', 'produits', 'Dix produits', 'Sortir 10 produits.', 10, { fans: 1_000 }),
-  m('produits-50', 'produits', 'Cinquante produits', 'Sortir 50 produits.', 50, { fans: 10_000 }),
-  m('note-8', 'produits', 'Très bien noté', 'Sortir un produit noté au moins 8.', 8, { fans: 500 }),
-  m('note-9', 'produits', 'Excellent', 'Sortir un produit noté au moins 9.', 9, { fans: 2_000 }),
-  m('note-10', 'produits', 'Trois chefs-d’œuvre', 'Sortir 3 produits notés 10.', 3, { fans: 10_000 }),
-  m('cash-100k', 'argent', '100 000 € en caisse', 'Avoir 100 000 € en caisse.', 10_000_000, { fans: 300 }),
-  m('cash-1m', 'argent', 'Millionnaire', 'Avoir 1 M€ en caisse.', 100_000_000, { fans: 2_000 }),
-  m('cash-10m', 'argent', '10 M€ en caisse', 'Avoir 10 M€ en caisse.', 1_000_000_000, { fans: 10_000 }),
-  m('cash-100m', 'argent', '100 M€ en caisse', 'Avoir 100 M€ en caisse.', 10_000_000_000, { fans: 50_000 }),
-  m('fans-10k', 'fans', '10 000 fans', 'Réunir 10 000 fans.', 10_000, { cash: 1_000_000 }),
-  m('fans-100k', 'fans', '100 000 fans', 'Réunir 100 000 fans.', 100_000, { cash: 20_000_000 }),
-  m('fans-1m', 'fans', 'Un million de fans', 'Réunir 1 000 000 de fans.', 1_000_000, { cash: 200_000_000 }),
-  m('part-25', 'marche', 'Acteur qui compte', 'Prendre 25 % d’une architecture sur 12 semaines.', 25, { fans: 1_000 }),
-  m('part-75', 'marche', 'Leader incontesté', 'Prendre 75 % d’une architecture sur 12 semaines.', 75, { cash: 50_000_000 }),
-  m('archs-5', 'marche', 'Touche-à-tout', 'Sortir des produits sur 5 architectures.', 5, { fans: 5_000 }),
-  m('atelier', 'entreprise', 'L’atelier', 'Quitter le garage pour l’atelier.', 1, { fans: 500 }),
-  m('usine', 'entreprise', 'L’usine', 'S’installer à l’usine.', 2, { fans: 5_000 }),
-  m('equipe-8', 'entreprise', 'Équipe complète', 'Avoir 8 employés.', 8, { fans: 2_000 }),
-  m('recherches-25', 'entreprise', 'Laboratoire', 'Faire 25 recherches.', 25, { fans: 2_000 }),
-  m('contrats-10', 'entreprise', 'Sous-traitant', 'Livrer 10 contrats.', 10, { cash: 1_000_000 }),
-  m('stands-5', 'entreprise', 'Habitué des salons', 'Réserver 5 stands.', 5, { fans: 2_000 }),
-  m('gamme-3', 'gammes', 'Une famille', 'Sortir 3 produits dans une même gamme.', 3, { fans: 1_000 }),
-  m('gamme-5', 'gammes', 'Une dynastie', 'Sortir 5 produits dans une même gamme.', 5, { fans: 5_000 }),
-  m('gamme-rep-8', 'gammes', 'Gamme culte', 'Avoir une gamme de réputation 8 ou plus.', 80, { fans: 5_000 }),
-  m('invest-1', 'investissements', 'Premier investissement', 'Faire un investissement de prestige.', 1, { fans: 5_000 }),
-  m('invest-tous', 'investissements', 'Empire', 'Avoir tous les investissements actifs en même temps.', 7, { fans: 50_000 }),
+  m('premier-produit', 'produits', 'Premier produit', 'Sortir un premier produit.', 1, { fans: 100 * SCALE }),
+  m('produits-10', 'produits', 'Dix produits', 'Sortir 10 produits.', 10, { fans: 1_000 * SCALE }),
+  m('produits-50', 'produits', 'Cinquante produits', 'Sortir 50 produits.', 50, { fans: 10_000 * SCALE }),
+  m('note-8', 'produits', 'Très bien noté', 'Sortir un produit noté au moins 8.', 8, { fans: 500 * SCALE }),
+  m('note-9', 'produits', 'Excellent', 'Sortir un produit noté au moins 9.', 9, { fans: 2_000 * SCALE }),
+  m('note-10', 'produits', 'Trois chefs-d’œuvre', 'Sortir 3 produits notés 10.', 3, { fans: 10_000 * SCALE }),
+  m('cash-100k', 'argent', '10 M€ en caisse', 'Avoir 10 M€ en caisse.', 10_000_000 * SCALE, { fans: 300 * SCALE }),
+  m('cash-1m', 'argent', '100 M€ en caisse', 'Avoir 100 M€ en caisse.', 100_000_000 * SCALE, { fans: 2_000 * SCALE }),
+  m('cash-10m', 'argent', 'Milliardaire', 'Avoir 1 Md€ en caisse.', 1_000_000_000 * SCALE, { fans: 10_000 * SCALE }),
+  m('cash-100m', 'argent', '10 Md€ en caisse', 'Avoir 10 Md€ en caisse.', 10_000_000_000 * SCALE, { fans: 50_000 * SCALE }),
+  m('fans-10k', 'fans', '1 million de fans', 'Réunir 1 000 000 de fans.', 10_000 * SCALE, { cash: 1_000_000 * SCALE }),
+  m('fans-100k', 'fans', '10 millions de fans', 'Réunir 10 000 000 de fans.', 100_000 * SCALE, { cash: 20_000_000 * SCALE }),
+  m('fans-1m', 'fans', '100 millions de fans', 'Réunir 100 000 000 de fans.', 1_000_000 * SCALE, { cash: 200_000_000 * SCALE }),
+  m('part-25', 'marche', 'Acteur qui compte', 'Prendre 25 % d’une architecture sur 12 semaines.', 25, { fans: 1_000 * SCALE }),
+  m('part-75', 'marche', 'Leader incontesté', 'Prendre 75 % d’une architecture sur 12 semaines.', 75, { cash: 50_000_000 * SCALE }),
+  m('archs-5', 'marche', 'Touche-à-tout', 'Sortir des produits sur 5 architectures.', 5, { fans: 5_000 * SCALE }),
+  m('atelier', 'entreprise', 'L’atelier', 'Quitter le garage pour l’atelier.', 1, { fans: 500 * SCALE }),
+  m('usine', 'entreprise', 'L’usine', 'S’installer à l’usine.', 2, { fans: 5_000 * SCALE }),
+  m('equipe-8', 'entreprise', 'Équipe complète', 'Avoir 8 employés.', 8, { fans: 2_000 * SCALE }),
+  m('recherches-25', 'entreprise', 'Laboratoire', 'Faire 25 recherches.', 25, { fans: 2_000 * SCALE }),
+  m('contrats-10', 'entreprise', 'Sous-traitant', 'Livrer 10 contrats.', 10, { cash: 1_000_000 * SCALE }),
+  m('stands-5', 'entreprise', 'Habitué des salons', 'Réserver 5 stands.', 5, { fans: 2_000 * SCALE }),
+  m('gamme-3', 'gammes', 'Une famille', 'Sortir 3 produits dans une même gamme.', 3, { fans: 1_000 * SCALE }),
+  m('gamme-5', 'gammes', 'Une dynastie', 'Sortir 5 produits dans une même gamme.', 5, { fans: 5_000 * SCALE }),
+  m('gamme-rep-8', 'gammes', 'Gamme culte', 'Avoir une gamme de réputation 8 ou plus.', 80, { fans: 5_000 * SCALE }),
+  m('invest-1', 'investissements', 'Premier investissement', 'Faire un investissement de prestige.', 1, { fans: 5_000 * SCALE }),
+  m('invest-tous', 'investissements', 'Empire', 'Avoir tous les investissements actifs en même temps.', 7, { fans: 50_000 * SCALE }),
 ];
 
 export interface InvestmentDef {
@@ -73,13 +73,13 @@ export interface InvestmentDef {
 }
 
 export const INVESTMENTS: InvestmentDef[] = [
-  { id: 'bureau-etudes', label: 'Bureau d’études', blurb: 'Des ingénieurs dédiés aux prototypes : +15 % de points de développement.', price: 50_000_000, upkeep: 50_000, effect: 'dev', value: 0.15, location: 'atelier' },
-  { id: 'labo-rd', label: 'Laboratoire R&D', blurb: 'Une équipe de chercheurs : +25 % de points de recherche.', price: 80_000_000, upkeep: 80_000, effect: 'rp', value: 0.25, location: 'atelier' },
-  { id: 'centre-design', label: 'Centre de design', blurb: 'Des designers reconnus : +0,2 point sur chaque test.', price: 60_000_000, upkeep: 60_000, effect: 'review', value: 0.2, location: 'atelier' },
-  { id: 'boutiques', label: 'Réseau de boutiques', blurb: 'Tes produits en vitrine dans les grandes villes : ventes +15 %.', price: 150_000_000, upkeep: 150_000, effect: 'sales', value: 0.15, location: 'usine' },
-  { id: 'usine-auto', label: 'Usine automatisée', blurb: 'Robots de montage : fabrication −15 %.', price: 250_000_000, upkeep: 250_000, effect: 'fab', value: -0.15, location: 'usine' },
-  { id: 'siege', label: 'Siège emblématique', blurb: 'Une tour à ton nom : +20 % de fans à chaque sortie.', price: 300_000_000, upkeep: 300_000, effect: 'fans', value: 0.2, location: 'usine', fans: 100_000 },
-  { id: 'musee', label: 'Musée de l’informatique', blurb: 'Ton histoire exposée au public : +30 % de fans à chaque sortie.', price: 600_000_000, upkeep: 600_000, effect: 'fans', value: 0.3, location: 'usine', year: 1990 },
+  { id: 'bureau-etudes', label: 'Bureau d’études', blurb: 'Des ingénieurs dédiés aux prototypes : +15 % de points de développement.', price: 50_000_000 * SCALE, upkeep: 50_000 * SCALE, effect: 'dev', value: 0.15, location: 'atelier' },
+  { id: 'labo-rd', label: 'Laboratoire R&D', blurb: 'Une équipe de chercheurs : +25 % de points de recherche.', price: 80_000_000 * SCALE, upkeep: 80_000 * SCALE, effect: 'rp', value: 0.25, location: 'atelier' },
+  { id: 'centre-design', label: 'Centre de design', blurb: 'Des designers reconnus : +0,2 point sur chaque test.', price: 60_000_000 * SCALE, upkeep: 60_000 * SCALE, effect: 'review', value: 0.2, location: 'atelier' },
+  { id: 'boutiques', label: 'Réseau de boutiques', blurb: 'Tes produits en vitrine dans les grandes villes : ventes +15 %.', price: 150_000_000 * SCALE, upkeep: 150_000 * SCALE, effect: 'sales', value: 0.15, location: 'usine' },
+  { id: 'usine-auto', label: 'Usine automatisée', blurb: 'Robots de montage : fabrication −15 %.', price: 250_000_000 * SCALE, upkeep: 250_000 * SCALE, effect: 'fab', value: -0.15, location: 'usine' },
+  { id: 'siege', label: 'Siège emblématique', blurb: 'Une tour à ton nom : +20 % de fans à chaque sortie.', price: 300_000_000 * SCALE, upkeep: 300_000 * SCALE, effect: 'fans', value: 0.2, location: 'usine', fans: 100_000 * SCALE },
+  { id: 'musee', label: 'Musée de l’informatique', blurb: 'Ton histoire exposée au public : +30 % de fans à chaque sortie.', price: 600_000_000 * SCALE, upkeep: 600_000 * SCALE, effect: 'fans', value: 0.3, location: 'usine', year: 1990 },
 ];
 
 export const CAREER = {
