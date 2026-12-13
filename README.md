@@ -57,6 +57,13 @@ Les grands projets de l'usine (Console, Supercalculateur, Smartphone) prennent 1
 | Recherche fondamentale, dès 1980 : rachetable sans fin, chaque niveau donne développement +1 %. Elle absorbe les points de fin de partie. | 600, puis +15 % par niveau |
 | Formation : +2 points sur une stat d'un employé ; son salaire suit. | 20, puis +10 par formation |
 
+**La logistique** (onglet Entreprise) : ouvre des routes d'export pour vendre plus. Les bonus s'additionnent :
+- camion vers les pays voisins : +10 %, dès l'usine ;
+- bateau vers les autres continents : +15 % à partir de la 6e semaine de vente, avec 50 000 fans ;
+- fret aérien : +12 %, au campus.
+
+Chaque route se paie une fois, puis chaque semaine. Fermée, elle ne coûte plus rien, mais la rouvrir coûte de nouveau sa mise en place.
+
 **Le marché vivant** : les produits sont rangés en 5 catégories (Calcul et pro, Ordinateurs, Jeu, Mobile, Image et son). Chaque marché monte, atteint un pic puis peut décliner : la fenêtre « Nouveau produit » affiche la part du marché cette année avec une flèche ↗, → ou ↘, et l'onglet Marché la détaille par catégorie. Les pics suivent l'histoire : micro-ordinateur en 2011, smartphone en 2016, appareil photo en 2010, baladeur en 2008, tablette vers 2014. Chaque public a une taille selon le produit (de très petit à grand) : viser un grand public vend plus. La hype pèse deux fois plus sur les premières semaines et dure plus longtemps.
 
 **La chronologie** : la partie commence en 1970 et l'horloge affiche l'année. Chaque architecture apparaît à sa date, puis se recherche une fois les fans atteints. Un bandeau annonce chaque nouvelle année.

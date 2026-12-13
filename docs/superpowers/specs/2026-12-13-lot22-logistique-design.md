@@ -43,3 +43,21 @@ Robot sur 50 ans : trésorerie 2020 à ±25 % de la 0.30 (275 M€), sans failli
   - fermeture ;
   - migration 11 → 12 et validation.
 - **Navigateur** : section « Logistique et export » à 1280 et 375 px.
+
+## Résultat (0.31.0)
+
+- Valeurs réglées au robot :
+
+  | Route | Ventes | Mise en place | Par semaine |
+  | --- | --- | --- | --- |
+  | Camion | +10 % | 200 000 € | 5 000 € |
+  | Bateau | +15 %, dès la 6e semaine | 2 M€ | 25 000 € |
+  | Avion | +12 % | 10 M€ | 60 000 € |
+
+  Les valeurs de la spec rapportaient +92 %.
+- Robot sur 50 ans, toutes les routes ouvertes dès que la trésorerie atteint 5 fois la mise en place :
+  - grands projets d'abord : 323,3 M€ (+17 %) ;
+  - petits produits d'abord : 195,9 M€ (−29 %). Avec de petits volumes, ouvrir toutes les routes ne paie pas : c'est un choix laissé au joueur.
+  - Aucune faillite.
+- Sauvegarde v12 : migration 11 → 12 et validation, avec 6 tests.
+- Navigateur : section « Logistique et export », ouverture du camion, avion verrouillé avant le campus, 1280 et 375 px, sans erreur.

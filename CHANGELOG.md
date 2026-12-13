@@ -2,6 +2,15 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.31.0]
+
+- **Logistique et export** (onglet Entreprise) : trois routes pour vendre plus, dont les bonus s'additionnent :
+  - camion vers les pays voisins : +10 %, dès l'usine ;
+  - bateau vers les autres continents : +15 % à partir de la 6e semaine de vente, avec 50 000 fans ;
+  - fret aérien : +12 %, au campus.
+- Chaque route a un coût de mise en place et un entretien chaque semaine. Tu peux la fermer à tout moment.
+- Les parties 0.30 se chargent sans changement.
+
 ## [0.30.0]
 
 - **Catégories de produits** : Calcul et pro, Ordinateurs, Jeu, Mobile, Image et son. La fenêtre « Nouveau produit » est rangée par catégorie.

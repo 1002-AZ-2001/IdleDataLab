@@ -1,3 +1,27 @@
+## Lots 23 et 24 — à faire
+
+- 23 : recherche (logistique, études de marché par public, technologies par catégorie, brevets et licences).
+- 24 : scène (usine séparée des bureaux selon l'étape, camions, bateaux et avions visibles).
+
+## Lot 22 — Logistique et export (fait, 0.31)
+
+- Trois routes d'export (onglet Entreprise) qui s'additionnent :
+  - camion : +10 %, dès l'usine ;
+  - bateau : +15 % dès la 6e semaine de vente, usine et 50 000 fans ;
+  - fret aérien : +12 %, campus.
+- Mise en place payée une fois, entretien chaque semaine. On peut fermer une route ; la rouvrir repaie la mise en place.
+- Sauvegarde v12 (`routes`).
+
+Équilibrage simulé (robot, 50 ans, routes ouvertes dès 5 fois leur prix), trésorerie 2020 :
+
+| Réglage | Grands projets d'abord | Petits produits d'abord |
+| --- | --- | --- |
+| 0.30 (référence) | 275,0 M€ | 266,1 M€ |
+| Valeurs de départ (+15/+25/+20 %) | 528,2 M€ (+92 %) | 377,5 M€ |
+| Retenu (+10/+15/+12 %) | 323,3 M€ (+17 %) | 195,9 M€ (−29 %) |
+
+Avec de petits produits, ouvrir toutes les routes ne paie pas : c'est un vrai choix pour le joueur.
+
 # Feuille de route
 
 Depuis le recentrage, IdleDataLab porte uniquement sur la conception de hardware : architecture, composants, esthétique, sortie et ventes. Les anciens modes (carrière idle 3D, « Ton hébergeur ») sont retirés. Chaque version passe par une PR, la CI, puis une release automatique.
