@@ -2604,7 +2604,8 @@ describe('correctif lot 21 : la courbe du marché suit l’année du calendrier'
     const sold = (year: number) => {
       const w = { ...s, startYear: year - dateOfYear(s.week) + 1, lastEventYear: 3000 };
       const n = ticks(w, 8);
-      return n.products.find((p) => p.id === id)!.history.reduce((t, h) => t + h.units, 0);
+      const q = n.products.find((p) => p.id === id)!;
+      return q.history.reduce((t, h) => t + h.units, 0) - q.fanUnits; // lot 26 : les fans fidèles ne suivent pas la courbe du marché
     };
     const peak = sold(2011);
     const late = sold(2030);
@@ -2864,4 +2865,52 @@ describe('lot 26 : fans et ventes', () => {
     const bad = { ...w, products: w.products.map((p) => ({ ...p, fanUnits: -1 })) };
     expect(validateSave(JSON.parse(JSON.stringify(makeSave(bad, 1)))).ok).toBe(false);
   });
+
+  it('acheteurs fidèles : 4 premières semaines, proportionnels aux fans', async () => {
+    const { fanBuyers } = await import('../src/game/engine');
+    const w = released();
+    const q = { ...w.products[0], score: 8 };
+    expect(fanBuyers({ ...w, fans: 0 }, q, 0)).toBe(0);
+    expect(fanBuyers({ ...w, fans: 100_000 }, q, 4)).toBe(0);
+    const a = fanBuyers({ ...w, fans: 100_000 }, q, 0);
+    expect(a).toBeGreaterThan(0);
+    expect(fanBuyers({ ...w, fans: 200_000 }, q, 0)).toBeGreaterThanOrEqual(2 * a - 1);
+    expect(fanBuyers({ ...w, fans: 100_000 }, { ...q, discount: 20 }, 0)).toBeGreaterThan(a);
+    expect(fanBuyers({ ...w, fans: 100_000 }, q, 3)).toBeLessThan(a);
+  });
+
+  it('bonus des fans sans plafond', async () => {
+    const { fanBoost } = await import('../src/game/engine');
+    expect(fanBoost(0)).toBe(1);
+    expect(fanBoost(100_000)).toBeGreaterThan(fanBoost(10_000));
+    expect(fanBoost(10_000)).toBeGreaterThan(fanBoost(6_000));
+    expect(fanBoost(1_000_000)).toBeGreaterThan(3);
+  });
+
+  it('doubler les fans augmente les ventes du lancement d’au moins 20 %', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const id = devProduct(b)!.id;
+    const launch = (fans: number) => {
+      let s = ok(releaseProduct({ ...b, fans }, id, 'juste'));
+      s = { ...s, fans, products: s.products.map((p) => (p.id === id ? { ...p, score: 8 } : p)) };
+      s = ticks(s, 4);
+      return s.products.find((p) => p.id === id)!.history.slice(0, 4).reduce((t, h) => t + h.units, 0);
+    };
+    expect(launch(100_000)).toBeGreaterThanOrEqual(1.2 * launch(50_000));
+  });
+
+  it('les acheteurs fans ne créent pas de fans', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const id = devProduct(b)!.id;
+    let s = ok(releaseProduct({ ...b, fans: 100_000 }, id, 'juste'));
+    s = { ...s, products: s.products.map((p) => (p.id === id ? { ...p, score: 9 } : p)) };
+    const before = s.products.find((p) => p.id === id)!.fansGained;
+    s = ticks(s, 4);
+    const p = s.products.find((x) => x.id === id)!;
+    const units = p.history.reduce((t, h) => t + h.units, 0);
+    expect(p.fanUnits).toBeGreaterThan(0);
+    expect(p.fanUnits).toBeLessThanOrEqual(units);
+    expect(p.fansGained - before).toBeLessThanOrEqual(Math.round((units - p.fanUnits) * 4 * 0.125) + 4);
+  });
 });
+

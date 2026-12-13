@@ -12,6 +12,7 @@ import {
   EFFORT,
   EXPECTED,
   FANS_PER_SCORE2,
+  FAN,
   GAME_VERSION,
   LOCATIONS,
   MONTHS_PER_YEAR,
@@ -1240,6 +1241,26 @@ export function fire(s: GameState, eid: string): Result {
 
 // ------------------------------------------------------------------ Semaine
 
+/** Demande liée au prix et à la remise : le premium bien noté se vend mieux, une remise de 20 ou 40 % fait acheter plus. */
+function priceDemand(q: Product): number {
+  const pr = PRICES.find((x) => x.id === q.price)!;
+  const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
+  return demand * (DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1);
+}
+
+/** Bonus de ventes des fans (lot 26) : sans plafond, il monte de moins en moins vite. */
+export function fanBoost(fans: number): number {
+  return 1 + FAN.boost * Math.log10(1 + Math.max(0, fans) / 1000);
+}
+
+/** Unités achetées par les fans pendant les 4 premières semaines d'un produit (lot 26). */
+export function fanBuyers(s: GameState, q: Product, age: number): number {
+  const w = FAN.weeks[age];
+  if (!w || s.fans <= 0 || q.price === null) return 0;
+  const scandal = q.flaw === 'scandal' ? FLAW.scandalSales : 1;
+  return Math.round(s.fans * FAN.buy * ((q.score ?? 0) / 10) ** 2 * audienceSize(q.arch, q.audience) * priceDemand(q) * scandal * w);
+}
+
 /** Fait passer une semaine : développement, ventes, fans, charges. */
 export function tick(s: GameState): Result {
   if (s.weeks.includes(s.week)) return fail('Semaine déjà traitée.');
@@ -1287,14 +1308,15 @@ export function tick(s: GameState): Result {
     if (q.history.some((h) => h.week === n.week)) continue;
     const a = archDef(q.arch);
     const age = n.week - q.releaseWeek!;
-    const pr = PRICES.find((x) => x.id === q.price)!;
-    const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
-    const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
-    const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
+    const boost = fanBoost(n.fans) * (1 + bonus(n, 'sales'));
+    const demand = priceDemand(q);
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
-    const units = Math.floor(q.acc + 1e-9);
-    q.acc -= units;
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
+    const base = Math.floor(q.acc + 1e-9);
+    q.acc -= base;
+    const fan = fanBuyers(n, q, age);
+    const units = base + fan;
+    q.fanUnits += fan;
     const revenue = units * salePrice(q);
     const cost = units * Math.round(q.unitCost * shortageFactor(n, q));
     const r = anonRivals(a, year) + n.rivals.filter((x) => x.arch === q.arch).reduce((t, x) => t + rivalUnits(x, n.week), 0);
@@ -1303,7 +1325,7 @@ export function tick(s: GameState): Result {
       if (cost) post(n, `${q.id}:w${n.week}:fab`, -cost, 'fabrication', `Fabrication · ${q.name}`);
     }
     q.history.push({ week: n.week, units, revenue, cost, rivals: r });
-    const f = Math.round(units * Math.max(0, (q.score ?? 0) - 5) * 0.5);
+    const f = Math.round(base * Math.max(0, (q.score ?? 0) - 5) * FAN.perUnit);
     q.fansGained += f;
     n.fans += f;
     if (age + 1 >= SALES_CURVE.length) retire(n, q);
