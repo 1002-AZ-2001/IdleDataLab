@@ -1,3 +1,35 @@
+## Lot 24 — à faire
+
+- Scène : l'usine séparée des bureaux selon l'étape ; camions, bateaux et avions visibles.
+
+## Lot 23 — Nouvelles recherches (fait, 0.32)
+
+- 15 améliorations dans 4 familles :
+  - **Logistique** : entretien des routes −25 %, bateau 3 semaines plus tôt, +3 points par route ouverte.
+  - **Études de marché** (une par public) : révèlent les affinités, ventes +5 % pour ce public.
+  - **Technologies par catégorie** : notes Ordinateurs, Jeu et Image +0,3 ; ventes Calcul +10 % ; fabrication Mobile −10 %.
+  - **Brevets** (Ordinateurs, Jeu, Mobile) : 1 500 € par unité vendue par les concurrents de la catégorie, filiales exclues.
+- Équilibrage simulé (robot, 50 ans, routes ouvertes), trésorerie 2020 : 282,9 M€ en grands projets d'abord (−12 %), 283,2 M€ en petits produits d'abord (+44 %), sans faillite.
+
+## Lot 22 — Logistique et export (fait, 0.31, publié avec la 0.32)
+
+- Trois routes d'export (onglet Entreprise) qui s'additionnent :
+  - camion : +10 %, dès l'usine ;
+  - bateau : +15 % dès la 6e semaine de vente, usine et 50 000 fans ;
+  - fret aérien : +12 %, campus.
+- Mise en place payée une fois, entretien chaque semaine. On peut fermer une route ; la rouvrir repaie la mise en place.
+- Sauvegarde v12 (`routes`).
+
+Équilibrage simulé (robot, 50 ans, routes ouvertes dès 5 fois leur prix), trésorerie 2020 :
+
+| Réglage | Grands projets d'abord | Petits produits d'abord |
+| --- | --- | --- |
+| 0.30 (référence) | 275,0 M€ | 266,1 M€ |
+| Valeurs de départ (+15/+25/+20 %) | 528,2 M€ (+92 %) | 377,5 M€ |
+| Retenu (+10/+15/+12 %) | 323,3 M€ (+17 %) | 195,9 M€ (−29 %) |
+
+Avec de petits produits, ouvrir toutes les routes ne paie pas : c'est un vrai choix pour le joueur.
+
 # Feuille de route
 
 Depuis le recentrage, IdleDataLab porte uniquement sur la conception de hardware : architecture, composants, esthétique, sortie et ventes. Les anciens modes (carrière idle 3D, « Ton hébergeur ») sont retirés. Chaque version passe par une PR, la CI, puis une release automatique.

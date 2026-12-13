@@ -39,6 +39,14 @@ import {
   type GameState,
   type Result,
   researchItems,
+  openRoute,
+  closeRoute,
+  routeLock,
+  routesUpkeep,
+  exportBoost,
+  bonusFor,
+  affinityKnown,
+  patentIncome,
   marketCurve,
   marketShareAt,
   marketTrend,
@@ -623,7 +631,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(11);
+    expect(v.save.world.version).toBe(12);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -827,7 +835,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(11);
+    expect(v.save.world.version).toBe(12);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -973,7 +981,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(11);
+    expect(g.version).toBe(12);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -995,7 +1003,7 @@ describe('lot 7 : carrière', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(11);
+    expect(w.version).toBe(12);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1199,7 +1207,7 @@ describe('lot 8 : atelier', () => {
   });
 
   it('nom d’entreprise : par défaut ou choisi à la création', () => {
-    expect(createGame().version).toBe(11);
+    expect(createGame().version).toBe(12);
     expect(createGame().companyName).toBe('Mon entreprise');
     expect(createGame('Atari').companyName).toBe('Atari');
   });
@@ -1224,7 +1232,7 @@ describe('lot 8 : atelier', () => {
     const v = validateSave(v7Save());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(11);
+    expect(v.save.world.version).toBe(12);
     expect(v.save.world.companyName).toBe('Mon entreprise');
     expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
   });
@@ -1440,7 +1448,7 @@ describe('lot 11 : générations', () => {
 
   it('nouvelle partie en version 9 ; un produit neuf n’est ni soldé ni successeur', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(11);
+    expect(n.version).toBe(12);
     expect(n.products[0].discount).toBe(0);
     expect(n.products[0].prev).toBeNull();
   });
@@ -1453,7 +1461,7 @@ describe('lot 11 : générations', () => {
     const v = validateSave({ ...makeSave(w, 1), version: 8, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(11);
+    expect(v.save.world.version).toBe(12);
     expect(v.save.world.products[0]).toMatchObject({ discount: 0, prev: null, unitPrice: w.products[0].unitPrice });
     expect(v.save.world.cash).toBe(w.cash);
   });
@@ -1606,7 +1614,7 @@ describe('lot 11 : générations', () => {
 describe('lot 12 : événements du marché', () => {
   it('nouvelle partie en version 10, sans événement ; un produit neuf n’a pas de défaut', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(11);
+    expect(n.version).toBe(12);
     expect(n.events).toEqual([]);
     expect(n.lastEventYear).toBe(n.startYear - 1);
     expect(n.products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
@@ -1623,7 +1631,7 @@ describe('lot 12 : événements du marché', () => {
     const v = validateSave({ ...makeSave(at, 1), version: 9, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world).toMatchObject({ version: 11, events: [], subsidiaries: [], lastEventYear: 1988, cash: w.cash });
+    expect(v.save.world).toMatchObject({ version: 12, events: [], subsidiaries: [], routes: [], lastEventYear: 1988, cash: w.cash });
     expect(v.save.world.products[0]).toMatchObject({ flaw: 'none', flawWeek: null, unitCost: w.products[0].unitCost });
   });
 
@@ -1866,7 +1874,9 @@ describe('lot 14 : technologies', () => {
   const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
 
   it('19 technologies datées, sans marque, avec des effets connus', () => {
-    const dated = UPGRADES.filter((u) => u.year);
+    // Lot 23 : les nouvelles recherches (logistique, études, catégories, brevets) ont leurs propres effets ; on garde ici les 19 du lot 14.
+    const LOT23 = ['routeCost', 'shipDelay', 'export', 'audience', 'catReview', 'catSales', 'catFab', 'patent'];
+    const dated = UPGRADES.filter((u) => u.year && !LOT23.includes(u.effect));
     expect(dated).toHaveLength(19);
     expect(dated.map((u) => u.year)).toEqual([...dated.map((u) => u.year)].sort((a, b) => a! - b!));
     expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
@@ -2171,7 +2181,7 @@ describe('lot 16 : filiales', () => {
 
   it('sauvegarde : v10 → v11 avec subsidiaries vide, validation des filiales', () => {
     const s = newGame();
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(12);
     const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
     old.version = 10;
     old.world.version = 10;
@@ -2600,3 +2610,133 @@ describe('correctif lot 21 : la courbe du marché suit l’année du calendrier'
 function dateOfYear(week: number): number {
   return Math.floor((week - 1) / WEEKS_PER_YEAR) + 1;
 }
+
+describe('lot 22 : logistique', () => {
+  const money = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: `test:log:${s.ledger.length}`, week: s.week, amount, kind: 'vente' as const, label: 'test' }] });
+  const at = (loc: GameState['location'], fans = 100_000, cash = 5_000_000_000): GameState => money({ ...newGame(), location: loc, fans }, cash);
+
+  it('conditions : usine pour le camion, fans pour le bateau, campus pour l’avion', () => {
+    expect(routeLock(at('atelier'), 'camion')).toBe('Il faut l’usine.');
+    expect(routeLock(at('usine'), 'camion')).toBeNull();
+    expect(routeLock(at('usine', 10_000), 'bateau')).toBe(`Il faut ${(50_000).toLocaleString('fr-FR')} fans.`);
+    expect(routeLock(at('usine'), 'avion')).toBe('Il faut le campus.');
+    expect(routeLock(at('campus'), 'avion')).toBeNull();
+    expect(openRoute(at('usine', 100_000, 0), 'camion').ok).toBe(false);
+  });
+
+  it('ouvrir : paie la mise en place, écriture unique, puis refuse une 2e fois', () => {
+    const s0 = at('usine');
+    const s = ok(openRoute(s0, 'camion'));
+    expect(s.routes).toEqual(['camion']);
+    expect(s.cash).toBe(s0.cash - 20_000_000);
+    expect(s.ledger.filter((e) => e.id.startsWith('route:camion')).length).toBe(1);
+    expect(sum(s)).toBe(s.cash);
+    expect(openRoute(s, 'camion').ok).toBe(false);
+  });
+
+  it('entretien chaque semaine et fermeture sans remboursement', () => {
+    let s = ok(openRoute(at('usine'), 'camion'));
+    expect(routesUpkeep(s)).toBe(500_000);
+    const t = ok(tick(s));
+    expect(t.ledger.some((e) => e.id === `w${s.week}:logistique` && e.amount === -500_000)).toBe(true);
+    s = ok(closeRoute(t, 'camion'));
+    expect(s.routes).toEqual([]);
+    expect(routesUpkeep(s)).toBe(0);
+    const again = ok(openRoute(s, 'camion'));
+    expect(again.ledger.filter((e) => e.id.startsWith('route:camion')).length).toBe(2);
+    expect(sum(again)).toBe(again.cash);
+  });
+
+  it('bonus selon l’âge : le bateau à partir de la 6e semaine', () => {
+    let s = ok(openRoute(at('usine'), 'camion'));
+    s = ok(openRoute(s, 'bateau'));
+    expect(exportBoost(s, 0)).toBeCloseTo(1.1, 5);
+    // L'âge 0 est la 1re semaine de vente : le bateau agit à partir de la 6e semaine (âge 5), pas avant.
+    expect(exportBoost(s, 4)).toBeCloseTo(1.1, 5);
+    expect(exportBoost(s, 5)).toBeCloseTo(1.25, 5);
+    expect(exportBoost(s, 6)).toBeCloseTo(1.25, 5);
+    expect(exportBoost(at('usine'), 10)).toBe(1);
+  });
+
+  it('une route fait vendre plus', () => {
+    let s = buildPc(money({ ...newGame(), location: 'usine', fans: 100_000 }, 500_000_000), 'Atlas');
+    const id = devProduct(s)!.id;
+    s = ok(releaseProduct(s, id, 'juste'));
+    const units = (w: GameState) => ticks(w, 8).products.find((p) => p.id === id)!.history.reduce((t, h) => t + h.units, 0);
+    expect(units(ok(openRoute(s, 'camion')))).toBeGreaterThan(units(s));
+  });
+
+  it('sauvegarde : migration 11 → 12 et validation des routes', () => {
+    const s = ok(openRoute(at('usine'), 'camion'));
+    const v = validateSave(JSON.parse(JSON.stringify(makeSave(s, 1))));
+    expect(v.ok).toBe(true);
+    const old = JSON.parse(JSON.stringify(makeSave(at('usine'), 1)));
+    old.version = 11;
+    old.world.version = 11;
+    delete old.world.routes;
+    const m = validateSave(old) as { ok: boolean; save: { world: GameState } };
+    expect(m.ok).toBe(true);
+    expect(m.save.world.routes).toEqual([]);
+    const bad = JSON.parse(JSON.stringify(makeSave(s, 1)));
+    bad.world.routes = ['camion', 'camion'];
+    expect(validateSave(bad).ok).toBe(false);
+    bad.world.routes = ['teleport'];
+    expect(validateSave(bad).ok).toBe(false);
+  });
+});
+
+describe('lot 23 : recherches', () => {
+  const money = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount, ledger: [...s.ledger, { id: `test:r23:${s.ledger.length}`, week: s.week, amount, kind: 'vente' as const, label: 'test' }] });
+  const learn = (s: GameState, ...ids: string[]): GameState => ({ ...s, researched: [...s.researched, ...ids.map((i) => `up:${i}`)] });
+  const usine = (): GameState => money({ ...newGame(), location: 'usine', fans: 100_000, startYear: 2012, lastEventYear: 2011 }, 5_000_000_000);
+
+  it('bonus ignore les améliorations ciblées ; bonusFor les additionne par cible', () => {
+    const s = learn(newGame(), 'moteur3d', 'ergonomie', 'etude-joueurs');
+    expect(bonus(s, 'review')).toBe(0);
+    expect(bonusFor(s, 'catReview', 'jeu')).toBeCloseTo(0.3, 5);
+    expect(bonusFor(s, 'catReview', 'mobile')).toBe(0);
+    expect(bonusFor(s, 'audience', 'joueurs')).toBeCloseTo(0.05, 5);
+  });
+
+  it('logistique : entretien −25 %, délai du bateau −3 semaines (jamais négatif), +3 points par route', () => {
+    let s = ok(openRoute(usine(), 'camion'));
+    s = ok(openRoute(s, 'bateau'));
+    const base = routesUpkeep(s);
+    expect(routesUpkeep(learn(s, 'entrepots'))).toBe(Math.round(base * 0.75));
+    expect(exportBoost(s, 3)).toBeCloseTo(1.1, 5);
+    expect(exportBoost(learn(s, 'conteneurs'), 3)).toBeCloseTo(1.25, 5);
+    expect(exportBoost(learn(s, 'suivi'), 0)).toBeCloseTo(1 + 0.1 + 0.03, 5);
+    expect(exportBoost(learn(s, 'suivi'), 10)).toBeCloseTo(1 + 0.1 + 0.15 + 0.06, 5);
+    expect(exportBoost(learn(usine(), 'suivi'), 10)).toBe(1);
+  });
+
+  it('une étude de marché révèle les affinités de son public', () => {
+    const s = newGame();
+    expect(affinityKnown(s, 'pc', 'joueurs')).toBe(false);
+    expect(affinityKnown(learn(s, 'etude-joueurs'), 'pc', 'joueurs')).toBe(true);
+    expect(affinityKnown(learn(s, 'etude-joueurs'), 'pc', 'bureau')).toBe(false);
+  });
+
+  it('technologie de catégorie : +0,3 à la note des produits de la catégorie seulement', () => {
+    const plain = buildPc(newGame(), 'Atlas');
+    const tech = buildPc(learn(newGame(), 'ergonomie'), 'Atlas');
+    const sc = (s: GameState) => s.products.find((p) => p.name === 'Atlas')!.score!;
+    expect(sc(tech)).toBeGreaterThanOrEqual(sc(plain));
+    const other = buildPc(learn(newGame(), 'moteur3d'), 'Atlas');
+    expect(sc(other)).toBe(sc(plain));
+  });
+
+  it('brevets : redevance sur les ventes des concurrents de la catégorie, filiales exclues', () => {
+    const s = { ...learn(usine(), 'brevet-ordinateurs'), week: 60 };
+    const week = s.week;
+    const rivals = [{ id: 'rv:test', company: 'ibn', arch: 'pc' as const, name: 'Test', score: 7, week: week - 2 }];
+    const w = { ...s, rivals };
+    const inc = patentIncome(w, week);
+    expect(inc).toBeGreaterThan(0);
+    expect(patentIncome({ ...w, subsidiaries: [{ company: 'ibn', week: 1, price: 1 }] }, week)).toBe(0);
+    expect(patentIncome({ ...s, rivals }, week)).toBe(inc);
+    expect(patentIncome({ ...usine(), week: 60, rivals }, week)).toBe(0);
+    const t = ok(tick(w));
+    expect(t.ledger.some((e) => e.id === `brevets:${week}`)).toBe(true);
+  });
+});

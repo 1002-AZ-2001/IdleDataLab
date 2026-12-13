@@ -2,6 +2,24 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.32.0]
+
+- **15 nouvelles recherches**, en 4 familles :
+  - **Logistique** : entrepôts régionaux (entretien des routes −25 %), conteneurs optimisés (le bateau agit 3 semaines plus tôt), suivi des colis (+3 points par route ouverte).
+  - **Études de marché** : une par public. Chacune révèle les affinités du public et augmente ses ventes de 5 %.
+  - **Technologies par catégorie** : ergonomie, moteur 3D, optique numérique (notes +0,3), virtualisation (ventes Calcul et pro +10 %), miniaturisation (fabrication Mobile −10 %).
+  - **Brevets** : ordinateurs, jeu, mobile. Les concurrents te versent 1 500 € par produit vendu dans la catégorie.
+- Contient aussi la logistique et l'export de la 0.31.0.
+
+## [0.31.0]
+
+- **Logistique et export** (onglet Entreprise) : trois routes pour vendre plus, dont les bonus s'additionnent :
+  - camion vers les pays voisins : +10 %, dès l'usine ;
+  - bateau vers les autres continents : +15 % à partir de la 6e semaine de vente, avec 50 000 fans ;
+  - fret aérien : +12 %, au campus.
+- Chaque route a un coût de mise en place et un entretien chaque semaine. Tu peux la fermer à tout moment.
+- Les parties 0.30 se chargent sans changement.
+
 ## [0.30.0]
 
 - **Catégories de produits** : Calcul et pro, Ordinateurs, Jeu, Mobile, Image et son. La fenêtre « Nouveau produit » est rangée par catégorie.
