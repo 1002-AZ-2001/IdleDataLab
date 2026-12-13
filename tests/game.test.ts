@@ -1897,8 +1897,8 @@ describe('lot 14 : technologies', () => {
   const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
 
   it('19 technologies datées, sans marque, avec des effets connus', () => {
-    // Lot 23 : les nouvelles recherches (logistique, études, catégories, brevets) ont leurs propres effets ; on garde ici les 19 du lot 14.
-    const LOT23 = ['routeCost', 'shipDelay', 'export', 'audience', 'catReview', 'catSales', 'catFab', 'patent'];
+    // Lot 23 et lot 30 : les nouvelles recherches (logistique, études, catégories, brevets, matériel) ont leurs propres effets ; on garde ici les 19 du lot 14.
+    const LOT23 = ['routeCost', 'shipDelay', 'export', 'audience', 'catReview', 'catSales', 'catFab', 'patent', 'slotTech', 'slotCost'];
     const dated = UPGRADES.filter((u) => u.year && !LOT23.includes(u.effect));
     expect(dated).toHaveLength(19);
     expect(dated.map((u) => u.year)).toEqual([...dated.map((u) => u.year)].sort((a, b) => a! - b!));
@@ -3190,4 +3190,46 @@ describe('lot 30 : recherche matériel', () => {
     const done = { ...y, researched: [...y.researched, 'part:cpu7'] };
     expect(partsAvailable(done, 'pc', 0).map((c) => c.id)).toContain('cpu7');
   });
+
+  it('10 technologies matériel datées', () => {
+    const want: Record<string, [number, string, string, number]> = {
+      'cache-integre': [1989, 'slotTech', 'cpu', 0.1],
+      raid: [1988, 'slotTech', 'storage', 0.1],
+      mp3: [1993, 'slotTech', 'sound', 0.1],
+      acpi: [1996, 'slotTech', 'battery', 0.15],
+      ddr: [2000, 'slotTech', 'ram', 0.1],
+      '80plus': [2004, 'slotCost', 'psu', -0.15],
+      multicoeur: [2005, 'slotTech', 'cpu', 0.15],
+      'calcul-gpu': [2007, 'slotTech', 'gpu', 0.15],
+      'verre-renforce': [2007, 'slotTech', 'screen', 0.1],
+      'transistors-3d': [2012, 'slotCost', 'cpu', -0.1],
+    };
+    for (const [id, [year, effect, target, value]] of Object.entries(want)) expect(UPGRADES.find((u) => u.id === id), id).toMatchObject({ year, effect, target, value });
+  });
+
+  it('bonus de Technique d’un emplacement : seul l’emplacement visé monte', async () => {
+    const { phasePoints, phaseForecast } = await import('../src/game/engine');
+    const p = { ...released().products[0], tune: N(6) };
+    const base = phasePoints(p, 1).tech;
+    expect(phasePoints(p, 1, 1, (id) => (id === 'cpu' ? 0.1 : 0)).tech).toBeGreaterThan(base);
+    expect(phasePoints(p, 1, 1, (id) => (id === 'battery' ? 0.5 : 0)).tech).toBe(base); // un micro-ordinateur n'a pas de batterie
+    const s = { ...newGame(), week: 20 * WEEKS_PER_YEAR + 1 };
+    const sp = { ...p, status: 'prototype' as const };
+    const withUp = { ...s, researched: [...s.researched, 'up:cache-integre'] };
+    expect(phaseForecast(withUp, sp, 1).tech).toBeGreaterThan(phaseForecast(s, sp, 1).tech);
+  });
+
+  it('baisse de coût d’un emplacement, prix inchangé', async () => {
+    const { unitCostOf, unitPriceOf, releaseProduct: rel } = await import('../src/game/engine');
+    const p = { ...released().products[0], tune: N(6) };
+    expect(unitCostOf(p, 1, (id) => (id === 'cpu' ? -0.1 : 0))).toBeLessThan(unitCostOf(p));
+    const b = buildPc(newGame(), 'Atlas');
+    const id = devProduct(b)!.id;
+    const plain = ok(rel(b, id, 'juste')).products[0];
+    const cut = ok(rel({ ...b, researched: [...b.researched, 'up:transistors-3d'] }, id, 'juste')).products[0];
+    expect(cut.unitCost).toBeLessThan(plain.unitCost);
+    expect(cut.unitPrice).toBe(plain.unitPrice);
+    expect(unitPriceOf(p, 'juste')).toBe(unitPriceOf({ ...p }, 'juste'));
+  });
 });
+

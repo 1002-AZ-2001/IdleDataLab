@@ -97,7 +97,7 @@ export const RESEARCH = {
   partFactor: 0.6,
 };
 
-export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans' | 'rp' | 'review' | 'routeCost' | 'shipDelay' | 'export' | 'audience' | 'catReview' | 'catSales' | 'catFab' | 'patent';
+export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans' | 'rp' | 'review' | 'routeCost' | 'shipDelay' | 'export' | 'audience' | 'catReview' | 'catSales' | 'catFab' | 'patent' | 'slotTech' | 'slotCost';
 
 export interface UpgradeDef {
   id: string;
@@ -157,6 +157,17 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'virtualisation', label: 'Virtualisation', blurb: 'Plusieurs systèmes sur une seule machine : ventes Calcul et pro +10 %.', cost: 1500, effect: 'catSales', value: 0.1, year: 1999, target: 'calcul' },
   { id: 'miniaturisation', label: 'Miniaturisation', blurb: 'Des circuits plus petits et moins chers : fabrication Mobile −10 %.', cost: 1800, effect: 'catFab', value: -0.1, year: 2005, target: 'mobile' },
   // Lot 23 : brevets (redevance par unité vendue par les concurrents de la catégorie, en centimes).
+  // Lot 30 : technologies matériel, bonus de Technique (slotTech) ou baisse du coût par unité (slotCost) d'un type de composant.
+  { id: 'raid', label: 'Disques en RAID', blurb: 'Plusieurs disques bon marché travaillent ensemble : stockage, Technique +10 %.', cost: 1450, effect: 'slotTech', value: 0.1, year: 1988, target: 'storage' },
+  { id: 'cache-integre', label: 'Mémoire cache intégrée', blurb: 'Une mémoire rapide gravée sur la puce : processeur, Technique +10 %.', cost: 1550, effect: 'slotTech', value: 0.1, year: 1989, target: 'cpu' },
+  { id: 'mp3', label: 'Compression audio MP3', blurb: 'Le son tient dix fois moins de place : son, Technique +10 %.', cost: 1900, effect: 'slotTech', value: 0.1, year: 1993, target: 'sound' },
+  { id: 'acpi', label: 'Gestion d’énergie ACPI', blurb: 'La machine se met en veille d’elle-même : batterie, Technique +15 %.', cost: 2150, effect: 'slotTech', value: 0.15, year: 1996, target: 'battery' },
+  { id: 'ddr', label: 'Mémoire DDR', blurb: 'Deux transferts par cycle d’horloge : mémoire, Technique +10 %.', cost: 2500, effect: 'slotTech', value: 0.1, year: 2000, target: 'ram' },
+  { id: '80plus', label: 'Alimentations 80 PLUS', blurb: 'Des alimentations au rendement certifié : alimentation, coût par unité −15 %.', cost: 2850, effect: 'slotCost', value: -0.15, year: 2004, target: 'psu' },
+  { id: 'multicoeur', label: 'Processeur multicœur', blurb: 'Deux cœurs, puis davantage, sur une même puce : processeur, Technique +15 %.', cost: 2950, effect: 'slotTech', value: 0.15, year: 2005, target: 'cpu' },
+  { id: 'calcul-gpu', label: 'Calcul sur GPU', blurb: 'La carte graphique calcule aussi pour le reste : graphique, Technique +15 %.', cost: 3100, effect: 'slotTech', value: 0.15, year: 2007, target: 'gpu' },
+  { id: 'verre-renforce', label: 'Verre renforcé', blurb: 'Un verre fin qui résiste aux rayures : écran, Technique +10 %.', cost: 3100, effect: 'slotTech', value: 0.1, year: 2007, target: 'screen' },
+  { id: 'transistors-3d', label: 'Transistors 3D', blurb: 'Des transistors en relief, plus denses : processeur, coût par unité −10 %.', cost: 3550, effect: 'slotCost', value: -0.1, year: 2012, target: 'cpu' },
   { id: 'brevet-ordinateurs', label: 'Brevets : ordinateurs', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par ordinateur vendu.', cost: 2000, effect: 'patent', value: 150_000, year: 1985, target: 'ordinateurs' },
   { id: 'brevet-jeu', label: 'Brevets : jeu', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Jeu vendu.', cost: 2200, effect: 'patent', value: 150_000, year: 1990, target: 'jeu' },
   { id: 'brevet-mobile', label: 'Brevets : mobile', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Mobile vendu.', cost: 2600, effect: 'patent', value: 150_000, year: 2010, target: 'mobile' },
