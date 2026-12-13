@@ -306,6 +306,23 @@ export function num(n: number): string {
   return nfInt.format(n);
 }
 
+const nfShort = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
+/** Nombre court (lot 28) : tel quel sous le million, puis « 1,85 M » et « 2,5 Md ». */
+export function shortNum(n: number): string {
+  const a = Math.abs(n);
+  const sign = n < 0 ? '−' : '';
+  if (a < 1_000_000) return sign + nfInt.format(Math.round(a));
+  if (a < 1_000_000_000) return `${sign}${nfShort.format(a / 1_000_000)}\u00a0M`;
+  return `${sign}${nfShort.format(a / 1_000_000_000)}\u00a0Md`;
+}
+
+/** Montant court en euros, sans centimes (lot 28) : « 999 999 € », « 1,85 M€ ». */
+export function shortEur(cents: number): string {
+  const s = shortNum(Math.round(cents / 100));
+  return /M|Md$/.test(s) ? `${s}€` : `${s}\u00a0€`;
+}
+
 /** Semaine absolue (1, 2, …) → année, mois et semaine du mois. */
 export function dateOf(week: number): { year: number; month: number; week: number } {
   const w = week - 1;

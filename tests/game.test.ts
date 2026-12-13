@@ -3082,3 +3082,19 @@ describe('lot 27 : réglage des composants', () => {
   });
 });
 
+
+describe('lot 28 : Carrière lisible', () => {
+  it('chiffres courts', async () => {
+    const { shortNum, shortEur, num } = await import('../src/game/engine');
+    const sp = ' ';
+    expect(shortNum(143_529)).toBe(num(143_529));
+    expect(shortNum(999_999)).toBe(num(999_999));
+    expect(shortNum(1_000_000)).toBe(`1${sp}M`);
+    expect(shortNum(1_850_000)).toBe(`1,85${sp}M`);
+    expect(shortNum(2_500_000_000)).toBe(`2,5${sp}Md`);
+    expect(shortEur(185_402_140)).toBe(`1,85${sp}M€`);
+    expect(shortEur(100_000_000)).toBe(`1${sp}M€`);
+    expect(shortEur(99_999_900)).toBe(`${num(999_999)}${sp}€`);
+    expect(shortEur(-150_000_000)).toBe(`−1,5${sp}M€`);
+  });
+});
