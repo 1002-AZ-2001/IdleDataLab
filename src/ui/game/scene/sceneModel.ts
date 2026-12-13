@@ -3,7 +3,8 @@
  * Pur et testé ; la scène 2D (Garage.tsx) et la scène 3D (Scene3D.tsx) dessinent ce même modèle.
  */
 import { styleOf, type ArchId, type LocationId } from '../../../content/hardware';
-import { activeContracts, calYear, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
+import { activeContracts, calYear, companyDef, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
+import { COMPANIES } from '../../../content/rivals';
 
 export interface Layout {
   w: number;
@@ -210,6 +211,91 @@ export function cartonsFor(units: number): 0 | 1 | 2 | 3 {
   return units >= 1000 ? 3 : units >= 100 ? 2 : units >= 1 ? 1 : 0;
 }
 
+// ------------------------------------------------------------------ Extérieur (lot 20)
+
+export type BuildingKind = 'bureau-etudes' | 'labo-rd' | 'centre-design' | 'siege' | 'musee' | 'bureaux' | 'cafeteria';
+export interface SceneBuilding extends FlowBox {
+  kind: BuildingKind;
+  h: number;
+  label: string;
+}
+export interface SceneCar extends FlowBox {
+  color: string;
+}
+export interface SceneFlag {
+  company: string;
+  label: string;
+  color: string;
+  x: number;
+  y: number;
+}
+export interface SceneOutside {
+  /** Terrain (herbe) autour de la pièce. */
+  ground: FlowBox;
+  /** Parking : le fondateur puis un par employé, dans la limite des places. */
+  cars: SceneCar[];
+  /** Un mât par filiale. */
+  flags: SceneFlag[];
+  /** Bâtiments derrière les murs : investissements et annexes du campus. */
+  buildings: SceneBuilding[];
+  /** Kiosque du réseau de boutiques. */
+  kiosk: FlowBox | null;
+  /** Usine automatisée : bras robotisés en plus sur la chaîne. */
+  robots: boolean;
+}
+export interface SceneView {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  h: number;
+}
+
+const BUILDINGS: Record<BuildingKind, { label: string; w: number; d: number; h: number; side: 'left' | 'right' }> = {
+  'bureau-etudes': { label: 'Bureau d’études', w: 2.5, d: 2.5, h: 200, side: 'left' },
+  'labo-rd': { label: 'Laboratoire R&D', w: 2.5, d: 2.5, h: 200, side: 'left' },
+  'centre-design': { label: 'Centre de design', w: 2.5, d: 2.5, h: 200, side: 'left' },
+  siege: { label: 'Siège', w: 2, d: 2, h: 340, side: 'right' },
+  musee: { label: 'Musée de l’informatique', w: 2.5, d: 2.5, h: 170, side: 'right' },
+  bureaux: { label: 'Bureaux du campus', w: 2.5, d: 2.5, h: 220, side: 'right' },
+  cafeteria: { label: 'Cafétéria', w: 2.5, d: 2.5, h: 130, side: 'right' },
+};
+const CAR_COLORS = ['#c8443a', '#2f6fb3', '#f2c230', '#3aa676', '#e9e4d8', '#2b2a33', '#7a5bd1', '#e07b39'];
+const FLAG_COLORS = ['#2f6fb3', '#c8443a', '#3aa676', '#f2c230', '#7a5bd1', '#e07b39', '#d45a91', '#2f8fd0', '#4f9d69', '#5f45a3', '#b0412d', '#2b2a33'];
+
+function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { outside: SceneOutside; view: SceneView } {
+  const { w, d } = layout;
+  const x1 = Math.max(w + 3, flow ? flow.truck.x + flow.truck.w + 0.3 : 0);
+  const view0 = { x0: -3.4, y0: -3.4, x1, y1: d + 2.8 };
+  const ground: FlowBox = { x: view0.x0, y: view0.y0, w: view0.x1 - view0.x0, d: view0.y1 - view0.y0 };
+  const places = Math.floor((w + 2 - 0.5 - 0.9) / 1.2) + 1;
+  const drivers = ['Fondateur', ...world.staff.map((e) => e.name)].slice(0, places);
+  const cars: SceneCar[] = drivers.map((name, i) => ({ x: 0.5 + i * 1.2, y: d + 0.9, w: 0.9, d: 1.5, color: CAR_COLORS[Math.floor(seeded(`car:${name}`) * CAR_COLORS.length)] }));
+  const flags: SceneFlag[] = world.subsidiaries.map((s, i) => ({
+    company: s.company,
+    label: companyDef(s.company).label,
+    color: FLAG_COLORS[Math.max(0, COMPANIES.findIndex((c) => c.id === s.company)) % FLAG_COLORS.length],
+    x: 0.4 + i * 0.6,
+    y: d + 0.3,
+  }));
+  const kinds: BuildingKind[] = (['bureau-etudes', 'labo-rd', 'centre-design', 'siege', 'musee'] as const).filter((k) => world.investments.includes(k));
+  if (world.location === 'campus') kinds.push('bureaux', 'cafeteria');
+  let left = 0;
+  let right = 0;
+  const buildings: SceneBuilding[] = kinds.map((kind) => {
+    const b = BUILDINGS[kind];
+    if (b.side === 'left') {
+      const y = 0.5 + 2.9 * left++;
+      return { kind, label: b.label, h: b.h, x: -0.6 - b.w, y, w: b.w, d: b.d };
+    }
+    const x = 0.5 + 2.9 * right++;
+    return { kind, label: b.label, h: b.h, x, y: -0.6 - b.d, w: b.w, d: b.d };
+  });
+  const kiosk = world.investments.includes('boutiques') ? { x: w + 0.6, y: d - 2, w: 1.6, d: 1.2 } : null;
+  const h = Math.max(layout.h, ...buildings.map((b) => b.h));
+  return { outside: { ground, cars, flags, buildings, kiosk, robots: world.investments.includes('usine-auto') }, view: { ...view0, h } };
+}
+
 const STATION_NAME: Record<Exclude<Station, 'bureau'>, string> = { soudure: 'poste électronique', dessin: 'table à dessin', labo: 'labo' };
 
 export interface SceneDesk {
@@ -258,6 +344,10 @@ export interface SceneModel {
   props: SceneProps;
   /** Usine et campus : de la réception au quai. */
   flow: SceneFlow | null;
+  /** Extérieur : terrain, parking, drapeaux des filiales, bâtiments (lot 20). */
+  outside: SceneOutside;
+  /** Bornes de cadrage (pièce et extérieur). */
+  view: SceneView;
   /** Un contrat est en cours : dossier sur le bureau du fondateur. */
   folder: boolean;
   /** Au plus 2 prototypes sur l'établi. */
@@ -346,5 +436,6 @@ export function sceneOf(world: GameState): SceneModel {
     bench: devs.length ? `Établi : ${devs.slice(0, 2).map(protoLabel).join(', ')}.` : 'Établi vide.',
     wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
   };
-  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, folder: !!deal, protos, posters, promo, desc, labels };
+  const { outside, view } = outsideOf(world, layout, flow);
+  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, folder: !!deal, protos, posters, promo, desc, labels };
 }

@@ -2441,3 +2441,71 @@ describe('lot 19 : scène intérieure', () => {
     }
   });
 });
+
+describe('lot 20 : extérieur', () => {
+  type B = { x: number; y: number; w: number; d: number };
+  const hit = (a: B, b: B) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.d - 1e-9 && b.y < a.y + a.d - 1e-9;
+  const at = (loc: GameState['location'], n = 0, extra: Partial<GameState> = {}): GameState => {
+    const s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
+    const e = s.staff[0];
+    return { ...s, location: loc, staff: Array.from({ length: n }, (_, i) => ({ ...e, id: `e${i}`, name: `Nom${i}` })), ...extra };
+  };
+
+  it('une voiture pour le fondateur, puis une par employé', () => {
+    expect(sceneOf(at('garage')).outside.cars).toHaveLength(1);
+    expect(sceneOf(at('atelier', 3)).outside.cars).toHaveLength(4);
+  });
+
+  it('seize employés : les voitures restent sur le terrain', () => {
+    const m = sceneOf(at('campus', 16));
+    const g = m.outside.ground;
+    expect(m.outside.cars.length).toBeLessThanOrEqual(17);
+    for (const c of m.outside.cars) expect(c.x >= g.x && c.y >= g.y && c.x + c.w <= g.x + g.w && c.y + c.d <= g.y + g.d).toBe(true);
+  });
+
+  it('un drapeau par filiale, même fermée', () => {
+    const s = at('usine', 0, { subsidiaries: [{ company: 'ibn', week: 1, price: 1 }, { company: 'atarix', week: 2, price: 1 }] });
+    const f = sceneOf(s).outside.flags;
+    expect(f.map((x) => x.company)).toEqual(['ibn', 'atarix']);
+    expect(f[1].label).toBe('Atarix');
+  });
+
+  it('bâtiments seulement pour les investissements actifs, annexes au campus', () => {
+    const none = sceneOf(at('usine'));
+    expect(none.outside.buildings).toHaveLength(0);
+    expect(none.outside.kiosk).toBeNull();
+    expect(none.outside.robots).toBe(false);
+    const inv = sceneOf(at('usine', 0, { investments: ['siege', 'musee', 'labo-rd', 'boutiques', 'usine-auto'] }));
+    expect(inv.outside.buildings.map((b) => b.kind).sort()).toEqual(['labo-rd', 'musee', 'siege']);
+    expect(inv.outside.kiosk).not.toBeNull();
+    expect(inv.outside.robots).toBe(true);
+    expect(sceneOf(at('campus')).outside.buildings.map((b) => b.kind).sort()).toEqual(['bureaux', 'cafeteria']);
+  });
+
+  it('bâtiments derrière les murs, objets de devant hors de la pièce et du camion', () => {
+    const all = ['bureau-etudes', 'labo-rd', 'centre-design', 'siege', 'musee', 'boutiques', 'usine-auto'];
+    for (const loc of ['atelier', 'usine', 'campus'] as const) {
+      const m = sceneOf(at(loc, 16, { investments: all, subsidiaries: [{ company: 'ibn', week: 1, price: 1 }] }));
+      const L = m.layout;
+      const room: B = { x: 0, y: 0, w: L.w, d: L.d };
+      const bs = m.outside.buildings;
+      for (const b of bs) expect(b.x + b.w <= -0.5 || b.y + b.d <= -0.5, `${loc} ${b.kind} derrière`).toBe(true);
+      for (const [i, b] of bs.entries()) for (const [j, c] of bs.entries()) if (i < j) expect(hit(b, c), `${loc} ${b.kind}/${c.kind}`).toBe(false);
+      const front: B[] = [...m.outside.cars, ...(m.outside.kiosk ? [m.outside.kiosk] : []), ...m.outside.flags.map((f) => ({ x: f.x, y: f.y, w: 0.1, d: 0.1 }))];
+      for (const o of front) {
+        expect(hit(o, room), `${loc} devant ${JSON.stringify(o)} hors de la pièce`).toBe(false);
+        if (m.flow) expect(hit(o, m.flow.truck), `${loc} ${JSON.stringify(o)} hors du camion`).toBe(false);
+      }
+      for (const [i, a] of front.entries()) for (const [j, b] of front.entries()) if (i < j) expect(hit(a, b), `${loc} devant ${i}/${j}`).toBe(false);
+    }
+  });
+
+  it('le cadrage contient la pièce, le devant et le camion', () => {
+    const m = sceneOf(at('usine', 4));
+    const v = m.view;
+    expect(v.x0 <= 0 && v.y0 <= 0 && v.x1 >= m.layout.w && v.y1 >= m.layout.d).toBe(true);
+    for (const c of m.outside.cars) expect(c.y + c.d <= v.y1 && c.x + c.w <= v.x1).toBe(true);
+    expect(m.flow!.truck.x + m.flow!.truck.w <= v.x1).toBe(true);
+    expect(v.h).toBeGreaterThanOrEqual(m.layout.h);
+  });
+});
