@@ -1,11 +1,18 @@
+## Lot 26 — Fans et ventes (fait, 0.35)
+
+- Une part des fans achète chaque produit pendant ses 4 premières semaines : `fans × 0,0015 × (note/10)² × taille du public × demande du prix × remise`, réparti 40/30/20/10 %. Ces unités sont suivies (`fanUnits`, sauvegarde v13) et affichées au bilan et dans la fiche.
+- Bonus des fans : ×3 à 6 000 fans comme avant, puis `+0,25 × log10(1 + fans/6000)` sans plafond.
+- Fans gagnés : 0,15 par unité hors fans et par point de note au-dessus de 5 (0,5 avant).
+- Rééquilibrage : campus à 220 000 fans (250 000 avant), `MARKET.boost` 1,38 (1,45 avant).
+- Robot (AFTER=1, ROUTES=1), trésorerie 2020 : 284,2 M€ en grands projets d'abord (réf. 301,6 M€, −6 %, campus 2016), 379,3 M€ en petits produits d'abord (réf. 307,6 M€, +23 %, campus 2010), sans faillite. Unités vendues 401 000 / 414 000 (réf. 387 000 / 432 000). Fans 2020 : 287 000 / 330 000 (réf. 595 000 / 670 000). Le robot reste très sensible à l'année du campus : de petits réglages déplacent le campus de 2002 à 2018.
+
 ## Lot 25 — Nouveau produit en onglets (fait, 0.34)
 
 - Un onglet par catégorie avec le nombre de produits disponibles, cartes compactes, verrouillés résumés en une ligne « Bientôt : … ».
 - La forme « Portable » de la console de salon est cachée (doublon de la console portable), toujours reconnue par les sauvegardes.
 
-## Lots 26 et 27 — à faire
+## Lot 27 — à faire
 
-- 26 : fans et ventes. Une part des fans achète dans les 4 premières semaines (selon la note et le public visé). Le bonus plafonné à ×3 dès 6 000 fans devient une courbe douce sans plafond. Moins de fans gagnés par unité vendue. Le bilan affiche les ventes aux fans. Trésorerie 2020 du robot à ±15 % de la 0.33, sans faillite.
 - 27 : composants. Les crans d'effort sont remplacés par un réglage Éco / Normal / Perf par composant (Éco : Technique −20 %, coût −30 % ; Perf : Technique +25 %, coût +30 %). Chaque public tient à 2 composants marqués d'une étoile : Perf y améliore la note, Éco la baisse. Pour un OS, Perf coûte du développement. Cartes plus compactes. Migration des sauvegardes (beaucoup de crans → Perf, peu → Éco).
 
 ## Lot 24 — Usine séparée et véhicules (fait, 0.33)

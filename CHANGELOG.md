@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.35.0]
+
+- **Les fans achètent tes produits** : à chaque sortie, une partie de tes fans achète le produit pendant ses 4 premières semaines, plus s'il est bien noté, vise un grand public ou est soldé. Le rapport « Terminé ! » et la fiche du produit indiquent combien d'unités ils ont achetées.
+- **Plus de plafond** : le bonus de ventes des fans atteint toujours ×3 à 6 000 fans, puis continue de monter doucement au lieu de s'arrêter.
+- **Un compteur de fans crédible** : un produit gagne environ 3 fois moins de fans par unité vendue, et les acheteurs fidèles ne comptent pas comme nouveaux fans. Sur une partie simulée, on finit 2020 avec environ 300 000 fans au lieu de 600 000.
+- **Rééquilibrage** : le campus demande 220 000 fans au lieu de 250 000, et les ventes de base baissent un peu (facteur 1,45 → 1,38) pour compenser les achats des fans.
+- Les anciennes parties se chargent : leurs produits commencent à 0 unité achetée par les fans.
+
 ## [0.34.0]
 
 - **Nouveau produit plus simple** : un onglet par catégorie (Calcul et pro, Ordinateurs, Jeu, Mobile, Image et son), avec le nombre de produits disponibles. Les cartes sont compactes : nom, coût de développement, part de marché et tendance. Les produits encore verrouillés tiennent sur une ligne, par exemple « Bientôt : Smartphone (2007), Tablette (2010), Montre connectée (2013). ». Plus besoin de faire défiler.

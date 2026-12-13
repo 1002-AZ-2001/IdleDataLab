@@ -118,6 +118,10 @@ function migrate(raw: unknown): unknown {
     // Lot 22 : aucune route d'export.
     w = { ...w, version: 12, routes: [] };
   }
+  if (w.version === 12) {
+    // Lot 26 : aucune unité achetée par les fans jusque-là.
+    w = { ...w, version: 13, products: Array.isArray(w.products) ? (w.products as Record<string, unknown>[]).map((p) => ({ ...p, fanUnits: 0 })) : w.products };
+  }
   return w;
 }
 
@@ -195,6 +199,7 @@ function checkWorld(raw: unknown): GameState {
     int(p.unitPrice, 'Le prix', 0);
     int(p.unitCost, 'Le coût', 0);
     int(p.fansGained, 'Les fans gagnés', 0);
+    int(p.fanUnits, 'Les unités achetées par les fans', 0);
     real(p.acc, 'Un report de ventes', 0, 1_000);
     const slots = slotsOf(arch);
     if (p.parts !== null) {
@@ -348,7 +353,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

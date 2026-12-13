@@ -353,6 +353,10 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   <dd>{num(t.units)}</dd>
                 </div>
                 <div>
+                  <dt>Achetés par tes fans</dt>
+                  <dd>{num(p.fanUnits)}</dd>
+                </div>
+                <div>
                   <dt>Part de marché</dt>
                   <dd>{(t.share * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</dd>
                 </div>
