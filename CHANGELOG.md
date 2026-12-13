@@ -2,6 +2,19 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.29.0]
+
+- **L'extérieur de ton entreprise** : herbe, cour et parking autour de la pièce. Une voiture pour toi et une par employé.
+- **Drapeaux des filiales** : un mât par entreprise rachetée, à ses couleurs.
+- **Investissements visibles** :
+  - annexes pour le bureau d'études, le laboratoire R&D et le centre de design ;
+  - tour vitrée pour le siège ;
+  - bâtiment à colonnes pour le musée ;
+  - kiosque à auvent pour le réseau de boutiques ;
+  - deux bras robotisés de plus pour l'usine automatisée.
+- **Le campus devient un site** : bureaux et cafétéria s'ajoutent derrière le bâtiment principal.
+- Les bâtiments sont derrière les murs : ils ne cachent jamais l'intérieur. Même chose en 2D, en blocs simples.
+
 ## [0.28.0]
 
 - **Usine plus réaliste** : à l'usine et au campus, la fabrication se suit de la réception des composants (palettes) à la chaîne, au banc de test, à l'emballage puis au quai. Quand tes produits se vendent, un camion attend au quai, des cartons s'empilent selon les ventes de la semaine, et un carton part vers le camion.

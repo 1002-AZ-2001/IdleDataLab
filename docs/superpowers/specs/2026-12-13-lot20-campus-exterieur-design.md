@@ -69,3 +69,17 @@ Les bâtiments vont derrière les murs, côté opposé à la caméra : ils ne ca
   - Usine avec 2 filiales et 3 investissements.
   - Campus avec tous les investissements.
   - À 375 px : aucun débordement et aucune erreur console.
+
+## Résultat (0.29.0)
+
+- Modèle : 6 tests.
+  - Voitures, avec plafond.
+  - Drapeaux, même pour une entreprise fermée.
+  - Bâtiments selon les investissements, et annexes au campus.
+  - Bâtiments derrière les murs et objets de devant hors de la pièce et du camion, sans chevauchement.
+  - Cadrage.
+- Cadrage :
+  - la pièce, le devant et le camion entrent dans le cadre ;
+  - la hauteur suit le plus haut bâtiment, pour que la tour du siège ne soit plus coupée ;
+  - l'extérieur lointain (au-delà de 1,5 case à gauche et au fond) n'entre pas dans le zoom.
+- Navigateur : 3 parties de test ; 3D et 2D à 1280 px, 3D à 375 px ; 3 cibles, aucun débordement, aucune erreur.

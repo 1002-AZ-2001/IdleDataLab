@@ -75,9 +75,11 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
-## Lot 20 — Campus et extérieur (à faire)
+## Lot 20 — Campus et extérieur (fait, 0.29)
 
-- Campus en plusieurs bâtiments, cour et parking qui se remplit avec l'équipe, investissements visibles (boutique, siège, musée, usine automatisée), drapeaux des filiales.
+- `sceneOf` gagne `outside` (terrain, voitures, drapeaux, bâtiments, kiosque, bras robotisés) et `view` (bornes de cadrage). 3D (`parts/Outside.tsx`, `Rig` cadré sur `view`) et 2D (`Garage.tsx`) lisent le même modèle.
+- Les bâtiments sont tous derrière les murs, du côté opposé à la caméra. Devant, il n'y a que des objets bas.
+- Vérifié au navigateur : usine 1995 (2 filiales, 4 investissements), campus 2015 (4 filiales, 7 investissements) et atelier 1985, en 3D et en 2D à 1280 px, en 3D à 375 px ; aucune erreur.
 
 ## Lot 19 — Scène intérieure (fait, 0.28)
 
