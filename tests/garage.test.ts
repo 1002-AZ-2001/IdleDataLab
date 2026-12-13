@@ -3,7 +3,7 @@ import { styleOf, type ArchId } from '../src/content/hardware';
 import { P, wallMatrix } from '../src/ui/game/iso';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
-const HW: ArchId[] = ['calc', 'pc', 'console', 'server', 'supercalc', 'portable', 'mobile'];
+const HW: ArchId[] = ['calc', 'pc', 'console', 'server', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr'];
 
 describe('lot 10 : prototype en volumes', () => {
   it('chaque forme visible a une recette qui tient sur l’établi', () => {
