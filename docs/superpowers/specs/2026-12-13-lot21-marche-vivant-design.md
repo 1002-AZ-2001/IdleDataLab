@@ -63,3 +63,17 @@ Robot sur 50 ans : trésorerie 2020 à ±25 % de la 0.29, sans faillite. Le robo
   - la hype plus forte vend plus la 1re semaine ;
   - une partie 0.29 se charge.
 - Navigateur : fenêtre Nouveau produit groupée, part et flèche, taille du public ; onglet Marché ; 1280 et 375 px.
+
+## Résultat (0.30.0)
+
+- **Implémentation** : catégories, courbes, part de l'année, tendance, taille du public, hype. 6 tests ; 2 anciens tests mis à jour (hype).
+- **Écarts réglés au robot** :
+  - courbe d'un marché neuf à 0,85 au départ, au lieu de 0,4 ; un marché déjà là en 1970 démarre à 1 ;
+  - taille du public de 0,4 à 1, au lieu de 0,5 à 1,25 ;
+  - facteur global des ventes ×1,3 (`MARKET`).
+- **Équilibrage** : trésorerie 2020 entre −10 et −11 % selon la stratégie, sans faillite.
+- **Navigateur** :
+  - catégories dans « Nouveau produit », avec la part et la flèche ;
+  - taille du public, ou « ? » si inconnue ;
+  - « Marchés de l'année » dans l'onglet Marché ;
+  - à 1280 et 375 px : aucun débordement ni erreur.

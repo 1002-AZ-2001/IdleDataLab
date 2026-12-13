@@ -75,6 +75,32 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 - sans gamme : 36,2 M€ en 2000 contre 43,0 M€ en 0.14 (−16 %), ventes moyennes ×0,93 face aux concurrents, jamais sous ×0,50 ;
 - avec gammes (même gamme par architecture) : 48,9 M€ (+35 % par rapport à sans gamme) et +36 000 fans.
 
+## Lot 21 — Marché vivant (fait, 0.30)
+
+- Catégories (`CATEGORIES`), courbe de vie par marché (`life`, `marketCurve`), part de l'année (`marketShareAt`) et tendance (`marketTrend`), taille du public (`audienceSize`), hype ×2 sur 1,5 fois plus de semaines.
+- Pics sourcés :
+  - micro-ordinateur 2011 ([Statista](https://www.statista.com/chart/amp/5241/global-pc-shipments-since-2008)) ;
+  - smartphone 2016 ([Statista](https://www.statista.com/chart/amp/12798/global-smartphone-shipments)) ;
+  - appareil photo 2010 ([Imaging Resource](https://imaging-resource.com/NEWS/1297728975.html)) ;
+  - baladeur 2008 ([Statista](https://www.statista.com/statistics/276307/global-apple-ipod-sales-since-fiscal-year-2006)) ;
+  - tablette 2014, premier recul ([IDC](https://businesswire.com/news/home/20150202005241/en/Worldwide-Tablet-Shipments-Experience-First-Year-Over-Year-Decline-in-the-Fourth-Quarter-While-Full-Year-Shipments-Show-Modest-Growth-According-to-IDC)).
+
+Équilibrage simulé (robot, 50 ans), trésorerie 2020 :
+
+| Réglage | Grands projets d'abord | Petits produits d'abord |
+| --- | --- | --- |
+| 0.29 (référence) | 251,9 M€ | — |
+| Lot 21 brut (public ×1,25, départ 0,4/0,7) | 24,4 M€ | 26,4 M€ |
+| Retenu : public 0,4 à 1, départ 0,85, ventes ×1,3 | 226,3 M€ (−10 %) | 223,5 M€ |
+
+Aucune faillite.
+
+## Lots 22 à 24 — à faire
+
+- 22 : logistique et export (camion, bateau, avion).
+- 23 : recherche (logistique, études de marché par public, technologies par catégorie, brevets et licences).
+- 24 : scène, avec l'usine séparée des bureaux, selon l'étape.
+
 ## Lot 20 — Campus et extérieur (fait, 0.29)
 
 - `sceneOf` gagne `outside` (terrain, voitures, drapeaux, bâtiments, kiosque, bras robotisés) et `view` (bornes de cadrage). 3D (`parts/Outside.tsx`, `Rig` cadré sur `view`) et 2D (`Garage.tsx`) lisent le même modèle.
