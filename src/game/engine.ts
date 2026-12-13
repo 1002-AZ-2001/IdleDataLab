@@ -777,6 +777,24 @@ export function modulesCost(arch: ArchId, parts: string[], tune?: Tune[]): numbe
   return Math.round(parts.reduce((a, id, i) => a + (partById(arch, i, id)?.cost ?? 0) * TUNE[tune?.[i] ?? 'normal'].cost, 0) / 100) * 100;
 }
 
+/** Vrai si Perf ne peut plus être choisi sur l'emplacement `i` : la limite est déjà atteinte ailleurs (lot 27). */
+export function perfBlocked(tune: Tune[], i: number): boolean {
+  return tune[i] !== 'perf' && tune.filter((x) => x === 'perf').length >= TUNE.maxPerf;
+}
+
+/**
+ * Composants montrés dans la fenêtre Composants : les 3 meilleurs disponibles, ceux qu'on peut rechercher
+ * tout de suite et ceux de la prochaine sortie ; ceux qui attendent une autre recherche sont masqués (lot 27).
+ */
+export function partsShown(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
+  const year = calYear(s);
+  const next = nextPartYear(s);
+  const all = partsAvailable(s, arch, slot);
+  const best = new Set(all.slice(-3));
+  const waiting = new Set(researchItems(s).filter((x) => x.state === 'locked' && x.lock?.startsWith('Il faut d’abord')).map((x) => x.id));
+  return slotsOf(arch)[slot].parts.filter((c) => best.has(c) || (!all.includes(c) && !waiting.has(`part:${c.id}`) && (c.year <= year || c.year === next)));
+}
+
 /** Note gagnée ou perdue par le réglage des emplacements clés de la clientèle (lot 27). */
 export function tuneReview(p: Product): number {
   const ids = slotsOf(p.arch).map((x) => x.id);
@@ -1877,10 +1895,11 @@ export function shortageOf(s: GameState, slot: SlotId): number {
 }
 
 /** Facteur du coût de fabrication : 1 + Σ surcoût × part de la famille dans le coût des composants (1 pour un OS). */
-export function shortageFactor(s: GameState, p: Pick<Product, 'arch' | 'parts'>): number {
+export function shortageFactor(s: GameState, p: Pick<Product, 'arch' | 'parts'> & { tune?: Tune[] | null }): number {
   if (archDef(p.arch).software || !p.parts) return 1;
   const slots = slotsOf(p.arch);
-  const costs = p.parts.map((id, i) => partById(p.arch, i, id)?.cost ?? 0);
+  // Lot 27 : la part de chaque famille suit le coût réglé (Éco moins cher, Perf plus cher).
+  const costs = p.parts.map((id, i) => (partById(p.arch, i, id)?.cost ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].cost);
   const total = costs.reduce((a, c) => a + c, 0);
   if (!total) return 1;
   return 1 + costs.reduce((a, c, i) => a + (slots[i] ? shortageOf(s, slots[i].id as SlotId) * (c / total) : 0), 0);

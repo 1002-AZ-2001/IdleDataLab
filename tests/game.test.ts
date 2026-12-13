@@ -3050,5 +3050,35 @@ describe('lot 27 : réglage des composants', () => {
     if (!r.ok) expect(r.error).toBe(`Perf sur ${TUNE.maxPerf} emplacements au plus.`);
     expect(chooseHardware(s, id, parts, ['perf', 'perf', 'eco', 'eco', 'eco', 'eco']).ok).toBe(true);
   });
+
+  it('pénurie : la part de chaque famille suit le coût réglé', async () => {
+    const { shortageFactor, partById } = await import('../src/game/engine');
+    const w = released();
+    const s = { ...w, week: 5, events: [{ id: 'x', kind: 'shortage', target: 'ram', value: 1, start: 1, end: 100, title: 'x' }] } as GameState;
+    const parts = ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'];
+    const tune: Tune[] = ['normal', 'eco', 'normal', 'normal', 'normal', 'normal'];
+    const costs = parts.map((id, i) => (partById('pc', i, id)?.cost ?? 0) * TUNE[tune[i]].cost);
+    const total = costs.reduce((a, c) => a + c, 0);
+    expect(shortageFactor(s, { arch: 'pc', parts, tune })).toBeCloseTo(1 + costs[1] / total, 10);
+  });
+
+  it('composants visibles : la prochaine sortie reste en aperçu, les recherches en attente d’une autre sont masquées', async () => {
+    const { partsShown } = await import('../src/game/engine');
+    const s = newGame(); // 1970 : cpu3 sort en 1971
+    const ids = partsShown(s, 'pc', 0).map((c) => c.id);
+    expect(ids).toContain('cpu3');
+    const y = { ...s, week: 5 * WEEKS_PER_YEAR + 1 }; // 1975 : cpu3 à rechercher, cpu4 (1974) attend cpu3
+    const later = partsShown(y, 'pc', 0).map((c) => c.id);
+    expect(later).toContain('cpu3');
+    expect(later).not.toContain('cpu4');
+  });
+
+  it('écran : Perf désactivé ailleurs quand 2 emplacements sont déjà en Perf', async () => {
+    const { perfBlocked } = await import('../src/game/engine');
+    const tune: Tune[] = ['perf', 'perf', 'normal', 'normal', 'normal', 'normal'];
+    expect(perfBlocked(tune, 2)).toBe(true);
+    expect(perfBlocked(tune, 0)).toBe(false);
+    expect(perfBlocked(['perf', ...N(5)], 3)).toBe(false);
+  });
 });
 

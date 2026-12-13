@@ -6,6 +6,8 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune } from '../../content/hardware';
 import {
   styleOptions,
+  partsShown,
+  perfBlocked,
   researchItems,
   affinityKnown,
   audienceSize,
@@ -31,7 +33,6 @@ import {
   phaseForecast,
   targetPoints,
   calYear,
-  nextPartYear,
   partCost,
   partsAvailable,
   prefillHardware,
@@ -458,15 +459,9 @@ export function HardwareDialog({
   const keys = keySlots(product.arch, product.audience);
   const who = AUDIENCES.find((x) => x.id === product.audience)!.label;
   const year = calYear(world);
-  const next = nextPartYear(world);
   const locks = new Map(researchItems(world).map((x) => [x.id, x.state === 'locked' ? x.lock : null]));
-  // Par emplacement : les 3 meilleurs composants disponibles, ceux qu'on peut rechercher tout de suite et ceux de la prochaine sortie
-  // (lot 27 : ceux qui attendent une autre recherche sont masqués).
-  const shown = slots.map((sl, i) => {
-    const all = partsAvailable(world, product.arch, i);
-    const avail = all.slice(-3);
-    return new Set([...avail, ...sl.parts.filter((c) => !all.includes(c) && !locks.get(`part:${c.id}`) && (c.year <= year || c.year === next))].map((c) => c.id));
-  });
+  // Par emplacement : les composants montrés (lot 27 : ceux qui attendent une autre recherche sont masqués).
+  const shown = slots.map((_, i) => new Set(partsShown(world, product.arch, i).map((c) => c.id)));
   const draft = { ...product, parts, tune, style: null };
   const mods = modulesCost(product.arch, parts, tune);
   const unit = sw ? 0 : Math.round(unitCostOf(draft) * shortageFactor(world, draft));
@@ -503,7 +498,7 @@ export function HardwareDialog({
       }
     >
       <p className="g-sub">
-        Choisis un {sw ? 'module' : 'composant'} par emplacement et son réglage. <span className="g-key">★</span> : les {who} y tiennent, Perf y améliore la note, Éco la baisse.
+        Choisis un {sw ? 'module' : 'composant'} par emplacement et son réglage (Perf sur {TUNE.maxPerf} emplacements au plus). <span className="g-key">★</span> : les {who} y tiennent, Perf y améliore la note, Éco la baisse.
       </p>
       <div className="g-slots">
         {slots.map((sl, i) => (
@@ -548,7 +543,16 @@ export function HardwareDialog({
             </div>
             <div className="g-tune" role="radiogroup" aria-label={`Réglage : ${sl.label}`}>
               {TUNES.map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={tune[i] === v} className="g-tune-opt" disabled={readOnly} onClick={() => setTune((x) => x.map((y, k) => (k === i ? v : y)))}>
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={tune[i] === v}
+                  className="g-tune-opt"
+                  disabled={readOnly || (v === 'perf' && perfBlocked(tune, i))}
+                  title={v === 'perf' && perfBlocked(tune, i) ? `Perf sur ${TUNE.maxPerf} emplacements au plus` : undefined}
+                  onClick={() => setTune((x) => x.map((y, k) => (k === i ? v : y)))}
+                >
                   {TUNE_LABEL[v]}
                 </button>
               ))}
