@@ -2,7 +2,7 @@
  * Modèle de la scène du bureau (lot 15) : ce qu'il faut dessiner, calculé depuis l'état du jeu.
  * Pur et testé ; la scène 2D (Garage.tsx) et la scène 3D (Scene3D.tsx) dessinent ce même modèle.
  */
-import { styleOf, type ArchId, type LocationId } from '../../../content/hardware';
+import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/hardware';
 import { activeContracts, calYear, companyDef, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
 import { COMPANIES } from '../../../content/rivals';
 
@@ -220,7 +220,7 @@ export function screenEra(year: number): ScreenEra {
 
 /** Cartons sur la table d'emballage : 0, 1 dès 1 unité, 2 dès 100, 3 dès 1 000. */
 export function cartonsFor(units: number): 0 | 1 | 2 | 3 {
-  return units >= 1000 ? 3 : units >= 100 ? 2 : units >= 1 ? 1 : 0;
+  return units >= 1000 * SCALE ? 3 : units >= 100 * SCALE ? 2 : units >= 1 ? 1 : 0;
 }
 
 // ------------------------------------------------------------------ Extérieur (lot 20)

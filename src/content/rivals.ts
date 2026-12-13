@@ -3,7 +3,7 @@
  * Noms parodiques, dates inspirées de la vraie chronologie (Atari 1972, Microsoft 1975, Apple 1976,
  * Compaq 1982-2002, Famicom 1983, PlayStation 1994).
  */
-import type { ArchId } from './hardware';
+import { SCALE, type ArchId } from './hardware';
 
 export interface CompanyDef {
   id: string;
@@ -119,7 +119,7 @@ export const COMPANIES: CompanyDef[] = [
  * Filiales (lot 16) : un concurrent racheté continue de sortir ses modèles et te reverse une part de ses ventes.
  * Montants en centimes. `margin` : marge par unité vendue ; `payback` : prix = années de revenu ; `fans` : fans gagnés par unité vendue sur un an.
  */
-export const SUB = { share: 0.3, min: 2_000_000_000, margin: 6_000_000, payback: 8, fans: 0.02 };
+export const SUB = { share: 0.3, min: 2_000_000_000 * SCALE, margin: 6_000_000, payback: 8, fans: 0.02 };
 
 export const RIVAL = {
   /** Semaines d'avance de l'annonce d'une sortie. */
