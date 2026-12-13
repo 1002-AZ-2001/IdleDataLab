@@ -4,7 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
-import { PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardware';
+import { ARCHS, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, type Role } from '../../content/hardware';
 import { CANNIBAL, COMPANIES } from '../../content/rivals';
 import { FLAW } from '../../content/events';
 import {
@@ -19,6 +19,8 @@ import {
   activeContracts,
   announcedRivals,
   archDef,
+  marketShareAt,
+  marketTrend,
   companyDef,
   acquire,
   acquireLock,
@@ -1062,6 +1064,38 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
         ) : (
           <p className="g-sub">Marché calme.</p>
         )}
+      </section>
+
+      <section className="g-chart">
+        <h3>Marchés de l’année</h3>
+        <p className="g-sub">Part de chaque produit dans le marché total cette année. Chaque marché monte, atteint un pic, puis peut décliner.</p>
+        {CATEGORIES.map((c) => {
+          const list = ARCHS.filter((a) => a.category === c.id && a.year <= calYear(s));
+          if (!list.length) return null;
+          const best = Math.max(...ARCHS.map((a) => marketShareAt(s, a.id)), 0.01);
+          return (
+            <div key={c.id} className="g-cat">
+              <h4 className="g-cat-title">{c.label}</h4>
+              <ul className="g-shares">
+                {list.map((a) => {
+                  const sh = marketShareAt(s, a.id);
+                  const tr = marketTrend(s, a.id);
+                  return (
+                    <li key={a.id} className="g-share">
+                      <span className="g-share-name">{a.label}</span>
+                      <span className="g-share-bar" aria-hidden="true">
+                        <span style={{ width: `${(sh / best) * 100}%` }} />
+                      </span>
+                      <span className="g-share-pct" title={tr === 'up' ? 'En croissance' : tr === 'down' ? 'En déclin' : 'Stable'}>
+                        {(sh * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % {tr === 'up' ? '↗' : tr === 'down' ? '↘' : '→'}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
       </section>
 
       <section className="g-chart">

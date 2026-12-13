@@ -2545,3 +2545,19 @@
     animation: none;
   }
 }
+
+/* Lot 21 : produits rangés par catégorie. */
+.g-cat + .g-cat {
+  margin-top: 0.5rem;
+}
+.g-cat-title {
+  margin: 0.25rem 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.g-share-pct {
+  white-space: nowrap;
+}
