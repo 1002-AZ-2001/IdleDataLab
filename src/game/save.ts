@@ -3,7 +3,7 @@
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
 import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, EFFORT, GAME_VERSION, effortTotal, LOCATIONS, PRICES, SLOT_DEFS, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
-import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, STANDS } from '../content/business';
+import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { INVESTMENTS, MILESTONES } from '../content/career';
 import { RESEARCH_IDS, retroMilestones, type FlawState, type GameState } from './engine';
@@ -113,6 +113,10 @@ function migrate(raw: unknown): unknown {
   if (w.version === 10) {
     // Lot 16 : aucune filiale.
     w = { ...w, version: 11, subsidiaries: [] };
+  }
+  if (w.version === 11) {
+    // Lot 22 : aucune route d'export.
+    w = { ...w, version: 12, routes: [] };
   }
   return w;
 }
@@ -264,6 +268,8 @@ function checkWorld(raw: unknown): GameState {
     return oneOf(f.company, 'Une filiale', COMPANIES.map((c) => c.id));
   });
   unique(subs, 'Les filiales');
+  const routes = list(w.routes, 'Les routes d’export').map((x) => oneOf(x, 'Une route d’export', ROUTES.map((r) => r.id)));
+  unique(routes, 'Les routes d’export');
   const rivals = list(w.rivals, 'Les concurrents').map((x) => {
     const r = obj(x, 'Une sortie concurrente');
     const co = COMPANIES.find((c) => c.id === oneOf(r.company, 'Une entreprise', COMPANIES.map((c) => c.id)))!;
@@ -342,7 +348,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

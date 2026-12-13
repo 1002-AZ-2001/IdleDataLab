@@ -54,7 +54,7 @@ import {
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
-import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
+import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
 
@@ -274,6 +274,8 @@ export interface GameState {
   events: MarketEvent[];
   /** Concurrents rachetés (lot 16). */
   subsidiaries: Subsidiary[];
+  /** Routes d'export ouvertes (lot 22). */
+  routes: string[];
   /** Dernière année du calendrier déjà tirée (événements historiques et petits aléas). */
   lastEventYear: number;
 }
@@ -401,6 +403,7 @@ export function createGame(name = 'Mon entreprise'): GameState {
     bought: {},
     events: [],
     subsidiaries: [],
+    routes: [],
     lastEventYear: START_YEAR - 1,
   };
   refreshOffers(n);
@@ -1280,7 +1283,7 @@ export function tick(s: GameState): Result {
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
     const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * salePrice(q);
@@ -1304,6 +1307,8 @@ export function tick(s: GameState): Result {
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
   const upkeep = weeklyUpkeep(n);
   if (upkeep) post(n, `w${n.week}:entretien`, -upkeep, 'charges', `Entretien · ${n.investments.length} investissement(s)`);
+  const logistics = routesUpkeep(n);
+  if (logistics) post(n, `w${n.week}:logistique`, -logistics, 'charges', `Logistique · ${n.routes.length} route(s)`);
   checkMilestones(n);
   n.week += 1;
   if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
@@ -2096,6 +2101,52 @@ export function investmentLock(s: GameState, def: InvestmentDef): string | null 
 }
 
 /** Entretien hebdomadaire des investissements actifs. */
+// ------------------------------------------------------------------ Logistique et export (lot 22)
+
+/** Pourquoi une route d'export ne peut pas s'ouvrir (null : possible, hors argent). */
+export function routeLock(s: GameState, id: string): string | null {
+  const r = ROUTES.find((x) => x.id === id);
+  if (!r) return 'Route inconnue.';
+  if (locIndex(s.location) < locIndex(r.location)) return needLocation(r.location);
+  if (s.fans < r.fans) return `Il faut ${num(r.fans)} fans.`;
+  return null;
+}
+
+export function openRoute(s: GameState, id: string): Result {
+  const r = ROUTES.find((x) => x.id === id);
+  if (!r) return fail('Route inconnue.');
+  if (s.routes.includes(id)) return fail('Route déjà ouverte.');
+  const lock = routeLock(s, id);
+  if (lock) return fail(lock);
+  if (s.cash < r.setup) return fail(`Il manque ${eur(r.setup - s.cash)}.`);
+  const n = clone(s);
+  // Rang de cette ouverture (une route fermée puis rouverte repaie sa mise en place) : écriture unique.
+  const k = n.ledger.filter((e) => e.id.startsWith(`route:${id}:`)).length + 1;
+  post(n, `route:${id}:${k}`, -r.setup, 'investissement', `Logistique · ${r.label}`);
+  n.routes.push(id);
+  log(n, `${r.label} : ouverte (${eur(r.setup)}, ${eur(r.weekly)} par semaine).`);
+  return done(n, `${r.label} ouverte : ventes +${Math.round(r.bonus * 100)} %.`);
+}
+
+export function closeRoute(s: GameState, id: string): Result {
+  const r = ROUTES.find((x) => x.id === id);
+  if (!r || !s.routes.includes(id)) return fail('Route non ouverte.');
+  const n = clone(s);
+  n.routes = n.routes.filter((x) => x !== id);
+  log(n, `${r.label} : fermée.`);
+  return done(n, `${r.label} fermée.`);
+}
+
+/** Entretien hebdomadaire des routes ouvertes. */
+export function routesUpkeep(s: GameState): number {
+  return ROUTES.filter((r) => s.routes.includes(r.id)).reduce((t, r) => t + r.weekly, 0);
+}
+
+/** Bonus de ventes des routes ouvertes pour un produit en vente depuis `age` semaines (le bateau arrive plus tard). */
+export function exportBoost(s: GameState, age: number): number {
+  return 1 + ROUTES.filter((r) => s.routes.includes(r.id) && age >= r.delay).reduce((t, r) => t + r.bonus, 0);
+}
+
 export function weeklyUpkeep(s: GameState): number {
   return INVESTMENTS.filter((i) => s.investments.includes(i.id)).reduce((a, i) => a + i.upkeep, 0);
 }
