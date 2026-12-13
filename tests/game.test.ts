@@ -68,7 +68,7 @@ import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
 import { INVESTMENTS } from '../src/content/career';
 import { COMPANIES, SUB } from '../src/content/rivals';
-import { cartonsFor, LAYOUT, sceneOf, screenEra } from '../src/ui/game/scene/sceneModel';
+import { cartonsFor, LAYOUT, sceneOf, screenEra, viewKey } from '../src/ui/game/scene/sceneModel';
 import { createScenePref, pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
 import { shouldAnimate } from '../src/ui/game/scene/animate';
 import { webgl2Supported, webglAvailable } from '../src/ui/game/scene/webgl';
@@ -2507,5 +2507,14 @@ describe('lot 20 : extérieur', () => {
     for (const c of m.outside.cars) expect(c.y + c.d <= v.y1 && c.x + c.w <= v.x1).toBe(true);
     expect(m.flow!.truck.x + m.flow!.truck.w <= v.x1).toBe(true);
     expect(v.h).toBeGreaterThanOrEqual(m.layout.h);
+  });
+});
+
+describe('correctif : caméra stable', () => {
+  it('le cadrage ne change pas d’une semaine à l’autre (la caméra ne se recentre pas)', () => {
+    let s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
+    const a = viewKey(sceneOf(s).view);
+    s = ticks(s, 3);
+    expect(viewKey(sceneOf(s).view)).toBe(a);
   });
 });

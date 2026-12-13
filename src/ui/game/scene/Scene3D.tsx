@@ -25,7 +25,7 @@ import { PosterFace } from './parts/PosterFace';
 import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
-import { sceneOf, type Layout, type ScenePoster, type SceneView } from './sceneModel';
+import { sceneOf, viewKey, type Layout, type ScenePoster, type SceneView } from './sceneModel';
 
 export interface Scene3DProps {
   world: GameState;
@@ -44,7 +44,6 @@ function PosterArtSource({ p, onArt }: { p: ScenePoster; onArt(id: string, art: 
   const key = JSON.stringify(p.style);
   useLayoutEffect(() => {
     if (ref.current) onArt(p.id, ref.current.innerHTML);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.id, key]);
   return p.style ? (
     <g ref={ref}>
@@ -74,6 +73,8 @@ const POLAR = Math.acos(DIR.y);
 
 function Rig({ L, V, controls }: { L: Layout; V: SceneView; controls: RefObject<OrbitControlsImpl | null> }) {
   const { camera, size } = useThree();
+  // `V` est recréé à chaque semaine : on ne recadre que si ses bornes changent, sinon la vue choisie par le joueur serait perdue.
+  const key = viewKey(V);
   const [base, setBase] = useState(40);
   useLayoutEffect(() => {
     // Cadrage sur la pièce, avec un peu d'extérieur (lot 20) : centre décalé vers l'avant, zoom selon les bornes utiles.
@@ -95,7 +96,7 @@ function Rig({ L, V, controls }: { L: Layout; V: SceneView; controls: RefObject<
       c.update();
       c.saveState();
     }
-  }, [L, V, size.width, size.height, camera, controls]);
+  }, [L, key, size.width, size.height, camera, controls]);
   return (
     <OrbitControls
       ref={controls}
