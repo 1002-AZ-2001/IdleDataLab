@@ -3231,5 +3231,19 @@ describe('lot 30 : recherche matériel', () => {
     expect(cut.unitPrice).toBe(plain.unitPrice);
     expect(unitPriceOf(p, 'juste')).toBe(unitPriceOf({ ...p }, 'juste'));
   });
+
+  it('une baisse de coût recherchée profite aussi aux produits déjà en vente (historique inchangé)', async () => {
+    const { research: doResearch } = await import('../src/game/engine');
+    let s = released();
+    s = ticks(s, 2);
+    const id = s.products[0].id;
+    const before = s.products[0].unitCost;
+    const history = JSON.parse(JSON.stringify(s.products[0].history));
+    s = { ...s, week: (2012 - s.startYear) * WEEKS_PER_YEAR + 1, rp: 10_000 };
+    const r = ok(doResearch(s, 'up:transistors-3d'));
+    const p = r.products.find((x) => x.id === id)!;
+    expect(p.unitCost).toBeLessThan(before);
+    expect(p.history).toEqual(history);
+  });
 });
 

@@ -647,7 +647,14 @@ export function research(s: GameState, id: string): Result {
   if (s.rp < it.cost) return fail(`Il manque ${num(it.cost - s.rp)} points de recherche.`);
   const n = clone(s);
   n.rp -= it.cost;
+  // Lot 30 : une baisse de coût par type de composant s'applique aussi aux produits déjà en vente (l'historique ne bouge pas).
+  const cutsCost = UPGRADES.find((u) => `up:${u.id}` === id)?.effect === 'slotCost';
+  const before = new Map(cutsCost ? n.products.filter((p) => p.status === 'market').map((p) => [p.id, unitCostOf(p, 1, slotCostOf(n))]) : []);
   n.researched.push(id);
+  for (const p of n.products) {
+    const from = before.get(p.id);
+    if (from) p.unitCost = Math.round((p.unitCost * unitCostOf(p, 1, slotCostOf(n))) / from);
+  }
   if (it.kind === 'arch') {
     const aid = id.slice(5) as ArchId;
     if (!n.archs.includes(aid)) n.archs.push(aid);
