@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.28.0]
+
+- **Usine plus réaliste** : à l'usine et au campus, la fabrication se suit de la réception des composants (palettes) à la chaîne, au banc de test, à l'emballage puis au quai. Quand tes produits se vendent, un camion attend au quai, des cartons s'empilent selon les ventes de la semaine, et un carton part vers le camion.
+- **Un poste par métier** : établi électronique avec oscilloscope pour les ingénieurs plutôt Technique, table à dessin pour ceux plutôt Design, paillasse et microscope pour les chercheurs.
+- **Décor d'époque** : écrans verts, puis cathodiques couleur, puis plats dès 2004 ; téléphone à cadran, à touches, puis smartphone ; une affiche par décennie, des plantes et un distributeur d'eau.
+- Même chose en 2D, en blocs simples. Le carton ne bouge pas si ton système demande moins d'animations.
+
 ## [0.27.0]
 
 - **Six nouveaux produits**, chacun à l'année de son vrai modèle : console portable (1989, usine), appareil photo numérique (1995, atelier), baladeur numérique (2001, atelier), tablette (2010, usine), montre connectée (2013, atelier) et casque de réalité virtuelle (2016, campus).

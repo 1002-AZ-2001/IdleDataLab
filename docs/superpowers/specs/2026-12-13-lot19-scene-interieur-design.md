@@ -101,3 +101,10 @@ Il donne aussi des accessoires décoratifs par décennie (années 70 à 2010). A
 - **Navigateur**, captures à 1280 px pour chaque lieu (garage, atelier, usine, campus) et 3 époques (1978, 1995, 2015), en 3D et en 2D :
   - aucune erreur console ;
   - à 375 px, pas de débordement.
+
+## Résultat (0.28.0)
+
+- Modèle : 7 tests (postes, places, époques, accessoires, flux, cartons et camion, boîtes sans chevauchement). La chaîne est raccourcie : usine de 2,4 à 8,6, campus de 2,4 à 9,7. Le camion est garé dehors, contre le quai.
+- 3D : nouvelles pièces `Flow.tsx` et `Props.tsx`, mobilier par poste et écrans d'époque dans `Desk.tsx`. L'étagère du fond cède la place à la réception.
+- 2D : mêmes éléments en blocs, vue élargie pour le camion. L'animation CSS du carton se met en pause avec le temps et s'arrête si l'on réduit les animations (vérifié : position inchangée, `animation-name: none`).
+- Navigateur : 6 parties de test, 3 cibles présentes partout, aucun débordement ni erreur console.
