@@ -2631,9 +2631,9 @@ describe('lot 22 : logistique', () => {
 
   it('entretien chaque semaine et fermeture sans remboursement', () => {
     let s = ok(openRoute(at('usine'), 'camion'));
-    expect(routesUpkeep(s)).toBe(200_000);
+    expect(routesUpkeep(s)).toBe(500_000);
     const t = ok(tick(s));
-    expect(t.ledger.some((e) => e.id === `w${s.week}:logistique` && e.amount === -200_000)).toBe(true);
+    expect(t.ledger.some((e) => e.id === `w${s.week}:logistique` && e.amount === -500_000)).toBe(true);
     s = ok(closeRoute(t, 'camion'));
     expect(s.routes).toEqual([]);
     expect(routesUpkeep(s)).toBe(0);
@@ -2645,8 +2645,8 @@ describe('lot 22 : logistique', () => {
   it('bonus selon l’âge : le bateau à partir de la 6e semaine', () => {
     let s = ok(openRoute(at('usine'), 'camion'));
     s = ok(openRoute(s, 'bateau'));
-    expect(exportBoost(s, 0)).toBeCloseTo(1.15, 5);
-    expect(exportBoost(s, 6)).toBeCloseTo(1.4, 5);
+    expect(exportBoost(s, 0)).toBeCloseTo(1.1, 5);
+    expect(exportBoost(s, 6)).toBeCloseTo(1.25, 5);
     expect(exportBoost(at('usine'), 10)).toBe(1);
   });
 

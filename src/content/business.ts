@@ -152,7 +152,7 @@ export interface RouteDef {
   delay: number;
 }
 export const ROUTES: RouteDef[] = [
-  { id: 'camion', label: 'Export par camion', blurb: 'Tes produits partent vers les pays voisins.', location: 'usine', fans: 0, setup: 20_000_000, weekly: 200_000, bonus: 0.15, delay: 0 },
-  { id: 'bateau', label: 'Export par bateau', blurb: 'Des conteneurs vers les autres continents : lent, mais de gros volumes.', location: 'usine', fans: 50_000, setup: 200_000_000, weekly: 1_000_000, bonus: 0.25, delay: 6 },
-  { id: 'avion', label: 'Fret aérien', blurb: 'Tes produits dans le monde entier dès leur sortie.', location: 'campus', fans: 0, setup: 1_000_000_000, weekly: 4_000_000, bonus: 0.2, delay: 0 },
+  { id: 'camion', label: 'Export par camion', blurb: 'Tes produits partent vers les pays voisins.', location: 'usine', fans: 0, setup: 20_000_000, weekly: 500_000, bonus: 0.1, delay: 0 },
+  { id: 'bateau', label: 'Export par bateau', blurb: 'Des conteneurs vers les autres continents : lent, mais de gros volumes.', location: 'usine', fans: 50_000, setup: 200_000_000, weekly: 2_500_000, bonus: 0.15, delay: 6 },
+  { id: 'avion', label: 'Fret aérien', blurb: 'Tes produits dans le monde entier dès leur sortie.', location: 'campus', fans: 0, setup: 1_000_000_000, weekly: 6_000_000, bonus: 0.12, delay: 0 },
 ];
