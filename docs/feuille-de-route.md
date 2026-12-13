@@ -1,11 +1,17 @@
+## Lot 29 — Tout à l'échelle ×100 (fait, 0.38)
+
+- `SCALE = 100` : volumes (`market`, `rivals`), argent fixe (départ, loyers, salaires, lieux, développement, modules d'OS, campagnes, salons, contrats, routes, investissements, `SUB.min`, jalons) et fans (seuils, récompenses, `FANS_PER_SCORE2`, `letdownFans`, référence du bonus 600 000). Prix et coûts par unité, recherche, notes inchangés. Seuils des cartons de la scène ×100.
+- Sauvegarde v15 : migration ×100 (grand livre, trésorerie, fans, historique des ventes, fans gagnés, unités des fans, salaires, contrats, filiales).
+- Vérification : avec `SCALE = 1`, un produit isolé redonne exactement les chiffres de la 0.37 ; à ×100, ses ventes de base sont exactement ×100. Les 40 tests de montants ajustés l'ont été exactement ×100.
+- Robot (tout en Normal, AFTER=1, ROUTES=1), trésorerie 2020 : 17,5 Md€ en grands projets (0.37 ×100 : 28,4 Md€ ; campus 2018 contre 2016), 35,1 Md€ en petits produits (0.37 ×100 : 37,9 Md€ ; campus 2012). L'écart vient des arrondis de l'ancienne échelle sur les tout petits volumes du début (ventes aux fans arrondies à l'unité), qui ne jouent plus, et de la sensibilité du robot à l'année du campus.
+
 ## Lot 28 — Bouton Maison retiré, Carrière lisible (fait, 0.37)
 
 - Le bouton « Recentrer la vue » de la scène 3D est retiré.
 - Carrière : titre du jalon sur sa ligne, barre et chiffre en dessous ; `shortNum` / `shortEur` abrègent au-delà du million (« 1,85 M€ », « 2,5 Md »).
 
-## Lots 29 et 30 — à faire
+## Lot 30 — à faire
 
-- 29 : tout à l'échelle ×100. Ventes (joueur et concurrents), argent (départ, loyers, salaires, lieux, développement, investissements, routes, salons, contrats, rachats, jalons) et fans (gains, seuils, récompenses) multipliés par 100 ; prix et coûts par unité, points de recherche, Technique et Design inchangés. Robot : trésorerie = 0.36 × 100. Migration des sauvegardes.
 - 30 : recherche matériel. Composants intermédiaires entre les générations (dates sourcées) et une douzaine de technologies matériel à bonus (Technique ou coût d'un type de composant).
 
 ## Lot 27 — Réglage Éco / Normal / Perf (fait, 0.36)

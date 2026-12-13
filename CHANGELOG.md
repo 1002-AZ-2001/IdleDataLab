@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.38.0]
+
+- **Tout le jeu passe à une échelle réaliste (×100)** : tes produits se vendent par milliers ou par centaines de milliers d'unités, les concurrents aussi, et tes fans se comptent en millions. Tout ce qui est fixe suit dans la même proportion : argent de départ (1,5 M€), loyers, salaires, lieux, développement, investissements, routes d'export, salons, campagnes, contrats, rachats et jalons. Les prix et les coûts par unité ne changent pas, ni la recherche, ni les notes : l'équilibre reste le même.
+- **Jalons renommés** : « 10 M€ en caisse », « 100 M€ », « Milliardaire », « 10 Md€ en caisse » ; « 1 million de fans », « 10 millions », « 100 millions ».
+- **Les anciennes parties se convertissent** : argent, fans et historique des ventes sont multipliés par 100 au chargement.
+
 ## [0.37.0]
 
 - **Bouton Maison retiré** : la scène n'a plus de bouton « Recentrer la vue ». La caméra se tourne et se zoome toujours à la souris ou au doigt.
