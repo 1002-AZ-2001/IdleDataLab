@@ -6,9 +6,7 @@ import { C } from '../sceneModel';
 import { PX } from '../iso3d';
 import { Block } from './Block';
 
-export function AssemblyLine({ w, working }: { w: number; working: boolean }) {
-  const x0 = 2.4;
-  const x1 = w - 0.4;
+export function AssemblyLine({ x0, x1, working }: { x0: number; x1: number; working: boolean }) {
   const len = x1 - x0 - 0.6;
   const boxes = useRef<Group>(null);
   const armsRef = useRef<Group>(null);

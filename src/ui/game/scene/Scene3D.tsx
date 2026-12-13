@@ -14,6 +14,8 @@ import { PreviewArt } from '../Preview';
 import type { Bubble, GarageTarget } from '../Garage';
 import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
+import { Flow } from './parts/Flow';
+import { Props } from './parts/Props';
 import { AssemblyLine } from './parts/AssemblyLine';
 import { Bench } from './parts/Bench';
 import { Desk } from './parts/Desk';
@@ -150,12 +152,14 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <Rig L={L} controls={controls} />
         <Room L={L} />
-        {L.line && <AssemblyLine w={L.w} working={working} />}
+        {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} working={working} />}
+        {m.flow && <Flow f={m.flow} animate={animate && !calm} />}
+        <Props L={L} props={m.props} />
         {m.desks.map((d) =>
-          d.founder ? null : <Desk key={d.seat} desk={d} working={working} retro={m.retro} folder={false} hover={false} />,
+          d.founder ? null : <Desk key={d.seat} desk={d} working={working} screens={m.screens} folder={false} hover={false} />,
         )}
         <group {...hit('desk')}>
-          <Desk desk={founder} working={working} retro={m.retro} folder={m.folder} hover={hover === 'desk'} />
+          <Desk desk={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
         </group>
         <group {...hit('bench')}>
           <Bench x={bx} y={by} empty={m.protos.length < 2} hover={hover === 'bench'} />
