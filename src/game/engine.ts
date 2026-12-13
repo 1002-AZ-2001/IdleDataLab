@@ -2155,7 +2155,9 @@ export function routesUpkeep(s: GameState): number {
 export function exportBoost(s: GameState, age: number): number {
   const shift = bonus(s, 'shipDelay');
   const extra = bonus(s, 'export');
-  return 1 + ROUTES.filter((r) => s.routes.includes(r.id) && age >= Math.max(0, r.delay + (r.delay ? shift : 0))).reduce((t, r) => t + r.bonus + extra, 0);
+  // `delay` est la semaine de vente (1re = âge 0) à partir de laquelle la route agit : bateau dès la 6e semaine, soit l'âge 5.
+  const from = (r: (typeof ROUTES)[number]) => (r.delay ? Math.max(0, r.delay + shift - 1) : 0);
+  return 1 + ROUTES.filter((r) => s.routes.includes(r.id) && age >= from(r)).reduce((t, r) => t + r.bonus + extra, 0);
 }
 
 /** Redevances des brevets pour une semaine : unités vendues par les concurrents (hors filiales) × redevance de la catégorie. */

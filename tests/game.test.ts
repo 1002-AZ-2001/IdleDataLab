@@ -2651,6 +2651,9 @@ describe('lot 22 : logistique', () => {
     let s = ok(openRoute(at('usine'), 'camion'));
     s = ok(openRoute(s, 'bateau'));
     expect(exportBoost(s, 0)).toBeCloseTo(1.1, 5);
+    // L'âge 0 est la 1re semaine de vente : le bateau agit à partir de la 6e semaine (âge 5), pas avant.
+    expect(exportBoost(s, 4)).toBeCloseTo(1.1, 5);
+    expect(exportBoost(s, 5)).toBeCloseTo(1.25, 5);
     expect(exportBoost(s, 6)).toBeCloseTo(1.25, 5);
     expect(exportBoost(at('usine'), 10)).toBe(1);
   });
