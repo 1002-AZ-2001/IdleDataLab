@@ -2789,3 +2789,36 @@ describe('lot 24 : usine séparée et véhicules', () => {
     }
   });
 });
+
+describe('lot 25 : nouveau produit', () => {
+  const rich = (s: GameState, cash: number, fans: number): GameState => ({
+    ...s,
+    fans,
+    cash: s.cash + cash,
+    ledger: [...s.ledger, { id: `cadeau${s.ledger.length}`, week: 1, amount: cash, kind: 'vente' as const, label: 'test' }],
+  });
+  it('forme Portable de la console : cachée, reconnue, refusée, pas préremplie', async () => {
+    const { styleOf } = await import('../src/content/hardware');
+    const { moveTo, research, styleOptions } = await import('../src/game/engine');
+    const poche = styleOf('console').shapes.find((x) => x.id === 'poche');
+    expect(poche?.hidden).toBe(true);
+    expect(poche?.label).toBe('Portable');
+    const late = { ...newGame(), week: 25 * WEEKS_PER_YEAR + 1 };
+    expect(styleOptions(late, 'console').shapes.map((x) => x.id)).not.toContain('poche');
+    let s = ok(moveTo(rich({ ...newGame(), startYear: 1980 }, 5_000_000, 2_000), 'atelier'));
+    s = ok(moveTo(rich(s, 32_000_000, 25_000), 'usine'));
+    s = ok(research({ ...s, rp: 150 }, 'arch:console'));
+    s = ok(startProduct(s, 'console', 'joueurs', 'Box'));
+    const id = devProduct(s)!.id;
+    while (devProduct(s)!.status !== 'needHardware') s = ok(tick(s));
+    const parts = slotsOf('console').map((_, i) => partsAvailable(s, 'console', i)[0].id);
+    s = ok(chooseHardware(s, id, parts, parts.map(() => 2)));
+    while (devProduct(s)!.status !== 'needStyle') s = ok(tick(s));
+    expect(chooseStyle(s, id, { shape: 'poche', finish: 'plastique', color: 'blanc', detail: 'aucun' }).ok).toBe(false);
+    const a = ok(chooseStyle(s, id, { shape: 'tour', finish: 'plastique', color: 'blanc', detail: 'aucun' }));
+    const legacy = { ...a, products: a.products.map((p) => (p.id === id ? { ...p, style: { ...p.style!, shape: 'poche' } } : p)) };
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(legacy, 1)))).ok).toBe(true);
+    const succ = { ...legacy.products.find((p) => p.id === id)!, id: 'succ', prev: id, style: null };
+    expect(prefillStyle(legacy, succ).shape).not.toBe('poche');
+  });
+});
