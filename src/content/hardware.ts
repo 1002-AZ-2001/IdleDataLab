@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 13;
+export const GAME_VERSION = 14;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 export const START_CASH = 1_500_000;
@@ -838,12 +838,29 @@ export function slotsOf(arch: ArchId): SlotDef[] {
   return arch === 'os' ? OS_SLOTS : ARCH_SLOTS[arch].map((id) => SLOT_DEFS[id]);
 }
 
-/** Effort par emplacement (0 à 4 crans, 2 crans par emplacement au total) : multiplicateur de Technique. */
-export const EFFORT = { perSlot: 2, max: 4, mult: [0.6, 0.85, 1, 1.15, 1.3] };
+/** Réglage d'un emplacement (lot 27) : Éco, Normal ou Perf. */
+export type Tune = 'eco' | 'normal' | 'perf';
+export const TUNES: Tune[] = ['eco', 'normal', 'perf'];
 
-/** Crans d'effort à répartir pour `n` emplacements. */
-export function effortTotal(n: number): number {
-  return EFFORT.perSlot * n;
+/**
+ * Effet d'un réglage : multiplicateurs de Technique et de coût par unité du composant
+ * (pour un OS, du coût des modules). `review` : note gagnée (Perf) ou perdue (Éco) par emplacement clé.
+ */
+export const TUNE = { eco: { tech: 0.8, cost: 0.7 }, normal: { tech: 1, cost: 1 }, perf: { tech: 1.25, cost: 1.3 }, review: 0.4 };
+
+/** Emplacements auxquels chaque clientèle tient, par ordre de priorité (lot 27). */
+const AUDIENCE_SLOTS: Record<AudienceId, string[]> = {
+  bureau: ['board', 'storage', 'ui', 'kernel', 'ram', 'screen', 'battery', 'cpu', 'io'],
+  joueurs: ['gpu', 'sound', 'drivers', 'cpu', 'screen', 'ram'],
+  createurs: ['screen', 'storage', 'ui', 'gpu', 'cpu', 'ram'],
+  entreprises: ['cpu', 'io', 'kernel', 'psu', 'storage', 'ram', 'board'],
+};
+
+/** Les 2 emplacements clés d'une architecture pour une clientèle : ses préférences présentes, complétées dans l'ordre de l'architecture. */
+export function keySlots(arch: ArchId, audience: AudienceId): string[] {
+  const ids = slotsOf(arch).map((x) => x.id);
+  const pref = AUDIENCE_SLOTS[audience].filter((id) => ids.includes(id));
+  return [...pref, ...ids.filter((id) => !pref.includes(id))].slice(0, 2);
 }
 
 export interface StyleOption {

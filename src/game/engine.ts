@@ -9,7 +9,10 @@ import {
   ALL_PARTS,
   ARCHS,
   AUDIENCES,
-  EFFORT,
+  TUNE,
+  TUNES,
+  keySlots,
+  type Tune,
   EXPECTED,
   FANS_PER_SCORE2,
   FAN,
@@ -35,7 +38,6 @@ import {
   SLOT_DEFS,
   type SlotId,
   RESEARCH_FAMILIES,
-  effortTotal,
   styleOf,
   type ArchDef,
   type ArchId,
@@ -93,7 +95,8 @@ export interface Product {
   /** Semaines faites dans la phase en cours. */
   phaseWeek: number;
   parts: string[] | null;
-  effort: number[] | null;
+  /** Réglage de chaque emplacement (lot 27). */
+  tune: Tune[] | null;
   style: Style | null;
   tech: number;
   design: number;
@@ -730,7 +733,7 @@ export function phasePoints(p: Product, phase: number, era = 1): { tech: number;
   if (phase === 0) return scale({ tech: 12 * era, design: 12 * era });
   if (phase === 1) {
     const parts = p.parts ?? [];
-    const raw = parts.reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * EFFORT.mult[p.effort?.[i] ?? 2], 0);
+    const raw = parts.reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].tech, 0);
     // Lot 8 : plus d'emplacements ne donnent pas plus de points, la Technique est ramenée à 3 emplacements.
     const tech = parts.length ? (raw * 3) / parts.length : 0;
     return scale({ tech: Math.round(tech), design: 6 * era });
@@ -756,7 +759,7 @@ export function unitCostOf(p: Product, fab = 1): number {
   const finish = (st.finishes.find((x) => x.id === p.style?.finish)?.cost ?? 0) + (st.details.find((x) => x.id === p.style?.detail)?.cost ?? 0);
   if (a.software) return finish;
   const shape = st.shapes.find((x) => x.id === p.style?.shape)?.cost ?? 0;
-  const parts = (p.parts ?? []).reduce((a2, id, i) => a2 + (partById(p.arch, i, id)?.cost ?? 0), 0) * a.unitMult;
+  const parts = (p.parts ?? []).reduce((a2, id, i) => a2 + (partById(p.arch, i, id)?.cost ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].cost, 0) * a.unitMult;
   return Math.round(((parts + shape + finish) * fab) / 100) * 100;
 }
 
@@ -768,9 +771,18 @@ export function unitPriceOf(p: Product, price: PriceId): number {
 }
 
 /** Coût des modules logiciels choisis (payés au développement). */
-export function modulesCost(arch: ArchId, parts: string[]): number {
+export function modulesCost(arch: ArchId, parts: string[], tune?: Tune[]): number {
   if (!archDef(arch).software) return 0;
-  return parts.reduce((a, id, i) => a + (partById(arch, i, id)?.cost ?? 0), 0);
+  return Math.round(parts.reduce((a, id, i) => a + (partById(arch, i, id)?.cost ?? 0) * TUNE[tune?.[i] ?? 'normal'].cost, 0) / 100) * 100;
+}
+
+/** Note gagnée ou perdue par le réglage des emplacements clés de la clientèle (lot 27). */
+export function tuneReview(p: Product): number {
+  const ids = slotsOf(p.arch).map((x) => x.id);
+  return keySlots(p.arch, p.audience).reduce((a, id) => {
+    const t = p.tune?.[ids.indexOf(id)];
+    return a + (t === 'perf' ? TUNE.review : t === 'eco' ? -TUNE.review : 0);
+  }, 0);
 }
 
 /** Points d'une semaine de phase : part des choix (la dernière semaine prend le reste) plus part de l'équipe. */
@@ -878,7 +890,7 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     status: 'conception',
     phaseWeek: 0,
     parts: null,
-    effort: null,
+    tune: null,
     style: null,
     tech: 0,
     design: 0,
@@ -908,23 +920,21 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
   return done(n);
 }
 
-export function chooseHardware(s: GameState, pid: string, parts: string[], effort: number[]): Result {
+export function chooseHardware(s: GameState, pid: string, parts: string[], tune: Tune[]): Result {
   const p0 = s.products.find((p) => p.id === pid);
   if (!p0 || p0.status !== 'needHardware') return fail('Ce produit n’attend pas son matériel.');
   const slots = slotsOf(p0.arch);
-  if (parts.length !== slots.length || effort.length !== slots.length) return fail('Choisis un composant par emplacement.');
+  if (parts.length !== slots.length || tune.length !== slots.length) return fail('Choisis un composant par emplacement.');
   for (let i = 0; i < slots.length; i++) {
     if (!partsAvailable(s, p0.arch, i).some((c) => c.id === parts[i])) return fail(`${slots[i].label} : composant indisponible.`);
-    if (!Number.isInteger(effort[i]) || effort[i] < 0 || effort[i] > EFFORT.max) return fail(`Effort de 0 à ${EFFORT.max} par emplacement.`);
+    if (!TUNES.includes(tune[i])) return fail(`${slots[i].label} : réglage inconnu.`);
   }
-  const total = effortTotal(slots.length);
-  if (effort.reduce((a, v) => a + v, 0) !== total) return fail(`Répartis exactement ${total} crans d’effort.`);
-  const extra = modulesCost(p0.arch, parts);
+  const extra = modulesCost(p0.arch, parts, tune);
   if (extra > 0 && s.cash < extra) return fail(`Il manque ${eur(extra - s.cash)} pour ces modules.`);
   const n = clone(s);
   const p = getP(n, pid);
   p.parts = [...parts];
-  p.effort = [...effort];
+  p.tune = [...tune];
   p.status = 'prototype';
   p.phaseWeek = 0;
   if (extra) post(n, `${pid}:modules`, -extra, 'dev', `Modules · ${p.name}`);
@@ -956,7 +966,7 @@ export function successorName(s: GameState, name: string): string {
 }
 
 /** Matériel proposé à l'ouverture de la fenêtre : celui du prédécesseur s'il est encore valable, sinon le choix par défaut. */
-export function prefillHardware(s: GameState, p: Product): { parts: string[]; effort: number[] } {
+export function prefillHardware(s: GameState, p: Product): { parts: string[]; tune: Tune[] } {
   const slots = slotsOf(p.arch);
   const before = p.prev ? s.products.find((x) => x.id === p.prev) : undefined;
   const parts = slots.map((_, i) => {
@@ -964,8 +974,8 @@ export function prefillHardware(s: GameState, p: Product): { parts: string[]; ef
     const old = before?.parts?.[i];
     return old && avail.some((c) => c.id === old) ? old : avail.at(-1)!.id;
   });
-  const keep = before?.effort && before.effort.length === slots.length;
-  return { parts, effort: keep ? [...before.effort!] : slots.map(() => EFFORT.perSlot) };
+  const keep = before?.tune && before.tune.length === slots.length && before.tune.every((x) => TUNES.includes(x));
+  return { parts, tune: keep ? [...before.tune!] : slots.map((): Tune => 'normal') };
 }
 
 /** Esthétique proposée à l'ouverture de la fenêtre : celle du prédécesseur, axe par axe, si elle est encore proposée. */
@@ -1368,13 +1378,25 @@ function retire(n: GameState, q: Product): void {
   inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.profit - devCostOf(n, q) - recallSpent(n, q))}`, `+${num(q.fansGained)} fans`]);
 }
 
+/** Commentaire du premier testeur sur les emplacements clés réglés en Perf ou en Éco (lot 27). */
+function tuneComment(p: Product, tr: number): string {
+  const slots = slotsOf(p.arch);
+  const names = keySlots(p.arch, p.audience)
+    .filter((id) => p.tune?.[slots.findIndex((x) => x.id === id)] === (tr > 0 ? 'perf' : 'eco'))
+    .map((id) => slots.find((x) => x.id === id)!.label.toLowerCase());
+  const who = audienceDef(p.audience).label;
+  return tr > 0 ? `${names.join(' et ')} poussé au maximum : les ${who} vont apprécier.` : `${names.join(' et ')} au rabais : les ${who} le remarqueront.`;
+}
+
 function review(n: GameState, p: Product): void {
   const { score, parts } = baseScore(n, p);
   p.reviews = REVIEWERS.map((r) => {
     const off = Math.round((seeded(`${p.id}:${r.id}`) * 2 - 1) * 1.2);
-    const v = Math.max(1, Math.min(10, Math.round(score + bonus(n, 'review') + bonusFor(n, 'catReview', archDef(p.arch).category)) + off));
+    const v = Math.max(1, Math.min(10, Math.round(score + bonus(n, 'review') + bonusFor(n, 'catReview', archDef(p.arch).category) + tuneReview(p)) + off));
     return { reviewer: r.name, score: v, text: reviewText(v, p, parts) };
   });
+  const tr = tuneReview(p);
+  if (tr !== 0 && p.reviews.length) p.reviews[0].text += ` ${tuneComment(p, tr)}`;
   p.score = Math.round((p.reviews.reduce((a, r) => a + r.score, 0) / p.reviews.length) * 10) / 10;
   p.status = 'review';
   log(n, `« ${p.name} » est terminé : ${p.reviews.map((r) => r.score).join(' · ')}.`);

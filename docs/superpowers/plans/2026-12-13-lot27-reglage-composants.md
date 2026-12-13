@@ -34,7 +34,7 @@
 **Interfaces:**
 - Produces: `type Tune = 'eco' | 'normal' | 'perf'` ; `TUNE` ; `keySlots(arch: ArchId, audience: AudienceId): string[]` (2 ids d'emplacement) ; `Product.tune: Tune[] | null`.
 
-- [ ] **Step 1: Tests** `it('emplacements clés : 2 par clientèle')` (pc+joueurs → ['gpu','sound'] ; server+entreprises → ['cpu','io'] ; os+createurs → longueur 2, contient 'ui') ; `it('sauvegarde v13 migrée vers les réglages')` (effort [3,1,2] → ['perf','eco','normal'] ; effort null → tune null ; version 14) ; `it('réglage inconnu refusé')`.
+- [ ] **Step 1: Tests** `it('emplacements clés : 2 par clientèle')` (pc+joueurs → ['gpu','sound'] ; server+entreprises → ['cpu','io'] ; os+createurs → longueur 2, contient 'ui') ; `it('sauvegarde v13 migrée vers les réglages')` (effort [3,1,2,2,0,4] sur 6 emplacements ; effort null → tune null ; version 14) ; `it('réglage inconnu refusé')`.
 - [ ] **Step 2: Run** `npx vitest run tests/game.test.ts -t "lot 27"` — Expected: FAIL.
 - [ ] **Step 3: Implement** ; retirer `EFFORT`/`effortTotal` à la Tâche 2 (encore utilisés).
 - [ ] **Step 4: Run** `npx vitest run` — Expected: PASS (assertions de version 13 → 14).

@@ -3,7 +3,7 @@
  * Le temps est arrêté tant qu'une fenêtre est ouverte ; chaque choix est validé par le moteur.
  */
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ARCHS, AUDIENCES, EFFORT, PRICES, PHASES, effortTotal, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption } from '../../content/hardware';
+import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune } from '../../content/hardware';
 import {
   styleOptions,
   researchItems,
@@ -446,7 +446,7 @@ export function HardwareDialog({
   product: Product;
   readOnly: boolean;
   onClose(): void;
-  onConfirm(parts: string[], effort: number[]): void;
+  onConfirm(parts: string[], tune: Tune[]): void;
   /** Recherche un composant depuis la fenêtre (vrai si c'est fait). */
   onResearch?(id: string): boolean;
 }) {
@@ -454,8 +454,9 @@ export function HardwareDialog({
   const sw = archDef(product.arch).software;
   const [init] = useState(() => prefillHardware(world, product));
   const [parts, setParts] = useState<string[]>(init.parts);
-  const total = effortTotal(slots.length);
-  const [effort, setEffort] = useState<number[]>(init.effort);
+  const [tune, setTune] = useState<Tune[]>(init.tune);
+  const keys = keySlots(product.arch, product.audience);
+  const who = AUDIENCES.find((x) => x.id === product.audience)!.label;
   const year = calYear(world);
   const next = nextPartYear(world);
   const locks = new Map(researchItems(world).map((x) => [x.id, x.state === 'locked' ? x.lock : null]));
@@ -464,19 +465,10 @@ export function HardwareDialog({
     const avail = partsAvailable(world, product.arch, i).slice(-3);
     return new Set([...avail, ...sl.parts.filter((c) => !partsAvailable(world, product.arch, i).includes(c) && (c.year <= year || c.year === next))].map((c) => c.id));
   });
-  const used = effort.reduce((a, v) => a + v, 0);
-  const left = total - used;
-  const draft = { ...product, parts, effort, style: null };
-  const mods = modulesCost(product.arch, parts);
+  const draft = { ...product, parts, tune, style: null };
+  const mods = modulesCost(product.arch, parts, tune);
   const unit = sw ? 0 : Math.round(unitCostOf(draft) * shortageFactor(world, draft));
-  const set = (i: number, v: number) =>
-    setEffort((e) => {
-      const next = [...e];
-      const target = v === e[i] ? v - 1 : v;
-      next[i] = Math.max(0, Math.min(EFFORT.max, target, e[i] + (total - e.reduce((a, x) => a + x, 0))));
-      return next;
-    });
-  const can = !readOnly && left === 0 && (mods === 0 || world.cash >= mods);
+  const can = !readOnly && (mods === 0 || world.cash >= mods);
   return (
     <Modal
       kicker={`${product.name} · ${archDef(product.arch).label}`}
@@ -488,20 +480,12 @@ export function HardwareDialog({
           product={draft}
           phase={1}
           extra={
-            <>
-              <p className="g-points" aria-live="polite">
-                {Array.from({ length: total }, (_, i) => (
-                  <i key={i} className={i < used ? 'on' : ''} aria-hidden="true" />
-                ))}
-                <span>{left ? `${left} cran${left > 1 ? 's' : ''} à placer` : 'Tout l’effort est réparti'}</span>
-              </p>
-              <span className="g-sub">{sw ? `Modules ${eur(mods)}` : `${eur(unit)}/unité`}</span>
-            </>
+            <span className="g-sub">{sw ? `Modules ${eur(mods)}` : `${eur(unit)}/unité`}</span>
           }
         />
       }
       onClose={onClose}
-      onSubmit={() => can && onConfirm(parts, effort)}
+      onSubmit={() => can && onConfirm(parts, tune)}
       footer={
         <>
           <button type="submit" className="btn btn-primary" data-autofocus disabled={!can}>
@@ -516,7 +500,9 @@ export function HardwareDialog({
         </>
       }
     >
-      <p className="g-sub">Choisis un {sw ? 'module' : 'composant'} par emplacement, puis répartis l’effort de l’équipe.</p>
+      <p className="g-sub">
+        Choisis un {sw ? 'module' : 'composant'} par emplacement et son réglage. <span className="g-key">★</span> : les {who} y tiennent, Perf y améliore la note, Éco la baisse.
+      </p>
       <div className="g-slots">
         {slots.map((sl, i) => (
           <section key={sl.id} className="g-slot" aria-label={sl.label}>
@@ -525,6 +511,11 @@ export function HardwareDialog({
                 <Icon name={ic(sl.icon)} size={15} />
               </span>
               {sl.label}
+              {keys.includes(sl.id) && (
+                <span className="g-key" title={`Les ${who} y tiennent`}>
+                  ★<span className="sr-only"> clé pour les {who}</span>
+                </span>
+              )}
               {!sw && shortageOf(world, sl.id as SlotId) > 0 && <span className="g-tag g-tag-warn">Pénurie +{Math.round(shortageOf(world, sl.id as SlotId) * 100)} %</span>}
             </h3>
             <div className="g-parts" role="group" aria-label={`${sl.label} : choix`}>
@@ -553,14 +544,13 @@ export function HardwareDialog({
                 );
               })}
             </div>
-            <div className="g-effort">
-              <span className="g-sub">Effort</span>
-              <div className="g-pips" role="group" aria-label={`Effort ${sl.label} : ${effort[i]} cran${effort[i] > 1 ? 's' : ''}`}>
-                {Array.from({ length: EFFORT.max }, (_, j) => j + 1).map((v) => (
-                  <button key={v} type="button" className={`g-pip${v <= effort[i] ? ' on' : ''}`} aria-label={`${sl.label} : effort ${v}`} aria-pressed={v <= effort[i]} disabled={readOnly} onClick={() => set(i, v)} />
-                ))}
-              </div>
-              <span className="g-axis-val">×{EFFORT.mult[effort[i]].toLocaleString('fr-FR')}</span>
+            <div className="g-tune" role="radiogroup" aria-label={`Réglage : ${sl.label}`}>
+              {TUNES.map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={tune[i] === v} className="g-tune-opt" disabled={readOnly} onClick={() => setTune((x) => x.map((y, k) => (k === i ? v : y)))}>
+                  {TUNE_LABEL[v]}
+                </button>
+              ))}
+              <span className="g-sub g-tune-fx">{tuneEffect(tune[i], sw)}</span>
             </div>
           </section>
         ))}
@@ -572,6 +562,15 @@ export function HardwareDialog({
       )}
     </Modal>
   );
+}
+
+const TUNE_LABEL: Record<Tune, string> = { eco: 'Éco', normal: 'Normal', perf: 'Perf' };
+
+/** Effet d'un réglage : « Tech +25 % · +30 % €/u » (pour un OS, sur le coût des modules). */
+function tuneEffect(t: Tune, software: boolean): string {
+  if (t === 'normal') return 'Sans effet';
+  const pct = (x: number) => `${x > 1 ? '+' : '−'}${Math.round(Math.abs(x - 1) * 100)} %`;
+  return `Tech ${pct(TUNE[t].tech)} · ${pct(TUNE[t].cost)} ${software ? 'modules' : '€/u'}`;
 }
 
 // ------------------------------------------------------------------ Style
