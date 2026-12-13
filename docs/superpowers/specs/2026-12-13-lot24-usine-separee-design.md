@@ -10,7 +10,7 @@ Selon l'étape :
 
 - **Garage et atelier** : rien ne change. Une seule pièce, pas de fabrication.
 - **Usine et campus** :
-  - La fabrication quitte la pièce principale et s'installe dans un **bâtiment séparé**, à 1,2 case à droite des bureaux. Il garde ses murs, sa réception, sa chaîne, son banc de test, son emballage et son quai. Le camion de livraison se gare à sa droite.
+  - La fabrication quitte la pièce principale et s'installe dans un **bâtiment séparé**, derrière à droite des bureaux (x à 1,2 case après eux, y entièrement derrière leur mur du fond) : elle ne cache jamais l'intérieur des bureaux. Il garde ses murs, sa réception, sa chaîne, son banc de test, son emballage et son quai. Le camion de livraison se gare à sa droite.
   - La pièce principale garde les bureaux, l'établi et le mur des produits.
   - Taille du bâtiment séparé : 8 × 6 cases à l'usine, 9 × 7 au campus.
 

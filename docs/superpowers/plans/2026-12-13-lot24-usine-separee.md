@@ -7,8 +7,8 @@
 ## Global Constraints
 
 - Bâtiment d'usine :
-  - à l'usine : `{ x: 13.2, y: 0, w: 8, d: 6, h: 175 }` ;
-  - au campus : `{ x: 15.2, y: 0, w: 9, d: 7, h: 185 }`.
+  - à l'usine : `{ x: 13.2, y: -7.2, w: 8, d: 6, h: 175 }` ;
+  - au campus : `{ x: 15.2, y: -8.2, w: 9, d: 7, h: 185 }`.
 - Le flux est en coordonnées locales à l'usine.
 - `layout.line` garde son sens : il y a une fabrication.
 - Aucune règle ni sauvegarde ne change. Version 0.33.0.

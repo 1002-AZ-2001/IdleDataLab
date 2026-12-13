@@ -100,7 +100,7 @@ export const LAYOUT: Record<LocationId, Layout> = {
       dock: { x: 7.1, y: 2.8, w: 0.9, d: 2 },
       truck: { x: 8.3, y: 2.6, w: 2.2, d: 2.4 },
     },
-    factory: { x: 13.2, y: 0, w: 8, d: 6, h: 175 },
+    factory: { x: 13.2, y: -7.2, w: 8, d: 6, h: 175 },
     floor: '#cfd2c9',
     floorLine: '#bcc0b6',
     wallL: '#8d979c',
@@ -142,7 +142,7 @@ export const LAYOUT: Record<LocationId, Layout> = {
       dock: { x: 8.1, y: 2.8, w: 0.9, d: 2 },
       truck: { x: 9.3, y: 2.6, w: 2.2, d: 2.4 },
     },
-    factory: { x: 15.2, y: 0, w: 9, d: 7, h: 185 },
+    factory: { x: 15.2, y: -8.2, w: 9, d: 7, h: 185 },
     floor: '#dfe3e6',
     floorLine: '#cdd2d6',
     wallL: '#6f8fa8',
@@ -291,13 +291,13 @@ function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { 
   // Lot 24 : véhicules des routes d'export devant l'usine.
   const vehicles: SceneVehicle[] = F
     ? [
-        ...(world.routes.includes('camion') ? [{ kind: 'semi' as const, x: F.x + 2.3, y: F.d + 0.7, w: 2.8, d: 1 }] : []),
-        ...(world.routes.includes('bateau') ? [{ kind: 'containers' as const, x: F.x + 5.5, y: F.d + 0.6, w: 1.6, d: 1.4 }] : []),
-        ...(world.routes.includes('avion') ? [{ kind: 'plane' as const, x: F.x + 1, y: F.d + 2.4, w: 3.4, d: 2.6 }] : []),
+        ...(world.routes.includes('camion') ? [{ kind: 'semi' as const, x: F.x + 2.3, y: F.y + F.d + 0.7, w: 2.8, d: 1 }] : []),
+        ...(world.routes.includes('bateau') ? [{ kind: 'containers' as const, x: F.x + 5.5, y: F.y + F.d + 0.6, w: 1.6, d: 1.4 }] : []),
+        ...(world.routes.includes('avion') ? [{ kind: 'plane' as const, x: F.x + 1, y: F.y + F.d + 2.4, w: 3.4, d: 2.6 }] : []),
       ]
     : [];
   const x1 = Math.max(w + 3, F && flow ? F.x + flow.truck.x + flow.truck.w + 0.3 : 0, F ? F.x + F.w + 0.3 : 0, ...vehicles.map((v) => v.x + v.w + 0.3));
-  const view0 = { x0: -3.4, y0: -3.4, x1, y1: Math.max(d + 2.8, ...vehicles.map((v) => v.y + v.d + 0.3)) };
+  const view0 = { x0: -3.4, y0: Math.min(-3.4, F ? F.y - 0.4 : 0), x1, y1: Math.max(d + 2.8, ...vehicles.map((v) => v.y + v.d + 0.3)) };
   const ground: FlowBox = { x: view0.x0, y: view0.y0, w: view0.x1 - view0.x0, d: view0.y1 - view0.y0 };
   const places = Math.floor((w + 2 - 0.5 - 0.9) / 1.2) + 1;
   const drivers = ['Fondateur', ...world.staff.map((e) => e.name)].slice(0, places);
@@ -322,7 +322,7 @@ function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { 
     const x = 0.5 + 2.9 * right++;
     return { kind, label: b.label, h: b.h, x, y: -0.6 - b.d, w: b.w, d: b.d };
   });
-  const kiosk = world.investments.includes('boutiques') ? (F ? { x: F.x + 0.3, y: F.d + 0.6, w: 1.6, d: 1.2 } : { x: w + 0.6, y: d - 2, w: 1.6, d: 1.2 }) : null;
+  const kiosk = world.investments.includes('boutiques') ? (F ? { x: F.x + 0.3, y: F.y + F.d + 0.6, w: 1.6, d: 1.2 } : { x: w + 0.6, y: d - 2, w: 1.6, d: 1.2 }) : null;
   const h = Math.max(layout.h, ...buildings.map((b) => b.h));
   const hh = Math.max(h, F?.h ?? 0);
   return { outside: { ground, cars, flags, buildings, kiosk, robots: world.investments.includes('usine-auto'), vehicles }, view: { ...view0, h: hh } };

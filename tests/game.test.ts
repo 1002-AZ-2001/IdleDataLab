@@ -2760,9 +2760,10 @@ describe('lot 24 : usine séparée et véhicules', () => {
     expect(sceneOf(at('atelier')).factory).toBeNull();
   });
 
-  it('à l’usine et au campus, l’usine est un bâtiment à part, à droite des bureaux', () => {
-    expect(sceneOf(at('usine')).factory).toEqual({ x: 13.2, y: 0, w: 8, d: 6, h: 175 });
-    expect(sceneOf(at('campus')).factory).toEqual({ x: 15.2, y: 0, w: 9, d: 7, h: 185 });
+  it('à l’usine et au campus, l’usine est un bâtiment à part, derrière à droite des bureaux', () => {
+    // Derrière à droite des bureaux : elle ne cache jamais leur intérieur.
+    expect(sceneOf(at('usine')).factory).toEqual({ x: 13.2, y: -7.2, w: 8, d: 6, h: 175 });
+    expect(sceneOf(at('campus')).factory).toEqual({ x: 15.2, y: -8.2, w: 9, d: 7, h: 185 });
     for (const loc of ['usine', 'campus'] as const) {
       const m = sceneOf(at(loc));
       expect(hit(m.factory!, { x: 0, y: 0, w: m.layout.w, d: m.layout.d }), loc).toBe(false);
@@ -2782,6 +2783,7 @@ describe('lot 24 : usine séparée et véhicules', () => {
       for (const a of v) {
         for (const o of others) expect(hit(a, o), `${loc} ${a.kind} chevauche ${JSON.stringify(o)}`).toBe(false);
         expect(a.x + a.w <= m.view.x1 && a.y + a.d <= m.view.y1, `${loc} ${a.kind} dans le cadre`).toBe(true);
+        expect(m.factory!.y >= m.view.y0, `${loc} usine dans le cadre`).toBe(true);
       }
       for (const [i, a] of v.entries()) for (const [j, b] of v.entries()) if (i < j) expect(hit(a, b)).toBe(false);
     }

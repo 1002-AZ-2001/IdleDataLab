@@ -1,6 +1,6 @@
 /** Extérieur (lot 20) : terrain, parking, drapeaux des filiales, bâtiments et kiosque. */
 import { PX } from '../iso3d';
-import type { Layout, SceneBuilding, SceneOutside } from '../sceneModel';
+import type { Layout, SceneBuilding, SceneOutside, SceneVehicle } from '../sceneModel';
 import { Block } from './Block';
 
 const GLASS = '#bfe3f2';
@@ -61,6 +61,43 @@ function Building({ b }: { b: SceneBuilding }) {
   }
 }
 
+/** Véhicules des routes d'export (lot 24) : semi-remorque, pile de conteneurs, avion-cargo. */
+function Vehicle({ v }: { v: SceneVehicle }) {
+  if (v.kind === 'semi') {
+    return (
+      <group>
+        <Block x={v.x} y={v.y} z={10} w={v.w * 0.72} d={v.d} h={70} color="#2f6fb3" />
+        <Block x={v.x + v.w * 0.75} y={v.y + 0.08} z={10} w={v.w * 0.25} d={v.d - 0.16} h={52} color="#e9e4d8" />
+        <Block x={v.x + v.w * 0.97} y={v.y + 0.18} z={32} w={0.02} d={v.d - 0.36} h={18} color={GLASS} emissive={GLASS} intensity={0.3} />
+        {[0.3, 1.2, v.w * 0.85].map((dx) => (
+          <Block key={dx} x={v.x + dx - 0.15} y={v.y - 0.04} w={0.3} d={v.d + 0.08} h={14} color="#2b2a33" />
+        ))}
+      </group>
+    );
+  }
+  if (v.kind === 'containers') {
+    const colors = ['#c8443a', '#2f6fb3', '#3aa676', '#e07b39'];
+    return (
+      <group>
+        {[0, 1].map((r) =>
+          [0, 1].map((c) => <Block key={`${r}-${c}`} x={v.x} y={v.y + c * (v.d / 2)} z={r * 34} w={v.w} d={v.d / 2 - 0.04} h={32} color={colors[r * 2 + c]} />),
+        )}
+      </group>
+    );
+  }
+  // Avion-cargo sur son tarmac.
+  return (
+    <group>
+      <Block x={v.x - 0.2} y={v.y - 0.2} w={v.w + 0.4} d={v.d + 0.4} h={0.8} color="#5b6270" />
+      <Block x={v.x} y={v.y + v.d * 0.38} z={14} w={v.w} d={v.d * 0.24} h={28} color="#f5f1e8" />
+      <Block x={v.x + v.w * 0.35} y={v.y} z={26} w={v.w * 0.22} d={v.d} h={5} color="#dfe3e8" />
+      <Block x={v.x + v.w * 0.02} y={v.y + v.d * 0.3} z={30} w={v.w * 0.12} d={v.d * 0.4} h={4} color="#dfe3e8" />
+      <Block x={v.x + v.w * 0.02} y={v.y + v.d * 0.47} z={42} w={v.w * 0.12} d={0.06} h={26} color="#c8443a" />
+      <Block x={v.x + v.w * 0.9} y={v.y + v.d * 0.42} z={30} w={0.04} d={v.d * 0.16} h={8} color={GLASS} emissive={GLASS} intensity={0.3} />
+    </group>
+  );
+}
+
 export function Outside({ L, o }: { L: Layout; o: SceneOutside }) {
   const g = o.ground;
   return (
@@ -115,6 +152,9 @@ export function Outside({ L, o }: { L: Layout; o: SceneOutside }) {
       )}
       {o.buildings.map((b) => (
         <Building key={b.kind} b={b} />
+      ))}
+      {o.vehicles.map((v) => (
+        <Vehicle key={v.kind} v={v} />
       ))}
     </group>
   );

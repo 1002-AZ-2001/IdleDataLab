@@ -5,8 +5,8 @@ import { PX } from '../iso3d';
 import { Block } from './Block';
 
 export function Room({ L }: { L: Layout }) {
-  // À l'usine et au campus, la réception des composants prend la place de l'étagère.
-  const shelf = !L.flow;
+  // Dans le bâtiment d'usine, la réception des composants prend la place de l'étagère ; les bureaux la gardent (lot 24).
+  const shelf = !L.flow || !!L.factory;
   const H = L.h;
   const door = L.d - 1.3;
   return (
