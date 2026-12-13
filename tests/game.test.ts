@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHS, EFFORT, FUNDAMENTAL, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { ARCHS, EFFORT, FAN, FUNDAMENTAL, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   eur,
@@ -2910,7 +2910,19 @@ describe('lot 26 : fans et ventes', () => {
     const units = p.history.reduce((t, h) => t + h.units, 0);
     expect(p.fanUnits).toBeGreaterThan(0);
     expect(p.fanUnits).toBeLessThanOrEqual(units);
-    expect(p.fansGained - before).toBeLessThanOrEqual(Math.round((units - p.fanUnits) * 4 * 0.125) + 4);
+    expect(p.fansGained - before).toBeLessThanOrEqual(Math.round((units - p.fanUnits) * 4 * FAN.perUnit) + 4);
+  });
+
+  it('bilan : dont X achetées par tes fans', () => {
+    const b = buildPc(newGame(), 'Atlas');
+    const id = devProduct(b)!.id;
+    let s = ok(releaseProduct({ ...b, fans: 100_000 }, id, 'juste'));
+    s = { ...s, fans: 100_000, products: s.products.map((p) => (p.id === id ? { ...p, score: 8 } : p)) };
+    s = ticks(s, SALES_CURVE.length + 1);
+    const p = s.products.find((x) => x.id === id)!;
+    const report = s.inbox.find((i) => i.kind === 'report' && i.ref === id)!;
+    expect(p.fanUnits).toBeGreaterThan(0);
+    expect(report.lines[0]).toMatch(new RegExp(`dont ${p.fanUnits.toLocaleString('fr-FR').replace(/\s/g, '\\s')} achetées par tes fans$`));
   });
 });
 

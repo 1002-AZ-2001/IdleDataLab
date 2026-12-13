@@ -49,7 +49,7 @@ export const LOCATIONS: LocationDef[] = [
     label: 'Campus',
     blurb: 'Seize postes, trois produits en parallèle et une fabrication robotisée (−30 %).',
     price: 4_500_000_000,
-    fans: 250_000,
+    fans: 220_000,
     rent: 6_000_000,
     seats: 16,
     parallel: 3,
@@ -184,7 +184,7 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
 ];
 
 /** Réglages du marché vivant (lot 21) : départ de la courbe d'un marché neuf, facteur global des ventes. */
-export const MARKET = { start: 0.85, boost: 1.45 };
+export const MARKET = { start: 0.85, boost: 1.38 };
 
 /** Courbe de vie d'un marché (lot 21) : montée sur `rise` ans, plein jusqu'au `peak`, puis baisse de `fall` par an jusqu'au `floor`. */
 export interface MarketLife {
@@ -1072,10 +1072,10 @@ export const FANS_PER_SCORE2 = 3;
 
 /**
  * Fans et ventes (lot 26) : `buy` = part des fans qui achète un produit noté 10 à sa sortie,
- * répartie sur 4 semaines selon `weeks` ; `boost` = poids du bonus de ventes log10(1 + fans/1000) ;
+ * répartie sur 4 semaines selon `weeks` ; `boost` = pente du bonus de ventes au-delà de 6 000 fans (log10(1 + fans/6000)) ;
  * `perUnit` = fans gagnés par unité hors fans et par point de note au-dessus de 5.
  */
-export const FAN = { buy: 0.005, boost: 1, perUnit: 0.125, weeks: [0.4, 0.3, 0.2, 0.1] };
+export const FAN = { buy: 0.0015, boost: 0.25, perUnit: 0.15, weeks: [0.4, 0.3, 0.2, 0.1] };
 /** Croissance des concurrents par année écoulée. */
 export const RIVALS_GROWTH = 0.03;
 

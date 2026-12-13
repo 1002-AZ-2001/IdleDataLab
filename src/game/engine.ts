@@ -1248,9 +1248,10 @@ function priceDemand(q: Product): number {
   return demand * (DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1);
 }
 
-/** Bonus de ventes des fans (lot 26) : sans plafond, il monte de moins en moins vite. */
+/** Bonus de ventes des fans (lot 26) : ×3 à 6 000 fans comme avant, puis une pente douce sans plafond. */
 export function fanBoost(fans: number): number {
-  return 1 + FAN.boost * Math.log10(1 + Math.max(0, fans) / 1000);
+  const f = Math.max(0, fans);
+  return 1 + 2 * Math.min(1, f / 6000) + FAN.boost * Math.log10(1 + f / 6000);
 }
 
 /** Unités achetées par les fans pendant les 4 premières semaines d'un produit (lot 26). */
@@ -1364,7 +1365,7 @@ function retire(n: GameState, q: Product): void {
   q.status = 'retired';
   const t = productTotals(q);
   log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues`, `Bénéfice : ${eur(t.profit - devCostOf(n, q) - recallSpent(n, q))}`, `+${num(q.fansGained)} fans`]);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.profit - devCostOf(n, q) - recallSpent(n, q))}`, `+${num(q.fansGained)} fans`]);
 }
 
 function review(n: GameState, p: Product): void {

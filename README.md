@@ -29,7 +29,7 @@ Chaque produit suit les mêmes étapes :
 
 Le nom de ton entreprise (« Mon entreprise » au départ) se change à tout moment en touchant le nom en haut à gauche ou depuis l'onglet Partie.
 
-La note dépend de la qualité (Technique + Design face à ce que le marché attend cette année-là), de l'équilibre Technique/Design voulu par la clientèle, du style et de l'affinité. Les attentes suivent les meilleurs composants déjà sortis, la taille des équipes de l'époque et ton meilleur produit : sans recherche, les notes baissent vite. Les fans augmentent les ventes et débloquent de nouvelles architectures.
+La note dépend de la qualité (Technique + Design face à ce que le marché attend cette année-là), de l'équilibre Technique/Design voulu par la clientèle, du style et de l'affinité. Les attentes suivent les meilleurs composants déjà sortis, la taille des équipes de l'époque et ton meilleur produit : sans recherche, les notes baissent vite. Les fans augmentent les ventes (×3 à 6 000 fans, puis un peu plus à chaque palier, sans plafond) et débloquent de nouvelles architectures. À chaque sortie, une partie de tes fans achète le produit pendant les 4 premières semaines : davantage si la note est haute, si le public visé est grand ou si le prix est bas. Ces acheteurs fidèles ne comptent pas comme nouveaux fans ; un produit noté au-dessus de 5 gagne environ 0,15 fan par unité vendue et par point de note au-dessus de 5. Le rapport « Terminé ! » et la fiche du produit indiquent combien d'unités tes fans ont achetées.
 
 **Le temps** avance seul : une semaine toutes les 4 secondes à ×1, plus vite à ×2 et ×4. Il s'arrête à chaque décision, quand une fenêtre est ouverte, quand l'onglet est masqué ou quand tu appuies sur pause (touche Espace). Rien n'avance quand le jeu est fermé. Entrée ouvre l'action principale.
 
@@ -40,7 +40,7 @@ La note dépend de la qualité (Technique + Design face à ce que le marché att
 | Garage | — | — | 300 €/sem | 0 | Le fondateur, seul. |
 | Atelier | 50 000 € | 2 000 | 800 €/sem | 4 | Recrutement d'une équipe. |
 | Usine | 300 000 € | 25 000 | 3 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
-| Campus | 45 M€ | 250 000 | 60 000 €/sem | 16 | 3 produits en parallèle, fabrication robotisée −30 %. |
+| Campus | 45 M€ | 220 000 | 60 000 €/sem | 16 | 3 produits en parallèle, fabrication robotisée −30 %. |
 
 Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (50 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
 
