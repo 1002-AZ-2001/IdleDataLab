@@ -78,9 +78,12 @@ function Rig({ L, V, controls }: { L: Layout; V: SceneView; controls: RefObject<
   const [base, setBase] = useState(40);
   useLayoutEffect(() => {
     // Cadrage sur la pièce, avec un peu d'extérieur (lot 20) : centre décalé vers l'avant, zoom selon les bornes utiles.
-    const cx = (Math.max(V.x0, -1.5) + Math.min(V.x1, L.w + 3)) / 2;
-    const cy = (Math.max(V.y0, -1.5) + V.y1) / 2;
-    const span = Math.min(V.x1, L.w + 3) - Math.max(V.x0, -1.5) + (V.y1 - Math.max(V.y0, -1.5));
+    // Lot 24 : avec une usine séparée, le cadre va jusqu'à elle et à son camion.
+    const right = L.factory ? V.x1 : Math.min(V.x1, L.w + 3);
+    const back = L.factory ? V.y0 : Math.max(V.y0, -1.5);
+    const cx = (Math.max(V.x0, -1.5) + right) / 2;
+    const cy = (back + V.y1) / 2;
+    const span = right - Math.max(V.x0, -1.5) + (V.y1 - back);
     // Les bâtiments derrière les murs peuvent dépasser : on monte un peu le centre et on garde leur sommet dans le cadre.
     const top = Math.max(L.h, V.h);
     const center = new Vector3(cx, top * PX * 0.38, cy);
@@ -156,13 +159,19 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <color attach="background" args={['#f5efe3']} />
         <ambientLight intensity={0.75} />
         <hemisphereLight args={['#fff6e6', '#c9b79c', 0.45]} />
-        <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} />
+        <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <Rig L={L} V={m.view} controls={controls} />
         <Outside L={L} o={m.outside} />
         <Room L={L} />
-        {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} working={working} robots={m.outside.robots} />}
-        {m.flow && <Flow f={m.flow} animate={animate && !calm} />}
+        {m.factory && m.flow && (
+          // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
+          <group position={[m.factory.x, 0, m.factory.y]}>
+            <Room L={{ ...L, w: m.factory.w, d: m.factory.d, h: m.factory.h, factory: undefined }} />
+            <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} working={working} robots={m.outside.robots} />
+            <Flow f={m.flow} animate={animate && !calm} />
+          </group>
+        )}
         <Props L={L} props={m.props} />
         {m.desks.map((d) =>
           d.founder ? null : <Desk key={d.seat} desk={d} working={working} screens={m.screens} folder={false} hover={false} />,

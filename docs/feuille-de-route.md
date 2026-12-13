@@ -1,6 +1,8 @@
-## Lot 24 — à faire
+## Lot 24 — Usine séparée et véhicules (fait, 0.33)
 
-- Scène : l'usine séparée des bureaux selon l'étape ; camions, bateaux et avions visibles.
+- À l'usine et au campus, la fabrication est dans un bâtiment séparé, derrière à droite des bureaux : réception, chaîne, banc de test, emballage, quai et camion. Le garage et l'atelier ne changent pas.
+- Devant l'usine, les routes d'export se voient : semi-remorque, conteneurs, avion-cargo. Le kiosque des boutiques s'y trouve aussi.
+- Modèle : `factory` (bâtiment dans le monde), flux en coordonnées locales, `outside.vehicles`. Le cadrage couvre toute la scène.
 
 ## Lot 23 — Nouvelles recherches (fait, 0.32)
 

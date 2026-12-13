@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.33.0]
+
+- **L'usine devient un bâtiment à part**, derrière à droite des bureaux, à l'étape usine et au campus. On y voit la réception, la chaîne, le banc de test, l'emballage, le quai et le camion. Les bureaux gardent les postes, l'établi et le mur des produits. Le garage et l'atelier ne changent pas.
+- **La logistique se voit** : devant l'usine, un semi-remorque pour l'export par camion, une pile de conteneurs pour le bateau et un avion-cargo sur son tarmac pour le fret aérien.
+- Même chose en 2D, en blocs simples.
+
 ## [0.32.0]
 
 - **15 nouvelles recherches**, en 4 familles :

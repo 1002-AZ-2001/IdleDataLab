@@ -2438,22 +2438,22 @@ describe('lot 19 : scène intérieure', () => {
     expect(sceneOf(none).flow!.shipping).toBe(false);
   });
 
-  it('les postes du flux tiennent dans la pièce sans chevaucher', () => {
+  it('les postes du flux tiennent dans le bâtiment d’usine sans chevaucher (lot 24 : repère local)', () => {
     type B = { x: number; y: number; w: number; d: number };
     const hit = (a: B, b: B) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.d - 1e-9 && b.y < a.y + a.d - 1e-9;
     for (const loc of ['usine', 'campus'] as const) {
-      const L = LAYOUT[loc];
-      const f = sceneOf(base(loc)).flow!;
+      const m = sceneOf(base(loc));
+      const F = m.factory!;
+      const f = m.flow!;
       const boxes = [f.reception, f.test, f.packing, f.dock];
-      const desks: B[] = [{ x: 0.25, y: 1.8, w: 0.95, d: 1.6 }, ...L.seats.map(([x, y]) => ({ x, y, w: 0.95, d: 1.6 }))];
-      const bench: B = { x: L.bench[0], y: L.bench[1], w: 1.8, d: 1.1 };
       const line: B = { x: f.line[0], y: 0.3, w: f.line[1] - f.line[0], d: 0.8 };
       for (const [i, b] of boxes.entries()) {
-        expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= L.w && b.y + b.d <= L.d, `${loc} station ${i} dans la pièce`).toBe(true);
-        for (const o of [...desks, bench, line]) expect(hit(b, o), `${loc} station ${i} chevauche ${JSON.stringify(o)}`).toBe(false);
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= F.w && b.y + b.d <= F.d, `${loc} station ${i} dans l’usine`).toBe(true);
+        expect(hit(b, line), `${loc} station ${i} chevauche la chaîne`).toBe(false);
         for (const [j, c] of boxes.entries()) if (j !== i) expect(hit(b, c), `${loc} stations ${i}/${j}`).toBe(false);
       }
-      expect(f.truck.x >= L.w || f.truck.y >= L.d, `${loc} camion dehors`).toBe(true);
+      expect(f.line[0] >= 0 && f.line[1] <= F.w, `${loc} chaîne dans l’usine`).toBe(true);
+      expect(f.truck.x >= F.w || f.truck.y >= F.d, `${loc} camion dehors`).toBe(true);
     }
   });
 });
@@ -2510,7 +2510,11 @@ describe('lot 20 : extérieur', () => {
       const front: B[] = [...m.outside.cars, ...(m.outside.kiosk ? [m.outside.kiosk] : []), ...m.outside.flags.map((f) => ({ x: f.x, y: f.y, w: 0.1, d: 0.1 }))];
       for (const o of front) {
         expect(hit(o, room), `${loc} devant ${JSON.stringify(o)} hors de la pièce`).toBe(false);
-        if (m.flow) expect(hit(o, m.flow.truck), `${loc} ${JSON.stringify(o)} hors du camion`).toBe(false);
+        if (m.flow && m.factory) {
+          const truck = { ...m.flow.truck, x: m.flow.truck.x + m.factory.x, y: m.flow.truck.y + m.factory.y };
+          expect(hit(o, truck), `${loc} ${JSON.stringify(o)} hors du camion`).toBe(false);
+          expect(hit(o, m.factory), `${loc} ${JSON.stringify(o)} hors de l’usine`).toBe(false);
+        }
       }
       for (const [i, a] of front.entries()) for (const [j, b] of front.entries()) if (i < j) expect(hit(a, b), `${loc} devant ${i}/${j}`).toBe(false);
     }
@@ -2521,7 +2525,8 @@ describe('lot 20 : extérieur', () => {
     const v = m.view;
     expect(v.x0 <= 0 && v.y0 <= 0 && v.x1 >= m.layout.w && v.y1 >= m.layout.d).toBe(true);
     for (const c of m.outside.cars) expect(c.y + c.d <= v.y1 && c.x + c.w <= v.x1).toBe(true);
-    expect(m.flow!.truck.x + m.flow!.truck.w <= v.x1).toBe(true);
+    expect(m.factory!.x + m.flow!.truck.x + m.flow!.truck.w <= v.x1).toBe(true);
+    expect(m.factory!.x + m.factory!.w <= v.x1).toBe(true);
     expect(v.h).toBeGreaterThanOrEqual(m.layout.h);
   });
 });
@@ -2738,5 +2743,49 @@ describe('lot 23 : recherches', () => {
     expect(patentIncome({ ...usine(), week: 60, rivals }, week)).toBe(0);
     const t = ok(tick(w));
     expect(t.ledger.some((e) => e.id === `brevets:${week}`)).toBe(true);
+  });
+});
+
+describe('lot 24 : usine séparée et véhicules', () => {
+  type B = { x: number; y: number; w: number; d: number };
+  const hit = (a: B, b: B) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.d - 1e-9 && b.y < a.y + a.d - 1e-9;
+  const at = (loc: GameState['location'], n = 0, extra: Partial<GameState> = {}): GameState => {
+    const s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
+    const e = s.staff[0];
+    return { ...s, location: loc, staff: Array.from({ length: n }, (_, i) => ({ ...e, id: `e${i}`, name: `Nom${i}` })), ...extra };
+  };
+
+  it('pas d’usine séparée au garage ni à l’atelier', () => {
+    expect(sceneOf(at('garage')).factory).toBeNull();
+    expect(sceneOf(at('atelier')).factory).toBeNull();
+  });
+
+  it('à l’usine et au campus, l’usine est un bâtiment à part, derrière à droite des bureaux', () => {
+    // Derrière à droite des bureaux : elle ne cache jamais leur intérieur.
+    expect(sceneOf(at('usine')).factory).toEqual({ x: 13.2, y: -7.2, w: 8, d: 6, h: 175 });
+    expect(sceneOf(at('campus')).factory).toEqual({ x: 15.2, y: -8.2, w: 9, d: 7, h: 185 });
+    for (const loc of ['usine', 'campus'] as const) {
+      const m = sceneOf(at(loc));
+      expect(hit(m.factory!, { x: 0, y: 0, w: m.layout.w, d: m.layout.d }), loc).toBe(false);
+      for (const b of m.outside.buildings) expect(hit(b, m.factory!), `${loc} ${b.kind}`).toBe(false);
+    }
+  });
+
+  it('véhicules selon les routes ouvertes, sans chevaucher', () => {
+    expect(sceneOf(at('usine')).outside.vehicles).toEqual([]);
+    for (const loc of ['usine', 'campus'] as const) {
+      const m = sceneOf(at(loc, 16, { routes: ['camion', 'bateau', 'avion'], investments: ['boutiques'] }));
+      const v = m.outside.vehicles;
+      expect(v.map((x) => x.kind)).toEqual(['semi', 'containers', 'plane']);
+      const F = m.factory!;
+      const truck = { ...m.flow!.truck, x: m.flow!.truck.x + F.x, y: m.flow!.truck.y + F.y };
+      const others: B[] = [F, truck, { x: 0, y: 0, w: m.layout.w, d: m.layout.d }, ...m.outside.cars, ...(m.outside.kiosk ? [m.outside.kiosk] : [])];
+      for (const a of v) {
+        for (const o of others) expect(hit(a, o), `${loc} ${a.kind} chevauche ${JSON.stringify(o)}`).toBe(false);
+        expect(a.x + a.w <= m.view.x1 && a.y + a.d <= m.view.y1, `${loc} ${a.kind} dans le cadre`).toBe(true);
+        expect(m.factory!.y >= m.view.y0, `${loc} usine dans le cadre`).toBe(true);
+      }
+      for (const [i, a] of v.entries()) for (const [j, b] of v.entries()) if (i < j) expect(hit(a, b)).toBe(false);
+    }
   });
 });

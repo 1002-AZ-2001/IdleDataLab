@@ -8,7 +8,7 @@
 import type { KeyboardEvent } from 'react';
 import { styleOf } from '../../content/hardware';
 import { devProducts, seeded, type GameState, type Product } from '../../game/engine';
-import { C, FOUNDER, sceneOf, type Layout, type Look, type SceneBuilding, type SceneDesk, type SceneFlow, type SceneOutside, type SceneProps, type ScreenEra } from './scene/sceneModel';
+import { C, FOUNDER, sceneOf, type Layout, type Look, type SceneBuilding, type SceneDesk, type FactoryBox, type SceneFlow, type SceneOutside, type SceneProps, type SceneVehicle, type ScreenEra } from './scene/sceneModel';
 import { DECADE, plantSpots } from './scene/parts/Props';
 import { P, pts, wallMatrix } from './iso';
 import { PreviewArt } from './Preview';
@@ -283,6 +283,56 @@ function Front2D({ o }: { o: SceneOutside }) {
   );
 }
 
+/** Usine séparée (lot 24) : sol, murs du fond et flux, dessinés dans le repère local du bâtiment. */
+function Factory2D({ F, f, L, robots }: { F: FactoryBox; f: SceneFlow; L: Layout; robots: boolean }) {
+  const [ox, oy] = P(F.x, F.y);
+  return (
+    <g transform={`translate(${ox} ${oy})`} aria-hidden="true">
+      <polygon points={pts(P(0, 0), P(F.w, 0), P(F.w, F.d), P(0, F.d))} fill={L.floor} />
+      {Array.from({ length: Math.ceil(F.w) - 1 }, (_, i) => (
+        <line key={`fx${i}`} x1={P(i + 1, 0)[0]} y1={P(i + 1, 0)[1]} x2={P(i + 1, F.d)[0]} y2={P(i + 1, F.d)[1]} stroke={L.floorLine} strokeWidth={0.7} />
+      ))}
+      <polygon points={pts(P(0, 0), P(0, F.d), P(0, F.d, F.h), P(0, 0, F.h))} fill={L.wallL} />
+      <polygon points={pts(P(0, 0), P(F.w, 0), P(F.w, 0, F.h), P(0, 0, F.h))} fill={L.wallR} />
+      <polygon points={pts(P(0, F.d, F.h), P(0, 0, F.h), P(-0.25, -0.25, F.h), P(-0.25, F.d, F.h))} fill={L.wallTop} />
+      <polygon points={pts(P(0, 0, F.h), P(F.w, 0, F.h), P(F.w, -0.25, F.h), P(-0.25, -0.25, F.h))} fill={L.wallTop} />
+      <polygon points={pts(P(0, 0), P(F.w, 0), P(F.w, 0, 6), P(0, 0, 6))} fill={L.plinthR} />
+      <polygon points={pts(P(1.9, 1.6), P(f.line[1] + 0.2, 1.6), P(f.line[1] + 0.2, 1.75), P(1.9, 1.75))} fill="#f2c230" />
+      <FlowBack f={f} />
+      <AssemblyLine x0={f.line[0]} x1={f.line[1]} robots={robots} />
+      <Truck f={f} />
+    </g>
+  );
+}
+
+/** Véhicules des routes d'export (lot 24), en blocs simples. */
+function Vehicle2D({ v }: { v: SceneVehicle }) {
+  if (v.kind === 'semi')
+    return (
+      <g aria-hidden="true">
+        <Box x={v.x} y={v.y} w={v.w * 0.72} d={v.d} h={70} z={10} top="#3f80c3" left="#2f6fb3" right="#245a94" />
+        <Box x={v.x + v.w * 0.75} y={v.y + 0.08} w={v.w * 0.25} d={v.d - 0.16} h={52} z={10} top="#f5f1e8" left="#e9e4d8" right="#d6d0c2" />
+      </g>
+    );
+  if (v.kind === 'containers')
+    return (
+      <g aria-hidden="true">
+        <Box x={v.x} y={v.y} w={v.w} d={v.d / 2 - 0.04} h={32} top="#e0675b" left="#c8443a" right="#a8372e" />
+        <Box x={v.x} y={v.y + v.d / 2} w={v.w} d={v.d / 2 - 0.04} h={32} top="#3f80c3" left="#2f6fb3" right="#245a94" />
+        <Box x={v.x} y={v.y} w={v.w} d={v.d / 2 - 0.04} h={32} z={34} top="#5cc08f" left="#3aa676" right="#2c8a5f" />
+        <Box x={v.x} y={v.y + v.d / 2} w={v.w} d={v.d / 2 - 0.04} h={32} z={34} top="#f0a060" left="#e07b39" right="#c2641f" />
+      </g>
+    );
+  return (
+    <g aria-hidden="true">
+      <polygon points={pts(P(v.x - 0.2, v.y - 0.2), P(v.x + v.w + 0.2, v.y - 0.2), P(v.x + v.w + 0.2, v.y + v.d + 0.2), P(v.x - 0.2, v.y + v.d + 0.2))} fill="#5b6270" />
+      <Box x={v.x} y={v.y + v.d * 0.38} w={v.w} d={v.d * 0.24} h={28} z={14} top="#fdfaf3" left="#f5f1e8" right="#e9e4d8" />
+      <Box x={v.x + v.w * 0.35} y={v.y} w={v.w * 0.22} d={v.d} h={5} z={26} top="#f1f3f6" left="#dfe3e8" right="#c9cdd2" />
+      <Box x={v.x + v.w * 0.02} y={v.y + v.d * 0.47} w={v.w * 0.12} d={0.06} h={26} z={42} top="#e0675b" left="#c8443a" right="#a8372e" />
+    </g>
+  );
+}
+
 /** Chaîne de montage le long du mur du fond (usine) : tapis, bras et cartons qui avancent. */
 function AssemblyLine({ x0, x1, robots = false }: { x0: number; x1: number; robots?: boolean }) {
   const [dx, dy] = [P(x1 - x0 - 0.6, 0)[0] - P(0, 0)[0], P(x1 - x0 - 0.6, 0)[1] - P(0, 0)[1]];
@@ -351,8 +401,9 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
   // Cadrage sur la pièce et l'extérieur proche (lot 20), comme la 3D : coins projetés du terrain utile.
   const V = m.view;
   const vx0 = Math.max(V.x0, -1.5);
-  const vy0 = Math.max(V.y0, -1.5);
-  const vx1 = Math.min(V.x1, ROOM.w + 3);
+  // Lot 24 : avec une usine séparée (derrière à droite), le cadre va jusqu'à elle.
+  const vy0 = m.factory ? V.y0 : Math.max(V.y0, -1.5);
+  const vx1 = m.factory ? V.x1 : Math.min(V.x1, ROOM.w + 3);
   const top = Math.max(ROOM.h, V.h);
   const corners = [P(vx0, vy0), P(vx1, vy0), P(vx0, V.y1), P(vx1, V.y1), P(vx0, vy0, top), P(vx1, vy0, top), P(vx0, V.y1, top)];
   const xs = corners.map((c) => c[0]);
@@ -368,6 +419,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       {[...m.outside.buildings].sort((a, b) => a.x + a.y - (b.x + b.y)).map((b) => (
         <Building2D key={b.kind} b={b} />
       ))}
+      {m.factory && m.flow && <Factory2D F={m.factory} f={m.flow} L={L} robots={m.outside.robots} />}
       {/* sol */}
       <polygon points={pts(P(0, 0), P(ROOM.w, 0), P(ROOM.w, ROOM.d), P(0, ROOM.d))} fill={L.floor} />
       {Array.from({ length: ROOM.w - 1 }, (_, i) => (
@@ -376,7 +428,6 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       {Array.from({ length: ROOM.d - 1 }, (_, i) => (
         <line key={`fy${i}`} x1={P(0, i + 1)[0]} y1={P(0, i + 1)[1]} x2={P(ROOM.w, i + 1)[0]} y2={P(ROOM.w, i + 1)[1]} stroke={L.floorLine} strokeWidth={0.7} />
       ))}
-      {m.flow && <polygon points={pts(P(1.9, 1.6), P(m.flow.line[1] + 0.2, 1.6), P(m.flow.line[1] + 0.2, 1.75), P(1.9, 1.75))} fill="#f2c230" />}
       {/* murs */}
       <polygon points={pts(P(0, 0), P(0, ROOM.d), P(0, ROOM.d, ROOM.h), P(0, 0, ROOM.h))} fill={L.wallL} />
       <polygon points={pts(P(0, 0), P(ROOM.w, 0), P(ROOM.w, 0, ROOM.h), P(0, 0, ROOM.h))} fill={L.wallR} />
@@ -438,7 +489,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       <WallL y0={3.8} y1={4.3} z0={90} z1={114} fill={DECADE[m.props.poster][1]} />
 
       {/* étagère du fond (remplacée par la réception à l'usine et au campus) */}
-      {!m.flow && (
+      {(!m.flow || m.factory) && (
         <>
           <Box x={0} y={0.25} w={0.5} d={1.1} h={92} top={C.woodTop} left={C.wood} right={C.woodSide} />
           <Box x={0.05} y={0.4} w={0.4} d={0.35} h={22} z={40} top="#e6bc80" left="#d7a565" right="#b8864a" />
@@ -446,8 +497,6 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
         </>
       )}
 
-      {m.flow && <FlowBack f={m.flow} />}
-      {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} robots={m.outside.robots} />}
 
       {/* bureaux : fondateur et employés */}
       {desks.map((d) => (
@@ -515,7 +564,9 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
 
       <FrontProps L={L} props={m.props} />
       <Front2D o={m.outside} />
-      {m.flow && <Truck f={m.flow} />}
+      {m.outside.vehicles.map((v) => (
+        <Vehicle2D key={v.kind} v={v} />
+      ))}
 
       {/* cartons à l'avant */}
       <Box x={ROOM.w - 1.4} y={ROOM.d - 1.5} w={0.8} d={0.7} h={26} top={C.cartonTop} left={C.carton} right={C.cartonSide} />
