@@ -2821,4 +2821,20 @@ describe('lot 25 : nouveau produit', () => {
     const succ = { ...legacy.products.find((p) => p.id === id)!, id: 'succ', prev: id, style: null };
     expect(prefillStyle(legacy, succ).shape).not.toBe('poche');
   });
+
+  it('groupes par catégorie et ligne Bientôt', async () => {
+    const { archGroups, lockReason, soonLine } = await import('../src/ui/game/archPicker');
+    const g = archGroups(newGame());
+    expect(g.map((x) => x.id)).toEqual(['calcul', 'ordinateurs', 'jeu', 'mobile', 'image']);
+    const mobile = g.find((x) => x.id === 'mobile')!;
+    expect(mobile.open).toEqual([]);
+    expect(soonLine(mobile)).toBe('Bientôt : Smartphone (2007), Tablette (2010), Montre connectée (2013).');
+    expect(g.flatMap((x) => [...x.open.map((d) => d.id), ...x.locked.map((l) => l.def.id)]).sort()).toEqual(ARCHS.map((a) => a.id).sort());
+    expect(lockReason('Apparaît en 2016.')).toBe('2016');
+    expect(lockReason('Il faut le campus.')).toBe('il faut le campus');
+    expect(lockReason('Il faut 50 000 fans.')).toBe('il faut 50 000 fans');
+    expect(soonLine({ ...mobile, locked: [] })).toBe('');
+    const s = { ...newGame(), archs: [...newGame().archs, 'vr' as const] };
+    expect(archGroups(s).find((x) => x.id === 'jeu')!.open.map((d) => d.id)).toContain('vr');
+  });
 });
