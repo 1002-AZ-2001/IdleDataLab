@@ -14,6 +14,7 @@ import { PreviewArt } from '../Preview';
 import type { Bubble, GarageTarget } from '../Garage';
 import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
+import { Outside } from './parts/Outside';
 import { Flow } from './parts/Flow';
 import { Props } from './parts/Props';
 import { AssemblyLine } from './parts/AssemblyLine';
@@ -24,7 +25,7 @@ import { PosterFace } from './parts/PosterFace';
 import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
-import { sceneOf, type Layout, type ScenePoster } from './sceneModel';
+import { sceneOf, type Layout, type ScenePoster, type SceneView } from './sceneModel';
 
 export interface Scene3DProps {
   world: GameState;
@@ -71,13 +72,19 @@ const DIR = new Vector3(1, 0.82, 1).normalize();
 const BASE_AZIMUTH = Math.atan2(DIR.x, DIR.z);
 const POLAR = Math.acos(DIR.y);
 
-function Rig({ L, controls }: { L: Layout; controls: RefObject<OrbitControlsImpl | null> }) {
+function Rig({ L, V, controls }: { L: Layout; V: SceneView; controls: RefObject<OrbitControlsImpl | null> }) {
   const { camera, size } = useThree();
   const [base, setBase] = useState(40);
   useLayoutEffect(() => {
-    const center = new Vector3(L.w / 2, L.h * PX * 0.35, L.d / 2);
+    // Cadrage sur la pièce, avec un peu d'extérieur (lot 20) : centre décalé vers l'avant, zoom selon les bornes utiles.
+    const cx = (Math.max(V.x0, -1.5) + Math.min(V.x1, L.w + 3)) / 2;
+    const cy = (Math.max(V.y0, -1.5) + V.y1) / 2;
+    const span = Math.min(V.x1, L.w + 3) - Math.max(V.x0, -1.5) + (V.y1 - Math.max(V.y0, -1.5));
+    // Les bâtiments derrière les murs peuvent dépasser : on monte un peu le centre et on garde leur sommet dans le cadre.
+    const top = Math.max(L.h, V.h * 0.85);
+    const center = new Vector3(cx, top * PX * 0.38, cy);
     camera.position.copy(center).addScaledVector(DIR, 40);
-    const zoom = Math.min(size.width / ((L.w + L.d) * 0.82), size.height / ((L.w + L.d) * 0.47 + L.h * PX * 0.9));
+    const zoom = Math.min(size.width / (span * 0.82), size.height / (span * 0.47 + top * PX * 0.9));
     camera.zoom = zoom;
     camera.lookAt(center);
     camera.updateProjectionMatrix();
@@ -88,7 +95,7 @@ function Rig({ L, controls }: { L: Layout; controls: RefObject<OrbitControlsImpl
       c.update();
       c.saveState();
     }
-  }, [L, size.width, size.height, camera, controls]);
+  }, [L, V, size.width, size.height, camera, controls]);
   return (
     <OrbitControls
       ref={controls}
@@ -150,9 +157,10 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <hemisphereLight args={['#fff6e6', '#c9b79c', 0.45]} />
         <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
-        <Rig L={L} controls={controls} />
+        <Rig L={L} V={m.view} controls={controls} />
+        <Outside L={L} o={m.outside} />
         <Room L={L} />
-        {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} working={working} />}
+        {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} working={working} robots={m.outside.robots} />}
         {m.flow && <Flow f={m.flow} animate={animate && !calm} />}
         <Props L={L} props={m.props} />
         {m.desks.map((d) =>
