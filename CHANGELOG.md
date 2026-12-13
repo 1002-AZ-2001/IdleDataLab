@@ -2,6 +2,16 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.30.0]
+
+- **Catégories de produits** : Calcul et pro, Ordinateurs, Jeu, Mobile, Image et son. La fenêtre « Nouveau produit » est rangée par catégorie.
+- **Marché vivant** : chaque marché monte, atteint un pic, puis peut décliner. Les pics suivent l'histoire : micro-ordinateur 2011, smartphone 2016, appareil photo 2010, baladeur 2008, tablette vers 2014.
+  - La part du marché de l'année s'affiche avec une flèche de tendance.
+  - L'onglet Marché la détaille par catégorie.
+- **Public visé** : chaque public a une taille selon le produit (très petit, petit, moyen ou grand). Viser un grand public vend plus.
+- **Hype** : elle compte deux fois plus sur les premières ventes et dure une fois et demie plus longtemps.
+- Les parties 0.29 se chargent sans changement.
+
 ## [0.29.1]
 
 - **Correction** : en 3D, la caméra ne revient plus à la vue de départ chaque semaine ; l'angle et le zoom que tu as choisis restent.

@@ -49,6 +49,7 @@ import {
   type PriceId,
   type Role,
   type UpgradeEffect,
+  MARKET,
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
@@ -1279,7 +1280,7 @@ export function tick(s: GameState): Result {
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
     const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * salePrice(q);
@@ -1495,10 +1496,50 @@ function workContracts(n: GameState, deals: Contract[], projects: number, team: 
   }
 }
 
+// ------------------------------------------------------------------ Marché vivant (lot 21)
+
+/** Valeur de la courbe à l'apparition : 1 pour un marché déjà là en 1970, 0,7 sinon. */
+export function marketStart(id: ArchId): number {
+  return archDef(id).year <= START_YEAR ? 1 : MARKET.start;
+}
+
+/** Taille du marché d'une architecture une année donnée (0,7 à l'apparition, 1 au plein, puis déclin éventuel). */
+export function marketCurve(id: ArchId, year: number): number {
+  const a = archDef(id);
+  const { rise, peak, fall, floor } = a.life;
+  // Les marchés déjà là au début de la partie (1970) sont pleins ; les nouveaux démarrent à 70 %.
+  const start = marketStart(id);
+  if (year <= a.year) return start;
+  if (year < a.year + rise) return start + ((1 - start) * (year - a.year)) / rise;
+  if (peak === undefined || year <= peak) return 1;
+  return Math.max(floor, 1 - fall * (year - peak));
+}
+
+/** Part de l'année : poids de l'architecture parmi celles déjà apparues (0 avant son apparition). */
+export function marketShareAt(s: GameState, id: ArchId): number {
+  const y = calYear(s);
+  const w = (x: ArchDef) => (x.year <= y ? x.marketShare * marketCurve(x.id, y) : 0);
+  const total = ARCHS.reduce((t, x) => t + w(x), 0);
+  return total > 0 ? w(archDef(id)) / total : 0;
+}
+
+/** Tendance du marché sur 2 ans. */
+export function marketTrend(s: GameState, id: ArchId): 'up' | 'down' | 'flat' {
+  const y = calYear(s);
+  const d = marketCurve(id, y + 2) - marketCurve(id, y);
+  return d > 0.01 ? 'up' : d < -0.01 ? 'down' : 'flat';
+}
+
+/** Taille du public visé : selon l'affinité du produit avec ce public (0 = très petit, 3 = grand). */
+export function audienceSize(id: ArchId, audience: AudienceId): number {
+  return [0.4, 0.6, 0.8, 1][archDef(id).affinity[audience]];
+}
+
 /** Effet de la hype sur une semaine de ventes : fort à la sortie, nul après `HYPE.weeks` semaines. */
-export function hypeBoost(p: Product, age: number): number {
-  if (age >= HYPE.weeks) return 1;
-  return 1 + (p.hype / 100) * (1 - age / HYPE.weeks);
+export function hypeBoost(p: Pick<Product, 'hype'>, age: number): number {
+  const span = HYPE.weeks * HYPE.length;
+  if (age >= span) return 1;
+  return 1 + (p.hype / 100) * HYPE.power * (1 - age / span);
 }
 
 function campaignLock(s: GameState, p: Product, def: CampaignDef, cost: number): string | null {

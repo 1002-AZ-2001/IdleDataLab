@@ -39,6 +39,11 @@ import {
   type GameState,
   type Result,
   researchItems,
+  marketCurve,
+  marketShareAt,
+  marketTrend,
+  audienceSize,
+  hypeBoost,
   research,
   bonus,
   fundamentalCost,
@@ -747,8 +752,9 @@ describe('lot 5 : contrats, marketing et salons', () => {
     };
     expect(units(hyped)).toBeGreaterThan(units(base));
     const p = devProduct(hyped)!;
-    expect(hypeBoost(p, 0)).toBe(1.5);
-    expect(hypeBoost(p, 6)).toBe(1);
+    // Lot 21 : la hype compte deux fois plus (HYPE.power) et dure 1,5 fois plus longtemps.
+    expect(hypeBoost(p, 0)).toBe(2);
+    expect(hypeBoost(p, 9)).toBe(1);
   });
 
   it('un mauvais produit très attendu fait perdre des fans', () => {
@@ -2518,3 +2524,79 @@ describe('correctif : caméra stable', () => {
     expect(viewKey(sceneOf(s).view)).toBe(a);
   });
 });
+
+describe('lot 21 : marché vivant', () => {
+  const atYear = (y: number): GameState => ({ ...createGame(), startYear: y, lastEventYear: y - 1 });
+
+  it('chaque architecture a une catégorie connue', async () => {
+    const { CATEGORIES } = await import('../src/content/hardware');
+    const ids = CATEGORIES.map((c) => c.id);
+    for (const a of ARCHS) expect(ids, a.id).toContain(a.category);
+    const by = (c: string) => ARCHS.filter((a) => a.category === c).map((a) => a.id).sort();
+    expect(by('jeu')).toEqual(['console', 'handheld', 'vr']);
+    expect(by('mobile')).toEqual(['mobile', 'tablet', 'watch']);
+    expect(by('image')).toEqual(['camera', 'player']);
+  });
+
+  it('courbe de vie : 0,85 à l’apparition (1 si déjà là en 1970), 1 au plein, plancher ensuite', () => {
+    for (const a of ARCHS) {
+      const start = a.year <= 1970 ? 1 : 0.85;
+      expect(marketCurve(a.id, a.year), a.id).toBeCloseTo(start, 5);
+      expect(marketCurve(a.id, a.year - 3), a.id).toBeCloseTo(start, 5);
+      expect(marketCurve(a.id, a.year + a.life.rise), a.id).toBeCloseTo(1, 5);
+      expect(marketCurve(a.id, 2200), a.id).toBeCloseTo(a.life.peak ? a.life.floor : 1, 5);
+    }
+  });
+
+  it('pics réels : le marché est plus grand au pic que 4 ans avant ou après', () => {
+    for (const [id, peak] of [['pc', 2011], ['mobile', 2016], ['camera', 2010], ['player', 2008], ['tablet', 2014]] as const) {
+      expect(archDef(id).life.peak, id).toBe(peak);
+      expect(marketCurve(id, peak), id).toBeGreaterThan(marketCurve(id, peak + 4));
+      expect(marketCurve(id, peak)).toBeGreaterThanOrEqual(marketCurve(id, peak - 4));
+    }
+  });
+
+  it('les parts de l’année font 100 % et sont nulles avant l’apparition', () => {
+    for (const y of [1970, 1990, 2015]) {
+      const s = atYear(y);
+      const sum = ARCHS.reduce((t, a) => t + marketShareAt(s, a.id), 0);
+      expect(sum, String(y)).toBeCloseTo(1, 5);
+    }
+    expect(marketShareAt(atYear(1990), 'vr')).toBe(0);
+    expect(marketTrend(atYear(2014), 'camera')).toBe('down');
+    expect(marketTrend(atYear(2012), 'mobile')).toBe('up');
+  });
+
+  it('taille du public selon l’affinité', () => {
+    const a = archDef('calc');
+    expect(audienceSize('calc', 'bureau')).toBe([0.4, 0.6, 0.8, 1][a.affinity.bureau]);
+    expect(audienceSize('calc', 'joueurs')).toBe(0.4);
+  });
+
+  it('la hype compte deux fois plus et dure plus longtemps', () => {
+    const p = { hype: 50 } as Parameters<typeof hypeBoost>[0];
+    expect(hypeBoost(p, 0)).toBeCloseTo(2, 5);
+    expect(hypeBoost(p, 6)).toBeGreaterThan(1);
+  });
+});
+
+describe('correctif lot 21 : la courbe du marché suit l’année du calendrier', () => {
+  it('un micro-ordinateur vend deux fois moins en 2030 qu’en 2011 (pic), à état égal', () => {
+    let s = buildPc(newGame(), 'Atlas');
+    const id = devProduct(s)!.id;
+    s = ok(releaseProduct(s, id, 'juste'));
+    s = { ...s, fans: 1_000_000, rivals: [], events: [] };
+    const sold = (year: number) => {
+      const w = { ...s, startYear: year - dateOfYear(s.week) + 1, lastEventYear: 3000 };
+      const n = ticks(w, 8);
+      return n.products.find((p) => p.id === id)!.history.reduce((t, h) => t + h.units, 0);
+    };
+    const peak = sold(2011);
+    const late = sold(2030);
+    expect(peak).toBeGreaterThan(40);
+    expect(late / peak).toBeCloseTo(marketCurve('pc', 2030) / marketCurve('pc', 2011), 1);
+  });
+});
+function dateOfYear(week: number): number {
+  return Math.floor((week - 1) / WEEKS_PER_YEAR) + 1;
+}

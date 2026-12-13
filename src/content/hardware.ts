@@ -152,8 +152,31 @@ export type ArchId = 'calc' | 'pc' | 'server' | 'os' | 'console' | 'supercalc' |
 export type AudienceId = 'bureau' | 'joueurs' | 'createurs' | 'entreprises';
 export type Affinity = 3 | 2 | 1 | 0;
 
+/** Catégories de produits (lot 21). */
+export type CategoryId = 'calcul' | 'ordinateurs' | 'jeu' | 'mobile' | 'image';
+export const CATEGORIES: { id: CategoryId; label: string }[] = [
+  { id: 'calcul', label: 'Calcul et pro' },
+  { id: 'ordinateurs', label: 'Ordinateurs' },
+  { id: 'jeu', label: 'Jeu' },
+  { id: 'mobile', label: 'Mobile' },
+  { id: 'image', label: 'Image et son' },
+];
+
+/** Réglages du marché vivant (lot 21) : départ de la courbe d'un marché neuf, facteur global des ventes. */
+export const MARKET = { start: 0.85, boost: 1.45 };
+
+/** Courbe de vie d'un marché (lot 21) : montée sur `rise` ans, plein jusqu'au `peak`, puis baisse de `fall` par an jusqu'au `floor`. */
+export interface MarketLife {
+  rise: number;
+  peak?: number;
+  fall: number;
+  floor: number;
+}
+
 export interface ArchDef {
   id: ArchId;
+  category: CategoryId;
+  life: MarketLife;
   label: string;
   icon: string;
   blurb: string;
@@ -186,6 +209,8 @@ export interface ArchDef {
 export const ARCHS: ArchDef[] = [
   {
     id: 'calc',
+    category: 'calcul',
+    life: { rise: 5, peak: 1985, fall: 0.04, floor: 0.3 },
     label: 'Calculatrice',
     icon: 'calc',
     blurb: 'Une calculatrice électronique : le premier marché de masse des puces (vers 1970).',
@@ -204,6 +229,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'server',
+    category: 'calcul',
+    life: { rise: 10, fall: 0, floor: 1 },
     label: 'Serveur',
     icon: 'server',
     blurb: 'Un mini-ordinateur puis un serveur : robuste, vendu cher à peu de clients.',
@@ -222,6 +249,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'console',
+    category: 'jeu',
+    life: { rise: 10, fall: 0, floor: 1 },
     label: 'Console',
     icon: 'gpu',
     blurb: 'Grand projet : une console de jeu de salon (la première sort en 1972), vendue en masse aux joueurs.',
@@ -240,6 +269,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'os',
+    category: 'ordinateurs',
+    life: { rise: 8, peak: 2011, fall: 0.03, floor: 0.6 },
     label: 'OS',
     icon: 'globe',
     blurb: 'Un système d’exploitation (les premiers pour micro-ordinateurs datent de 1974) : peu coûteux à produire, vendu en masse.',
@@ -258,6 +289,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'pc',
+    category: 'ordinateurs',
+    life: { rise: 8, peak: 2011, fall: 0.05, floor: 0.5 },
     label: 'Micro-ordinateur',
     icon: 'cube',
     blurb: 'Un ordinateur personnel : en kit en 1975, puis le cœur du marché.',
@@ -276,6 +309,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'supercalc',
+    category: 'calcul',
+    life: { rise: 10, fall: 0, floor: 1 },
     label: 'Supercalculateur',
     icon: 'rack',
     blurb: 'Grand projet (le premier grand succès date de 1976) : des centaines de processeurs, quelques clients très riches.',
@@ -294,6 +329,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'portable',
+    category: 'ordinateurs',
+    life: { rise: 10, peak: 2015, fall: 0.03, floor: 0.6 },
     label: 'Portable',
     icon: 'laptop',
     blurb: 'Un ordinateur transportable (le premier sort en 1981) : prisé des créateurs et des entreprises.',
@@ -312,6 +349,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'mobile',
+    category: 'mobile',
+    life: { rise: 6, peak: 2016, fall: 0.02, floor: 0.8 },
     label: 'Smartphone',
     icon: 'phone',
     blurb: 'Grand projet : un téléphone intelligent (le grand public l’adopte en 2007), vendu en masse à tout le monde.',
@@ -330,6 +369,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'handheld',
+    category: 'jeu',
+    life: { rise: 6, peak: 2005, fall: 0.04, floor: 0.5 },
     label: 'Console portable',
     icon: 'handheld',
     blurb: 'Grand projet : une console de jeu qui tient dans la poche (la première à succès sort en 1989).',
@@ -348,6 +389,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'camera',
+    category: 'image',
+    life: { rise: 8, peak: 2010, fall: 0.15, floor: 0.15 },
     label: 'Appareil photo numérique',
     icon: 'camera',
     blurb: 'Un appareil photo sans pellicule, avec un écran pour voir ses clichés (le grand public l’adopte en 1995).',
@@ -366,6 +409,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'player',
+    category: 'image',
+    life: { rise: 5, peak: 2008, fall: 0.15, floor: 0.1 },
     label: 'Baladeur numérique',
     icon: 'player',
     blurb: 'Mille chansons dans la poche (le baladeur numérique décolle en 2001).',
@@ -384,6 +429,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'tablet',
+    category: 'mobile',
+    life: { rise: 3, peak: 2014, fall: 0.06, floor: 0.5 },
     label: 'Tablette',
     icon: 'tablet',
     blurb: 'Grand projet : un grand écran tactile, entre le smartphone et le portable (la tablette décolle en 2010).',
@@ -402,6 +449,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'watch',
+    category: 'mobile',
+    life: { rise: 8, fall: 0, floor: 1 },
     label: 'Montre connectée',
     icon: 'watch',
     blurb: 'Une montre qui affiche les messages et compte les pas (les premières à succès sortent en 2013).',
@@ -420,6 +469,8 @@ export const ARCHS: ArchDef[] = [
   },
   {
     id: 'vr',
+    category: 'jeu',
+    life: { rise: 10, fall: 0, floor: 1 },
     label: 'Casque de réalité virtuelle',
     icon: 'vr',
     blurb: 'Très grand projet du campus : un casque qui plonge le joueur dans un monde virtuel (grand public en 2016).',
