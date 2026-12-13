@@ -69,6 +69,9 @@ Chaque route se paie une fois, puis chaque semaine. Fermée, elle ne coûte plus
 - **Études de marché** : elles révèlent les goûts d'un public et lui vendent 5 % de plus.
 - **Technologies par catégorie** : de meilleures notes pour les Ordinateurs, le Jeu et l'Image, plus de ventes en Calcul, une fabrication Mobile moins chère.
 - **Brevets** : les concurrents te versent 1 500 € par produit vendu dans la catégorie.
+- **Matériel** (10 technologies, de 1988 à 2012) : RAID (stockage), mémoire cache intégrée, multicœur (processeur), MP3 (son), ACPI (batterie), DDR (mémoire), calcul sur GPU (graphique), verre renforcé (écran) donnent +10 à +15 % de Technique à un type de composant ; alimentations 80 PLUS (−15 %) et transistors 3D (processeur, −10 %) baissent son coût par unité, sans changer le prix de vente.
+
+**Composants intermédiaires** : 80286 (1982), 486 à cache intégré (1989), Athlon 64 (2003), Sandy Bridge (2011) et Skylake (2015) pour les processeurs ; 16 Mo, 1 Go et 16 Go de mémoire ; lecteur DVD (1996) ; Wi-Fi (1999) et Thunderbolt (2011) ; écran haute densité (2010). Chacun se recherche après le précédent de son emplacement.
 
 **Le marché vivant** : les produits sont rangés en 5 catégories (Calcul et pro, Ordinateurs, Jeu, Mobile, Image et son). Chaque marché monte, atteint un pic puis peut décliner : la fenêtre « Nouveau produit » affiche la part du marché cette année avec une flèche ↗, → ou ↘, et l'onglet Marché la détaille par catégorie. Les pics suivent l'histoire : micro-ordinateur en 2011, smartphone en 2016, appareil photo en 2010, baladeur en 2008, tablette vers 2014. Chaque public a une taille selon le produit (de très petit à grand) : viser un grand public vend plus. La hype pèse deux fois plus sur les premières semaines et dure plus longtemps.
 

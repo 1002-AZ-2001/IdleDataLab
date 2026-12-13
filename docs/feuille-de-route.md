@@ -1,3 +1,10 @@
+## Lot 30 — Plus de recherche matériel (fait, 0.39)
+
+- 12 composants intermédiaires (`cpu6b`, `cpu7b`, `cpu9b`, `cpu11b`, `cpu11c`, `ram7b`, `ram9b`, `ram11b`, `st6b`, `io4b`, `io6b`, `sc6b`), dates vérifiées (Wikipedia, Tom's Hardware, WikiChip, AnandTech, Apple, Toshiba).
+- 10 technologies « Matériel » : effets `slotTech` (Technique +10 à +15 % d'un emplacement) et `slotCost` (coût par unité −10 à −15 %), dates vérifiées (Computer History Museum, Library of Congress, UEFI/Microsoft, JEDEC, NEEA, PC Perspective, Intel).
+- `phasePoints` et `unitCostOf` reçoivent les bonus par emplacement ; le prix de vente ne change pas.
+- Robot tout en Normal : 16,8 / 31,8 Md€ (lot 29 : 17,5 / 35,1 Md€), écart dû aux points dépensés dans les nouvelles recherches.
+
 ## Lot 29 — Tout à l'échelle ×100 (fait, 0.38)
 
 - `SCALE = 100` : volumes (`market`, `rivals`), argent fixe (départ, loyers, salaires, lieux, développement, modules d'OS, campagnes, salons, contrats, routes, investissements, `SUB.min`, jalons) et fans (seuils, récompenses, `FANS_PER_SCORE2`, `letdownFans`, référence du bonus 600 000). Prix et coûts par unité, recherche, notes inchangés. Seuils des cartons de la scène ×100.
@@ -9,10 +16,6 @@
 
 - Le bouton « Recentrer la vue » de la scène 3D est retiré.
 - Carrière : titre du jalon sur sa ligne, barre et chiffre en dessous ; `shortNum` / `shortEur` abrègent au-delà du million (« 1,85 M€ », « 2,5 Md »).
-
-## Lot 30 — à faire
-
-- 30 : recherche matériel. Composants intermédiaires entre les générations (dates sourcées) et une douzaine de technologies matériel à bonus (Technique ou coût d'un type de composant).
 
 ## Lot 27 — Réglage Éco / Normal / Perf (fait, 0.36)
 
