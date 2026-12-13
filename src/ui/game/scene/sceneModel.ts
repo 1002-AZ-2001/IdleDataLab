@@ -21,8 +21,18 @@ export interface Layout {
   wallTop: string;
   plinthL: string;
   plinthR: string;
-  /** Flux de fabrication (lot 19) : usine et campus. */
+  /** Flux de fabrication (lot 19) : usine et campus, en coordonnées locales au bâtiment d'usine (lot 24). */
   flow?: FlowLayout;
+  /** Bâtiment d'usine séparé des bureaux (lot 24), en coordonnées du monde. */
+  factory?: FactoryBox;
+}
+
+export interface FactoryBox {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h: number;
 }
 
 /** Boîte au sol, en cases. */
@@ -83,13 +93,14 @@ export const LAYOUT: Record<LocationId, Layout> = {
     bench: [9.6, 5.4],
     line: true,
     flow: {
-      line: [2.4, 8.6],
-      reception: { x: 0.2, y: 0.2, w: 1.9, d: 1.3 },
-      test: { x: 8.9, y: 0.2, w: 1.2, d: 0.9 },
-      packing: { x: 10.3, y: 0.2, w: 1.5, d: 0.9 },
-      dock: { x: 11.1, y: 1.3, w: 0.9, d: 2 },
-      truck: { x: 12.2, y: 1.1, w: 2.2, d: 2.4 },
+      line: [2, 6],
+      reception: { x: 0.2, y: 0.2, w: 1.6, d: 1.2 },
+      test: { x: 6.3, y: 0.2, w: 1.4, d: 0.9 },
+      packing: { x: 6.3, y: 1.5, w: 1.4, d: 1 },
+      dock: { x: 7.1, y: 2.8, w: 0.9, d: 2 },
+      truck: { x: 8.3, y: 2.6, w: 2.2, d: 2.4 },
     },
+    factory: { x: 13.2, y: 0, w: 8, d: 6, h: 175 },
     floor: '#cfd2c9',
     floorLine: '#bcc0b6',
     wallL: '#8d979c',
@@ -124,13 +135,14 @@ export const LAYOUT: Record<LocationId, Layout> = {
     bench: [9.6, 9.5],
     line: true,
     flow: {
-      line: [2.4, 9.7],
-      reception: { x: 0.2, y: 0.2, w: 1.9, d: 1.3 },
-      test: { x: 10, y: 0.2, w: 1.2, d: 0.9 },
-      packing: { x: 11.4, y: 0.2, w: 1.5, d: 0.9 },
-      dock: { x: 13, y: 1.3, w: 0.9, d: 2 },
-      truck: { x: 14.2, y: 1.1, w: 2.2, d: 2.4 },
+      line: [2, 7],
+      reception: { x: 0.2, y: 0.2, w: 1.6, d: 1.2 },
+      test: { x: 7.3, y: 0.2, w: 1.4, d: 0.9 },
+      packing: { x: 7.3, y: 1.5, w: 1.4, d: 1 },
+      dock: { x: 8.1, y: 2.8, w: 0.9, d: 2 },
+      truck: { x: 9.3, y: 2.6, w: 2.2, d: 2.4 },
     },
+    factory: { x: 15.2, y: 0, w: 9, d: 7, h: 185 },
     floor: '#dfe3e6',
     floorLine: '#cdd2d6',
     wallL: '#6f8fa8',
@@ -242,6 +254,11 @@ export interface SceneOutside {
   kiosk: FlowBox | null;
   /** Usine automatisée : bras robotisés en plus sur la chaîne. */
   robots: boolean;
+  /** Routes d'export ouvertes (lot 24) : semi-remorque, conteneurs, avion-cargo devant l'usine. */
+  vehicles: SceneVehicle[];
+}
+export interface SceneVehicle extends FlowBox {
+  kind: 'semi' | 'containers' | 'plane';
 }
 export interface SceneView {
   x0: number;
@@ -270,8 +287,17 @@ const FLAG_COLORS = ['#2f6fb3', '#c8443a', '#3aa676', '#f2c230', '#7a5bd1', '#e0
 
 function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { outside: SceneOutside; view: SceneView } {
   const { w, d } = layout;
-  const x1 = Math.max(w + 3, flow ? flow.truck.x + flow.truck.w + 0.3 : 0);
-  const view0 = { x0: -3.4, y0: -3.4, x1, y1: d + 2.8 };
+  const F = layout.factory;
+  // Lot 24 : véhicules des routes d'export devant l'usine.
+  const vehicles: SceneVehicle[] = F
+    ? [
+        ...(world.routes.includes('camion') ? [{ kind: 'semi' as const, x: F.x + 2.3, y: F.d + 0.7, w: 2.8, d: 1 }] : []),
+        ...(world.routes.includes('bateau') ? [{ kind: 'containers' as const, x: F.x + 5.5, y: F.d + 0.6, w: 1.6, d: 1.4 }] : []),
+        ...(world.routes.includes('avion') ? [{ kind: 'plane' as const, x: F.x + 1, y: F.d + 2.4, w: 3.4, d: 2.6 }] : []),
+      ]
+    : [];
+  const x1 = Math.max(w + 3, F && flow ? F.x + flow.truck.x + flow.truck.w + 0.3 : 0, F ? F.x + F.w + 0.3 : 0, ...vehicles.map((v) => v.x + v.w + 0.3));
+  const view0 = { x0: -3.4, y0: -3.4, x1, y1: Math.max(d + 2.8, ...vehicles.map((v) => v.y + v.d + 0.3)) };
   const ground: FlowBox = { x: view0.x0, y: view0.y0, w: view0.x1 - view0.x0, d: view0.y1 - view0.y0 };
   const places = Math.floor((w + 2 - 0.5 - 0.9) / 1.2) + 1;
   const drivers = ['Fondateur', ...world.staff.map((e) => e.name)].slice(0, places);
@@ -296,9 +322,10 @@ function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { 
     const x = 0.5 + 2.9 * right++;
     return { kind, label: b.label, h: b.h, x, y: -0.6 - b.d, w: b.w, d: b.d };
   });
-  const kiosk = world.investments.includes('boutiques') ? { x: w + 0.6, y: d - 2, w: 1.6, d: 1.2 } : null;
+  const kiosk = world.investments.includes('boutiques') ? (F ? { x: F.x + 0.3, y: F.d + 0.6, w: 1.6, d: 1.2 } : { x: w + 0.6, y: d - 2, w: 1.6, d: 1.2 }) : null;
   const h = Math.max(layout.h, ...buildings.map((b) => b.h));
-  return { outside: { ground, cars, flags, buildings, kiosk, robots: world.investments.includes('usine-auto') }, view: { ...view0, h } };
+  const hh = Math.max(h, F?.h ?? 0);
+  return { outside: { ground, cars, flags, buildings, kiosk, robots: world.investments.includes('usine-auto'), vehicles }, view: { ...view0, h: hh } };
 }
 
 const STATION_NAME: Record<Exclude<Station, 'bureau'>, string> = { soudure: 'poste électronique', dessin: 'table à dessin', labo: 'labo' };
@@ -351,6 +378,8 @@ export interface SceneModel {
   flow: SceneFlow | null;
   /** Extérieur : terrain, parking, drapeaux des filiales, bâtiments (lot 20). */
   outside: SceneOutside;
+  /** Bâtiment d'usine séparé (lot 24) : null au garage et à l'atelier. */
+  factory: FactoryBox | null;
   /** Bornes de cadrage (pièce et extérieur). */
   view: SceneView;
   /** Un contrat est en cours : dossier sur le bureau du fondateur. */
@@ -442,5 +471,5 @@ export function sceneOf(world: GameState): SceneModel {
     wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
   };
   const { outside, view } = outsideOf(world, layout, flow);
-  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, folder: !!deal, protos, posters, promo, desc, labels };
+  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, factory: layout.factory ?? null, folder: !!deal, protos, posters, promo, desc, labels };
 }
