@@ -2538,9 +2538,9 @@ describe('lot 21 : marché vivant', () => {
     expect(by('image')).toEqual(['camera', 'player']);
   });
 
-  it('courbe de vie : 0,7 à l’apparition (1 si déjà là en 1970), 1 au plein, plancher ensuite', () => {
+  it('courbe de vie : 0,85 à l’apparition (1 si déjà là en 1970), 1 au plein, plancher ensuite', () => {
     for (const a of ARCHS) {
-      const start = a.year <= 1970 ? 1 : 0.7;
+      const start = a.year <= 1970 ? 1 : 0.85;
       expect(marketCurve(a.id, a.year), a.id).toBeCloseTo(start, 5);
       expect(marketCurve(a.id, a.year - 3), a.id).toBeCloseTo(start, 5);
       expect(marketCurve(a.id, a.year + a.life.rise), a.id).toBeCloseTo(1, 5);
@@ -2569,8 +2569,8 @@ describe('lot 21 : marché vivant', () => {
 
   it('taille du public selon l’affinité', () => {
     const a = archDef('calc');
-    expect(audienceSize('calc', 'bureau')).toBe([0.5, 0.75, 1, 1.25][a.affinity.bureau]);
-    expect(audienceSize('calc', 'joueurs')).toBe(0.5);
+    expect(audienceSize('calc', 'bureau')).toBe([0.4, 0.6, 0.8, 1][a.affinity.bureau]);
+    expect(audienceSize('calc', 'joueurs')).toBe(0.4);
   });
 
   it('la hype compte deux fois plus et dure plus longtemps', () => {

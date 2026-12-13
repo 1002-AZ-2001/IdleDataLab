@@ -162,6 +162,9 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'image', label: 'Image et son' },
 ];
 
+/** Réglages du marché vivant (lot 21) : départ de la courbe d'un marché neuf, facteur global des ventes. */
+export const MARKET = { start: 0.85, boost: 1.3 };
+
 /** Courbe de vie d'un marché (lot 21) : montée sur `rise` ans, plein jusqu'au `peak`, puis baisse de `fall` par an jusqu'au `floor`. */
 export interface MarketLife {
   rise: number;

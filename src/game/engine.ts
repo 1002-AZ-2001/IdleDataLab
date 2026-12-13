@@ -49,6 +49,7 @@ import {
   type PriceId,
   type Role,
   type UpgradeEffect,
+  MARKET,
 } from '../content/hardware';
 import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
@@ -1279,7 +1280,7 @@ export function tick(s: GameState): Result {
     const fanBoost = (1 + Math.min(2, n.fans / 3000)) * (1 + bonus(n, 'sales'));
     const sale = DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1;
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * marketCurve(q.arch, year) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, year) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * sale * cannibal * fanBoost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
     const units = Math.floor(q.acc + 1e-9);
     q.acc -= units;
     const revenue = units * salePrice(q);
@@ -1499,7 +1500,7 @@ function workContracts(n: GameState, deals: Contract[], projects: number, team: 
 
 /** Valeur de la courbe à l'apparition : 1 pour un marché déjà là en 1970, 0,7 sinon. */
 export function marketStart(id: ArchId): number {
-  return archDef(id).year <= START_YEAR ? 1 : 0.7;
+  return archDef(id).year <= START_YEAR ? 1 : MARKET.start;
 }
 
 /** Taille du marché d'une architecture une année donnée (0,7 à l'apparition, 1 au plein, puis déclin éventuel). */
@@ -1531,7 +1532,7 @@ export function marketTrend(s: GameState, id: ArchId): 'up' | 'down' | 'flat' {
 
 /** Taille du public visé : selon l'affinité du produit avec ce public (0 = très petit, 3 = grand). */
 export function audienceSize(id: ArchId, audience: AudienceId): number {
-  return [0.5, 0.75, 1, 1.25][archDef(id).affinity[audience]];
+  return [0.4, 0.6, 0.8, 1][archDef(id).affinity[audience]];
 }
 
 /** Effet de la hype sur une semaine de ventes : fort à la sortie, nul après `HYPE.weeks` semaines. */
