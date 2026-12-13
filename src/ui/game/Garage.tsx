@@ -8,9 +8,9 @@
 import type { KeyboardEvent } from 'react';
 import { styleOf } from '../../content/hardware';
 import { devProducts, seeded, type GameState, type Product } from '../../game/engine';
-import { C, FOUNDER, sceneOf, type Layout, type Look, type SceneDesk, type SceneFlow, type SceneProps, type ScreenEra } from './scene/sceneModel';
+import { C, FOUNDER, sceneOf, type Layout, type Look, type SceneBuilding, type SceneDesk, type SceneFlow, type SceneOutside, type SceneProps, type ScreenEra } from './scene/sceneModel';
 import { DECADE, plantSpots } from './scene/parts/Props';
-import { P, TH, TW, pts, wallMatrix } from './iso';
+import { P, pts, wallMatrix } from './iso';
 import { PreviewArt } from './Preview';
 import { faceColors, protoVolumes } from './protoVolumes';
 
@@ -238,8 +238,53 @@ function FrontProps({ L, props }: { L: Layout; props: SceneProps }) {
   );
 }
 
+/** Bâtiment derrière les murs (lot 20), en bloc avec quelques fenêtres. */
+function Building2D({ b }: { b: SceneBuilding }) {
+  const body = { siege: ['#6a95c2', '#4f7fae', '#3f6a96'], musee: ['#fdf8ec', '#f1ead9', '#e0d6c0'], cafeteria: ['#f2c69a', '#e9b47c', '#c99a62'], 'labo-rd': ['#ffffff', '#f1efe9', '#d8d4ca'], 'centre-design': ['#f2b8c8', '#e8a0b4', '#c9849a'] }[b.kind as string] ?? ['#b2bdcb', '#9aa7b8', '#7e8b9c'];
+  const rows = Math.max(1, Math.round(b.h / 70));
+  return (
+    <g aria-hidden="true">
+      <Box x={b.x} y={b.y} w={b.w} d={b.d} h={b.h} top={body[0]} left={body[1]} right={body[2]} />
+      {Array.from({ length: rows }, (_, r) => {
+        const z = 30 + r * ((b.h - 50) / rows);
+        const zh = (b.h - 50) / rows - 12;
+        return [0, 1, 2].map((c) => {
+          const y0 = b.y + 0.2 + c * ((b.d - 0.4) / 3);
+          return <polygon key={`${r}-${c}`} points={pts(P(b.x + b.w, y0, z), P(b.x + b.w, y0 + (b.d - 0.4) / 3 - 0.12, z), P(b.x + b.w, y0 + (b.d - 0.4) / 3 - 0.12, z + zh), P(b.x + b.w, y0, z + zh))} fill="#d6eefa" opacity={0.85} />;
+        });
+      })}
+    </g>
+  );
+}
+
+/** Devant de la pièce (lot 20) : voitures, drapeaux des filiales, kiosque. */
+function Front2D({ o }: { o: SceneOutside }) {
+  return (
+    <g aria-hidden="true">
+      {o.cars.map((c, i) => (
+        <g key={i}>
+          <Box x={c.x} y={c.y} w={c.w} d={c.d} h={16} z={4} top={c.color} left={c.color} right={c.color} stroke="#00000044" />
+          <Box x={c.x + 0.08} y={c.y + 0.35} w={c.w - 0.16} d={c.d - 0.75} h={12} z={20} top="#d6eefa" left="#bfe3f2" right="#a9cfe2" />
+        </g>
+      ))}
+      {o.flags.map((f) => (
+        <g key={f.company}>
+          <Box x={f.x} y={f.y} w={0.05} d={0.05} h={120} top="#e6e9ee" left="#c9cdd2" right="#aab0b8" />
+          <polygon points={pts(P(f.x + 0.05, f.y, 120), P(f.x + 0.55, f.y, 120), P(f.x + 0.55, f.y, 98), P(f.x + 0.05, f.y, 98))} fill={f.color} />
+        </g>
+      ))}
+      {o.kiosk && (
+        <g>
+          <Box x={o.kiosk.x} y={o.kiosk.y} w={o.kiosk.w} d={o.kiosk.d} h={50} top="#fdfaf3" left="#f5f1e8" right="#e9e4d8" />
+          <Box x={o.kiosk.x - 0.1} y={o.kiosk.y - 0.1} w={o.kiosk.w + 0.2} d={o.kiosk.d + 0.5} h={8} z={50} top="#c8443a" left="#fdf6e3" right="#c8443a" />
+        </g>
+      )}
+    </g>
+  );
+}
+
 /** Chaîne de montage le long du mur du fond (usine) : tapis, bras et cartons qui avancent. */
-function AssemblyLine({ x0, x1 }: { x0: number; x1: number }) {
+function AssemblyLine({ x0, x1, robots = false }: { x0: number; x1: number; robots?: boolean }) {
   const [dx, dy] = [P(x1 - x0 - 0.6, 0)[0] - P(0, 0)[0], P(x1 - x0 - 0.6, 0)[1] - P(0, 0)[1]];
   return (
     <g>
@@ -254,7 +299,7 @@ function AssemblyLine({ x0, x1 }: { x0: number; x1: number }) {
           </g>
         ))}
       </g>
-      {[0.33, 0.66].map((f) => {
+      {(robots ? [0.2, 0.4, 0.6, 0.8] : [0.33, 0.66]).map((f) => {
         const x = x0 + (x1 - x0) * f;
         const [ax, ay] = P(x, 0.7, 70);
         const [bx, by] = P(x + 0.3, 0.7, 42);
@@ -303,12 +348,26 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
     const d = desks.find((x) => x.seat === seat)!;
     return P(d.x + 0.25, d.y + 0.8, 66);
   };
-  // Le camion garé dehors élargit la vue vers la droite.
-  const W = m.flow ? Math.max(ROOM.w, m.flow.truck.x + m.flow.truck.w) : ROOM.w;
-  const vb = `${-ROOM.d * TW - 20} ${-ROOM.h - 40} ${(W + ROOM.d) * TW + 40} ${(W + ROOM.d) * TH + ROOM.h + 60}`;
+  // Cadrage sur la pièce et l'extérieur proche (lot 20), comme la 3D : coins projetés du terrain utile.
+  const V = m.view;
+  const vx0 = Math.max(V.x0, -1.5);
+  const vy0 = Math.max(V.y0, -1.5);
+  const vx1 = Math.min(V.x1, ROOM.w + 3);
+  const top = Math.max(ROOM.h, V.h);
+  const corners = [P(vx0, vy0), P(vx1, vy0), P(vx0, V.y1), P(vx1, V.y1), P(vx0, vy0, top), P(vx1, vy0, top), P(vx0, V.y1, top)];
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  const vb = `${Math.min(...xs) - 20} ${Math.min(...ys) - 20} ${Math.max(...xs) - Math.min(...xs) + 40} ${Math.max(...ys) - Math.min(...ys) + 40}`;
 
   return (
     <svg className={`garage g-loc-${world.location}${working ? ' is-working' : ''}`} viewBox={vb} role="group" aria-label={desc} style={{ ['--g-speed' as string]: String(speed) }}>
+      {/* terrain : herbe, goudron devant et à droite, bâtiments derrière les murs (lot 20) */}
+      <polygon points={pts(P(V.x0, V.y0), P(V.x1, V.y0), P(V.x1, V.y1), P(V.x0, V.y1))} fill="#9cc47a" />
+      <polygon points={pts(P(0, ROOM.d), P(V.x1, ROOM.d), P(V.x1, V.y1), P(0, V.y1))} fill="#6f747c" />
+      <polygon points={pts(P(ROOM.w, 0), P(V.x1, 0), P(V.x1, ROOM.d), P(ROOM.w, ROOM.d))} fill="#6f747c" />
+      {[...m.outside.buildings].sort((a, b) => a.x + a.y - (b.x + b.y)).map((b) => (
+        <Building2D key={b.kind} b={b} />
+      ))}
       {/* sol */}
       <polygon points={pts(P(0, 0), P(ROOM.w, 0), P(ROOM.w, ROOM.d), P(0, ROOM.d))} fill={L.floor} />
       {Array.from({ length: ROOM.w - 1 }, (_, i) => (
@@ -388,7 +447,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       )}
 
       {m.flow && <FlowBack f={m.flow} />}
-      {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} />}
+      {m.flow && <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} robots={m.outside.robots} />}
 
       {/* bureaux : fondateur et employés */}
       {desks.map((d) => (
@@ -455,6 +514,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       </g>
 
       <FrontProps L={L} props={m.props} />
+      <Front2D o={m.outside} />
       {m.flow && <Truck f={m.flow} />}
 
       {/* cartons à l'avant */}

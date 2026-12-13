@@ -81,7 +81,7 @@ function Rig({ L, V, controls }: { L: Layout; V: SceneView; controls: RefObject<
     const cy = (Math.max(V.y0, -1.5) + V.y1) / 2;
     const span = Math.min(V.x1, L.w + 3) - Math.max(V.x0, -1.5) + (V.y1 - Math.max(V.y0, -1.5));
     // Les bâtiments derrière les murs peuvent dépasser : on monte un peu le centre et on garde leur sommet dans le cadre.
-    const top = Math.max(L.h, V.h * 0.85);
+    const top = Math.max(L.h, V.h);
     const center = new Vector3(cx, top * PX * 0.38, cy);
     camera.position.copy(center).addScaledVector(DIR, 40);
     const zoom = Math.min(size.width / (span * 0.82), size.height / (span * 0.47 + top * PX * 0.9));
