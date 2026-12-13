@@ -67,7 +67,7 @@ import {
 import { makeSave, validateSave } from '../src/game/save';
 import { HISTORIC_EVENTS } from '../src/content/events';
 import { INVESTMENTS } from '../src/content/career';
-import { SUB } from '../src/content/rivals';
+import { COMPANIES, SUB } from '../src/content/rivals';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
 import { createScenePref, pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
 import { shouldAnimate } from '../src/ui/game/scene/animate';
@@ -2310,5 +2310,43 @@ describe('lot 18 : nouveaux produits', () => {
       const item = researchItems(s).find((x) => x.id === `arch:${id}`);
       expect(s.archs.includes(id as never) || item?.state === 'ready', id).toBe(true);
     }
+  });
+});
+
+describe('lot 18 : concurrents', () => {
+  const has = (id: string, arch: string, from: number, model?: string) => {
+    const c = COMPANIES.find((x) => x.id === id)!;
+    const a = c.archs.find((x) => x.arch === arch);
+    expect(a, `${id}/${arch}`).toBeDefined();
+    expect(a!.from, `${id}/${arch}`).toBe(from);
+    if (model) expect(a!.model).toBe(model);
+  };
+
+  it('les concurrents ont leurs modèles des nouveaux produits', () => {
+    has('nintendou', 'handheld', 1989, 'Jeu Garçon');
+    has('sonix', 'camera', 1996);
+    has('pomme', 'player', 2001, 'jePod');
+    has('pomme', 'tablet', 2010, 'jePad');
+    has('pomme', 'watch', 2015, 'jeMontre');
+    has('samsong', 'tablet', 2011);
+    const o = COMPANIES.find((x) => x.id === 'oculeux')!;
+    expect(o.label).toBe('Oculeux');
+    expect(o.from).toBe(2016);
+    has('oculeux', 'vr', 2016);
+  });
+
+  it('aucune sortie concurrente avant la date, puis une console portable de Nintendou', () => {
+    let s: GameState = { ...createGame(), startYear: 1988, lastEventYear: 1987 };
+    const seen = new Map<string, GameState['rivals'][number]>();
+    for (let y = 0; y < 6; y++) {
+      s = ticks(s, 48);
+      for (const r of s.rivals) seen.set(r.id, r);
+    }
+    const hh = [...seen.values()].filter((r) => r.arch === 'handheld');
+    for (const r of seen.values()) {
+      const def = COMPANIES.find((c) => c.id === r.company)!.archs.find((x) => x.arch === r.arch)!;
+      expect(1988 + Math.floor((r.week - 1) / 48), `${r.company}/${r.arch}`).toBeGreaterThanOrEqual(def.from);
+    }
+    expect(hh.some((r) => r.company === 'nintendou')).toBe(true);
   });
 });
