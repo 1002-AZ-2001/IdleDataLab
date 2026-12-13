@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHS, EFFORT, FAN, FUNDAMENTAL, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
+import { ARCHS, FAN, FUNDAMENTAL, TUNE, PHASES, SALES_CURVE, START_CASH, UPGRADES, WEEKLY_COST, WEEKS_PER_YEAR, slotsOf } from '../src/content/hardware';
 import {
   ack,
   eur,
@@ -78,6 +78,7 @@ import {
   phaseWeeks,
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
+import type { Tune } from '../src/content/hardware';
 import { HISTORIC_EVENTS } from '../src/content/events';
 import { INVESTMENTS } from '../src/content/career';
 import { COMPANIES, SUB } from '../src/content/rivals';
@@ -117,14 +118,17 @@ const eurFmt = (c: number) => eur(c);
 const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
 
 /** Un PC complet : conception, matériel, prototype, style, finitions. */
-function buildPc(s: GameState, name: string, parts = ['cpu2', 'ram2', 'mb2'], effort = [2, 2, 2], style = { shape: 'tour', finish: 'metal', color: 'noir' }, audience: 'joueurs' | 'bureau' | 'entreprises' = 'joueurs'): GameState {
+/** Réglage Normal sur `n` emplacements (lot 27). */
+const N = (n: number): Tune[] => Array.from({ length: n }, (): Tune => 'normal');
+
+function buildPc(s: GameState, name: string, parts = ['cpu2', 'ram2', 'mb2'], tune: Tune[] = [], style = { shape: 'tour', finish: 'metal', color: 'noir' }, audience: 'joueurs' | 'bureau' | 'entreprises' = 'joueurs'): GameState {
   let n = ok(startProduct(s, 'pc', audience, name));
   const id = devProduct(n)!.id;
   n = ticks(n, PHASES[0].weeks);
-  // Lot 8 : le micro-ordinateur a 6 emplacements ; on complète avec les composants de 1970 et 2 crans chacun.
+  // Lot 8 : le micro-ordinateur a 6 emplacements ; on complète avec les composants de 1970 réglés en Normal.
   const slots = slotsOf('pc');
   const full = slots.map((sl, i) => parts[i] ?? sl.parts[0].id);
-  const eff = slots.map((_, i) => effort[i] ?? 2);
+  const eff = slots.map((_, i): Tune => tune[i] ?? 'normal');
   n = ok(chooseHardware(n, id, full, eff));
   n = ticks(n, PHASES[1].weeks);
   n = ok(chooseStyle(n, id, style));
@@ -149,14 +153,14 @@ describe('développement', () => {
     let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     const id = devProduct(s)!.id;
     expect(s.products[0].status).toBe('conception');
-    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]).ok).toBe(false);
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], N(6)).ok).toBe(false);
     s = ticks(s, PHASES[0].weeks);
     expect(s.products[0].status).toBe('needHardware');
     expect(waitingDecision(s)).toBe(true);
     expect(nextAction(s).kind).toBe('hardware');
-    expect(chooseHardware(s, id, ['cpu3', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]).ok).toBe(false); // pas encore sorti
-    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [4, 4, 4, 2, 0, 0]).ok).toBe(false); // 14 crans
-    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]));
+    expect(chooseHardware(s, id, ['cpu3', 'ram2', 'mb2', 'st1', 'g1', 'so1'], N(6)).ok).toBe(false); // pas encore sorti
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], ['perf', 'perf', 'turbo', 'eco', 'eco', 'eco'] as unknown as Tune[]).ok).toBe(false); // réglage inconnu
+    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], N(6)));
     s = ticks(s, PHASES[1].weeks);
     expect(nextAction(s).kind).toBe('style');
     s = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir' }));
@@ -178,7 +182,7 @@ describe('développement', () => {
 
   it('la note récompense le bon équilibre, le bon style et la bonne clientèle', () => {
     const good = buildPc(newGame(), 'Atlas');
-    const bad = buildPc(newGame(), 'Brick', ['cpu1', 'ram1', 'mb1'], [2, 2, 2], { shape: 'rack', finish: 'plastique', color: 'blanc' }, 'entreprises');
+    const bad = buildPc(newGame(), 'Brick', ['cpu1', 'ram1', 'mb1'], [], { shape: 'rack', finish: 'plastique', color: 'blanc' }, 'entreprises');
     expect(good.products[0].score!).toBeGreaterThan(bad.products[0].score!);
     expect(good.products[0].score!).toBeGreaterThanOrEqual(6);
     expect(baseScore(good, good.products[0]).score).toBeLessThanOrEqual(10);
@@ -246,7 +250,7 @@ describe('sortie et ventes', () => {
     const id = devProduct(s)!.id;
     s = ticks(s, PHASES[0].weeks);
     const before = s.cash;
-    s = ok(chooseHardware(s, id, ['k2', 'd2', 'u2'], [2, 2, 2]));
+    s = ok(chooseHardware(s, id, ['k2', 'd2', 'u2'], N(3)));
     expect(s.cash).toBe(before - 120_000);
     s = ticks(s, PHASES[1].weeks);
     s = ok(chooseStyle(s, id, { shape: 'compact', finish: 'plastique', color: 'blanc' }));
@@ -308,7 +312,7 @@ describe('revue de code', () => {
     let s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
     s = ticks({ ...s, cash: s.cash - 2_000_000, ledger: [...s.ledger, { id: 'x', week: 1, amount: -2_000_000, kind: 'charges', label: 'test' }] }, PHASES[0].weeks);
     expect(s.cash).toBeLessThan(0);
-    expect(chooseHardware(s, s.products[0].id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]).ok).toBe(true);
+    expect(chooseHardware(s, s.products[0].id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], N(6)).ok).toBe(true);
   });
 
   it('compte les concurrents une seule fois par architecture', async () => {
@@ -423,7 +427,7 @@ describe('revue de code (lot 2)', () => {
     s = ok(startProduct(s, 'pc', 'joueurs', 'B'));
     const ids = devProducts(s).map((p) => p.id);
     s = ticks(s, PHASES[0].weeks);
-    for (const id of ids) s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]));
+    for (const id of ids) s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], N(6)));
     s = ticks(s, PHASES[1].weeks);
     for (const id of ids) s = ok(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir' }));
     s = ticks(s, PHASES[2].weeks - 1);
@@ -631,7 +635,7 @@ describe('lot 5 : contrats, marketing et salons', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(13);
+    expect(v.save.world.version).toBe(14);
     expect(v.save.world.contracts).toEqual([]);
     expect(v.save.world.shows).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ status: 'needHardware', hype: 0, campaigns: [] });
@@ -835,7 +839,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const v = validateSave(old);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(13);
+    expect(v.save.world.version).toBe(14);
     expect(v.save.world.rivals).toEqual([]);
     expect(v.save.world.products[0]).toMatchObject({ name: 'Atlas', status: 'market', line: 'Atlas', lineBonus: 1 });
     expect(v.save.world.contracts).toEqual(s.contracts);
@@ -961,7 +965,7 @@ describe('lot 6 : concurrents et gammes', () => {
     const second = ok(startProduct(first, 'pc', 'joueurs', 'Atlas 2', 'Atlas'));
     const p2 = second.products.at(-1)!;
     expect(p2.hype).toBe(12);
-    const done = ok(releaseProduct({ ...second, products: second.products.map((p) => (p.id === p2.id ? { ...p, status: 'review' as const, score: 7, parts: first.products[0].parts, effort: first.products[0].effort, style: first.products[0].style } : p)) }, p2.id, 'juste'));
+    const done = ok(releaseProduct({ ...second, products: second.products.map((p) => (p.id === p2.id ? { ...p, status: 'review' as const, score: 7, parts: first.products[0].parts, tune: first.products[0].tune, style: first.products[0].style } : p)) }, p2.id, 'juste'));
     expect(done.products.at(-1)!.lineBonus).toBe(1.1);
   });
 });
@@ -981,7 +985,7 @@ describe('lot 7 : carrière', () => {
 
   it('une nouvelle partie a une carrière vide', () => {
     const g = createGame();
-    expect(g.version).toBe(13);
+    expect(g.version).toBe(14);
     expect(g.milestones).toEqual([]);
     expect(g.investments).toEqual([]);
     expect(g.bought).toEqual({});
@@ -1003,7 +1007,7 @@ describe('lot 7 : carrière', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     const w = v.save.world;
-    expect(w.version).toBe(13);
+    expect(w.version).toBe(14);
     expect(w.investments).toEqual([]);
     expect(w.milestones).toContainEqual({ id: 'premier-produit', week: w.week, retro: true });
     expect(w.ledger.some((e) => e.id.startsWith('ms:'))).toBe(false);
@@ -1181,7 +1185,7 @@ describe('lot 8 : atelier', () => {
   });
 
   it('familles : un composant offert en 1970, années croissantes, identifiants uniques', async () => {
-    const { SLOT_DEFS, ALL_PARTS, START_YEAR, effortTotal } = await import('../src/content/hardware');
+    const { SLOT_DEFS, ALL_PARTS, START_YEAR } = await import('../src/content/hardware');
     expect(Object.keys(SLOT_DEFS).sort()).toEqual(['battery', 'board', 'cpu', 'gpu', 'io', 'psu', 'ram', 'screen', 'sound', 'storage']);
     for (const sl of Object.values(SLOT_DEFS)) {
       expect(sl.parts[0].year).toBe(START_YEAR);
@@ -1189,8 +1193,6 @@ describe('lot 8 : atelier', () => {
       expect(sl.parts.length).toBeGreaterThanOrEqual(5);
     }
     expect(new Set(ALL_PARTS.map((c) => c.id)).size).toBe(ALL_PARTS.length);
-    expect(effortTotal(3)).toBe(6);
-    expect(effortTotal(6)).toBe(12);
   });
 
   it('esthétique : 10 couleurs, axe Détail, chaque public a un détail préféré', async () => {
@@ -1207,14 +1209,14 @@ describe('lot 8 : atelier', () => {
   });
 
   it('nom d’entreprise : par défaut ou choisi à la création', () => {
-    expect(createGame().version).toBe(13);
+    expect(createGame().version).toBe(14);
     expect(createGame().companyName).toBe('Mon entreprise');
     expect(createGame('Atari').companyName).toBe('Atari');
   });
 
   /** Sauvegarde 0.16 (version 7) : un portable à 3 pièces, sans nom d'entreprise. */
   function v7Save() {
-    const b = buildPc(newGame(), 'Atlas', ['cpu2', 'ram2', 'mb2'], [2, 2, 2]);
+    const b = buildPc(newGame(), 'Atlas', ['cpu2', 'ram2', 'mb2'], []);
     const s = ok(releaseProduct(b, devProduct(b)!.id, 'juste'));
     const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
     old.version = 7;
@@ -1232,7 +1234,7 @@ describe('lot 8 : atelier', () => {
     const v = validateSave(v7Save());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(13);
+    expect(v.save.world.version).toBe(14);
     expect(v.save.world.companyName).toBe('Mon entreprise');
     expect(v.save.world.products[0].parts).toEqual(['cpu2', 'ram2', 'mb2']);
   });
@@ -1270,22 +1272,22 @@ describe('lot 8 : atelier', () => {
     return { s, id };
   }
 
-  it('un portable demande 6 composants et 12 crans d’effort', () => {
+  it('un portable demande 6 composants et un réglage chacun', () => {
     const { s, id } = portableAtHardware();
-    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], [2, 2, 2]).ok).toBe(false);
-    const r = chooseHardware(s, id, PORTABLE, [2, 2, 2, 2, 2, 1]);
+    expect(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2'], N(3)).ok).toBe(false);
+    const r = chooseHardware(s, id, PORTABLE, [...N(5), 'max'] as unknown as Tune[]);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toBe('Répartis exactement 12 crans d’effort.');
-    expect(chooseHardware(s, id, PORTABLE, [2, 2, 2, 2, 2, 2]).ok).toBe(true);
+    if (!r.ok) expect(r.error).toBe('Batterie : réglage inconnu.');
+    expect(chooseHardware(s, id, PORTABLE, N(6)).ok).toBe(true);
   });
 
   it('Technique ramenée à 3 emplacements ; un ancien produit à 3 pièces garde la sienne', async () => {
     const { phasePoints } = await import('../src/game/engine');
     const { s, id } = portableAtHardware();
     const p = s.products.find((x) => x.id === id)!;
-    const three = phasePoints({ ...p, parts: ['cpu2', 'ram2', 'mb2'], effort: [2, 2, 2] }, 1).tech;
+    const three = phasePoints({ ...p, parts: ['cpu2', 'ram2', 'mb2'], tune: N(3) }, 1).tech;
     expect(three).toBe(35 + 28 + 22);
-    const six = phasePoints({ ...p, parts: PORTABLE, effort: [2, 2, 2, 2, 2, 2] }, 1).tech;
+    const six = phasePoints({ ...p, parts: PORTABLE, tune: N(6) }, 1).tech;
     expect(six).toBe(Math.round(((35 + 28 + 22 + 26 + 26 + 28) * 3) / 6));
   });
 
@@ -1325,7 +1327,7 @@ describe('lot 8 : atelier', () => {
     let s = ok(startProduct(s0, 'pc', 'joueurs', 'Atlas'));
     const id = devProduct(s)!.id;
     s = ticks(s, PHASES[0].weeks);
-    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], [2, 2, 2, 2, 2, 2]));
+    s = ok(chooseHardware(s, id, ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'], N(6)));
     s = ticks(s, PHASES[1].weeks);
     expect(chooseStyle(s, id, { shape: 'mini', finish: 'metal', color: 'noir', detail: 'aucun' }).ok).toBe(false);
     expect(chooseStyle(s, id, { shape: 'tour', finish: 'metal', color: 'noir', detail: 'paillettes' }).ok).toBe(false);
@@ -1429,7 +1431,7 @@ describe('lot 9 : vitrine', () => {
     const id = devProduct(s)!.id;
     s = ticks(s, PHASES[0].weeks);
     const parts = slotsOf('calc').map((sl) => sl.parts[0].id);
-    s = ok(chooseHardware(s, id, parts, parts.map(() => 2)));
+    s = ok(chooseHardware(s, id, parts, parts.map((): Tune => 'normal')));
     s = ticks(s, PHASES[1].weeks);
     expect(chooseStyle(s, id, { shape: 'ultrafin', finish: 'plastique', color: 'blanc', detail: 'aucun' }).ok).toBe(false);
     const a = ok(chooseStyle(s, id, { shape: 'compact', finish: 'plastique', color: 'blanc', detail: 'aucun' }));
@@ -1448,7 +1450,7 @@ describe('lot 11 : générations', () => {
 
   it('nouvelle partie en version 9 ; un produit neuf n’est ni soldé ni successeur', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(13);
+    expect(n.version).toBe(14);
     expect(n.products[0].discount).toBe(0);
     expect(n.products[0].prev).toBeNull();
   });
@@ -1461,7 +1463,7 @@ describe('lot 11 : générations', () => {
     const v = validateSave({ ...makeSave(w, 1), version: 8, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(13);
+    expect(v.save.world.version).toBe(14);
     expect(v.save.world.products[0]).toMatchObject({ discount: 0, prev: null, unitPrice: w.products[0].unitPrice });
     expect(v.save.world.cash).toBe(w.cash);
   });
@@ -1508,16 +1510,16 @@ describe('lot 11 : générations', () => {
     const sid = n.products.at(-1)!.id;
     n = ticks(n, PHASES[0].weeks);
     const succ = () => n.products.find((p) => p.id === sid)!;
-    expect(prefillHardware(n, succ())).toEqual({ parts: a.parts, effort: a.effort });
-    // Prédécesseur hérité : pièce inconnue en tête et effort à 3 crans.
-    const odd = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, parts: ['zzz', ...p.parts!.slice(1)], effort: [2, 2, 2] } : p)) };
+    expect(prefillHardware(n, succ())).toEqual({ parts: a.parts, tune: a.tune });
+    // Prédécesseur hérité : pièce inconnue en tête et réglage à 3 emplacements.
+    const odd = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, parts: ['zzz', ...p.parts!.slice(1)], tune: N(3) } : p)) };
     const fresh = prefillHardware(odd, odd.products.find((p) => p.id === sid)!);
     const plain = prefillHardware(n, { ...succ(), prev: null });
     expect(fresh.parts[0]).toBe(plain.parts[0]);
     expect(fresh.parts.slice(1)).toEqual(a.parts!.slice(1));
-    expect(fresh.effort).toEqual(slotsOf('pc').map(() => EFFORT.perSlot));
+    expect(fresh.tune).toEqual(N(slotsOf('pc').length));
     const hw = prefillHardware(n, succ());
-    n = ok(chooseHardware(n, sid, hw.parts, hw.effort));
+    n = ok(chooseHardware(n, sid, hw.parts, hw.tune));
     n = ticks(n, PHASES[1].weeks);
     expect(prefillStyle(n, succ())).toMatchObject(a.style!);
     const gone = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, style: { ...p.style!, shape: 'zzz' } } : p)) };
@@ -1598,7 +1600,7 @@ describe('lot 11 : générations', () => {
     const a = w.products[0];
     const n = ok(startProduct(w, 'pc', 'joueurs', 'Atlas II', 'Atlas', a.id));
     const bid = n.products.at(-1)!.id;
-    const later = { ...n, week: n.week + 1, products: n.products.map((p) => (p.id === bid ? { ...p, status: 'review' as const, score: a.score, parts: a.parts, effort: a.effort, style: a.style } : p)) };
+    const later = { ...n, week: n.week + 1, products: n.products.map((p) => (p.id === bid ? { ...p, status: 'review' as const, score: a.score, parts: a.parts, tune: a.tune, style: a.style } : p)) };
     const r = ok(releaseProduct(later, bid, 'juste'));
     const note = r.inbox.filter((i) => i.kind === 'line' && i.ref === a.id);
     expect(note).toHaveLength(1);
@@ -1614,7 +1616,7 @@ describe('lot 11 : générations', () => {
 describe('lot 12 : événements du marché', () => {
   it('nouvelle partie en version 10, sans événement ; un produit neuf n’a pas de défaut', () => {
     const n = ok(startProduct(newGame(), 'pc', 'joueurs', 'Atlas'));
-    expect(n.version).toBe(13);
+    expect(n.version).toBe(14);
     expect(n.events).toEqual([]);
     expect(n.lastEventYear).toBe(n.startYear - 1);
     expect(n.products[0]).toMatchObject({ flaw: 'none', flawWeek: null });
@@ -1631,7 +1633,7 @@ describe('lot 12 : événements du marché', () => {
     const v = validateSave({ ...makeSave(at, 1), version: 9, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world).toMatchObject({ version: 13, events: [], subsidiaries: [], routes: [], lastEventYear: 1988, cash: w.cash });
+    expect(v.save.world).toMatchObject({ version: 14, events: [], subsidiaries: [], routes: [], lastEventYear: 1988, cash: w.cash });
     expect(v.save.world.products[0]).toMatchObject({ flaw: 'none', flawWeek: null, unitCost: w.products[0].unitCost });
   });
 
@@ -2181,7 +2183,7 @@ describe('lot 16 : filiales', () => {
 
   it('sauvegarde : v10 → v11 avec subsidiaries vide, validation des filiales', () => {
     const s = newGame();
-    expect(s.version).toBe(13);
+    expect(s.version).toBe(14);
     const old = JSON.parse(JSON.stringify(makeSave(s, 1)));
     old.version = 10;
     old.world.version = 10;
@@ -2227,9 +2229,9 @@ describe('lot 17 : jauges', () => {
   it('la prévision égale les points ajoutés par la phase', () => {
     const r = ready();
     const h = pick(r.s, r.id);
-    const draft = { ...r.s.products.find((p) => p.id === r.id)!, parts: h.parts, effort: h.effort };
+    const draft = { ...r.s.products.find((p) => p.id === r.id)!, parts: h.parts, tune: h.tune };
     const early = phaseForecast(r.s, draft, 1);
-    const s = ok(chooseHardware(r.s, r.id, h.parts, h.effort));
+    const s = ok(chooseHardware(r.s, r.id, h.parts, h.tune));
     const before = s.products.find((p) => p.id === r.id)!;
     const f = phaseForecast(s, before, 1);
     expect(early).toEqual(f); // avant le choix (produit en attente), la prévision compte déjà ce produit
@@ -2243,7 +2245,7 @@ describe('lot 17 : jauges', () => {
   it('la prévision partage l’équipe entre les projets actifs', () => {
     const r = ready();
     const h = pick(r.s, r.id);
-    const s = ok(chooseHardware(r.s, r.id, h.parts, h.effort));
+    const s = ok(chooseHardware(r.s, r.id, h.parts, h.tune));
     const p = s.products.find((x) => x.id === r.id)!;
     const solo = phaseForecast(s, p, 1);
     const alone = phaseForecast({ ...s, staff: [] }, p, 1);
@@ -2255,9 +2257,9 @@ describe('lot 17 : jauges', () => {
     expect(shared.tech).toBeLessThan(solo.tech);
   });
 
-  it('la prévision tient sans effort (produit d’avant le lot 8) et en conception', () => {
+  it('la prévision tient sans réglage (produit d’avant le lot 8) et en conception', () => {
     const s = ok(startProduct(newGame(), 'pc', 'joueurs', 'Ancien'));
-    const p = { ...devProduct(s)!, effort: undefined } as unknown as Parameters<typeof phaseForecast>[1];
+    const p = { ...devProduct(s)!, tune: undefined } as unknown as Parameters<typeof phaseForecast>[1];
     for (const ph of [0, 1, 2]) {
       const f = phaseForecast(s, p, ph);
       expect(Number.isFinite(f.tech) && f.tech >= 0).toBe(true);
@@ -2309,7 +2311,7 @@ describe('lot 18 : nouveaux produits', () => {
       const pid = devProduct(s)!.id;
       s = ticks(s, phaseWeeks(devProduct(s)!, 0));
       const h = prefillHardware(s, s.products.find((p) => p.id === pid)!);
-      s = ok(chooseHardware(s, pid, h.parts, h.effort));
+      s = ok(chooseHardware(s, pid, h.parts, h.tune));
       s = ticks(s, phaseWeeks(s.products.find((p) => p.id === pid)!, 1));
       s = ok(chooseStyle(s, pid, prefillStyle(s, s.products.find((p) => p.id === pid)!)));
       s = ticks(s, phaseWeeks(s.products.find((p) => p.id === pid)!, 2));
@@ -2813,7 +2815,7 @@ describe('lot 25 : nouveau produit', () => {
     const id = devProduct(s)!.id;
     while (devProduct(s)!.status !== 'needHardware') s = ok(tick(s));
     const parts = slotsOf('console').map((_, i) => partsAvailable(s, 'console', i)[0].id);
-    s = ok(chooseHardware(s, id, parts, parts.map(() => 2)));
+    s = ok(chooseHardware(s, id, parts, parts.map((): Tune => 'normal')));
     while (devProduct(s)!.status !== 'needStyle') s = ok(tick(s));
     expect(chooseStyle(s, id, { shape: 'poche', finish: 'plastique', color: 'blanc', detail: 'aucun' }).ok).toBe(false);
     const a = ok(chooseStyle(s, id, { shape: 'tour', finish: 'plastique', color: 'blanc', detail: 'aucun' }));
@@ -2841,8 +2843,8 @@ describe('lot 25 : nouveau produit', () => {
 });
 
 describe('lot 26 : fans et ventes', () => {
-  it('nouvelle partie en version 13, produit neuf à 0 unité fan', () => {
-    expect(createGame().version).toBe(13);
+  it('nouvelle partie à jour, produit neuf à 0 unité fan', () => {
+    expect(createGame().version).toBe(14);
     const n = ok(startProduct(newGame(), 'calc', 'bureau', 'Calc'));
     expect(devProduct(n)!.fanUnits).toBe(0);
   });
@@ -2855,7 +2857,7 @@ describe('lot 26 : fans et ventes', () => {
     const v = validateSave({ ...makeSave(w, 1), version: 12, world: old });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.save.world.version).toBe(13);
+    expect(v.save.world.version).toBe(14);
     expect(v.save.world.products[0].fanUnits).toBe(0);
     expect(tick(v.save.world).ok).toBe(true);
   });
@@ -2923,6 +2925,160 @@ describe('lot 26 : fans et ventes', () => {
     const report = s.inbox.find((i) => i.kind === 'report' && i.ref === id)!;
     expect(p.fanUnits).toBeGreaterThan(0);
     expect(report.lines[0]).toMatch(new RegExp(`dont ${p.fanUnits.toLocaleString('fr-FR').replace(/\s/g, '\\s')} achetées par tes fans$`));
+  });
+});
+
+
+describe('lot 27 : réglage des composants', () => {
+  it('emplacements clés : 2 par clientèle', async () => {
+    const { keySlots } = await import('../src/content/hardware');
+    expect(keySlots('pc', 'joueurs')).toEqual(['gpu', 'sound']);
+    expect(keySlots('server', 'entreprises')).toEqual(['cpu', 'io']);
+    const os = keySlots('os', 'createurs');
+    expect(os).toHaveLength(2);
+    expect(os).toContain('ui');
+    for (const a of ARCHS) for (const au of ['bureau', 'joueurs', 'createurs', 'entreprises'] as const) {
+      const k = keySlots(a.id, au);
+      expect(k, `${a.id}/${au}`).toHaveLength(2);
+      expect(new Set(k).size).toBe(2);
+      for (const id of k) expect(slotsOf(a.id).some((sl) => sl.id === id)).toBe(true);
+    }
+  });
+
+  it('sauvegarde v13 migrée vers les réglages', () => {
+    const w = released();
+    const old = JSON.parse(JSON.stringify(w)) as Record<string, unknown>;
+    old.version = 13;
+    old.products = (old.products as Record<string, unknown>[]).map(({ tune: _t, ...rest }) => ({ ...rest, effort: [3, 1, 2, 2, 0, 4] }));
+    const v = validateSave({ ...makeSave(w, 1), version: 13, world: old });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.save.world.version).toBe(14);
+    expect(v.save.world.products[0].tune).toEqual(['perf', 'eco', 'normal', 'normal', 'eco', 'perf']);
+    expect('effort' in v.save.world.products[0]).toBe(false);
+    const dev = ok(startProduct(newGame(), 'calc', 'bureau', 'Calc'));
+    const o2 = JSON.parse(JSON.stringify(dev)) as Record<string, unknown>;
+    o2.version = 13;
+    o2.products = (o2.products as Record<string, unknown>[]).map(({ tune: _t, ...rest }) => ({ ...rest, effort: null }));
+    const v2 = validateSave({ ...makeSave(dev, 1), version: 13, world: o2 });
+    expect(v2.ok && v2.save.world.products[0].tune).toBe(null);
+  });
+
+  it('réglage inconnu refusé', () => {
+    const w = released();
+    const bad = { ...w, products: w.products.map((p) => ({ ...p, tune: ['turbo', 'normal', 'normal'] })) } as unknown as GameState;
+    expect(validateSave(JSON.parse(JSON.stringify(makeSave(bad, 1)))).ok).toBe(false);
+  });
+
+  it('Perf : plus de Technique, coût par unité plus haut ; Éco l’inverse', async () => {
+    const { phasePoints, unitCostOf } = await import('../src/game/engine');
+    const p = released().products[0];
+    const parts = ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'];
+    const at = (tune: Tune[]) => ({ tech: phasePoints({ ...p, parts, tune }, 1).tech, cost: unitCostOf({ ...p, parts, tune }) });
+    const normal = at(N(6));
+    const perf = at(['perf', ...N(5)]);
+    const eco = at(['eco', ...N(5)]);
+    expect(perf.tech).toBeGreaterThan(normal.tech);
+    expect(perf.cost).toBeGreaterThan(normal.cost);
+    expect(eco.tech).toBeLessThan(normal.tech);
+    expect(eco.cost).toBeLessThan(normal.cost);
+  });
+
+  it('tout Normal : mêmes points et même coût que sans réglage (ancien effort de 2 crans)', async () => {
+    const { phasePoints, unitCostOf } = await import('../src/game/engine');
+    const p = released().products[0];
+    const legacy = { ...p, tune: null };
+    expect(phasePoints({ ...p, tune: N(6) }, 1)).toEqual(phasePoints(legacy, 1));
+    expect(unitCostOf({ ...p, tune: N(6) })).toBe(unitCostOf(legacy));
+  });
+
+  it('note : Perf sur les clés +TUNE.review chacune, Éco −TUNE.review, ailleurs rien', async () => {
+    const { tuneReview } = await import('../src/game/engine');
+    const p = { ...released().products[0], audience: 'joueurs' as const }; // clés : graphique (4) et son (5)
+    expect(tuneReview({ ...p, tune: N(6) })).toBe(0);
+    expect(tuneReview({ ...p, tune: [...N(4), 'perf', 'perf'] })).toBeCloseTo(2 * TUNE.review);
+    expect(tuneReview({ ...p, tune: [...N(4), 'eco', 'normal'] })).toBeCloseTo(-TUNE.review);
+    expect(tuneReview({ ...p, tune: ['perf', 'perf', 'perf', 'perf', 'normal', 'normal'] })).toBe(0);
+  });
+
+  it('les testeurs commentent les clés poussées en Perf', () => {
+    const b = buildPc(newGame(), 'Atlas', ['cpu2', 'ram2', 'mb2'], [...N(4), 'perf', 'perf']);
+    expect(b.products[0].reviews[0].text).toMatch(/graphique et son poussé au maximum : les Joueurs vont apprécier\.$/);
+    const c = buildPc(newGame(), 'Brique', ['cpu2', 'ram2', 'mb2'], [...N(4), 'eco', 'normal']);
+    expect(c.products[0].reviews[0].text).toMatch(/graphique au rabais : les Joueurs le remarqueront\.$/);
+  });
+
+  it('OS : le réglage change le coût des modules', async () => {
+    const { modulesCost } = await import('../src/game/engine');
+    const parts = ['k2', 'd2', 'u2'];
+    const normal = modulesCost('os', parts, N(3));
+    expect(normal).toBe(modulesCost('os', parts));
+    expect(modulesCost('os', parts, ['perf', 'perf', 'perf'])).toBeGreaterThan(normal);
+    expect(modulesCost('os', parts, ['eco', 'eco', 'eco'])).toBeLessThan(normal);
+  });
+
+  it('successeur : réglage repris s’il est valable, sinon tout Normal', () => {
+    let n = buildPc(newGame(), 'Atlas', ['cpu2', 'ram2', 'mb2'], ['perf', ...N(5)]);
+    const a = n.products[0];
+    n = ok(releaseProduct(n, a.id, 'juste'));
+    n = ok(startProduct(n, 'pc', 'joueurs', 'Atlas II', a.line, a.id));
+    const succ = devProduct(n)!;
+    expect(prefillHardware(n, succ).tune).toEqual(['perf', ...N(5)]);
+    const odd = { ...n, products: n.products.map((p) => (p.id === a.id ? { ...p, tune: N(3) } : p)) };
+    expect(prefillHardware(odd, succ).tune).toEqual(N(6));
+  });
+
+  it('le prix de vente ne suit pas le réglage : Perf réduit la marge, Éco l’augmente', async () => {
+    const { unitPriceOf, unitCostOf } = await import('../src/game/engine');
+    const p = released().products[0];
+    const normal = { ...p, tune: N(6) };
+    const perf = { ...p, tune: ['perf', 'perf', 'perf', 'perf', 'perf', 'perf'] as Tune[] };
+    const eco = { ...p, tune: ['eco', 'eco', 'eco', 'eco', 'eco', 'eco'] as Tune[] };
+    expect(unitPriceOf(perf, 'juste')).toBe(unitPriceOf(normal, 'juste'));
+    expect(unitPriceOf(eco, 'juste')).toBe(unitPriceOf(normal, 'juste'));
+    expect(unitPriceOf(perf, 'juste') - unitCostOf(perf)).toBeLessThan(unitPriceOf(normal, 'juste') - unitCostOf(normal));
+  });
+
+  it('Perf sur 2 emplacements au plus', () => {
+    const b = released();
+    let s = ok(startProduct(b, 'pc', 'joueurs', 'Atlas Bis'));
+    const id = devProduct(s)!.id;
+    s = ticks(s, PHASES[0].weeks);
+    const parts = ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'];
+    const r = chooseHardware(s, id, parts, ['perf', 'perf', 'perf', 'normal', 'normal', 'normal']);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe(`Perf sur ${TUNE.maxPerf} emplacements au plus.`);
+    expect(chooseHardware(s, id, parts, ['perf', 'perf', 'eco', 'eco', 'eco', 'eco']).ok).toBe(true);
+  });
+
+  it('pénurie : la part de chaque famille suit le coût réglé', async () => {
+    const { shortageFactor, partById } = await import('../src/game/engine');
+    const w = released();
+    const s = { ...w, week: 5, events: [{ id: 'x', kind: 'shortage', target: 'ram', value: 1, start: 1, end: 100, title: 'x' }] } as GameState;
+    const parts = ['cpu2', 'ram2', 'mb2', 'st1', 'g1', 'so1'];
+    const tune: Tune[] = ['normal', 'eco', 'normal', 'normal', 'normal', 'normal'];
+    const costs = parts.map((id, i) => (partById('pc', i, id)?.cost ?? 0) * TUNE[tune[i]].cost);
+    const total = costs.reduce((a, c) => a + c, 0);
+    expect(shortageFactor(s, { arch: 'pc', parts, tune })).toBeCloseTo(1 + costs[1] / total, 10);
+  });
+
+  it('composants visibles : la prochaine sortie reste en aperçu, les recherches en attente d’une autre sont masquées', async () => {
+    const { partsShown } = await import('../src/game/engine');
+    const s = newGame(); // 1970 : cpu3 sort en 1971
+    const ids = partsShown(s, 'pc', 0).map((c) => c.id);
+    expect(ids).toContain('cpu3');
+    const y = { ...s, week: 5 * WEEKS_PER_YEAR + 1 }; // 1975 : cpu3 à rechercher, cpu4 (1974) attend cpu3
+    const later = partsShown(y, 'pc', 0).map((c) => c.id);
+    expect(later).toContain('cpu3');
+    expect(later).not.toContain('cpu4');
+  });
+
+  it('écran : Perf désactivé ailleurs quand 2 emplacements sont déjà en Perf', async () => {
+    const { perfBlocked } = await import('../src/game/engine');
+    const tune: Tune[] = ['perf', 'perf', 'normal', 'normal', 'normal', 'normal'];
+    expect(perfBlocked(tune, 2)).toBe(true);
+    expect(perfBlocked(tune, 0)).toBe(false);
+    expect(perfBlocked(['perf', ...N(5)], 3)).toBe(false);
   });
 });
 

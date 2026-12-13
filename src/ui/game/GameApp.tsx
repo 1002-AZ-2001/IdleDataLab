@@ -504,8 +504,8 @@ export function GameApp({ session, updates }: Props) {
           product={target}
           readOnly={readOnly}
           onClose={close}
-          onConfirm={(parts, effort) => {
-            if (session.run((w) => chooseHardware(w, target.id, parts, effort))) setDialog('none');
+          onConfirm={(parts, tune) => {
+            if (session.run((w) => chooseHardware(w, target.id, parts, tune))) setDialog('none');
           }}
           onResearch={(id) => session.run((w) => research(w, id))}
         />

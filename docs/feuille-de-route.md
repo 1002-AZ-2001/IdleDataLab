@@ -1,3 +1,13 @@
+## Lot 27 — Réglage Éco / Normal / Perf (fait, 0.36)
+
+- `Product.tune` remplace `effort` (sauvegarde v14, migration : ≥3 crans → Perf, ≤1 → Éco). `TUNE = { eco: { tech 0,8, coût 0,8 }, perf: { tech 1,25, coût 1,3 }, review 0,15, maxPerf 2 }`.
+- Le prix de vente se calcule sur le coût en Normal : Perf réduit la marge, Éco l'augmente. Sans ça, le surcoût du Perf passait dans le prix et le Perf ne coûtait rien.
+- Perf limité à 2 emplacements : sans plafond, tout en Perf gagnait un point de note sur presque chaque produit (bénéfice ×1,5 à ×2,2 sur un produit isolé).
+- Emplacements clés par clientèle (`keySlots`) ; Perf +0,15 de note par clé, Éco −0,15 ; commentaire du premier testeur.
+- Produit isolé (1985–2012, 4 cas) : pousser les 2 clés gagne un point dans 2 cas sur 4 (bénéfice ×2), Éco rapporte parfois +10 % sans perdre de note, tout Éco fait perdre un point dans 3 cas sur 4.
+- Robot (AFTER=1, ROUTES=1), trésorerie 2020 : tout Normal = 0.35 exactement (284,2 / 379,3 M€). Perf sur les 2 clés : 1,74 / 1,17 Md€ (campus 1992). Perf sur les clés et Éco ailleurs : 1,89 / 1,37 Md€ (campus 1988). Un point de note de plus fait arriver le campus bien plus tôt et l'économie s'emballe : bien régler rapporte beaucoup.
+- Écran : réglage en `radiogroup` sur la ligne du titre, effet affiché, composants bloqués par une autre recherche masqués.
+
 ## Lot 26 — Fans et ventes (fait, 0.35)
 
 - Une part des fans achète chaque produit pendant ses 4 premières semaines : `fans × 0,0015 × (note/10)² × taille du public × demande du prix × remise`, réparti 40/30/20/10 %. Ces unités sont suivies (`fanUnits`, sauvegarde v13) et affichées au bilan et dans la fiche.
@@ -10,10 +20,6 @@
 
 - Un onglet par catégorie avec le nombre de produits disponibles, cartes compactes, verrouillés résumés en une ligne « Bientôt : … ».
 - La forme « Portable » de la console de salon est cachée (doublon de la console portable), toujours reconnue par les sauvegardes.
-
-## Lot 27 — à faire
-
-- 27 : composants. Les crans d'effort sont remplacés par un réglage Éco / Normal / Perf par composant (Éco : Technique −20 %, coût −30 % ; Perf : Technique +25 %, coût +30 %). Chaque public tient à 2 composants marqués d'une étoile : Perf y améliore la note, Éco la baisse. Pour un OS, Perf coûte du développement. Cartes plus compactes. Migration des sauvegardes (beaucoup de crans → Perf, peu → Éco).
 
 ## Lot 24 — Usine séparée et véhicules (fait, 0.33)
 

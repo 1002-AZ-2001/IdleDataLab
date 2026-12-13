@@ -2,7 +2,7 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, EFFORT, GAME_VERSION, effortTotal, LOCATIONS, PRICES, SLOT_DEFS, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { INVESTMENTS, MILESTONES } from '../content/career';
@@ -122,6 +122,16 @@ function migrate(raw: unknown): unknown {
     // Lot 26 : aucune unité achetée par les fans jusque-là.
     w = { ...w, version: 13, products: Array.isArray(w.products) ? (w.products as Record<string, unknown>[]).map((p) => ({ ...p, fanUnits: 0 })) : w.products };
   }
+  if (w.version === 13) {
+    // Lot 27 : les crans d'effort deviennent un réglage (3 crans ou plus : Perf ; 1 ou moins : Éco).
+    const tuneOf = (v: unknown) => (typeof v === 'number' ? (v >= 3 ? 'perf' : v <= 1 ? 'eco' : 'normal') : v);
+    const conv = (p: Record<string, unknown>) => {
+      if (!('effort' in p)) return p;
+      const { effort, ...rest } = p;
+      return { ...rest, tune: Array.isArray(effort) ? effort.map(tuneOf) : (effort ?? null) };
+    };
+    w = { ...w, version: 14, products: Array.isArray(w.products) ? (w.products as Record<string, unknown>[]).map(conv) : w.products };
+  }
   return w;
 }
 
@@ -207,8 +217,9 @@ function checkWorld(raw: unknown): GameState {
       // Un produit matériel d'avant le lot 8 garde ses trois pièces (processeur, mémoire, carte mère).
       const legacy = arch !== 'os' && parts.length === 3;
       if ((parts.length !== slots.length && !legacy) || parts.some((id, i) => !slots[i].parts.some((c) => c.id === id))) throw new E('Un composant est inconnu');
-      const effort = list(p.effort, 'L’effort').map((v) => int(v, 'L’effort', 0, EFFORT.max));
-      if (effort.length !== parts.length || effort.reduce((a, v) => a + v, 0) !== effortTotal(parts.length)) throw new E('L’effort est invalide');
+      const tune = list(p.tune, 'Le réglage');
+      if (tune.length !== parts.length) throw new E('Le réglage est invalide');
+      for (const v of tune) oneOf(v, 'Le réglage', TUNES);
     }
     if (p.style !== null) {
       const st = obj(p.style, 'Le style');
@@ -353,7 +364,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

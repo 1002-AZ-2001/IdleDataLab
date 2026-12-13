@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.36.0]
+
+- **Fini les crans d'effort** : chaque composant a un réglage **Éco**, **Normal** ou **Perf**. Perf donne +25 % de Technique et coûte 30 % de plus par unité ; Éco donne −20 % de Technique et coûte 20 % de moins. Le prix de vente ne bouge pas : Perf rogne la marge, Éco l'améliore. L'équipe pousse 2 emplacements au plus en Perf.
+- **Composants clés** : chaque clientèle tient à 2 emplacements, marqués d'une étoile (graphique et son pour les Joueurs, processeur et connectique pour les Entreprises…). Perf y améliore la note, Éco la baisse, et le premier testeur le commente.
+- **Écran des composants plus simple** : réglage sur la ligne du titre de chaque emplacement avec son effet, cartes plus petites, et les composants qui attendent une autre recherche ne sont plus affichés.
+- Les anciennes parties se chargent : 3 crans ou plus deviennent Perf, 1 cran ou moins Éco, le reste Normal.
+
 ## [0.35.0]
 
 - **Les fans achètent tes produits** : à chaque sortie, une partie de tes fans achète le produit pendant ses 4 premières semaines, plus s'il est bien noté, vise un grand public ou est soldé. Le rapport « Terminé ! » et la fiche du produit indiquent combien d'unités ils ont achetées.
