@@ -7,6 +7,7 @@ import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, style
 import {
   styleOptions,
   partsShown,
+  slotCostOf,
   perfBlocked,
   researchItems,
   affinityKnown,
@@ -464,7 +465,7 @@ export function HardwareDialog({
   const shown = slots.map((_, i) => new Set(partsShown(world, product.arch, i).map((c) => c.id)));
   const draft = { ...product, parts, tune, style: null };
   const mods = modulesCost(product.arch, parts, tune);
-  const unit = sw ? 0 : Math.round(unitCostOf(draft) * shortageFactor(world, draft));
+  const unit = sw ? 0 : Math.round(unitCostOf(draft, 1, slotCostOf(world)) * shortageFactor(world, draft));
   const can = !readOnly && (mods === 0 || world.cash >= mods);
   return (
     <Modal

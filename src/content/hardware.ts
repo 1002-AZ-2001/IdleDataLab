@@ -97,7 +97,7 @@ export const RESEARCH = {
   partFactor: 0.6,
 };
 
-export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans' | 'rp' | 'review' | 'routeCost' | 'shipDelay' | 'export' | 'audience' | 'catReview' | 'catSales' | 'catFab' | 'patent';
+export type UpgradeEffect = 'dev' | 'fab' | 'sales' | 'fans' | 'rp' | 'review' | 'routeCost' | 'shipDelay' | 'export' | 'audience' | 'catReview' | 'catSales' | 'catFab' | 'patent' | 'slotTech' | 'slotCost';
 
 export interface UpgradeDef {
   id: string;
@@ -157,6 +157,17 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'virtualisation', label: 'Virtualisation', blurb: 'Plusieurs systèmes sur une seule machine : ventes Calcul et pro +10 %.', cost: 1500, effect: 'catSales', value: 0.1, year: 1999, target: 'calcul' },
   { id: 'miniaturisation', label: 'Miniaturisation', blurb: 'Des circuits plus petits et moins chers : fabrication Mobile −10 %.', cost: 1800, effect: 'catFab', value: -0.1, year: 2005, target: 'mobile' },
   // Lot 23 : brevets (redevance par unité vendue par les concurrents de la catégorie, en centimes).
+  // Lot 30 : technologies matériel, bonus de Technique (slotTech) ou baisse du coût par unité (slotCost) d'un type de composant.
+  { id: 'raid', label: 'Disques en RAID', blurb: 'Plusieurs disques bon marché travaillent ensemble : stockage, Technique +10 %.', cost: 1450, effect: 'slotTech', value: 0.1, year: 1988, target: 'storage' },
+  { id: 'cache-integre', label: 'Mémoire cache intégrée', blurb: 'Une mémoire rapide gravée sur la puce : processeur, Technique +10 %.', cost: 1550, effect: 'slotTech', value: 0.1, year: 1989, target: 'cpu' },
+  { id: 'mp3', label: 'Compression audio MP3', blurb: 'Le son tient dix fois moins de place : son, Technique +10 %.', cost: 1900, effect: 'slotTech', value: 0.1, year: 1993, target: 'sound' },
+  { id: 'acpi', label: 'Gestion d’énergie ACPI', blurb: 'La machine se met en veille d’elle-même : batterie, Technique +15 %.', cost: 2150, effect: 'slotTech', value: 0.15, year: 1996, target: 'battery' },
+  { id: 'ddr', label: 'Mémoire DDR', blurb: 'Deux transferts par cycle d’horloge : mémoire, Technique +10 %.', cost: 2500, effect: 'slotTech', value: 0.1, year: 2000, target: 'ram' },
+  { id: '80plus', label: 'Alimentations 80 PLUS', blurb: 'Des alimentations au rendement certifié : alimentation, coût par unité −15 %.', cost: 2850, effect: 'slotCost', value: -0.15, year: 2004, target: 'psu' },
+  { id: 'multicoeur', label: 'Processeur multicœur', blurb: 'Deux cœurs, puis davantage, sur une même puce : processeur, Technique +15 %.', cost: 2950, effect: 'slotTech', value: 0.15, year: 2005, target: 'cpu' },
+  { id: 'calcul-gpu', label: 'Calcul sur GPU', blurb: 'La carte graphique calcule aussi pour le reste : graphique, Technique +15 %.', cost: 3100, effect: 'slotTech', value: 0.15, year: 2007, target: 'gpu' },
+  { id: 'verre-renforce', label: 'Verre renforcé', blurb: 'Un verre fin qui résiste aux rayures : écran, Technique +10 %.', cost: 3100, effect: 'slotTech', value: 0.1, year: 2007, target: 'screen' },
+  { id: 'transistors-3d', label: 'Transistors 3D', blurb: 'Des transistors en relief, plus denses : processeur, coût par unité −10 %.', cost: 3550, effect: 'slotCost', value: -0.1, year: 2012, target: 'cpu' },
   { id: 'brevet-ordinateurs', label: 'Brevets : ordinateurs', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par ordinateur vendu.', cost: 2000, effect: 'patent', value: 150_000, year: 1985, target: 'ordinateurs' },
   { id: 'brevet-jeu', label: 'Brevets : jeu', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Jeu vendu.', cost: 2200, effect: 'patent', value: 150_000, year: 1990, target: 'jeu' },
   { id: 'brevet-mobile', label: 'Brevets : mobile', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Mobile vendu.', cost: 2600, effect: 'patent', value: 150_000, year: 2010, target: 'mobile' },
@@ -570,6 +581,7 @@ const gui = sw(30_000, 22);
  * Composants datés selon l'histoire de l'informatique (noms parodiques).
  * Processeurs : 4004 (1971), 8080 (1974), Z80 (1976), 68000 (1979), 386 (1985), Pentium (1993), Athlon (1999),
  * Core 2 (2006), Core i7 (2008), Ryzen (2017), M1 (2020). Mémoire et cartes : capacités et bus typiques de l'époque.
+ * Lot 30 : 80286 (1982), 486 à cache intégré (1989), Athlon 64 (2003), Sandy Bridge (2011), Skylake (2015).
  */
 const CORE_SLOTS: SlotDef[] = [
   {
@@ -583,11 +595,16 @@ const CORE_SLOTS: SlotDef[] = [
       cpu('cpu4', 'Intol 8080 (8 bits)', 1974, 60),
       cpu('cpu5', 'Zylog Z80', 1976, 78),
       cpu('cpu6', 'Motorala 68000 (16 bits)', 1979, 100),
+      cpu('cpu6b', 'Intol 80286', 1982, 118),
       cpu('cpu7', 'Intol 80386 (32 bits)', 1985, 135),
+      cpu('cpu7b', 'Intol 80486 (cache intégré)', 1989, 158),
       cpu('cpu8', 'Intol Pentiom', 1993, 180),
       cpu('cpu9', 'AMB Athlan', 1999, 235),
+      cpu('cpu9b', 'AMB Athlan 64', 2003, 270),
       cpu('cpu10', 'Intol Core 2 Duon', 2006, 300),
       cpu('cpu11', 'Intol Core i7 (Nehalom)', 2008, 360),
+      cpu('cpu11b', 'Intol Core (Sandy Bridje)', 2011, 400),
+      cpu('cpu11c', 'Intol Core (Skylac)', 2015, 430),
       cpu('cpu12', 'AMB Ryzan', 2017, 450),
       cpu('cpu13', 'Pomme M1', 2020, 540),
     ],
@@ -604,10 +621,13 @@ const CORE_SLOTS: SlotDef[] = [
       ram('ram5', '64 Ko', 1981, 62),
       ram('ram6', '1 Mo', 1985, 85),
       ram('ram7', '4 Mo', 1990, 110),
+      ram('ram7b', '16 Mo', 1993, 128),
       ram('ram8', '32 Mo', 1996, 145),
       ram('ram9', '256 Mo', 2001, 190),
+      ram('ram9b', '1 Go', 2004, 218),
       ram('ram10', '2 Go', 2007, 245),
       ram('ram11', '8 Go', 2013, 300),
+      ram('ram11b', '16 Go', 2016, 340),
       ram('ram12', '32 Go', 2020, 380),
     ],
   },
@@ -658,6 +678,7 @@ const EXTRA_SLOTS: SlotDef[] = [
       sto('st4', 'Disque dur 5 Mo', 1980, 65),
       sto('st5', 'Lecteur CD-ROM', 1985, 90),
       sto('st6', 'Disque dur 1 Go', 1995, 130),
+      sto('st6b', 'Lecteur DVD', 1996, 140),
       sto('st7', 'Disque dur 80 Go', 2002, 180),
       sto('st8', 'SSD 32 Go', 2007, 230),
       sto('st9', 'SSD rapide', 2013, 280),
@@ -732,6 +753,7 @@ const EXTRA_SLOTS: SlotDef[] = [
       scr('sc4', 'TFT couleur', 1991, 108),
       scr('sc5', 'Tactile multipoint', 2007, 230),
       scr('sc6', 'Rétroéclairage LED', 2008, 260),
+      scr('sc6b', 'Écran haute densité', 2010, 265),
       scr('sc7', 'OLED', 2010, 270),
       scr('sc8', 'Haute fréquence', 2019, 360),
     ],
@@ -745,8 +767,10 @@ const EXTRA_SLOTS: SlotDef[] = [
       port('io2', 'Port parallèle', 1981, 68),
       port('io3', 'SCSI', 1986, 92),
       port('io4', 'USB', 1996, 135),
+      port('io4b', 'Wi-Fi', 1999, 160),
       port('io5', 'Ethernet gigabit', 1999, 165),
       port('io6', 'USB 3', 2008, 260),
+      port('io6b', 'Thunderbolt', 2011, 275),
       port('io7', 'USB-C', 2014, 290),
     ],
   },

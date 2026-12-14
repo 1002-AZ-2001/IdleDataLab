@@ -2,6 +2,11 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.39.0]
+
+- **12 composants de plus** entre les générations existantes, aux dates réelles : 80286 (1982), 486 à cache intégré (1989), Athlon 64 (2003), Sandy Bridge (2011) et Skylake (2015) ; mémoire de 16 Mo, 1 Go et 16 Go ; lecteur DVD (1996) ; Wi-Fi (1999) et Thunderbolt (2011) ; écran haute densité (2010).
+- **Nouvelle famille de recherche « Matériel »** : 10 technologies de 1988 à 2012 (RAID, mémoire cache intégrée, MP3, ACPI, DDR, 80 PLUS, multicœur, calcul sur GPU, verre renforcé, transistors 3D). Chacune ajoute de la Technique à un type de composant, ou baisse son coût par unité sans changer le prix de vente.
+
 ## [0.38.0]
 
 - **Tout le jeu passe à une échelle réaliste (×100)** : tes produits se vendent par milliers ou par centaines de milliers d'unités, les concurrents aussi, et tes fans se comptent en millions. Tout ce qui est fixe suit dans la même proportion : argent de départ (1,5 M€), loyers, salaires, lieux, développement, investissements, routes d'export, salons, campagnes, contrats, rachats et jalons. Les prix et les coûts par unité ne changent pas, ni la recherche, ni les notes : l'équilibre reste le même.

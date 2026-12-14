@@ -692,6 +692,7 @@ function upFamily(itemId: string): string {
   if (e === 'audience') return 'etudes';
   if (e === 'catReview' || e === 'catSales' || e === 'catFab') return 'categories';
   if (e === 'patent') return 'brevets';
+  if (e === 'slotTech' || e === 'slotCost') return 'materiel';
   return 'up';
 }
 
@@ -711,6 +712,7 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
     { id: 'etudes', label: 'Études de marché', icon: 'users' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'etudes') },
     { id: 'categories', label: 'Technologies par catégorie', icon: 'cpu' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'categories') },
     { id: 'brevets', label: 'Brevets', icon: 'flag' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'brevets') },
+    { id: 'materiel', label: 'Matériel', icon: 'cpu' as IconName, items: items.filter((x) => x.kind === 'upgrade' && upFamily(x.id) === 'materiel') },
   ].filter((f) => f.items.length > 0);
   const ready = (f: ResearchFamily) => f.items.filter((x) => x.state === 'ready').length;
   const todo = fams.filter((f) => ready(f) > 0);

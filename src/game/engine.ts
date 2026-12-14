@@ -523,6 +523,16 @@ export function bonusFor(s: GameState, effect: UpgradeEffect, target: string): n
   return UPGRADES.filter((u) => u.effect === effect && u.target === target && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
 }
 
+/** Bonus de Technique par type de composant (lot 30). */
+export function slotTechOf(s: GameState): (slot: string) => number {
+  return (slot) => bonusFor(s, 'slotTech', slot);
+}
+
+/** Baisse du coût par unité par type de composant (lot 30, valeur négative). */
+export function slotCostOf(s: GameState): (slot: string) => number {
+  return (slot) => bonusFor(s, 'slotCost', slot);
+}
+
 /** Multiplicateur de fabrication : lieu (usine) et améliorations. */
 export function fabOf(s: GameState): number {
   return locationDef(s.location).fab * (1 + bonus(s, 'fab'));
@@ -637,7 +647,14 @@ export function research(s: GameState, id: string): Result {
   if (s.rp < it.cost) return fail(`Il manque ${num(it.cost - s.rp)} points de recherche.`);
   const n = clone(s);
   n.rp -= it.cost;
+  // Lot 30 : une baisse de coût par type de composant s'applique aussi aux produits déjà en vente (l'historique ne bouge pas).
+  const cutsCost = UPGRADES.find((u) => `up:${u.id}` === id)?.effect === 'slotCost';
+  const before = new Map(cutsCost ? n.products.filter((p) => p.status === 'market').map((p) => [p.id, unitCostOf(p, 1, slotCostOf(n))]) : []);
   n.researched.push(id);
+  for (const p of n.products) {
+    const from = before.get(p.id);
+    if (from) p.unitCost = Math.round((p.unitCost * unitCostOf(p, 1, slotCostOf(n))) / from);
+  }
   if (it.kind === 'arch') {
     const aid = id.slice(5) as ArchId;
     if (!n.archs.includes(aid)) n.archs.push(aid);
@@ -744,13 +761,14 @@ export function expectedTotal(s: GameState): number {
 
 /** Points d'une phase selon les choix faits (Technique, Design). */
 /** Points prévus par les choix du produit pour une phase (hors équipe), répartis sur ses semaines. */
-export function phasePoints(p: Product, phase: number, era = 1): { tech: number; design: number } {
+export function phasePoints(p: Product, phase: number, era = 1, slotTech: (slot: string) => number = () => 0): { tech: number; design: number } {
   const k = archDef(p.arch).weeksMult;
   const scale = (v: { tech: number; design: number }) => ({ tech: Math.round(v.tech * k), design: Math.round(v.design * k) });
   if (phase === 0) return scale({ tech: 12 * era, design: 12 * era });
   if (phase === 1) {
     const parts = p.parts ?? [];
-    const raw = parts.reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].tech, 0);
+    const ids = slotsOf(p.arch).map((x) => x.id);
+    const raw = parts.reduce((a, id, i) => a + (partById(p.arch, i, id)?.tech ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].tech * (1 + slotTech(ids[i] ?? '')), 0);
     // Lot 8 : plus d'emplacements ne donnent pas plus de points, la Technique est ramenée à 3 emplacements.
     const tech = parts.length ? (raw * 3) / parts.length : 0;
     return scale({ tech: Math.round(tech), design: 6 * era });
@@ -770,13 +788,14 @@ export function eraOf(s: GameState, p: Product): number {
 }
 
 /** Coût de fabrication d'une unité ; `fab` = remise de la chaîne de montage (usine). */
-export function unitCostOf(p: Product, fab = 1): number {
+export function unitCostOf(p: Product, fab = 1, slotCost: (slot: string) => number = () => 0): number {
   const st = styleOf(p.arch);
   const a = archDef(p.arch);
   const finish = (st.finishes.find((x) => x.id === p.style?.finish)?.cost ?? 0) + (st.details.find((x) => x.id === p.style?.detail)?.cost ?? 0);
   if (a.software) return finish;
   const shape = st.shapes.find((x) => x.id === p.style?.shape)?.cost ?? 0;
-  const parts = (p.parts ?? []).reduce((a2, id, i) => a2 + (partById(p.arch, i, id)?.cost ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].cost, 0) * a.unitMult;
+  const ids = slotsOf(p.arch).map((x) => x.id);
+  const parts = (p.parts ?? []).reduce((a2, id, i) => a2 + (partById(p.arch, i, id)?.cost ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].cost * (1 + slotCost(ids[i] ?? '')), 0) * a.unitMult;
   return Math.round(((parts + shape + finish) * fab) / 100) * 100;
 }
 
@@ -836,7 +855,7 @@ function weekPoints(tot: { tech: number; design: number }, weeks: number, week: 
 export function phaseForecast(s: GameState, p: Product, phase: number): { tech: number; design: number } {
   const active = devProducts(s).filter((x) => x.status === 'conception' || x.status === 'prototype' || x.status === 'finitions');
   const projects = active.length + activeContracts(s).length + (active.some((x) => x.id === p.id) ? 0 : 1);
-  const tot = phasePoints(p, phase, eraOf(s, p));
+  const tot = phasePoints(p, phase, eraOf(s, p), slotTechOf(s));
   const weeks = phaseWeeks(p, phase);
   const team = staffPoints(s);
   const devMult = 1 + bonus(s, 'dev');
@@ -1053,7 +1072,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   const p = getP(n, pid);
   p.status = 'market';
   p.price = price;
-  p.unitCost = unitCostOf(p, fabOf(n) * (1 + bonusFor(n, 'catFab', archDef(p.arch).category)));
+  p.unitCost = unitCostOf(p, fabOf(n) * (1 + bonusFor(n, 'catFab', archDef(p.arch).category)), slotCostOf(n));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
   if (seeded(`flaw:${p.id}`) < flawChance(p.score ?? 1)) {
@@ -1142,7 +1161,7 @@ export function recallSpent(s: GameState, p: Product): number {
 
 /** Coût unitaire affiché à la sortie : coût de base du lieu, pénuries en cours comprises. */
 export function releaseUnitCost(s: GameState, p: Product): number {
-  return Math.round(unitCostOf(p, fabOf(s) * (1 + bonusFor(s, 'catFab', archDef(p.arch).category))) * shortageFactor(s, p));
+  return Math.round(unitCostOf(p, fabOf(s) * (1 + bonusFor(s, 'catFab', archDef(p.arch).category)), slotCostOf(s)) * shortageFactor(s, p));
 }
 
 /** Coût d'un rappel : la moitié du coût de fabrication des unités déjà vendues. */
@@ -1330,7 +1349,7 @@ export function tick(s: GameState): Result {
   for (const p of active) {
     const ph = phaseIndex(p);
     const weeks = phaseWeeks(p, ph);
-    const { tech: t, design: d } = weekPoints(phasePoints(p, ph, eraOf(n, p)), weeks, p.phaseWeek, team, ph, projects, devMult);
+    const { tech: t, design: d } = weekPoints(phasePoints(p, ph, eraOf(n, p), slotTechOf(n)), weeks, p.phaseWeek, team, ph, projects, devMult);
     const r = Math.round(RESEARCH.dev[ph] * (1 + bonus(n, 'rp')));
     p.tech += t;
     p.design += d;
