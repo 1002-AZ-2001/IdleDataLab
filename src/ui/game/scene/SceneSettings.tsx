@@ -1,8 +1,9 @@
 /** Case « Scène en 3D » du panneau Partie (lot 15). */
-import { useSceneChoice } from './useSceneChoice';
+import { useMotionPreference, useSceneChoice } from './useSceneChoice';
 
 export function SceneSettings() {
   const c = useSceneChoice();
+  const motion = useMotionPreference();
   return (
     <div>
       <label className="check">
@@ -15,6 +16,11 @@ export function SceneSettings() {
             ? 'La 3D s’est arrêtée : scène en 2D jusqu’au prochain lancement.'
             : 'Décoché : la scène du bureau reste en 2D, plus légère.'}
       </p>
+      <label className="check">
+        <input type="checkbox" checked={motion.calm} onChange={e => motion.change(e.target.checked)} />
+        Réduire les animations en 2D et en 3D
+      </label>
+      <p className="muted small">Le réglage de réduction des animations de ton appareil reste prioritaire.</p>
     </div>
   );
 }

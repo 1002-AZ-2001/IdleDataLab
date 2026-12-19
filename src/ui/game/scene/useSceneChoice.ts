@@ -63,3 +63,27 @@ export function useSceneChoice(): SceneChoice {
     scene: pickScene(mode, webgl, isLost),
   };
 }
+
+const CALM_KEY = 'idledatalab-reduce-motion';
+let reduce: boolean | undefined;
+
+/** Partager le choix entre les deux scènes et l’onglet Partie. */
+export function useMotionPreference() {
+  const [calm, setCalm] = useState(() => {
+    try { return reduce ?? storage()?.getItem(CALM_KEY) === '1'; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    const sync = () => setCalm(!!reduce);
+    window.addEventListener(CALM_KEY, sync);
+    return () => window.removeEventListener(CALM_KEY, sync);
+  }, []);
+  return {
+    calm,
+    change: (value: boolean) => {
+      reduce = value;
+      try { storage()?.setItem(CALM_KEY, value ? '1' : '0'); } catch { /* préférence de session */ }
+      window.dispatchEvent(new Event(CALM_KEY));
+    },
+  };
+}

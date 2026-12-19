@@ -8,6 +8,8 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ALL_PARTS, ARCHS, PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
 import {
   activeContracts,
+  isNews,
+  shortEur,
   archDef,
   audienceDef,
   bankrupt,
@@ -39,7 +41,6 @@ import {
   ack,
   ignoreFlaw,
   recallProduct,
-  releaseUnitCost,
   type Contract,
   type Product,
   renameCompany,
@@ -49,7 +50,8 @@ import type { Updates } from '../updates';
 import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
 import { SceneBoundary } from './scene/SceneBoundary';
-import { useSceneChoice } from './scene/useSceneChoice';
+import type { CameraView } from './scene/sceneModel';
+import { useMotionPreference, useSceneChoice } from './scene/useSceneChoice';
 
 /** Scène 3D chargée à part : la 2D s'affiche pendant son chargement. */
 const Scene3D = lazy(() => import('./scene/Scene3D'));
@@ -123,7 +125,12 @@ function progressOf(p: Product): number {
 export function GameApp({ session, updates }: Props) {
   const s = session.world;
   const readOnly = session.role !== 'writer';
-  const reduced = useReducedMotion();
+  const motion = useMotionPreference();
+  const reduced = useReducedMotion() || motion.calm;
+  const [view, setView] = useState<CameraView>('all');
+  const separate = s.location === 'campus' || s.location === 'usine';
+  const focus = separate ? view : 'all';
+  const newsCount = s.inbox.filter(isNews).length;
   const hidden = useHidden();
   const scene = useSceneChoice();
   const [dialog, setDialog] = useState<Dialog>('none');
@@ -289,8 +296,13 @@ export function GameApp({ session, updates }: Props) {
   }, [freshKey, lastWeek, reduced, s.staff]);
 
   const onGarage = (t: GarageTarget) => {
-    if (t === 'bench' && devs.length && !readOnly && action.kind !== 'dev') openMain();
-    else setOffice('stats');
+    if (t === 'bench' && devs.length && !readOnly) {
+      if (target) openMain();
+      else {
+        setMkt(devs.find(p => p.status === 'prototype' || p.status === 'finitions')?.id ?? devs[0].id);
+        setDialog('marketing');
+      }
+    } else setOffice('stats');
   };
 
   const mainLabel =
@@ -332,15 +344,16 @@ export function GameApp({ session, updates }: Props) {
           <button type="button" className="g-icon tip-below" aria-label="Recherche" data-tip="Recherche" onClick={() => setOffice('recherche')}>
             <Icon name="test" size={18} />
           </button>
-          <button type="button" className="g-icon tip-below" aria-label="Journal" data-tip="Journal" onClick={() => setOffice('journal')}>
+          <button type="button" className="g-icon tip-below" aria-label={newsCount ? `Journal, ${newsCount} actualité${newsCount > 1 ? 's' : ''}` : 'Journal'} data-tip="Journal" onClick={() => setOffice('journal')}>
             <Icon name="list" size={18} />
+            {newsCount > 0 && <span className="g-news-count" aria-hidden="true">{newsCount > 99 ? '99+' : newsCount}</span>}
           </button>
           <button type="button" className="g-icon tip-below" aria-label="Partie et mises à jour" data-tip="Partie" onClick={() => setOffice('partie')}>
             <Icon name="folder" size={18} />
           </button>
         </div>
         {devs.length + deals.length ? (
-          <div className={`g-projects${devs.length + deals.length > 1 ? ' is-two' : ''}`}>
+          <div className="g-projects">
             {devs.map((p) => (
               <DevCard
                 key={p.id}
@@ -356,7 +369,7 @@ export function GameApp({ session, updates }: Props) {
             ))}
           </div>
         ) : (
-          <IdleCard place={locationDef(s.location).label} />
+          <IdleCard place={locationDef(s.location).label} onContracts={() => setOffice('contrats')} />
         )}
         <dl className="g-card g-clock">
           <div>
@@ -371,10 +384,12 @@ export function GameApp({ session, updates }: Props) {
           <div>
             <dt>Trésorerie</dt>
             <dd>
-              <strong className={s.cash < 0 ? 'neg' : ''}>{eur(s.cash)}</strong>
+              <strong title={eur(s.cash)} className={s.cash < 0 ? 'neg' : ''}>
+                <span className="g-exact">{eur(s.cash)}</span><span className="g-compact">{shortEur(s.cash)}</span>
+              </strong>
               <span className={`g-sub ${net >= 0 ? 'pos' : 'neg'}`}>
                 {net >= 0 ? '+' : '−'}
-                {eur(Math.abs(net))}/sem
+                {shortEur(Math.abs(net))}/sem
               </span>
             </dd>
           </div>
@@ -414,34 +429,15 @@ export function GameApp({ session, updates }: Props) {
         </div>
       )}
 
-      {(() => {
-        // Nouvelles non bloquantes (concurrents, jalons et événements du marché) : la plus récente, dans l'ordre d'arrivée.
-        const news = s.inbox.filter((i) => i.kind === 'rival' || i.kind === 'milestone' || i.kind === 'event').reverse();
-        const n = news[0];
-        if (!n) return null;
-        return (
-          <div key={n.id} className="notice notice-info g-news" role="status">
-            <span>
-              <strong>{n.title}</strong>
-              {n.lines.length > 0 && ` · ${n.lines.join(' ')}`}
-              {news.length > 1 ? ` (+${news.length - 1})` : ''}
-            </span>
-            <button type="button" className="g-icon" aria-label="Fermer la nouvelle" disabled={readOnly} onClick={() => session.run((w) => ack(w, n.id))}>
-              ✕
-            </button>
-          </div>
-        );
-      })()}
-
       <main className="g-stage">
         {scene.scene === '3d' ? (
-          <SceneBoundary onError={scene.markLost} fallback={<Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />}>
-            <Suspense fallback={<Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />}>
-              <Scene3D world={s} bubbles={running ? bubbles : []} working={working && running} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
+          <SceneBoundary onError={scene.markLost} fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
+            <Suspense fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
+              <Scene3D world={s} focus={focus} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
             </Suspense>
           </SceneBoundary>
         ) : (
-          <Garage world={s} bubbles={running ? bubbles : []} working={working && running} speed={speed} onOpen={onGarage} />
+          <Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />
         )}
         {era !== null && !reduced && (
           <div className="g-era" key={era} aria-hidden="true" onAnimationEnd={() => setEra(null)}>
@@ -475,7 +471,11 @@ export function GameApp({ session, updates }: Props) {
           {mainLabel}
           {action.kind !== 'dev' && action.kind !== 'contract' && <kbd aria-hidden="true">Entrée</kbd>}
         </button>
-        <div className="g-side-actions" />
+        {separate && <div className="g-side-actions g-views" role="group" aria-label="Cadrage">
+          {([['all', 'Ensemble'], ['office', 'Bureaux'], ['factory', 'Usine']] as const).map(([id, label]) => (
+            <button type="button" className="g-pill" aria-pressed={focus === id} onClick={() => setView(id)} key={id}>{label}</button>
+          ))}
+        </div>}
       </footer>
 
       {dialog === 'new' && room && (
@@ -526,8 +526,7 @@ export function GameApp({ session, updates }: Props) {
         <ReleaseDialog
           key={target.id}
           product={target}
-          fab={locationDef(s.location).fab}
-          unitCost={releaseUnitCost(s, target)}
+          world={s}
           rivals={releasedRivals(s)
             .filter((r) => r.arch === target.arch && s.week - r.week < 20)
             .slice(0, 3)
@@ -613,9 +612,10 @@ export function GameApp({ session, updates }: Props) {
         onTab={setOffice}
         onClose={() => setOffice(null)}
         onNew={() => {
+          if (!room || readOnly) return;
           setOffice(null);
           setPreset(null);
-          if (projectCount(s) < locationDef(s.location).parallel) setDialog('new');
+          setDialog('new');
         }}
         onSuccessor={(pid) => {
           const p = s.products.find((x) => x.id === pid);
@@ -641,7 +641,9 @@ function DevCard({ product: p, onMarketing }: { product: Product; onMarketing():
         {archDef(p.arch).label} · {audienceDef(p.audience).label}
       </p>
       <h2>{p.name}</h2>
-      <p className="g-phase">{STEP_LABEL[p.status]}</p>
+      <p className="g-phase"><span className={p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions' ? 'g-current-step' : undefined}>{STEP_LABEL[p.status]} </span><span className="g-next-step">
+        {p.status === 'conception' ? '→ Composants' : p.status === 'prototype' ? '→ Style' : p.status === 'finitions' ? '→ Tests' : '· Décision'}
+      </span></p>
       <div className="g-devbar" role="progressbar" aria-label="Avancement du développement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
         <i style={{ width: `${pct}%` }} />
         {PHASES.slice(1).map((_, k) => (
@@ -650,10 +652,10 @@ function DevCard({ product: p, onMarketing }: { product: Product; onMarketing():
       </div>
       <div className="g-pills">
         <span className="g-stat g-stat-tech">
-          Technique <strong>{p.tech}</strong>
+          <span className="g-stat-label">Technique</span> <strong>{p.tech}</strong>
         </span>
         <span className="g-stat g-stat-design">
-          Design <strong>{p.design}</strong>
+          <span className="g-stat-label">Design</span> <strong>{p.design}</strong>
         </span>
       </div>
     </section>
@@ -679,22 +681,22 @@ function DealCard({ contract: c, week, onOpen }: { contract: Contract; week: num
       </div>
       <div className="g-pills">
         <span className="g-stat g-stat-tech">
-          Technique <strong>{Math.min(c.techDone, c.tech)}</strong>/{c.tech}
+          <span className="g-stat-label">Technique</span> <strong>{Math.min(c.techDone, c.tech)}</strong>/{c.tech}
         </span>
         <span className="g-stat g-stat-design">
-          Design <strong>{Math.min(c.designDone, c.design)}</strong>/{c.design}
+          <span className="g-stat-label">Design</span> <strong>{Math.min(c.designDone, c.design)}</strong>/{c.design}
         </span>
       </div>
     </section>
   );
 }
 
-function IdleCard({ place }: { place: string }) {
+function IdleCard({ place, onContracts }: { place: string; onContracts(): void }) {
   return (
     <section className="g-card g-project" aria-label="Produit">
       <p className="g-kicker">{place}</p>
       <h2>Aucun produit en développement</h2>
-      <p className="g-sub">Lance un nouveau produit, ou accepte un contrat (bureau, onglet Contrats).</p>
+      <p className="g-sub">Lance un produit ou <button type="button" className="g-text-link" onClick={onContracts}>consulte les contrats</button>.</p>
     </section>
   );
 }

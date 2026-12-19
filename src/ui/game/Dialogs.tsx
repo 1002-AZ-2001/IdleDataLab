@@ -2,12 +2,17 @@
  * Fenêtres de décision : nouveau produit, matériel, style, sortie, messages.
  * Le temps est arrêté tant qu'une fenêtre est ouverte ; chaque choix est validé par le moteur.
  */
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune } from '../../content/hardware';
 import {
   styleOptions,
   partsShown,
-  slotCostOf,
+  releaseUnitCost,
+  priceDemand,
+  productNameError,
+  HYPE_WEEKS,
+  hypeBoost,
+  baseScore,
   perfBlocked,
   researchItems,
   affinityKnown,
@@ -38,7 +43,6 @@ import {
   partsAvailable,
   prefillHardware,
   prefillStyle,
-  unitCostOf,
   unitPriceOf,
   recallCost,
   shortageFactor,
@@ -245,7 +249,21 @@ export function NewProductDialog({
   const picked = lines.find((l) => l.line === line);
   const effect = lineEffect(picked?.reputation ?? null);
   const soon = announcedRivals(world).filter((r) => r.arch === arch);
-  const can = !readOnly && aud !== null && name.trim().length > 0 && world.cash >= a.devCost;
+  const nameInput = useRef<HTMLInputElement>(null);
+  const nameError = productNameError(world, name, line || undefined);
+  const visible = group.open.some(d => d.id === arch);
+  const can = !readOnly && visible && aud !== null && name.trim().length > 0 && world.cash >= a.devCost;
+  const start = () => {
+    if (!can || !aud) return;
+    if (nameError) {
+      nameInput.current?.focus();
+      nameInput.current?.select();
+      // Sur petit écran, le pied de la fenêtre peut masquer l’erreur sous le champ.
+      nameInput.current?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
+    onStart(arch, aud, name.trim(), line || undefined, prev);
+  };
   const weeks = PHASES.reduce((x, _, i) => x + Math.round(PHASES[i].weeks * a.weeksMult), 0);
   return (
     <Modal
@@ -253,14 +271,14 @@ export function NewProductDialog({
       title={prev ? `Successeur de « ${preset!.prevName} »` : 'Nouveau produit'}
       className="g-new"
       onClose={onClose}
-      onDigit={(n) => AUDIENCES[n - 1] && setAud(AUDIENCES[n - 1].id)}
-      onSubmit={() => can && onStart(arch, aud!, name.trim(), line || undefined, prev)}
+      onDigit={(n) => visible && AUDIENCES[n - 1] && setAud(AUDIENCES[n - 1].id)}
+      onSubmit={start}
       footer={
         <>
           <button type="submit" className="btn btn-primary" data-autofocus disabled={!can}>
             Lancer le développement
             <small>
-              {weeks} semaines · {eur(a.devCost)}
+              {visible ? `${a.label} · ${weeks} semaines · ${eur(a.devCost)}` : 'Choisis une architecture disponible'}
             </small>
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
@@ -318,6 +336,7 @@ export function NewProductDialog({
         )}
         {soonLine(group) && <p className="g-soon">{soonLine(group)}</p>}
       </div>
+      {visible && <>
       <p className="g-sub">{a.blurb}</p>
       {soon.map((r) => (
         <p key={r.id} className="g-sub g-rival-warn">
@@ -382,6 +401,9 @@ export function NewProductDialog({
       </h3>
       <input
         id="g-product-name"
+        ref={nameInput}
+        aria-invalid={!!nameError}
+        aria-describedby={nameError ? 'g-name-error' : undefined}
         className="g-input"
         value={name}
         maxLength={32}
@@ -391,11 +413,13 @@ export function NewProductDialog({
         }}
         disabled={readOnly}
       />
+      {nameError && <p className="g-priority" id="g-name-error" role="alert">{nameError}</p>}
       {world.cash < a.devCost && (
         <p className="g-priority" role="alert">
           <Icon name="alert" size={16} /> Il manque {eur(a.devCost - world.cash)}.
         </p>
       )}
+      </>}
     </Modal>
   );
 }
@@ -465,8 +489,9 @@ export function HardwareDialog({
   const shown = slots.map((_, i) => new Set(partsShown(world, product.arch, i).map((c) => c.id)));
   const draft = { ...product, parts, tune, style: null };
   const mods = modulesCost(product.arch, parts, tune);
-  const unit = sw ? 0 : Math.round(unitCostOf(draft, 1, slotCostOf(world)) * shortageFactor(world, draft));
+  const unit = releaseUnitCost(world, draft);
   const can = !readOnly && (mods === 0 || world.cash >= mods);
+  const free = slots.map((_, i) => partsAvailable(world, product.arch, i).find(c => c.cost === 0)?.id);
   return (
     <Modal
       kicker={`${product.name} · ${archDef(product.arch).label}`}
@@ -478,7 +503,7 @@ export function HardwareDialog({
           product={draft}
           phase={1}
           extra={
-            <span className="g-sub">{sw ? `Modules ${eur(mods)}` : `${eur(unit)}/unité`}</span>
+            <span className="g-sub">{sw ? `Modules ${eur(mods)}` : `${eur(unit)}/unité hors esthétique${shortageFactor(world, draft) > 1 ? ' · pénurie incluse' : ''}`}</span>
           }
         />
       }
@@ -486,6 +511,8 @@ export function HardwareDialog({
       onSubmit={() => can && onConfirm(parts, tune)}
       footer={
         <>
+          {sw && mods > world.cash && mods > 0 && free.every(Boolean) &&
+            <button type="button" className="btn" disabled={readOnly} onClick={() => setParts(free.map(String))}>Choisir les modules gratuits</button>}
           <button type="submit" className="btn btn-primary" data-autofocus disabled={!can}>
             Lancer le prototype
             <small>
@@ -600,7 +627,7 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
       kicker={`${product.name} · ${aud.label}`}
       title={sw ? 'Interface et boîte' : 'Esthétique'}
       className="g-style"
-      bar={<PointsBar world={world} product={draft} phase={2} extra={!sw && <span className="g-sub">{eur(unitCostOf(draft))}/unité</span>} />}
+      bar={<PointsBar world={world} product={draft} phase={2} extra={<span className="g-sub">{eur(releaseUnitCost(world, draft))}/unité{shortageFactor(world, draft) > 1 && ' · pénurie incluse'}</span>} />}
       onClose={onClose}
       onSubmit={() => !readOnly && onConfirm(style)}
       footer={
@@ -667,18 +694,29 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
 
 // ------------------------------------------------------------------ Testeurs et sortie
 
+function reviewAdvice(world: GameState, product: Product): string {
+  const { parts } = baseScore(world, product);
+  const goals = targetPoints(world, product);
+  const tech = goals.tech - product.tech;
+  const design = goals.design - product.design;
+  const weakest = Math.min(parts.quality, parts.balance, parts.style, parts.fit);
+  if (weakest >= 1) return 'Les attentes sont remplies. Essaie de conserver cette note avec une meilleure marge.';
+  if (weakest === parts.fit) return 'Cette architecture plaît peu à ce public. Compare les affinités lors du prochain lancement.';
+  if (weakest === parts.style) return 'Revois le style du successeur en suivant les goûts de ce public.';
+  if (Math.max(tech, design) > 0) return `Pour le prochain modèle, vise ${num(Math.max(tech, design))} points de ${tech > design ? 'Technique' : 'Design'} en plus pour atteindre la cible actuelle.`;
+  return `Rééquilibre le prochain modèle en favorisant ${product.tech / (product.tech + product.design) > audienceDef(product.audience).tech ? 'le Design' : 'la Technique'}.`;
+}
+
 export function ReleaseDialog({
   product,
-  fab = 1,
-  unitCost,
+  world,
   rivals = [],
   readOnly,
   onClose,
   onRelease,
 }: {
   product: Product;
-  /** Remise de fabrication du lieu (usine). */ fab?: number;
-  /** Coût unitaire actuel, pénuries comprises (lot 12) ; sinon le coût de base. */ unitCost?: number;
+  world: GameState;
   /** Concurrents récents en vente sur la même architecture. */ rivals?: string[];
   readOnly: boolean;
   onClose(): void;
@@ -686,7 +724,9 @@ export function ReleaseDialog({
 }) {
   const [price, setPrice] = useState<PriceId>('juste');
   const score = product.score ?? 1;
-  const draftCost = unitCost ?? unitCostOf(product, fab);
+  const draftCost = releaseUnitCost(world, product);
+  const prior = world.products.find(p => p.id === product.prev);
+  const advice = reviewAdvice(world, product);
   return (
     <Modal
       kicker={`${archDef(product.arch).label} · ${audienceDef(product.audience).label}`}
@@ -722,6 +762,9 @@ export function ReleaseDialog({
       <p className="g-avg">
         Moyenne <strong>{score.toLocaleString('fr-FR')}/10</strong> · Technique {product.tech} · Design {product.design}
       </p>
+      <p className="g-coach">{advice}</p>
+      {prior && <p className="g-sub">Comparaison avec {prior.name} · {prior.score?.toLocaleString('fr-FR')}/10 et {eur(prior.unitPrice - prior.unitCost)} de marge initiale par unité. Ce modèle atteint {score.toLocaleString('fr-FR')}/10 et {eur(unitPriceOf(product, price) - draftCost)} par unité au prix choisi.</p>}
+      {shortageFactor(world, product) > 1 && <p className="g-tag g-tag-warn">Les marges incluent la pénurie actuelle.</p>}
       <p className="g-sub">{rivals.length ? `En vente face à toi : ${rivals.join(', ')}.` : 'Aucun concurrent récent sur cette architecture.'}</p>
       <fieldset className="g-choices g-prices">
         <legend>Prix de vente</legend>
@@ -729,7 +772,7 @@ export function ReleaseDialog({
           const u = unitPriceOf(product, p.id);
           return (
             <Choice key={p.id} n={i + 1} selected={price === p.id} title={p.label} meta={eur(u)} onPick={() => setPrice(p.id)}>
-              Marge {eur(u - draftCost)}/u · demande ×{p.demand.toLocaleString('fr-FR')}
+              Marge {eur(u - draftCost)}/u · demande ×{priceDemand(product, p.id).toLocaleString('fr-FR')}
             </Choice>
           );
         })}
@@ -865,6 +908,7 @@ export function HypeMeter({ hype, label = 'Hype' }: { hype: number; label?: stri
 
 export function MarketingDialog({ world, product, readOnly, onClose, onBuy }: { world: GameState; product: Product; readOnly: boolean; onClose(): void; onBuy(id: string): void }) {
   const list = campaignsFor(world, product);
+  const growth = Array.from({ length: Math.ceil(HYPE_WEEKS) }, (_, age) => (hypeBoost(product, age) - 1) * 100);
   return (
     <Modal
       kicker={`${product.name} · ${archDef(product.arch).label}`}
@@ -883,8 +927,14 @@ export function MarketingDialog({ world, product, readOnly, onClose, onBuy }: { 
     >
       <HypeMeter hype={product.hype} />
       <p className="g-sub">
-        La hype augmente les ventes des {HYPE.weeks} premières semaines. Attention : un produit très attendu (hype {HYPE.letdownHype} ou plus) mais noté sous {HYPE.letdownScore} déçoit et fait perdre des fans.
+        La hype soutient les ventes pendant {growth.length} semaines. À partir de {HYPE.letdownHype} de hype, une note sous {HYPE.letdownScore} fait perdre des fans.
       </p>
+      {product.hype > 0 && <div className="g-hype-chart" role="group" aria-label="Bonus de demande par semaine">
+        {growth.map((v, i) => <span key={i}>
+          <i style={{ height: `${Math.round(30 * v / growth[0])}px` }} />
+          <small>S{i + 1}</small>+{v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %
+        </span>)}
+      </div>}
       <ul className="g-list">
         {list.map((c, i) => {
           const owned = product.campaigns.includes(c.def.id);

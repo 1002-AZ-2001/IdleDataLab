@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { C, type SceneDesk, type SceneProps, type ScreenEra } from '../sceneModel';
 import { PX } from '../iso3d';
-import { Block } from './Block';
+import { Block, Footprint } from './Block';
 
 export function Desk({ desk, working, screens, phone = 'touches', folder, hover }: { desk: SceneDesk; working: boolean; screens: ScreenEra; phone?: SceneProps['phone']; folder: boolean; hover: boolean }) {
   const { x, y, station } = desk;
@@ -13,6 +13,7 @@ export function Desk({ desk, working, screens, phone = 'touches', folder, hover 
   const side = station === 'labo' ? '#c9c5bb' : station === 'soudure' ? '#41464f' : C.woodSide;
   return (
     <group>
+      <Footprint x={x} y={y} w={1.75} d={1.6} hover={hover} />
       {/* plateau et pieds */}
       <Block x={x} y={y} w={0.12} d={1.6} h={30} color={side} />
       <Block x={x} y={y} z={30} w={0.95} d={1.6} h={4} color={top} />

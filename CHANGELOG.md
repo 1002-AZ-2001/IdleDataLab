@@ -2,6 +2,16 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.40.0]
+
+- Une partie illisible ouvre un écran de récupération. Tu peux exporter l’original, restaurer la copie de secours locale ou importer une autre sauvegarde. Les historiques de vente incomplets sont refusés.
+- Un retrait avant la première vente ne bloque plus le garage. Les modules gratuits des OS restent disponibles après les recherches.
+- Les devis tiennent compte de l’équipe partagée, des réductions et des pénuries. Le bénéfice affiché dans le garage correspond à la fiche du produit. Le contrat en cours, la demande Premium, le marketing et le capital initial sont mieux expliqués.
+- Les catégories indisponibles et les doublons sont signalés dans la fenêtre de création. Un contrat qui occupe le dernier poste bloque le lancement depuis les statistiques.
+- Le campus affiche les trois prototypes, avec des cadrages pour les bureaux et l’usine. Le garage regroupe les actualités dans le journal et garde les commandes accessibles sur petit écran. Les animations peuvent être réduites.
+- Les statistiques proposent des archives paginées, une recherche et des graphiques à la demande. Les recettes sont ventilées par origine.
+- Les contrats réalisables, les conseils des testeurs, la comparaison des successeurs et le défi « Nouveaux publics » accompagnent la progression vers le campus.
+
 ## [0.39.0]
 
 - **12 composants de plus** entre les générations existantes, aux dates réelles : 80286 (1982), 486 à cache intégré (1989), Athlon 64 (2003), Sandy Bridge (2011) et Skylake (2015) ; mémoire de 16 Mo, 1 Go et 16 Go ; lecteur DVD (1996) ; Wi-Fi (1999) et Thunderbolt (2011) ; écran haute densité (2010).

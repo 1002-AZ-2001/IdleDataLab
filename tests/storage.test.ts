@@ -40,3 +40,12 @@ describe('IndexedDB', () => {
     db.close();
   });
 });
+
+it('annule aussi la copie de secours si la clé principale ne peut pas être écrite', async () => {
+  const db = await openDb();
+  await writeKey(db, 'main', 1, { key: 'backup', value: 2 });
+  await expect(writeKey(db, 'main', () => {}, { key: 'backup', value: 3 })).rejects.toThrow();
+  expect(await readKey(db, 'main')).toBe(1);
+  expect(await readKey(db, 'backup')).toBe(2);
+  db.close();
+});

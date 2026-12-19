@@ -2,9 +2,9 @@
  * Le bureau : statistiques (ventes en barres vertes et rouges), entreprise (lieu, équipe, recrutement), journal et partie.
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
-import { ARCHS, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
+import { ARCHS, AUDIENCES, WEEKS_PER_YEAR, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
 import { CANNIBAL, COMPANIES } from '../../content/rivals';
 import { FLAW } from '../../content/events';
 import {
@@ -49,8 +49,11 @@ import {
   contractOffers,
   dateLabel,
   nextPartYear,
-  devCostOf,
-  recallSpent,
+  productReport,
+  productExpenses,
+  incomeSources,
+  readAllNews,
+  isNews,
   devProducts,
   eur,
   fire,
@@ -146,15 +149,21 @@ function productBars(p: Product, startYear: number, last?: number): BarDatum[] {
 
 /** Cartes des produits en vente, en surimpression à droite du garage. */
 export function ProductCards({ world, onOpen }: { world: GameState; onOpen(): void }) {
-  const list = world.products.filter((p) => p.status === 'market' || (p.status === 'retired' && p.history.at(-1)!.week >= world.week - 8)).slice(-3).reverse();
+  const expenses = useMemo(() => productExpenses(world), [world]);
+  const list = world.products.filter((p) => {
+    if (p.status === 'market') return true;
+    // Un retrait dès la sortie ne laisse aucune semaine dans l’historique.
+    const lastWeek = p.history.at(-1)?.week ?? p.releaseWeek;
+    return p.status === 'retired' && lastWeek != null && lastWeek >= world.week - 8;
+  }).slice(-3).reverse();
   if (!list.length) return null;
   return (
     <aside className="g-products" aria-label="Produits en vente">
       {list.map((p) => {
-        const t = productTotals(p);
+        const t = productReport(p, expenses);
         const last = p.history.at(-1);
         return (
-          <button key={p.id} type="button" className="g-product" onClick={onOpen} aria-label={`${p.name} : ${num(t.units)} vendus, bénéfice ${eur(t.profit)}. Ouvrir les statistiques.`}>
+          <button key={p.id} type="button" className="g-product" onClick={onOpen} aria-label={`${p.name} : ${num(t.units)} vendus, bénéfice ${eur(t.net)}. Ouvrir les statistiques.`}>
             <span className="g-product-head">
               <Icon name={archDef(p.arch).icon as IconName} size={16} />
               <strong>{p.name}</strong>
@@ -163,9 +172,9 @@ export function ProductCards({ world, onOpen }: { world: GameState; onOpen(): vo
             </span>
             <span className="g-product-line">
               {p.status === 'retired' ? 'Terminé' : `${num(last?.units ?? 0)}/sem`} · {num(t.units)} vendus
-              <span className={t.profit >= 0 ? 'pos' : 'neg'}>
-                {t.profit >= 0 ? '+' : '−'}
-                {eur(Math.abs(t.profit))}
+              <span className={t.net >= 0 ? 'pos' : 'neg'} title={eur(t.net)}>
+                {t.net >= 0 ? '+' : '−'}
+                {shortEur(Math.abs(t.net))}
               </span>
             </span>
             <Bars data={productBars(p, world.startYear, 20)} label={`Ventes de ${p.name}`} height={40} />
@@ -213,6 +222,10 @@ export function Office({
           </button>
         ))}
       </div>
+      {tab && session.notice && <div role={session.notice.kind === 'error' ? 'alert' : 'status'} className={`notice notice-${session.notice.kind}`}>
+        <span>{session.notice.text}</span>
+        <button type="button" className="g-icon" aria-label="Fermer le message" onClick={session.dismissNotice}>✕</button>
+      </div>}
       <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
         {tab === 'stats' && <Stats session={session} onNew={onNew} onSuccessor={onSuccessor} readOnly={readOnly} />}
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
@@ -220,19 +233,66 @@ export function Office({
         {tab === 'marche' && <Market session={session} readOnly={readOnly} />}
         {tab === 'carriere' && <Career session={session} readOnly={readOnly} />}
         {tab === 'recherche' && <Research session={session} readOnly={readOnly} />}
-        {tab === 'journal' && <Journal world={session.world} />}
+        {tab === 'journal' && <Journal session={session} />}
         {tab === 'partie' && <Game session={session} updates={updates} readOnly={readOnly} />}
       </div>
     </dialog>
   );
 }
 
+function SalesHistory({ product, startYear }: { product: Product; startYear: number }) {
+  const [open, setOpen] = useState(false);
+  if (!product.history.length) return <p className="g-sub">Aucune semaine de vente enregistrée.</p>;
+  return (
+    <details className="g-sales-history" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>Ventes par semaine · {product.history.length} sem.</summary>
+      {open && <Bars data={productBars(product, startYear)} label={`${product.name}, recettes en vert et fabrication en rouge par semaine.`} height={80} />}
+    </details>
+  );
+}
+
+function Income({ world }: { world: GameState }) {
+  const sources = useMemo(() => incomeSources(world), [world]);
+  const rows = [
+    ['Produits', sources.products], ['Brevets', sources.patents], ['Contrats', sources.contracts],
+    ['Filiales', sources.subsidiaries], ['Jalons', sources.milestones],
+  ] as const;
+  const sum = rows.reduce((a, [, value]) => a + value, 0);
+  if (!sum) return null;
+  return (
+    <section className="g-chart">
+      <h3>Origine des recettes <span className="g-sub">· {Math.min(world.week - 1, WEEKS_PER_YEAR)} sem. écoulées</span></h3>
+      <dl className="g-income">
+        {rows.map(([label, amount]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd title={eur(amount)}>{shortEur(amount)} <span className="g-sub">{Math.round(100 * amount / sum)} %</span></dd>
+            <i aria-hidden="true" style={{ width: `${100 * amount / sum}%` }} />
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+const ARCHIVE_PAGE = 10;
+
 function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
   const world = session.world;
   const [retiring, setRetiring] = useState<Product | null>(null);
   const lock = projectLock(world);
-  const weeks = weekLedger(world).slice(-32);
+  const weeks = useMemo(() => weekLedger(world, 32), [world]);
+  const expenses = useMemo(() => productExpenses(world), [world]);
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
   const pub = world.products.filter((p) => p.status === 'market' || p.status === 'retired').reverse();
+  const term = query.trim().toLowerCase();
+  const matches = pub.filter(p => !term || `${p.name} ${p.line} ${yearAt(world, p.releaseWeek!)}`.toLowerCase().includes(term));
+  const retired = matches.filter(p => p.status === 'retired')
+    .sort((a, b) => (b.history.at(-1)?.week ?? b.releaseWeek!) - (a.history.at(-1)?.week ?? a.releaseWeek!));
+  const pages = Math.ceil(retired.length / ARCHIVE_PAGE);
+  const current = Math.max(0, Math.min(page, pages - 1));
+  const visible = [...matches.filter(p => p.status === 'market'), ...retired.slice(current * ARCHIVE_PAGE, (current + 1) * ARCHIVE_PAGE)];
   const sold = world.products.reduce((a, p) => a + productTotals(p).units, 0);
   const best = pub.reduce((a, p) => Math.max(a, p.score ?? 0), 0);
   return (
@@ -281,6 +341,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
           <i className="pos" /> Entrées <i className="neg" /> Sorties <i className="line" /> Trésorerie
         </p>
       </section>
+      <Income world={world} />
       {world.subsidiaries.length > 0 && (
         <section className="g-chart">
           <h3>Filiales</h3>
@@ -301,25 +362,37 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
           </ul>
         </section>
       )}
+      {pub.length > ARCHIVE_PAGE && (
+        <div className="g-catalog-tools">
+          <input className="g-input" type="search" aria-label="Filtrer le catalogue" placeholder="Produit, gamme ou année de sortie" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} />
+          <span className="g-sub" role="status">{matches.length} résultat{matches.length === 1 ? '' : 's'}</span>
+          {pages > 1 && <div className="g-archive-nav" role="group" aria-label="Archives">
+            <button type="button" className="btn" aria-label="Retraits plus récents" disabled={!current} onClick={() => setPage(current - 1)}>‹</button>
+            <span>Retraits {current + 1}/{pages}</span>
+            <button type="button" className="btn" aria-label="Retraits plus anciens" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>›</button>
+          </div>}
+        </div>
+      )}
       {pub.length === 0 ? (
         <div className="g-empty">
           <Icon name="cube" size={28} />
-          <p>{devProducts(world).length ? `Aucun produit sorti. « ${devProducts(world)[0].name} » est en développement : ses ventes s’afficheront ici.` : 'Aucun produit sorti. Conçois ton premier PC pour voir ses ventes ici.'}</p>
-          <button type="button" className="btn btn-primary" disabled={readOnly || devProducts(world).length >= locationDef(world.location).parallel} onClick={onNew}>
+          <p>{devProducts(world).length ? `Aucun produit sorti. « ${devProducts(world)[0].name} » est en développement : ses ventes s’afficheront ici.` : 'Aucun produit sorti. Conçois une calculatrice pour voir ses ventes ici.'}</p>
+          {lock && <p className="g-sub">{activeContracts(world).length && locationDef(world.location).parallel === 1 ? 'Le contrat occupe le seul poste disponible.' : lock}</p>}
+          <button type="button" className="btn btn-primary" disabled={readOnly || !!lock} onClick={onNew}>
             Nouveau produit
           </button>
         </div>
       ) : (
-        pub.map((p) => {
-          const t = productTotals(p);
-          const dev = devCostOf(world, p);
-          const recall = recallSpent(world, p);
+        visible.map((p) => {
+          const t = productReport(p, expenses);
+          const { dev, recall } = t;
+          const previous = p.prev ? world.products.find(x => x.id === p.prev) : undefined;
           return (
             <section key={p.id} className="g-chart">
               <h3>
                 <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
                 <span className="g-sub g-h3-sub">
-                  {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()}{' '}
+                  {yearAt(world, p.releaseWeek!)} · {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()}{' '}
                   {p.discount ? (
                     <>
                       <s>{eur(p.unitPrice)}</s> {eur(salePrice(p))} (−{p.discount} %)
@@ -335,7 +408,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
               {p.status === 'market' && cannibalizedBy(world, p) && <p className="g-tag g-tag-warn">Remplacé par « {cannibalizedBy(world, p)!.name} » : ventes −{Math.round((1 - CANNIBAL) * 100)} %</p>}
               <div className="g-product-actions">
                 <button type="button" className="btn" disabled={readOnly || !!lock} title={lock ?? undefined} onClick={() => onSuccessor(p.id)}>
-                  <Icon name="forward" size={16} /> Successeur
+                  <Icon name="forward" size={16} /> Créer un successeur
                 </button>
                 {p.status === 'market' && p.discount < 40 && (
                   <button type="button" className="btn" disabled={readOnly} onClick={() => session.run((w) => discountProduct(w, p.id))}>
@@ -348,7 +421,8 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   </button>
                 )}
               </div>
-              <Bars data={productBars(p, world.startYear)} label={`${p.name} : recettes en vert, fabrication en rouge, par semaine.`} height={80} />
+              {previous && <p className="g-coach">Face à {previous.name} · note de {previous.score}/10 à {p.score}/10 · marge unitaire au tarif initial de {eur(previous.unitPrice - previous.unitCost)} à {eur(p.unitPrice - p.unitCost)}.</p>}
+              <SalesHistory product={p} startYear={world.startYear} />
               <dl className="g-mini">
                 <div>
                   <dt>Vendus</dt>
@@ -378,7 +452,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                 )}
                 <div>
                   <dt>Bénéfice</dt>
-                  <dd className={t.profit - dev - recall >= 0 ? 'pos' : 'neg'}>{eur(t.profit - dev - recall)}</dd>
+                  <dd className={t.net >= 0 ? 'pos' : 'neg'}>{eur(t.net)}</dd>
                 </div>
                 <div>
                   <dt>Fans gagnés</dt>
@@ -404,7 +478,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
 
 /** Jauge « valeur / objectif » d'un seuil de déménagement. */
 function Need({ label, have, need, fmt }: { label: string; have: number; need: number; fmt(v: number): string }) {
-  const pct = Math.min(100, Math.round((Math.max(0, have) / need) * 100));
+  const pct = have >= need ? 100 : Math.floor(100 * Math.max(0, have) / need);
   return (
     <div className="g-need">
       <span>
@@ -736,10 +810,10 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
         <div>
           <dt>Cette semaine</dt>
           <dd>
-            +{num(per.dev + per.staff)}
+            +{num(per.dev + per.staff + per.contracts)}
             <small>
               {' '}
-              · dév. {per.dev} · chercheurs {per.staff}
+              · dév. {per.dev} · chercheurs {per.staff} · contrats {per.contracts}
             </small>
           </dd>
         </div>
@@ -837,6 +911,8 @@ function dealText(c: Contract): string {
 function Contracts({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const offers = contractOffers(s);
+  const recommended = offers.filter(c => !contractLock(s, c) && contractWeeks(s, c) <= c.weeks)
+    .sort((a, b) => contractWeeks(s, a) - contractWeeks(s, b))[0];
   const active = activeContracts(s);
   const ended = s.contracts.filter((c) => c.status === 'done' || c.status === 'failed').slice(-5).reverse();
   const next = s.week + ((12 - ((s.week - 1) % 12)) % 12 || 12);
@@ -889,8 +965,9 @@ function Contracts({ session, readOnly }: { session: GameSession; readOnly: bool
               const lock = contractLock(s, c);
               const need = contractWeeks(s, c);
               return (
-                <li key={c.id} className="g-row g-deal">
+                <li key={c.id} className={`g-row g-deal${c === recommended ? ' is-recommended' : ''}`}>
                   <span className="g-res-text">
+                    {c === recommended && <span className="g-tag">Conseillé avec ton équipe</span>}
                     <strong>
                       {cl.label} <span className="g-sub">· {SIZE_LABEL[c.size]}</span>
                     </strong>
@@ -944,9 +1021,20 @@ function Contracts({ session, readOnly }: { session: GameSession; readOnly: bool
   );
 }
 
-function Journal({ world }: { world: GameState }) {
+function Journal({ session }: { session: GameSession }) {
+  const world = session.world;
+  const news = world.inbox.filter(isNews).reverse();
   return (
     <div className="g-stack">
+      {news.length > 0 && <section className="g-chart">
+        <h3>Actualités · {news.length}</h3>
+        <button type="button" className="btn" disabled={session.role !== 'writer'} onClick={() => session.run(readAllNews)}>Tout marquer comme lu</button>
+        {news.map(item => <details className="g-sales-history" key={item.id}>
+          <summary>{item.title}</summary>
+          {item.lines.map((line, i) => <p key={i}>{line}</p>)}
+        </details>)}
+      </section>}
+      <h3>Journal de l’entreprise</h3>
       <ol className="g-journal" reversed>
         {world.journal
           .slice()
@@ -1286,6 +1374,27 @@ function GoalBar({ value, target }: { value: number; target: number }) {
   );
 }
 
+function AudienceChallenge({ world }: { world: GameState }) {
+  const reached = new Set(world.products.filter(p => p.releaseWeek !== null && (p.score ?? 0) >= 7).map(p => p.audience));
+  const target = 3;
+  const campus = locationDef('campus');
+  return (
+    <section className="g-chart">
+      <h3>Défi facultatif · Nouveaux publics {reached.size >= target && <span className="g-tag">Réussi</span>}</h3>
+      <p>Obtiens au moins 7/10 auprès de trois clientèles différentes. Essaie les salons pour attirer des fans et développe tes gammes les mieux notées.</p>
+      <div className="g-chips">{AUDIENCES.map(a => <span className={`g-chip${reached.has(a.id) ? ' is-done' : ''}`} key={a.id}>
+        {reached.has(a.id) && <><Icon name="check" size={14} /><span className="sr-only">Objectif atteint pour </span></>}{a.label}
+      </span>)}</div>
+      {world.location !== campus.id && <>
+        <h4>Vers le campus</h4>
+        <Need label="Fans" have={world.fans} need={campus.fans} fmt={shortNum} />
+        <Need label="Trésorerie" have={world.cash} need={campus.price} fmt={shortEur} />
+        {world.location !== 'usine' && <p className="g-sub">Déménage d’abord à l’usine pour accéder au campus.</p>}
+      </>}
+    </section>
+  );
+}
+
 function Career({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const [stopping, setStopping] = useState<string | null>(null);
@@ -1295,6 +1404,7 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
   const stopDef = INVESTMENTS.find((i) => i.id === stopping);
   return (
     <div className="g-stack">
+      <AudienceChallenge world={s} />
       <section className="g-chart">
         <h3>
           Jalons <span className="g-sub">· {s.milestones.length} sur {MILESTONES.length} atteints, chacun rapporte une petite récompense</span>

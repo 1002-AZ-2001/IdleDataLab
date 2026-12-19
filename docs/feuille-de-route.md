@@ -1,3 +1,11 @@
+## Lot 31 — Récupération, garage et pilotage des ventes (0.40)
+
+- Les sauvegardes restent au format 15. Le jeu vérifie les historiques et le grand livre, suspend les écritures en cas de lecture refusée et propose une copie locale de secours.
+- Le retrait sans vente et les modules d’OS gratuits ne bloquent plus la progression. Les prévisions de points, de recherche, de coût et de demande s’appuient sur les règles du moteur.
+- Les statistiques chargent les historiques à la demande et paginent les retraits. Elles détaillent les revenus et comparent les successeurs à leurs prédécesseurs.
+- Le garage affiche les trois projets du campus, deux cadrages rapprochés, un journal groupé et des commandes accessibles sur mobile. Les pavés 3D partagent leurs géométries et leurs matériaux.
+- Trois carrières de 1970 à 2020 peuvent être rejouées avec `node scripts/simulate-careers.mjs`. Le parcours avec gammes et salons atteint le campus et 24 993 993 fans. Les seuils et le montant des redevances restent inchangés.
+
 ## Lot 30 — Plus de recherche matériel (fait, 0.39)
 
 - 12 composants intermédiaires (`cpu6b`, `cpu7b`, `cpu9b`, `cpu11b`, `cpu11c`, `ram7b`, `ram9b`, `ram11b`, `st6b`, `io4b`, `io6b`, `sc6b`), dates vérifiées (Wikipedia, Tom's Hardware, WikiChip, AnandTech, Apple, Toshiba).

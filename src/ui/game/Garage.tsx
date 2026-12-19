@@ -7,10 +7,9 @@
  */
 import type { KeyboardEvent } from 'react';
 import { styleOf } from '../../content/hardware';
-import { devProducts, seeded, type GameState, type Product } from '../../game/engine';
-import { C, FOUNDER, sceneOf, type Layout, type Look, type SceneBuilding, type SceneDesk, type FactoryBox, type SceneFlow, type SceneOutside, type SceneProps, type SceneVehicle, type ScreenEra } from './scene/sceneModel';
-import { DECADE, plantSpots } from './scene/parts/Props';
-import { P, pts, wallMatrix } from './iso';
+import { seeded, type GameState, type Product } from '../../game/engine';
+import { C, DECADE, plantSpots, FOUNDER, benchWidth, frameScene, prototypeX, sceneOf, type CameraView, type Layout, type Look, type SceneBuilding, type SceneDesk, type FactoryBox, type SceneFlow, type SceneOutside, type SceneProps, type SceneVehicle, type ScreenEra } from './scene/sceneModel';
+import { P, TH, TW, pts, wallMatrix } from './iso';
 import { PreviewArt } from './Preview';
 import { faceColors, protoVolumes } from './protoVolumes';
 
@@ -133,6 +132,7 @@ function Desk({ desk, working, screens }: { desk: SceneDesk; working: boolean; s
   const glow = screens === 'vert' ? (working ? '#7dff9a' : '#2f6b3a') : working ? '#ffd23f' : '#8fd3ff';
   return (
     <>
+      <ellipse cx={P(x + .85, y + .8)[0]} cy={P(x + .85, y + .8)[1]} rx={43} ry={23} fill="#372717" opacity={0.14} />
       <Box x={x} y={y} w={0.12} d={1.6} h={30} top={top[2]} left={top[2]} right={top[1]} />
       <Box x={x} y={y} w={0.95} d={1.6} h={4} z={30} top={top[0]} left={top[1]} right={top[2]} />
       <Box x={x + 0.83} y={y} w={0.12} d={0.12} h={30} top={top[2]} left={top[2]} right={top[1]} />
@@ -374,7 +374,7 @@ export interface Bubble {
   delay: number;
 }
 
-export function Garage({ world, bubbles, working, speed, onOpen }: { world: GameState; bubbles: Bubble[]; working: boolean; speed: number; onOpen(t: GarageTarget): void }) {
+export function Garage({ world, bubbles, working, speed, onOpen, focus = 'all' }: { world: GameState; focus?: CameraView; bubbles: Bubble[]; working: boolean; speed: number; onOpen(t: GarageTarget): void }) {
   const m = sceneOf(world);
   const L = m.layout;
   const ROOM = L;
@@ -385,7 +385,7 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
       fn();
     }
   };
-  const devs = devProducts(world);
+  const width = benchWidth(L);
   const deal = m.folder;
   const promo = m.promo;
   const desc = m.desc;
@@ -400,15 +400,8 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
   };
   // Cadrage sur la pièce et l'extérieur proche (lot 20), comme la 3D : coins projetés du terrain utile.
   const V = m.view;
-  const vx0 = Math.max(V.x0, -1.5);
-  // Lot 24 : avec une usine séparée (derrière à droite), le cadre va jusqu'à elle.
-  const vy0 = m.factory ? V.y0 : Math.max(V.y0, -1.5);
-  const vx1 = m.factory ? V.x1 : Math.min(V.x1, ROOM.w + 3);
-  const top = Math.max(ROOM.h, V.h);
-  const corners = [P(vx0, vy0), P(vx1, vy0), P(vx0, V.y1), P(vx1, V.y1), P(vx0, vy0, top), P(vx1, vy0, top), P(vx0, V.y1, top)];
-  const xs = corners.map((c) => c[0]);
-  const ys = corners.map((c) => c[1]);
-  const vb = `${Math.min(...xs) - 20} ${Math.min(...ys) - 20} ${Math.max(...xs) - Math.min(...xs) + 40} ${Math.max(...ys) - Math.min(...ys) + 40}`;
+  const frame = frameScene(L, V, focus);
+  const vb = `${frame.left * TW - 16} ${frame.back * TH - frame.h - 16} ${(frame.right - frame.left) * TW + 32} ${(frame.front - frame.back) * TH + frame.h + 32}`;
 
   return (
     <svg className={`garage g-loc-${world.location}${working ? ' is-working' : ''}`} viewBox={vb} role="group" aria-label={desc} style={{ ['--g-speed' as string]: String(speed) }}>
@@ -525,15 +518,23 @@ export function Garage({ world, bubbles, working, speed, onOpen }: { world: Game
 
       {/* établi et prototypes */}
       <g role="button" tabIndex={0} aria-label={m.labels.bench} className="g-hit" onClick={() => onOpen('bench')} onKeyDown={key(() => onOpen('bench'))}>
-        <Box x={bx} y={by} w={1.6} d={1.1} h={4} z={30} top={C.woodTop} left={C.wood} right={C.woodSide} />
+        <polygon points={pts(P(bx, by), P(bx + width, by), P(bx + width, by + 1.1), P(bx, by + 1.1))} fill="#372717" opacity={.16} />
+        <Box x={bx} y={by} w={width} d={1.1} h={4} z={30} top={C.woodTop} left={C.wood} right={C.woodSide} />
         <Box x={bx + 0.05} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
-        <Box x={bx + 1.45} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
-        <Box x={bx + 1.45} y={by + 0.05} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
-        {devs.length < 2 && <Box x={bx + 0.15} y={by + 0.15} w={0.35} d={0.25} h={6} z={34} top="#9aa1a9" left="#7d848c" right="#656b72" />}
-        {devs.slice(0, 2).map((p, i) => (
-          <Prototype key={p.id} p={p} bx={bx + (devs.length > 1 ? 0.45 + i * 0.7 : 0.9)} by={by + 0.55} />
+        <Box x={bx + width - 0.15} y={by + 0.95} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
+        <Box x={bx + width - 0.15} y={by + 0.05} w={0.1} d={0.1} h={30} top={C.woodSide} left={C.woodSide} right={C.wood} />
+        {m.protos.length < 2 && <Box x={bx + 0.15} y={by + 0.15} w={0.35} d={0.25} h={6} z={34} top="#9aa1a9" left="#7d848c" right="#656b72" />}
+        {m.protos.map((p, i) => (
+          <Prototype key={p.id} p={p.product} bx={bx + prototypeX(width, m.protos.length, i)} by={by + 0.55} />
         ))}
       </g>
+
+      {m.shipment && (
+        <g key={`parcel-${world.week}`} className="g-shipment" aria-hidden="true">
+          <Box x={1.15} y={ROOM.d - 1.5} w={.6} d={.6} h={25} top={C.cartonTop} left={C.carton} right="#996032" />
+          <Box x={1.37} y={ROOM.d - 1.5} z={25} w={.16} d={.6} h={1} top="#fff6ce" left="#ebcf95" right="#ebcf95" />
+        </g>
+      )}
 
       {/* mégaphone : campagne ou stand payé cette semaine */}
       {promo && (

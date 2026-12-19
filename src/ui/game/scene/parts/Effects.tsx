@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group, Mesh, Sprite } from 'three';
 import { WEEK_MS } from '../../../../content/hardware';
 import type { Bubble } from '../../Garage';
+import { Block } from './Block';
 import { PX } from '../iso3d';
 import { badgeTexture } from './labelTexture';
 
@@ -113,6 +114,25 @@ export function Megaphone({ x, y, calm }: { x: number; y: number; calm: boolean 
         <boxGeometry args={[0.1, 0.08, 0.08]} />
         <meshStandardMaterial color="#2b2a33" />
       </mesh>
+    </group>
+  );
+}
+
+/** Premier colis du produit, porté vers la sortie une seule fois. */
+export function Shipment({ depth, speed }: { depth: number; speed: number }) {
+  const parcel = useRef<Group>(null);
+  const elapsed = useRef(0);
+  useFrame((_, dt) => {
+    if (!parcel.current) return;
+    elapsed.current += Math.min(dt, .1);
+    const t = Math.min(1, elapsed.current * speed * 1000 / WEEK_MS);
+    parcel.current.visible = t < .95;
+    parcel.current.position.set(1.15, .16 * Math.sin(Math.PI * t), depth - 1.5 + t * 1.8);
+  });
+  return (
+    <group ref={parcel} position={[1.15, 0, depth - 1.5]}>
+      <Block x={0} y={0} w={.6} d={.6} h={25} color="#c98e4c" />
+      <Block x={.22} y={0} z={25} w={.16} d={.6} h={1} color="#fff6ce" />
     </group>
   );
 }

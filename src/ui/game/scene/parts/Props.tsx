@@ -1,21 +1,7 @@
 /** Décor d'époque (lot 19) : plantes, distributeur d'eau et affiche de la décennie. */
 import { PX } from '../iso3d';
-import type { Layout, SceneProps } from '../sceneModel';
+import { DECADE, plantSpots, type Layout, type SceneProps } from '../sceneModel';
 import { Block } from './Block';
-
-/** Couleurs de l'affiche murale par décennie (fond, motif). */
-export const DECADE: Record<SceneProps['poster'], [string, string]> = {
-  d70: ['#e07b39', '#f2c230'],
-  d80: ['#d45a91', '#2f8fd0'],
-  d90: ['#4f9d69', '#7a5bd1'],
-  d00: ['#c9cdd2', '#2f6fb3'],
-  d10: ['#fdf6e3', '#3aa676'],
-};
-
-/** Places des plantes : le long du bord avant, à gauche (loin du quai et de l'établi). */
-export function plantSpots(L: Layout, n: number): [number, number][] {
-  return Array.from({ length: n }, (_, i) => [1.2 + i * 0.8, L.d - 0.55]);
-}
 
 export function Props({ L, props }: { L: Layout; props: SceneProps }) {
   const [bg, fg] = DECADE[props.poster];

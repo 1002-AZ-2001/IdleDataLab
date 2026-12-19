@@ -19,15 +19,17 @@ import { Props } from './parts/Props';
 import { AssemblyLine } from './parts/AssemblyLine';
 import { Bench } from './parts/Bench';
 import { Desk } from './parts/Desk';
-import { Bubbles, Coin, Confetti, Megaphone } from './parts/Effects';
+import { Bubbles, Coin, Confetti, Megaphone, Shipment } from './parts/Effects';
 import { PosterFace } from './parts/PosterFace';
 import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
-import { sceneOf, viewKey, type Layout, type ScenePoster, type SceneView } from './sceneModel';
+import { benchWidth, frameScene, prototypeX, sceneOf, viewKey, type CameraView, type Layout, type ScenePoster, type SceneView } from './sceneModel';
 
 export interface Scene3DProps {
   world: GameState;
+  focus: CameraView;
+  calm: boolean;
   bubbles: Bubble[];
   working: boolean;
   /** Le temps avance (sinon : pause, fenêtre ouverte ou onglet caché). */
@@ -51,54 +53,36 @@ function PosterArtSource({ p, onArt }: { p: ScenePoster; onArt(id: string, art: 
   ) : null;
 }
 
-/** `prefers-reduced-motion` : pas de confettis ni de pièces, bulles fixes. */
-function useCalm(): boolean {
-  const q = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [calm, setCalm] = useState(q);
-  useEffect(() => {
-    const m = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!m) return;
-    const on = () => setCalm(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return calm;
-}
-
 /** Direction de la caméra : vue isométrique du coin avant (+x, +y), comme la 2D. */
 const DIR = new Vector3(1, 0.82, 1).normalize();
 const BASE_AZIMUTH = Math.atan2(DIR.x, DIR.z);
 const POLAR = Math.acos(DIR.y);
 
-function Rig({ L, V, controls }: { L: Layout; V: SceneView; controls: RefObject<OrbitControlsImpl | null> }) {
+function Rig({ L, V, focus, controls }: { focus: CameraView; L: Layout; V: SceneView; controls: RefObject<OrbitControlsImpl | null> }) {
   const { camera, size } = useThree();
   // `V` est recréé à chaque semaine : on ne recadre que si ses bornes changent, sinon la vue choisie par le joueur serait perdue.
   const key = viewKey(V);
-  const [base, setBase] = useState(40);
   useLayoutEffect(() => {
-    // Cadrage sur la pièce, avec un peu d'extérieur (lot 20) : centre décalé vers l'avant, zoom selon les bornes utiles.
-    // Lot 24 : avec une usine séparée, le cadre va jusqu'à elle et à son camion.
-    const right = L.factory ? V.x1 : Math.min(V.x1, L.w + 3);
-    const back = L.factory ? V.y0 : Math.max(V.y0, -1.5);
-    const cx = (Math.max(V.x0, -1.5) + right) / 2;
-    const cy = (back + V.y1) / 2;
-    const span = right - Math.max(V.x0, -1.5) + (V.y1 - back);
-    // Les bâtiments derrière les murs peuvent dépasser : on monte un peu le centre et on garde leur sommet dans le cadre.
-    const top = Math.max(L.h, V.h);
-    const center = new Vector3(cx, top * PX * 0.38, cy);
+    const frame = frameScene(L, V, focus);
+    const across = (frame.left + frame.right) / 2;
+    const depth = (frame.back + frame.front) / 2;
+    const center = new Vector3((depth + across) / 2, frame.h * PX * .47, (depth - across) / 2);
     camera.position.copy(center).addScaledVector(DIR, 40);
-    const zoom = Math.min(size.width / (span * 0.82), size.height / (span * 0.47 + top * PX * 0.9));
+    const width = (frame.right - frame.left) / Math.SQRT2;
+    const height = (frame.front - frame.back) * DIR.y / Math.SQRT2 + frame.h * PX * Math.sin(POLAR);
+    const zoom = Math.min(size.width / (width + 1), size.height / (height + 1.2));
     camera.zoom = zoom;
     camera.lookAt(center);
     camera.updateProjectionMatrix();
-    setBase(zoom);
     const c = controls.current;
     if (c) {
+      c.minZoom = zoom * 0.8;
+      c.maxZoom = zoom * 1.6;
       c.target.copy(center);
       c.update();
       c.saveState();
     }
-  }, [L, key, size.width, size.height, camera, controls]);
+  }, [L, key, focus, size.width, size.height, camera, controls]);
   return (
     <OrbitControls
       ref={controls}
@@ -110,14 +94,12 @@ function Rig({ L, V, controls }: { L: Layout; V: SceneView; controls: RefObject<
       maxPolarAngle={POLAR}
       minAzimuthAngle={BASE_AZIMUTH - Math.PI / 4}
       maxAzimuthAngle={BASE_AZIMUTH + Math.PI / 4}
-      minZoom={base * 0.8}
-      maxZoom={base * 1.6}
     />
   );
 }
 
-export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost }: Scene3DProps) {
-  const calm = useCalm();
+export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, focus, calm }: Scene3DProps) {
+  useEffect(() => () => { document.body.style.cursor = ''; }, []);
   const m = sceneOf(world);
   const L = m.layout;
   const controls = useRef<OrbitControlsImpl | null>(null);
@@ -125,6 +107,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const [arts, setArts] = useState<Record<string, string>>({});
   const onArt = (id: string, art: string) => setArts((a) => (a[id] === art ? a : { ...a, [id]: art }));
   const [bx, by] = L.bench;
+  const width = benchWidth(L);
   const hit = (t: GarageTarget) => ({
     onClick: (e: { stopPropagation(): void }) => {
       e.stopPropagation();
@@ -142,14 +125,14 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   });
   const founder = m.desks.find((d) => d.founder)!;
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
-  const lively = m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
+  const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length });
+  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length });
   return (
     <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={m.desc}>
       <Canvas
         orthographic
-        shadows
+        shadows="percentage"
         dpr={[1, 2]}
         frameloop={animate ? 'always' : 'demand'}
         camera={{ position: [20, 20, 20], zoom: 40, near: -100, far: 200 }}
@@ -160,7 +143,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <hemisphereLight args={['#fff6e6', '#c9b79c', 0.45]} />
         <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
-        <Rig L={L} V={m.view} controls={controls} />
+        <Rig L={L} V={m.view} focus={focus} controls={controls} />
         <Outside L={L} o={m.outside} />
         <Room L={L} />
         {m.factory && m.flow && (
@@ -179,14 +162,15 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           <Desk desk={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
         </group>
         <group {...hit('bench')}>
-          <Bench x={bx} y={by} empty={m.protos.length < 2} hover={hover === 'bench'} />
+          <Bench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
           {m.protos.map((p, i) => (
-            <Prototype key={p.id} p={p} bx={bx + (m.protos.length > 1 ? 0.45 + i * 0.7 : 0.9)} by={by + 0.55} />
+            <Prototype key={p.id} p={p} bx={bx + prototypeX(width, m.protos.length, i)} by={by + 0.55} />
           ))}
         </group>
         <group {...hit('wall')}>
           <PosterWall posters={m.posters} line={L.line} hover={hover === 'wall'} face={(_, p) => <PosterFace art={arts[p.id]} score={p.score} />} />
         </group>
+        {running && !calm && m.shipment && <Shipment key={world.week} depth={L.d} speed={speed} />}
         {m.promo && <Megaphone x={bx + 0.25} y={by + 0.25} calm={calm} />}
         {running && !calm &&
           m.posters.map((p, i) => {

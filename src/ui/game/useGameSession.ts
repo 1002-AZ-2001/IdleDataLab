@@ -5,11 +5,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createGame, type GameState, type Result } from '../../game/engine';
-import { makeSave, parseImport, validateSave } from '../../game/save';
+import { canCheckpoint, makeSave, parseImport, validateSave, type GameSave } from '../../game/save';
 import { openDb, readKey, writeKey } from '../../storage/idb';
 import { electWriter } from '../../storage/writerLock';
 
 export const GAME_KEY = 'hardware-v1';
+export const BACKUP_KEY = GAME_KEY + '-backup';
+const CHECKPOINT_WEEKS = 4;
 const LOCK = 'idledatalab-hardware-writer';
 const CHANNEL = 'idledatalab-hardware';
 
@@ -17,6 +19,8 @@ export type Role = 'loading' | 'writer' | 'reader';
 
 export interface GameSession {
   role: Role;
+  recovery: { reason: string; raw?: unknown; backup?: GameSave } | null;
+  recover(choice: 'backup' | 'new'): Promise<void>;
   world: GameState;
   notice: { kind: 'error' | 'info'; text: string } | null;
   persistence: 'ok' | 'unavailable';
@@ -46,6 +50,9 @@ export function useGameSession(): GameSession {
   const [world, setWorld] = useState<GameState>(createGame);
   const [notice, setNotice] = useState<GameSession['notice']>(null);
   const [persistence, setPersistence] = useState<'ok' | 'unavailable'>('ok');
+  const [recovery, setRecovery] = useState<GameSession['recovery']>(null);
+  const blocked = useRef(false);
+  const checkpoint = useRef<number | null>(null);
   const worldRef = useRef(world);
   const roleRef = useRef<Role>('loading');
   const dbRef = useRef<IDBDatabase | null>(null);
@@ -56,11 +63,21 @@ export function useGameSession(): GameSession {
     setWorld(w);
   }, []);
 
-  const persist = useCallback(async (): Promise<boolean> => {
+  const persist = useCallback(async (beforeReplacement?: GameState): Promise<boolean> => {
+    if (blocked.current) return false;
     if (roleRef.current !== 'writer') return roleRef.current === 'reader';
     if (!dbRef.current) return false;
+    const save = makeSave(worldRef.current, Date.now());
     try {
-      await writeKey(dbRef.current, GAME_KEY, makeSave(worldRef.current, Date.now()));
+      // Un point de reprise vérifié au démarrage, chaque mois et avant un remplacement.
+      // Les autres décisions conservent l’écriture immédiate sans cloner toute la partie deux fois.
+      const last = checkpoint.current;
+      const snapshot = beforeReplacement ? makeSave(beforeReplacement, save.savedAt) : save;
+      const due = !!beforeReplacement || last === null || Math.abs(save.world.week - last) >= CHECKPOINT_WEEKS;
+      const backup = due && canCheckpoint(snapshot.world) ? { key: BACKUP_KEY, value: snapshot } : undefined;
+      await writeKey(dbRef.current, GAME_KEY, save, backup);
+      if (backup) checkpoint.current = save.world.week;
+      setPersistence('ok');
       channelRef.current?.postMessage({ type: 'saved' });
       return true;
     } catch {
@@ -69,65 +86,108 @@ export function useGameSession(): GameSession {
     }
   }, []);
 
-  const load = useCallback(async () => {
-    const db = dbRef.current;
-    if (!db) return;
-    const raw = await readKey(db, GAME_KEY);
-    if (raw === undefined) return;
-    const v = validateSave(raw);
-    if (!v.ok) {
-      setNotice({ kind: 'error', text: `Sauvegarde illisible (${v.error}). Une nouvelle partie a démarré.` });
-      return;
-    }
-    setBoth(v.save.world);
-  }, [setBoth]);
-
   useEffect(() => {
     let election: { release(): void } | null = null;
     let disposed = false;
+    let generation = 0;
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null;
     channelRef.current = channel;
+
+    async function load(next: 'reader' | 'writer') {
+      const db = dbRef.current;
+      if (!db || disposed) return;
+      const ticket = ++generation;
+      // Bloquer aussi les commandes en vol pendant un changement de rédacteur.
+      roleRef.current = 'loading';
+      let raw: unknown;
+      let error: string | null = null;
+      let state: GameState | null = null;
+      try {
+        raw = await readKey(db, GAME_KEY);
+        if (raw === undefined) {
+          // Un premier démarrage n’a aucune des deux clés. Une clé principale
+          // disparue isolément ne doit pas faire perdre la copie de secours.
+          if (await readKey(db, BACKUP_KEY) === undefined) state = createGame();
+          else error = 'La sauvegarde principale est introuvable.';
+        } else {
+          const v = validateSave(raw);
+          if (v.ok) state = v.save.world;
+          else error = v.error;
+        }
+      } catch {
+        error = 'Impossible de lire la base locale.';
+      }
+      let backup: GameSave | undefined;
+      if (error) {
+        try {
+          const v = validateSave(await readKey(db, BACKUP_KEY));
+          if (v.ok) backup = v.save;
+        } catch { /* La lecture principale reste protégée. */ }
+      }
+      if (disposed || generation !== ticket) return;
+      blocked.current = !!error;
+      setRecovery(error ? { reason: error, raw, backup } : null);
+      if (state) setBoth(state);
+      roleRef.current = next;
+      setRole(next);
+      if (state && next === 'writer') {
+        checkpoint.current = null;
+        await persist();
+      }
+    }
+
+    let reader = false;
     channel?.addEventListener('message', (ev: MessageEvent) => {
-      if (ev.data?.type === 'saved' && roleRef.current === 'reader') void load();
+      if (ev.data?.type === 'saved' && reader) void load('reader');
     });
     (async () => {
       try {
-        dbRef.current = await openDb();
+        const db = await openDb();
+        if (disposed) { db.close(); return; }
+        dbRef.current = db;
       } catch {
+        if (disposed) return;
         setPersistence('unavailable');
-      }
-      if (disposed) return;
-      if (!dbRef.current) {
         roleRef.current = 'writer';
         setRole('writer');
         return;
       }
       election = electWriter(
-        () => {
-          void (async () => {
-            await load();
-            roleRef.current = 'writer';
-            setRole('writer');
-            await persist();
-          })();
-        },
-        () => {
-          roleRef.current = 'reader';
-          setRole('reader');
-          void load();
-        },
+        () => { reader = false; void load('writer'); },
+        () => { reader = true; void load('reader'); },
         LOCK,
       );
     })();
     return () => {
       disposed = true;
+      roleRef.current = 'loading';
       election?.release();
       channel?.close();
       dbRef.current?.close();
+      dbRef.current = null;
     };
-  }, [load, persist]);
+  }, [persist, setBoth]);
+
+  const restore = async (world: GameState) => {
+    const db = dbRef.current;
+    if (!blocked.current || !db || roleRef.current !== 'writer') return;
+    try {
+      // Ne jamais écraser le dernier secours pendant la récupération.
+      await writeKey(db, GAME_KEY, makeSave(world, Date.now()));
+      if (roleRef.current !== 'writer') return;
+      checkpoint.current = world.week;
+      blocked.current = false;
+      setBoth(world);
+      setRecovery(null);
+      setNotice({ kind: 'info', text: recovery?.backup ? 'Partie enregistrée. La copie de secours est conservée.' : 'Partie enregistrée.' });
+      channelRef.current?.postMessage({ type: 'saved' });
+    } catch {
+      setNotice({ kind: 'error', text: 'Écriture impossible. Les données d’origine sont conservées.' });
+    }
+  };
 
   const guard = useCallback(() => {
+    if (blocked.current) return false;
     if (roleRef.current !== 'writer') {
       setNotice({ kind: 'info', text: 'Cet onglet est en lecture seule : la partie est ouverte ailleurs.' });
       return false;
@@ -154,6 +214,12 @@ export function useGameSession(): GameSession {
 
   return {
     role,
+    recovery,
+    recover: async (choice) => {
+      if (!recovery) return;
+      const world = choice === 'new' ? createGame() : recovery.backup?.world;
+      if (world) await restore(world);
+    },
     world,
     notice,
     persistence,
@@ -162,21 +228,34 @@ export function useGameSession(): GameSession {
     dismissNotice: () => setNotice(null),
     newGame: (name?: string) => {
       if (!guard()) return;
+      const previous = worldRef.current;
       setBoth(createGame(name));
       setNotice({ kind: 'info', text: 'Nouvelle partie : retour au garage, semaine 1.' });
-      void persist();
+      void persist(previous);
     },
-    exportSave: () => downloadJson(makeSave(worldRef.current, Date.now()), 'idledatalab-partie'),
+    exportSave: () => recovery
+      ? downloadJson(recovery.raw, 'idledatalab-original')
+      : downloadJson(makeSave(worldRef.current, Date.now()), 'idledatalab-partie'),
     importSave: async (file: File) => {
-      if (!guard()) return;
-      const v = parseImport(await file.text());
-      if (!v.ok) {
-        setNotice({ kind: 'error', text: `Import refusé : ${v.error}. Ta partie actuelle est conservée.` });
+      if (roleRef.current !== 'writer') return;
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        setNotice({ kind: 'error', text: 'Lecture du fichier impossible. Ta partie est conservée.' });
         return;
       }
+      if (roleRef.current !== 'writer') return;
+      const v = parseImport(text);
+      if (!v.ok) {
+        setNotice({ kind: 'error', text: `Import refusé. ${v.error}. Ta partie actuelle est conservée.` });
+        return;
+      }
+      if (blocked.current) return restore(v.save.world);
+      const previous = worldRef.current;
       setBoth(v.save.world);
-      setNotice({ kind: 'info', text: 'Partie importée.' });
-      await persist();
+      const saved = await persist(previous);
+      setNotice(saved ? { kind: 'info', text: 'Partie importée.' } : { kind: 'error', text: 'Partie importée en mémoire uniquement. Exporte-la avant de fermer.' });
     },
     flush: persist,
   };

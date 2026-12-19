@@ -1,7 +1,7 @@
 /** Extérieur (lot 20) : terrain, parking, drapeaux des filiales, bâtiments et kiosque. */
 import { PX } from '../iso3d';
 import type { Layout, SceneBuilding, SceneOutside, SceneVehicle } from '../sceneModel';
-import { Block } from './Block';
+import { Block, BlockBatch } from './Block';
 
 const GLASS = '#bfe3f2';
 
@@ -122,14 +122,15 @@ export function Outside({ L, o }: { L: Layout; o: SceneOutside }) {
             <planeGeometry args={[0.04, c.d + 0.2]} />
             <meshBasicMaterial color="#f5f1e8" />
           </mesh>
-          <Block x={c.x} y={c.y} z={4} w={c.w} d={c.d} h={16} color={c.color} />
-          <Block x={c.x + 0.08} y={c.y + 0.35} z={20} w={c.w - 0.16} d={c.d - 0.75} h={12} color={GLASS} />
-          <Block x={c.x - 0.04} y={c.y + 0.2} w={0.08} d={0.3} h={8} color="#2b2a33" />
-          <Block x={c.x + c.w - 0.04} y={c.y + 0.2} w={0.08} d={0.3} h={8} color="#2b2a33" />
-          <Block x={c.x - 0.04} y={c.y + c.d - 0.5} w={0.08} d={0.3} h={8} color="#2b2a33" />
-          <Block x={c.x + c.w - 0.04} y={c.y + c.d - 0.5} w={0.08} d={0.3} h={8} color="#2b2a33" />
         </group>
       ))}
+      <BlockBatch boxes={o.cars.flatMap(c => [
+        { x: c.x, y: c.y, z: 4, w: c.w, d: c.d, h: 16, color: c.color },
+        { x: c.x + .08, y: c.y + .35, z: 20, w: c.w - .16, d: c.d - .75, h: 12, color: GLASS },
+        ...[c.x - .04, c.x + c.w - .04].flatMap(x => [c.y + .2, c.y + c.d - .5].map(y => (
+          { x, y, w: .08, d: .3, h: 8, color: '#2b2a33' }
+        ))),
+      ])} />
       {/* drapeaux des filiales */}
       {o.flags.map((f) => (
         <group key={f.company}>

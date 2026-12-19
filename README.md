@@ -8,6 +8,8 @@ Tu démarres seul dans un garage en 1970, avec 1,5 M€. Le loyer et ton salaire
 
 **La scène** : le garage, puis l'atelier, l'usine et le campus, s'affichent en 3D low-poly. Fais glisser la souris ou le doigt pour tourner la pièce (jusqu'à 45° de chaque côté), et utilise la molette ou le pincement pour zoomer. Clique sur le bureau, l'établi ou le mur des produits, ou atteins-les au clavier (Tab, puis Entrée). Si ton système n'affiche pas la 3D, ou si tu décoches « Scène en 3D » dans **Partie**, la scène reste en 2D, avec les mêmes informations. Chaque employé a son poste : établi électronique pour les ingénieurs plutôt Technique, table à dessin pour ceux plutôt Design, paillasse de labo pour les chercheurs. Le décor suit l'époque : écrans verts, puis cathodiques couleur, puis plats dès 2004, et téléphone, affiche et plantes changent aussi. À l'usine et au campus, la fabrication a son propre bâtiment, derrière à droite des bureaux. Elle se lit de gauche à droite : réception des composants, chaîne, banc de test, emballage, puis quai. Devant l'usine, les routes d'export ouvertes se voient : semi-remorque, conteneurs, avion-cargo. Un camion attend au quai quand tes produits se vendent, et le nombre de cartons suit les ventes de la semaine. Autour de la pièce, l'extérieur grandit avec l'entreprise : une voiture par membre de l'équipe sur le parking, un drapeau par filiale dans la cour, un kiosque pour le réseau de boutiques. Derrière les murs apparaissent les annexes (bureau d'études, laboratoire R&D, centre de design), le musée et la tour du siège, puis au campus les bureaux et la cafétéria. Avec l'usine automatisée, la chaîne a deux bras robotisés de plus.
 
+À l’usine et au campus, choisis **Ensemble**, **Bureaux** ou **Usine** pour recadrer la scène. L’établi du campus accueille jusqu’à trois prototypes. Les lignes de projet indiquent la progression et la prochaine décision. Le **Journal** regroupe les nouvelles du marché, les annonces des concurrents et les jalons. Les décisions qui demandent ton intervention continuent d’arrêter le temps.
+
 Chaque produit suit les mêmes étapes :
 
 1. **Nouveau produit** : choisis une architecture dans l'onglet de sa catégorie (Calculatrice au départ ; les autres arrivent avec la chronologie, voir plus bas), une clientèle (Bureau, Joueurs, Créateurs, Entreprises) et un nom. L'affinité entre l'architecture et la clientèle (« +++ » à « − ») reste un « ? » tant que tu n'as rien sorti pour ce couple.
@@ -107,7 +109,7 @@ Les composants suivent les grandes étapes réelles, sous des noms parodiques : 
 | Bannières web | 1995 | +20 |
 | Réseaux sociaux | 2007 | +30 |
 
-La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie avec 100 de hype). Un produit attendu (hype 40 ou plus) mais noté sous 6 déçoit : il fait perdre 1 000 fans par point de hype.
+La hype augmente la demande pendant les neuf premières semaines. À 100 de hype, la demande est triplée à la sortie. La courbe de Marketing indique le bonus de chaque semaine. Un produit attendu (hype 40 ou plus) mais noté sous 6 déçoit : il fait perdre 1 000 fans par point de hype.
 
 **Les salons** sont annoncés 4 semaines avant : CEX chaque janvier, COMDIX chaque novembre de 1979 à 2003, E4 chaque juin de 1995 à 2021. Un stand (petit au garage, moyen à l'atelier, grand à l'usine) donne de la hype aux produits en cours et des fans.
 
@@ -115,7 +117,7 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 
 **Les gammes** : à la création d'un produit, choisis une nouvelle gamme ou une gamme existante de la même architecture (le nom « Atlas 2 » est proposé). La réputation d'une gamme est la moyenne pondérée des notes de ses 3 derniers produits sortis (poids 3, 2, 1). Elle change les ventes de 5 % par point au-dessus ou au-dessous de 6 (entre −20 % et +20 %). À partir de 7, elle donne aussi de la hype de départ (jusqu'à +15). Un produit mal noté abîme la gamme.
 
-**Les générations** (bureau, onglet Statistiques) : chaque produit sorti a un bouton « Successeur » qui prépare sa suite (même gamme, nom numéroté, composants et esthétique repris). Un produit en vente peut être soldé (−20 %, puis −40 % : plus de ventes, moins de marge) ou retiré du catalogue. Quand un successeur de la même gamme, au moins aussi bien noté, sort, l'ancien modèle vend 40 % de moins.
+**Les générations** (bureau, onglet Statistiques) : chaque produit sorti a un bouton « Créer un successeur » qui prépare sa suite (même gamme, nom numéroté, composants et esthétique repris). Un produit en vente peut être soldé (−20 %, puis −40 % : plus de ventes, moins de marge) ou retiré du catalogue. Quand un successeur de la même gamme, au moins aussi bien noté, sort, l'ancien modèle vend 40 % de moins.
 
 **Les événements du marché** : l'histoire de l'informatique se fait sentir. De grands événements réels arrivent à leur date : essor du micro-ordinateur (1977), krach du jeu vidéo (1983), pénurie de mémoire (1988), bulle Internet (2001), crise financière (2009), inondations qui privent le monde de disques durs (2011). Entre eux, de petits aléas tirés certaines années : un engouement ou un ralentissement sur une architecture, une pénurie sur une famille de composants. Une pénurie renchérit la fabrication de tous les produits concernés, même ceux déjà en vente. Les événements en cours sont dans l'onglet Marché (« Conjoncture »). Enfin, un produit peut cacher un défaut, découvert quelques semaines après sa sortie : « Rappeler » coûte la moitié de la fabrication des unités déjà vendues, « Ignorer » ne coûte rien mais peut tourner au scandale (fans −15 %, ventes divisées par deux). Plus la note est basse, plus le risque est grand.
 
@@ -134,6 +136,10 @@ La hype augmente les ventes des 6 premières semaines (jusqu'à ×2 à la sortie
 | Musée de l'informatique | usine, dès 1990 | 600 M€ | fans +30 % à chaque sortie |
 
 Un investissement peut être arrêté : le bonus et l'entretien s'arrêtent, le prix n'est pas remboursé.
+
+Dans **Statistiques**, les recettes des 48 dernières semaines sont ventilées entre produits, brevets, contrats, filiales et jalons. Le bénéfice de chaque produit déduit la fabrication, le développement, les modules, les campagnes et les rappels. Le catalogue affiche les produits en vente et dix retraits par page. Recherche un modèle, une gamme ou une année de sortie, puis déplie son historique pour voir les ventes semaine par semaine.
+
+Dans **Carrière**, suis ta trésorerie et ton nombre de fans par rapport aux seuils du campus. Le défi facultatif « Nouveaux publics » consiste à obtenir au moins 7/10 auprès de trois clientèles différentes. Les contrats que ton équipe peut honorer sont estimés à partir de ses capacités actuelles. L’offre conseillée est la plus rapide parmi celles dont le délai paraît suffisant.
 
 **Le produit dans la pièce** : le prototype posé sur l'établi a la forme du produit (calculatrice à plat, console et manette, baie, portable ouvert, téléphone debout…), à sa couleur et avec sa finition. Les affiches des trois derniers produits sortis, sur le mur, montrent leur dessin et leur note.
 
@@ -169,7 +175,9 @@ npm run preview
 
 `npm run build` produit le site statique dans `dist/`. `npm run preview` sert ce build sur http://localhost:8080 pour vérification.
 
-Le garage est dessiné en SVG : pas besoin de WebGL ni de carte graphique. Avec « réduire les animations » activé dans le système, les bulles et animations sont coupées.
+Le garage dispose d’une vue 2D en SVG qui fonctionne sans WebGL. Le premier colis d’un produit apparaît à sa première vente. Coche **Réduire les animations en 2D et en 3D** dans **Partie** pour limiter les mouvements. La préférence de ton système est également prise en compte.
+
+Pour comparer trois stratégies de 1970 à fin 2020, lance `node scripts/simulate-careers.mjs` depuis la racine du dépôt. Le script vérifie et recharge chaque fin d’année en mémoire sans toucher à tes parties.
 
 ## Héberger avec Docker
 
@@ -273,9 +281,10 @@ Pour construire toi-même : `npx tauri build --bundles nsis` sous Windows, `npx 
 
 Les parties sont conservées **dans le navigateur** (IndexedDB, clé `hardware-v1`), ou dans le profil de l'application de bureau. Elles ne sont jamais envoyées au serveur.
 
-- Sauvegarde après chaque semaine et chaque décision : la partie reprend à la même semaine.
+- Chaque décision et chaque semaine sont enregistrées immédiatement. Une copie de secours locale vérifiée (`hardware-v1-backup`) est créée au démarrage puis toutes les quatre semaines de jeu. Avant un import ou une nouvelle partie, la partie précédente sert de copie de secours.
+- Si la sauvegarde est illisible ou incohérente, l’horloge et l’enregistrement automatique restent suspendus. Exporte les données d’origine si elles sont lisibles. Tu peux réessayer, restaurer une copie valide si elle existe, importer un fichier JSON ou confirmer un nouveau départ. La copie de secours se trouve dans le même navigateur. Exporte aussi un fichier avant de supprimer les données du site.
 - Un seul onglet fait avancer le temps ; les autres sont en lecture seule et prennent le relais quand le premier se ferme.
-- Export et import JSON depuis le bouton **Partie** en haut de l'écran. Un import vérifie le format, la version, chaque produit, l'unicité des semaines et des écritures, et que la trésorerie correspond au grand livre, avant toute écriture.
+- Export et import JSON depuis le bouton **Partie** en haut de l'écran. L’import vérifie le format, la version, les produits, les quantités et l’historique des ventes. Les recettes, les coûts de fabrication et la trésorerie doivent correspondre au grand livre.
 - Les sauvegardes des anciens modes (carrière idle, « Ton hébergeur ») ne sont plus lues depuis la version qui recentre le jeu sur le hardware. Elles restent dans le navigateur, sans être effacées.
 
 ## Mises à jour

@@ -37,9 +37,17 @@ export async function readKey(db: IDBDatabase, key: string): Promise<unknown> {
   return req(tx.objectStore(STORE).get(key));
 }
 
-export async function writeKey(db: IDBDatabase, key: string, value: unknown): Promise<void> {
+export async function writeKey(db: IDBDatabase, key: string, value: unknown, backup?: { key: string; value: unknown }): Promise<void> {
   const tx = db.transaction(STORE, 'readwrite');
-  tx.objectStore(STORE).put(structuredClone(value), key);
+  // put prend déjà une copie structurée, synchrone. Les deux écritures sont atomiques.
+  const store = tx.objectStore(STORE);
+  try {
+    if (backup) store.put(backup.value, backup.key);
+    store.put(value, key);
+  } catch (error) {
+    tx.abort();
+    throw error;
+  }
   await new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);

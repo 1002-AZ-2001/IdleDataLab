@@ -199,11 +199,11 @@ export interface ShowBooking {
 }
 
 export interface LedgerEntry {
-  id: string;
-  week: number;
-  amount: number;
-  kind: 'dev' | 'vente' | 'fabrication' | 'charges' | 'investissement';
-  label: string;
+  readonly id: string;
+  readonly week: number;
+  readonly amount: number;
+  readonly kind: 'dev' | 'vente' | 'fabrication' | 'charges' | 'investissement';
+  readonly label: string;
 }
 
 export interface InboxItem {
@@ -290,7 +290,11 @@ export type Result = { ok: true; state: GameState; message?: string } | { ok: fa
 
 const fail = (error: string): Result => ({ ok: false, error });
 const done = (state: GameState, message?: string): Result => ({ ok: true, state, message });
-const clone = (s: GameState): GameState => structuredClone(s);
+// Les écritures sont immuables après leur ajout. Chaque commande possède sa propre
+// liste et continue à copier en profondeur les objets de jeu qu’elle peut modifier.
+function clone({ ledger, ...state }: GameState): GameState {
+  return { ...structuredClone(state), ledger: ledger.slice() };
+}
 
 // ------------------------------------------------------------------ Outils
 
@@ -395,6 +399,8 @@ function getP(n: GameState, id: string): Product {
 
 // ------------------------------------------------------------------ Création
 
+export const OPENING_MESSAGE = `En ${START_YEAR}, tu ouvres ton atelier dans un garage avec ${eur(START_CASH)}. Ton premier objectif est de concevoir une calculatrice.`;
+
 export function createGame(name = 'Mon entreprise'): GameState {
   const n: GameState = {
     version: GAME_VERSION,
@@ -431,7 +437,7 @@ export function createGame(name = 'Mon entreprise'): GameState {
   };
   refreshOffers(n);
   for (let w = 1; w <= RIVAL.notice; w++) drawRivals(n, w);
-  log(n, `${START_YEAR} : tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir une calculatrice.`);
+  log(n, OPENING_MESSAGE);
   return n;
 }
 
@@ -538,12 +544,13 @@ export function fabOf(s: GameState): number {
   return locationDef(s.location).fab * (1 + bonus(s, 'fab'));
 }
 
-/** Points de recherche attendus cette semaine : développement en cours et chercheurs. */
-export function researchPerWeek(s: GameState): { dev: number; staff: number } {
+/** Points de recherche attendus cette semaine : développement en cours, contrats et chercheurs. */
+export function researchPerWeek(s: GameState): { dev: number; staff: number; contracts: number } {
   const dev = devProducts(s)
     .filter((p) => p.status === 'conception' || p.status === 'prototype' || p.status === 'finitions')
     .reduce((a, p) => a + Math.round(RESEARCH.dev[phaseIndex(p)] * (1 + bonus(s, 'rp'))), 0);
-  return { dev, staff: Math.round(s.staff.reduce((a, e) => a + e.research, 0) * RESEARCH.perStat * (1 + bonus(s, 'rp'))) };
+  const staff = Math.round(s.staff.reduce((a, e) => a + e.research, 0) * RESEARCH.perStat * (1 + bonus(s, 'rp')));
+  return { dev, contracts: activeContracts(s).length * CONTRACT.research, staff };
 }
 
 export type ResearchKind = 'arch' | 'part' | 'upgrade';
@@ -827,6 +834,8 @@ export function partsShown(s: GameState, arch: ArchId, slot: number): ComponentD
   const next = nextPartYear(s);
   const all = partsAvailable(s, arch, slot);
   const best = new Set(all.slice(-3));
+  // La décision bloque le temps. Garder les modules gratuits accessibles même sans trésorerie.
+  if (archDef(arch).software) for (const c of all) if (c.cost === 0) best.add(c);
   const waiting = new Set(researchItems(s).filter((x) => x.state === 'locked' && x.lock?.startsWith('Il faut d’abord')).map((x) => x.id));
   return slotsOf(arch)[slot].parts.filter((c) => best.has(c) || (!all.includes(c) && !waiting.has(`part:${c.id}`) && (c.year <= year || c.year === next)));
 }
@@ -853,7 +862,9 @@ function weekPoints(tot: { tech: number; design: number }, weeks: number, week: 
 
 /** Points que la phase ajoutera au produit si l'équipe et les projets en cours ne changent pas (lot 17). */
 export function phaseForecast(s: GameState, p: Product, phase: number): { tech: number; design: number } {
-  const active = devProducts(s).filter((x) => x.status === 'conception' || x.status === 'prototype' || x.status === 'finitions');
+  // Le temps reste suspendu jusqu’au dernier choix simultané. Les produits
+  // déjà notés, eux, seront mis en vente avant la reprise de l’horloge.
+  const active = devProducts(s).filter((x) => x.status !== 'review');
   const projects = active.length + activeContracts(s).length + (active.some((x) => x.id === p.id) ? 0 : 1);
   const tot = phasePoints(p, phase, eraOf(s, p), slotTechOf(s));
   const weeks = phaseWeeks(p, phase);
@@ -908,6 +919,14 @@ function reviewText(score: number, p: Product, parts: { quality: number; balance
 
 // ------------------------------------------------------------------ Commandes
 
+export function productNameError(s: GameState, rawName: string, line?: string): string | null {
+  const name = rawName.trim().toLowerCase();
+  if (!name || rawName.trim().length > 32) return 'Donne au produit un nom de 1 à 32 caractères.';
+  if (s.products.some(p => p.name.toLowerCase() === name)) return 'Un produit porte déjà ce nom.';
+  if (!line && s.products.some(p => p.line.toLowerCase() === name)) return 'Une gamme porte déjà ce nom.';
+  return null;
+}
+
 export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, rawName: string, line?: string, prev?: string): Result {
   const busy = projectLock(s);
   if (busy) return fail(busy);
@@ -922,12 +941,10 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
   if (lock) return fail(lock);
   if (!AUDIENCES.some((x) => x.id === audience)) return fail('Clientèle inconnue.');
   const name = rawName.trim();
-  if (!name || name.length > 32) return fail('Donne au produit un nom de 1 à 32 caractères.');
-  if (s.products.some((p) => p.name.toLowerCase() === name.toLowerCase())) return fail('Un produit porte déjà ce nom.');
+  const error = productNameError(s, name, line);
+  if (error) return fail(error);
   let lineName = name;
-  if (line === undefined) {
-    if (s.products.some((p) => p.line.toLowerCase() === name.toLowerCase())) return fail('Une gamme porte déjà ce nom.');
-  } else {
+  if (line !== undefined) {
     const ex = s.products.find((p) => p.line.toLowerCase() === line.trim().toLowerCase());
     if (!ex) return fail('Gamme inconnue.');
     if (ex.arch !== arch) return fail('Cette gamme est sur une autre architecture.');
@@ -1072,7 +1089,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
   const p = getP(n, pid);
   p.status = 'market';
   p.price = price;
-  p.unitCost = unitCostOf(p, fabOf(n) * (1 + bonusFor(n, 'catFab', archDef(p.arch).category)), slotCostOf(n));
+  p.unitCost = manufacturingCost(n, p);
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
   if (seeded(`flaw:${p.id}`) < flawChance(p.score ?? 1)) {
@@ -1108,7 +1125,7 @@ export function releaseProduct(s: GameState, pid: string, price: PriceId): Resul
 }
 
 /** Prix de vente effectif, solde compris (centimes). */
-export function salePrice(p: Product): number {
+export function salePrice(p: Pick<Product, 'unitPrice' | 'discount'>): number {
   return Math.round((p.unitPrice * (100 - p.discount)) / 100);
 }
 
@@ -1156,12 +1173,16 @@ export function flawChance(score: number): number {
 
 /** Somme payée pour rappeler ce produit (0 s'il n'a pas été rappelé). */
 export function recallSpent(s: GameState, p: Product): number {
-  return -s.ledger.filter((e) => e.id === `${p.id}:rappel`).reduce((a, e) => a + e.amount, 0);
+  return productExpenses(s).get(p.id)?.recall ?? 0;
+}
+
+function manufacturingCost(s: GameState, p: Product): number {
+  return unitCostOf(p, fabOf(s) * (1 + bonusFor(s, 'catFab', archDef(p.arch).category)), slotCostOf(s));
 }
 
 /** Coût unitaire affiché à la sortie : coût de base du lieu, pénuries en cours comprises. */
 export function releaseUnitCost(s: GameState, p: Product): number {
-  return Math.round(unitCostOf(p, fabOf(s) * (1 + bonusFor(s, 'catFab', archDef(p.arch).category)), slotCostOf(s)) * shortageFactor(s, p));
+  return Math.round(manufacturingCost(s, p) * shortageFactor(s, p));
 }
 
 /** Coût d'un rappel : la moitié du coût de fabrication des unités déjà vendues. */
@@ -1223,6 +1244,17 @@ function advanceFlaws(n: GameState): void {
       log(n, `Scandale : « ${p.name} », −${num(lost)} fans.`);
     }
   }
+}
+
+export function isNews(item: InboxItem): boolean {
+  return item.kind === 'rival' || item.kind === 'milestone' || item.kind === 'event';
+}
+
+/** Seules les actualités passives peuvent être lues en bloc. */
+export function readAllNews(s: GameState): Result {
+  const n = clone(s);
+  n.inbox = n.inbox.filter(item => !isNews(item));
+  return done(n);
 }
 
 export function ack(s: GameState, iid: string): Result {
@@ -1308,8 +1340,8 @@ export function fire(s: GameState, eid: string): Result {
 // ------------------------------------------------------------------ Semaine
 
 /** Demande liée au prix et à la remise : le premium bien noté se vend mieux, une remise de 20 ou 40 % fait acheter plus. */
-function priceDemand(q: Product): number {
-  const pr = PRICES.find((x) => x.id === q.price)!;
+export function priceDemand(q: Product, price = q.price): number {
+  const pr = PRICES.find((x) => x.id === price)!;
   const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
   return demand * (DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1);
 }
@@ -1380,7 +1412,7 @@ export function tick(s: GameState): Result {
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
     q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
     const base = Math.floor(q.acc + 1e-9);
-    q.acc -= base;
+    q.acc = Math.max(0, q.acc - base);
     const fan = fanBuyers(n, q, age);
     const units = base + fan;
     q.fanUnits += fan;
@@ -1429,9 +1461,9 @@ export function tick(s: GameState): Result {
 /** Fin de vie d'un produit (fin de la courbe de ventes ou retrait manuel) : statut, journal et rapport. */
 function retire(n: GameState, q: Product): void {
   q.status = 'retired';
-  const t = productTotals(q);
+  const t = productReport(q, productExpenses(n));
   log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.profit - devCostOf(n, q) - recallSpent(n, q))}`, `+${num(q.fansGained)} fans`]);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.net)}`, `+${num(q.fansGained)} fans`]);
 }
 
 /** Commentaire du premier testeur sur les emplacements clés réglés en Perf ou en Éco (lot 27). */
@@ -1652,9 +1684,11 @@ export function audienceSize(id: ArchId, audience: AudienceId): number {
   return [0.4, 0.6, 0.8, 1][archDef(id).affinity[audience]];
 }
 
-/** Effet de la hype sur une semaine de ventes : fort à la sortie, nul après `HYPE.weeks` semaines. */
+export const HYPE_WEEKS = HYPE.weeks * HYPE.length;
+
+/** Effet de la hype sur une semaine de ventes. L’âge commence à zéro. */
 export function hypeBoost(p: Pick<Product, 'hype'>, age: number): number {
-  const span = HYPE.weeks * HYPE.length;
+  const span = HYPE_WEEKS;
   if (age >= span) return 1;
   return 1 + (p.hype / 100) * HYPE.power * (1 - age / span);
 }
@@ -2340,9 +2374,45 @@ export function nextMilestone(s: GameState): { def: MilestoneDef; value: number;
 
 // ------------------------------------------------------------------ Statistiques
 
+type Expenses = { dev: number; recall: number };
+
+/** Un passage sur le grand livre pour tout le catalogue, y compris les campagnes. */
+export function productExpenses(s: GameState): Map<string, Expenses> {
+  const byProduct = new Map<string, Expenses>();
+  for (const e of s.ledger) {
+    if (e.kind !== 'dev' && e.kind !== 'charges') continue;
+    const match = /^([^:]+):(dev|modules|pub:.+|rappel)$/.exec(e.id);
+    if (!match) continue;
+    const [, id, kind] = match;
+    const costs = byProduct.get(id) ?? { dev: 0, recall: 0 };
+    if (kind === 'rappel') costs.recall -= e.amount;
+    else costs.dev -= e.amount;
+    byProduct.set(id, costs);
+  }
+  return byProduct;
+}
+
+export function productReport(p: Product, expenses: Map<string, Expenses>) {
+  const { dev, recall } = expenses.get(p.id) ?? { dev: 0, recall: 0 };
+  const totals = productTotals(p);
+  return { ...totals, dev, recall, net: totals.profit - dev - recall };
+}
+
+export function incomeSources(s: GameState, weeks = WEEKS_PER_YEAR) {
+  const result = { products: 0, patents: 0, contracts: 0, subsidiaries: 0, milestones: 0 };
+  for (const e of s.ledger) {
+    if (e.kind !== 'vente' || e.week < s.week - weeks || e.week >= s.week) continue;
+    if (e.id.startsWith('brevets:')) result.patents += e.amount;
+    else if (e.id.startsWith('filiales:')) result.subsidiaries += e.amount;
+    else if (e.id.startsWith('ms:')) result.milestones += e.amount;
+    else if (e.id.endsWith(':paie')) result.contracts += e.amount;
+    else result.products += e.amount;
+  }
+  return result;
+}
+
 export function devCostOf(s: GameState, p: Product): number {
-  const mine = (id: string) => id === `${p.id}:dev` || id === `${p.id}:modules` || id.startsWith(`${p.id}:pub:`);
-  return -s.ledger.filter((e) => e.kind === 'dev' && mine(e.id)).reduce((a, e) => a + e.amount, 0);
+  return productExpenses(s).get(p.id)?.dev ?? 0;
 }
 
 export function productTotals(p: Product): { units: number; revenue: number; cost: number; profit: number; share: number } {
@@ -2369,17 +2439,21 @@ export function marketShare(s: GameState): number {
 }
 
 /** Entrées, sorties et trésorerie de chaque semaine écoulée, d'après le grand livre. */
-export function weekLedger(s: GameState): { week: number; income: number; spend: number; cash: number }[] {
-  const out: { week: number; income: number; spend: number; cash: number }[] = [];
+export function weekLedger(s: GameState, limit = s.week): { week: number; income: number; spend: number; cash: number }[] {
+  const start = Math.max(1, s.week - limit);
+  const out = Array.from({ length: s.week - start }, (_, i) => ({ week: start + i, income: 0, spend: 0, cash: 0 }));
   let cash = START_CASH;
-  const byWeek = new Map<number, LedgerEntry[]>();
-  for (const e of s.ledger) byWeek.set(e.week, [...(byWeek.get(e.week) ?? []), e]);
-  for (let w = 1; w < s.week; w++) {
-    const es = byWeek.get(w) ?? [];
-    const income = es.filter((e) => e.amount > 0).reduce((a, e) => a + e.amount, 0);
-    const spend = es.filter((e) => e.amount < 0).reduce((a, e) => a - e.amount, 0);
-    cash += income - spend;
-    out.push({ week: w, income, spend, cash });
+  for (const e of s.ledger) {
+    if (e.week < start) cash += e.amount;
+    else if (e.week < s.week) {
+      const row = out[e.week - start];
+      if (e.amount > 0) row.income += e.amount;
+      else row.spend -= e.amount;
+    }
+  }
+  for (const row of out) {
+    cash += row.income - row.spend;
+    row.cash = cash;
   }
   return out;
 }
@@ -2401,7 +2475,7 @@ export function nextAction(s: GameState): NextAction {
   const ps = devProducts(s);
   const rel = ps.find((p) => p.status === 'review');
   if (rel) return { kind: 'release', product: rel };
-  const item = s.inbox.find((i) => i.kind !== 'review' && i.kind !== 'rival' && i.kind !== 'milestone' && i.kind !== 'event');
+  const item = s.inbox.find((i) => i.kind !== 'review' && !isNews(i));
   if (item) return { kind: 'inbox', item };
   const hw = ps.find((p) => p.status === 'needHardware');
   if (hw) return { kind: 'hardware', product: hw };

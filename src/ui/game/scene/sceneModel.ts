@@ -6,6 +6,20 @@ import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/h
 import { activeContracts, calYear, companyDef, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
 import { COMPANIES } from '../../../content/rivals';
 
+/** Couleurs de l'affiche murale par décennie (fond, motif). */
+export const DECADE: Record<SceneProps['poster'], [string, string]> = {
+  d70: ['#e07b39', '#f2c230'],
+  d80: ['#d45a91', '#2f8fd0'],
+  d90: ['#4f9d69', '#7a5bd1'],
+  d00: ['#c9cdd2', '#2f6fb3'],
+  d10: ['#fdf6e3', '#3aa676'],
+};
+
+/** Places des plantes : le long du bord avant, à gauche (loin du quai et de l'établi). */
+export function plantSpots(L: Layout, n: number): [number, number][] {
+  return Array.from({ length: n }, (_, i) => [1.2 + i * 0.8, L.d - 0.55]);
+}
+
 export interface Layout {
   w: number;
   d: number;
@@ -132,7 +146,7 @@ export const LAYOUT: Record<LocationId, Layout> = {
       [9.65, 7.6],
       [11.6, 7.6],
     ],
-    bench: [9.6, 9.5],
+    bench: [9.1, 9.5],
     line: true,
     flow: {
       line: [2, 7],
@@ -268,6 +282,34 @@ export interface SceneView {
   h: number;
 }
 
+export type CameraView = 'all' | 'office' | 'factory';
+
+/** Bornes dans les axes de projection isométrique. Les coins vides du terrain
+ * entre les deux bâtiments n’ont pas à dicter la hauteur du cadrage. */
+export function frameScene(layout: Layout, view: SceneView, focus: CameraView) {
+  const factory = layout.factory;
+  if (factory && focus === 'factory') {
+    const { x, y, d, h } = factory;
+    return { left: x - y - d - 1, right: view.x1 - y, back: x + y - 1, front: view.x1 + y + d + 1, h };
+  }
+  if (factory && focus === 'office') {
+    return { left: -layout.d - 1, right: layout.w + 1, back: -1, front: layout.w + layout.d + 1, h: layout.h };
+  }
+  return {
+    left: view.x0 - view.y1, right: view.x1 - view.y0,
+    back: -3.4, front: Math.max(layout.w + 3 + view.y1, factory ? view.x1 + factory.y + factory.d + 2 : 0),
+    h: view.h,
+  };
+}
+
+export function benchWidth(layout: Layout) {
+  return layout === LAYOUT.campus ? 2.4 : 1.6;
+}
+
+export function prototypeX(width: number, count: number, index: number) {
+  return width / 2 + (index - (count - 1) / 2) * 0.76;
+}
+
 /** Clé stable du cadrage : la caméra ne se recadre que si ces bornes changent (pas à chaque semaine). */
 export function viewKey(v: SceneView): string {
   return [v.x0, v.y0, v.x1, v.y1, v.h].join(',');
@@ -386,6 +428,7 @@ export interface SceneModel {
   folder: boolean;
   /** Au plus 2 prototypes sur l'établi. */
   protos: SceneProto[];
+  shipment: boolean;
   /** Toujours 3 cases : les 3 derniers produits sortis. */
   posters: (ScenePoster | null)[];
   /** Campagne ou stand payé la semaine en cours ou la précédente. */
@@ -435,8 +478,8 @@ export function sceneOf(world: GameState): SceneModel {
   };
   const units = world.products.reduce((t, p) => t + (p.history.find((h) => h.week === world.week - 1)?.units ?? 0), 0);
   const flow: SceneFlow | null = layout.flow ? { ...layout.flow, cartons: cartonsFor(units), shipping: units > 0 } : null;
+  const shipment = units > 0 && world.products.some(p => p.history.find(h => h.units > 0)?.week === world.week - 1);
   const protos: SceneProto[] = devs
-    .slice(0, 2)
     .filter((p) => p.status !== 'conception' && p.status !== 'needHardware')
     .map((p) => {
       const st = styleOf(p.arch);
@@ -467,9 +510,9 @@ export function sceneOf(world: GameState): SceneModel {
   });
   const labels = {
     desk: 'Bureau : statistiques, journal et partie',
-    bench: devs.length ? `Établi : ${devs.slice(0, 2).map(protoLabel).join(', ')}.` : 'Établi vide.',
+    bench: protos.length ? `Établi : ${protos.map(p => protoLabel(p.product)).join(', ')}.` : 'Établi vide.',
     wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
   };
   const { outside, view } = outsideOf(world, layout, flow);
-  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, factory: layout.factory ?? null, folder: !!deal, protos, posters, promo, desc, labels };
+  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, factory: layout.factory ?? null, folder: !!deal, protos, shipment, posters, promo, desc, labels };
 }

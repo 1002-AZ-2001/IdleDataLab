@@ -32,7 +32,7 @@ export function PosterWall({ posters, line, hover, face }: { posters: (ScenePost
         ) : (
           <mesh key={i} position={[cx, cy, 0.01]}>
             <planeGeometry args={[1.3, 70 * PX]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.18} />
+            <meshBasicMaterial color={hover ? '#ffdf72' : '#ffffff'} transparent opacity={hover ? .55 : .18} />
           </mesh>
         );
       })}

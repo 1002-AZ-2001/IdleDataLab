@@ -6,7 +6,7 @@ import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { INVESTMENTS, MILESTONES } from '../content/career';
-import { RESEARCH_IDS, retroMilestones, type FlawState, type GameState } from './engine';
+import { OPENING_MESSAGE, RESEARCH_IDS, retroMilestones, salePrice, type FlawState, type GameState } from './engine';
 
 const FLAWS: readonly FlawState[] = ['none', 'hidden', 'found', 'recalled', 'ignored', 'scandal'];
 const EVENT_TARGETS = ['all', ...ARCHS.map((a) => a.id), ...Object.keys(SLOT_DEFS)];
@@ -217,6 +217,8 @@ function checkWorld(raw: unknown): GameState {
     str(j.text, 'Une ligne du journal', 400);
   });
 
+  // Réconcilier aussi le détail des ventes, même si le solde global est juste.
+  const sales = new Map<string, { amount: number; week: number; kind: string }>();
   const products = list(w.products, 'Les produits').map((x) => {
     const p = obj(x, 'Un produit');
     str(p.id, 'Un produit', 40);
@@ -227,7 +229,7 @@ function checkWorld(raw: unknown): GameState {
     int(p.phaseWeek, 'L’avancement d’un produit', 0, 20);
     int(p.tech, 'La technique', 0);
     int(p.design, 'Le design', 0);
-    int(p.unitPrice, 'Le prix', 0);
+    const unitPrice = int(p.unitPrice, 'Le prix', 0);
     int(p.unitCost, 'Le coût', 0);
     int(p.fansGained, 'Les fans gagnés', 0);
     int(p.fanUnits, 'Les unités achetées par les fans', 0);
@@ -258,8 +260,27 @@ function checkWorld(raw: unknown): GameState {
     if (p.price !== null) oneOf(p.price, 'Le prix', PRICES.map((x) => x.id));
     if (p.score !== null) real(p.score, 'La note', 1, 10);
     list(p.reviews, 'Les critiques');
-    const hist = list(p.history, 'Les ventes').map((h) => int(obj(h, 'Une semaine de ventes').week, 'Une semaine de ventes', 1, 100_000));
-    unique(hist, 'Les ventes');
+    const start = int(p.startWeek, 'Le début du projet', 1, w.week as number);
+    const release = sold ? int(p.releaseWeek, 'La semaine de sortie', start, w.week as number) : null;
+    const history = list(p.history, 'Les ventes');
+    if (release === null && history.length) throw new E('Des ventes précèdent la sortie du produit');
+    let previous = (release ?? 1) - 1;
+    for (const row of history) {
+      const h = obj(row, 'Une semaine de ventes');
+      const week = int(h.week, 'La semaine de vente', previous + 1, (w.week as number) - 1);
+      previous = week;
+      const units = int(h.units, 'Les quantités vendues', 0);
+      const revenue = int(h.revenue, 'Les recettes', 0);
+      const cost = int(h.cost, 'La fabrication', 0);
+      int(h.rivals, 'Les ventes concurrentes', 0);
+      // Les remises peuvent avoir évolué depuis cette vente. Le prix de base reste fixe.
+      if (!DISCOUNTS.some(({ pct }) => units * salePrice({ unitPrice, discount: pct }) === revenue)) {
+        throw new E('Les quantités vendues ne correspondent pas aux recettes');
+      }
+      if (units ? cost % units !== 0 : cost !== 0) throw new E('Les quantités vendues ne correspondent pas à la fabrication');
+      if (units) sales.set(`${p.id}:w${week}:vente`, { amount: revenue, week, kind: 'vente' });
+      if (cost) sales.set(`${p.id}:w${week}:fab`, { amount: -cost, week, kind: 'fabrication' });
+    }
     list(p.dev, 'Le développement');
     int(p.hype, 'La hype', 0, HYPE.max);
     const camps = list(p.campaigns, 'Les campagnes').map((c) => oneOf(c, 'Une campagne', CAMPAIGNS.map((x) => x.id)));
@@ -369,14 +390,33 @@ function checkWorld(raw: unknown): GameState {
     str(e.id, 'Une écriture', 80);
     int(e.amount, 'Une écriture');
     int(e.week, 'Une écriture', 1, 100_000);
+    const id = e.id as string;
+    const sale = sales.get(id);
+    if (sale || /:w\d+:(vente|fab)$/.test(id)) {
+      if (!sale || sale.week !== e.week || sale.kind !== e.kind || sale.amount !== e.amount) {
+        throw new E('Les ventes ne correspondent pas au grand livre');
+      }
+      sales.delete(id);
+    }
     return e;
   });
   unique(
     ledger.map((e) => e.id),
     'Le grand livre',
   );
+  if (sales.size) throw new E('Des ventes manquent au grand livre');
   if (ledger.reduce((a, e) => a + (e.amount as number), START_CASH) !== w.cash) throw new E('La trésorerie ne correspond pas au grand livre');
   return w as unknown as GameState;
+}
+
+/** Vérifie un état courant sans faire de copie. IndexedDB le copiera lors de l’écriture. */
+export function canCheckpoint(world: GameState): boolean {
+  try {
+    checkWorld(world);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export type Validation = { ok: true; save: GameSave } | { ok: false; error: string };
@@ -390,7 +430,12 @@ export function validateSave(raw: unknown): Validation {
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));
     if (typeof from === 'number' && from < 7) world.milestones = retroMilestones(world);
-    return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: structuredClone(world) } };
+    const copy = structuredClone(world);
+    const first = copy.journal[0];
+    if (first?.week === 1 && first.text === '1970 : tu ouvres ton atelier dans un garage avec 15 000 €. Premier objectif : concevoir une calculatrice.') {
+      first.text = OPENING_MESSAGE;
+    }
+    return { ok: true, save: { format: SAVE_FORMAT, version: GAME_VERSION, savedAt: o.savedAt as number, world: copy } };
   } catch (e) {
     if (e instanceof E) return { ok: false, error: e.message };
     return { ok: false, error: 'fichier illisible' };
