@@ -175,9 +175,13 @@ npm run preview
 
 `npm run build` produit le site statique dans `dist/`. `npm run preview` sert ce build sur http://localhost:8080 pour vérification.
 
+Pour un écran haute densité ou un ordinateur qui chauffe, active **3D allégée** dans **Partie**. La scène utilise alors un pixel de rendu par pixel CSS et conserve les ombres de contact sous les bureaux et l’établi. Les ombres dynamiques sont désactivées. Cette préférence reste sur l’appareil, indépendamment de la sauvegarde et du réglage des animations.
+
 Le garage dispose d’une vue 2D en SVG qui fonctionne sans WebGL. Le premier colis d’un produit apparaît à sa première vente. Coche **Réduire les animations en 2D et en 3D** dans **Partie** pour limiter les mouvements. La préférence de ton système est également prise en compte.
 
 Pour comparer trois stratégies de 1970 à fin 2020, lance `node scripts/simulate-careers.mjs` depuis la racine du dépôt. Le script vérifie et recharge chaque fin d’année en mémoire sans toucher à tes parties.
+
+L’option `node scripts/simulate-careers.mjs --benchmark` mesure aussi le temps de calcul d’une semaine, du renommage, du regroupement des gammes et du prochain jalon. Chaque valeur est la médiane de 31 exécutions après cinq essais de chauffe, sur le même état de fin de carrière. Les mesures excluent l’affichage et le stockage. Pour comparer deux révisions, utilise le même ordinateur et la même version de Node.
 
 ## Héberger avec Docker
 

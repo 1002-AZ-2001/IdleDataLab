@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import {
   acceptContract, buyCampaign, chooseHardware, chooseStyle, contractOffers, createGame,
-  discountProduct, eur, hire, hypeBoost, HYPE_WEEKS, incomeSources, partsShown, phaseForecast,
+  discountProduct, eur, hire, hypeBoost, HYPE_WEEKS, incomeSources, linesFor, lineReputation, milestoneProgress, partsShown, phaseForecast,
   prefillHardware, prefillStyle, priceDemand, productExpenses, productNameError, productReport,
   readAllNews, releaseProduct, releaseUnitCost, researchPerWeek, retireProduct, startProduct, tick,
   unitCostOf, weekLedger, type GameState, type Product, type Result,
@@ -187,4 +187,41 @@ it('montre le troisième prototype même si le premier attend ses composants', (
   const m = sceneOf(hardware(s, a));
   expect(m.protos.map(p => p.id)).toEqual([a.id, b.id, c.id]);
   for (const p of s.products) expect(m.labels.bench).toContain(p.name);
+});
+
+it('garde la partie précédente intacte lors d’un scandale après retrait', () => {
+  const sold = advance(released(true), 2);
+  const s = ok(retireProduct(sold, sold.products[0].id));
+  const product = s.products[0];
+  product.flaw = 'ignored';
+  product.flawWeek = s.week;
+  const before = structuredClone(s);
+  const next = ok(tick(s));
+  expect(next.products[0].flaw).toBe('scandal');
+  expect(s).toEqual(before);
+  for (const key of ['parts', 'style', 'campaigns', 'tune', 'history', 'reviews', 'dev'] as const) {
+    expect(next.products[0][key]).not.toBe(product[key]);
+  }
+  for (const key of ['dev', 'history', 'reviews'] as const) {
+    expect(next.products[0][key][0]).not.toBe(product[key][0]);
+  }
+});
+
+it('calcule les réputations par gamme et compte uniquement les sorties pour les jalons', () => {
+  const s = released();
+  const first = s.products[0];
+  first.score = 6;
+  s.products.push(
+    { ...first, id: 'B', name: 'Atlas II', line: 'ATLAS', score: 9, releaseWeek: 10 },
+    { ...first, id: 'C', name: 'Atlas III', line: 'atlas', score: null, status: 'conception', releaseWeek: null },
+    { ...first, id: 'D', name: 'Nova', line: 'Nova', score: 8 },
+  );
+  expect(linesFor(s, 'calc')).toEqual([
+    { line: 'Atlas', arch: 'calc', reputation: 7.8, count: 3 },
+    { line: 'Nova', arch: 'calc', reputation: 8, count: 1 },
+  ]);
+  expect(linesFor(s, 'pc')).toEqual([]);
+  expect(lineReputation(s, 'atlas', 'B')).toBe(6);
+  expect(milestoneProgress(s, 'gamme-3').value).toBe(2);
+  expect(milestoneProgress(s, 'gamme-rep-8').value).toBe(80);
 });

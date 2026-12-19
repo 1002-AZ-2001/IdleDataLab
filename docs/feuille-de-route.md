@@ -1,3 +1,11 @@
+## Lot 32 — Performances du moteur et de la 3D (en cours)
+
+- Les lignes d’historique des produits sont copiées directement. Les gammes sont regroupées avant le calcul des réputations et les jalons simples lisent uniquement les données nécessaires.
+- Les postes de travail, les personnages et les fenêtres utilisent des maillages instanciés. Les variantes d’époque, les stations de recherche et les mouvements de chaque personne sont conservés. Le fondateur reste interactif.
+- Le mode facultatif **3D allégée** limite la densité de rendu à 1 et désactive les ombres dynamiques. Il reste indépendant de la réduction des animations et de la vue 2D.
+- Sur la même partie de 204 calculatrices, la médiane du calcul d’une semaine passe de 4,55 ms à 1,28 ms (Node 24, 31 essais, hors stockage). La vue d’ensemble du campus en pause passe de 1 298 à 456 appels de dessin par image (Chromium, WebGL logiciel, 1 366 × 800). Ces valeurs dépendent de la machine.
+- Les trois simulations de carrière donnent les mêmes résultats qu’en 0.40.0. Pour refaire les mesures du moteur, exécuter `node scripts/simulate-careers.mjs --benchmark`.
+
 ## Lot 31 — Récupération, garage et pilotage des ventes (0.40)
 
 - Les sauvegardes restent au format 15. Le jeu vérifie les historiques et le grand livre, suspend les écritures en cas de lecture refusée et propose une copie locale de secours.

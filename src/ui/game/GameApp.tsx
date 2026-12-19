@@ -51,7 +51,7 @@ import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, Marketi
 import { Garage, type Bubble, type GarageTarget } from './Garage';
 import { SceneBoundary } from './scene/SceneBoundary';
 import type { CameraView } from './scene/sceneModel';
-import { useMotionPreference, useSceneChoice } from './scene/useSceneChoice';
+import { useLightweight3D, useMotionPreference, useSceneChoice } from './scene/useSceneChoice';
 
 /** Scène 3D chargée à part : la 2D s'affiche pendant son chargement. */
 const Scene3D = lazy(() => import('./scene/Scene3D'));
@@ -126,6 +126,7 @@ export function GameApp({ session, updates }: Props) {
   const s = session.world;
   const readOnly = session.role !== 'writer';
   const motion = useMotionPreference();
+  const [lightweight] = useLightweight3D();
   const reduced = useReducedMotion() || motion.calm;
   const [view, setView] = useState<CameraView>('all');
   const separate = s.location === 'campus' || s.location === 'usine';
@@ -433,7 +434,7 @@ export function GameApp({ session, updates }: Props) {
         {scene.scene === '3d' ? (
           <SceneBoundary onError={scene.markLost} fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
             <Suspense fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
-              <Scene3D world={s} focus={focus} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
+              <Scene3D world={s} lightweight={lightweight} focus={focus} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
             </Suspense>
           </SceneBoundary>
         ) : (

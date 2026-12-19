@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## En cours
+
+- Le moteur copie plus rapidement les grands catalogues et calcule les réputations par gamme en un passage sur les produits.
+- Les fenêtres, postes et personnages partagent des maillages en 3D. Les trois derniers dessins du mur restent en mémoire.
+- Le réglage facultatif **3D allégée** dans **Partie** réduit la charge graphique sur les appareils moins puissants. La qualité par défaut reste inchangée.
+
 ## [0.40.0]
 
 - Une partie illisible ouvre un écran de récupération. Tu peux exporter l’original, restaurer la copie de secours locale ou importer une autre sauvegarde. Les historiques de vente incomplets sont refusés.
