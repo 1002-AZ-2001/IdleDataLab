@@ -364,9 +364,10 @@ export function NewProductDialog({
                   {known ? AFF_LABEL[af] : '?'}
                 </span>
               }
-              children={known ? `Public ${['très petit', 'petit', 'moyen', 'grand'][af]} · ventes ×${audienceSize(arch, d.id).toLocaleString('fr-FR')}` : 'Public : ?'}
               onPick={() => setAud(d.id)}
-            />
+            >
+              {known ? `Public ${['très petit', 'petit', 'moyen', 'grand'][af]} · ventes ×${audienceSize(arch, d.id).toLocaleString('fr-FR')}` : 'Public : ?'}
+            </Choice>
           );
         })}
       </fieldset>

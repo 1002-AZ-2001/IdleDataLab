@@ -1901,7 +1901,7 @@ describe('lot 14 : technologies', () => {
     const LOT23 = ['routeCost', 'shipDelay', 'export', 'audience', 'catReview', 'catSales', 'catFab', 'patent', 'slotTech', 'slotCost'];
     const dated = UPGRADES.filter((u) => u.year && !LOT23.includes(u.effect));
     expect(dated).toHaveLength(19);
-    expect(dated.map((u) => u.year)).toEqual([...dated.map((u) => u.year)].sort((a, b) => a! - b!));
+    expect(dated.map((u) => u.year)).toEqual(dated.map((u) => u.year).sort((a, b) => a! - b!));
     expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
     for (const u of dated) expect(['dev', 'fab', 'sales', 'fans', 'rp', 'review']).toContain(u.effect);
   });
@@ -2006,7 +2006,7 @@ describe('lot 15 : modèle de scène', () => {
   it('mégaphone la semaine d’une campagne', () => {
     const s = newGame();
     expect(sceneOf(s).promo).toBe(false);
-    const withPub = { ...s, ledger: [...s.ledger, { ...(s.ledger[0] ?? {}), id: 'p1:pub:1', week: s.week, amount: -1, kind: 'marketing', label: 'Pub' }] } as GameState;
+    const withPub = { ...s, ledger: [...s.ledger, { ...s.ledger[0], id: 'p1:pub:1', week: s.week, amount: -1, kind: 'marketing', label: 'Pub' }] } as GameState;
     expect(sceneOf(withPub).promo).toBe(true);
   });
 
