@@ -2096,7 +2096,8 @@ describe('lot 15 : corrections après relecture', () => {
 describe('lot 16 : campus', () => {
   const gift = (s: GameState, amount: number): GameState => ({ ...s, cash: s.cash + amount * SCALE, ledger: [...s.ledger, { id: 'test:capital', week: s.week, amount: amount * SCALE, kind: 'vente', label: 'Capital de test' }] });
   const usineRich = (): GameState => {
-    let s = gift({ ...newGame(), fans: 1_000_000 * SCALE }, 10_000_000_000);
+    // Lot 38 : le campus ouvre en 1995.
+    let s = gift({ ...newGame(), week: (1995 - 1970) * WEEKS_PER_YEAR + 1, fans: 1_000_000 * SCALE }, 10_000_000_000);
     s = ok(moveTo(s, 'atelier'));
     return ok(moveTo(s, 'usine'));
   };
@@ -3127,7 +3128,7 @@ describe('lot 29 : échelle ×100', () => {
     expect(H.SCALE).toBe(100);
     expect(H.START_CASH).toBe(150_000_000);
     expect(H.WEEKLY_COST).toBe(3_000_000);
-    expect(H.LOCATIONS.find((l) => l.id === 'campus')).toMatchObject({ price: 450_000_000_000, fans: 22_000_000, rent: 600_000_000 });
+    expect(H.LOCATIONS.find((l) => l.id === 'campus')).toMatchObject({ price: 650_000_000_000, fans: 5_000_000, year: 1995, rent: 600_000_000 });
     expect(H.ARCHS.find((a) => a.id === 'pc')).toMatchObject({ market: 400 });
     expect(fanBoost(600_000)).toBeCloseTo(3 + FAN.boost * Math.log10(2), 10);
     expect(MILESTONES.find((m) => m.id === 'fans-1m')).toMatchObject({ label: '100 millions de fans', target: 100_000_000 });

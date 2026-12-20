@@ -23,6 +23,8 @@ export interface LocationDef {
   price: number;
   /** Fans requis pour pouvoir déménager. */
   fans: number;
+  /** Année à partir de laquelle on peut s'y installer (lot 38). */
+  year?: number;
   /** Loyer et salaire du fondateur, chaque semaine. */
   rent: number;
   /** Places pour les employés (le fondateur en plus). */
@@ -51,8 +53,9 @@ export const LOCATIONS: LocationDef[] = [
     id: 'campus',
     label: 'Campus',
     blurb: 'Seize postes, trois produits en parallèle et une fabrication robotisée (−30 %).',
-    price: 4_500_000_000 * SCALE,
-    fans: 220_000 * SCALE,
+    price: 6_500_000_000 * SCALE,
+    fans: 50_000 * SCALE,
+    year: 1995,
     rent: 6_000_000 * SCALE,
     seats: 16,
     parallel: 3,
@@ -211,7 +214,7 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
 ];
 
 /** Réglages du marché vivant (lot 21) : départ de la courbe d'un marché neuf, facteur global des ventes. */
-export const MARKET = { start: 0.85, boost: 1.38 };
+export const MARKET = { start: 0.85, boost: 1.2 };
 
 /** Courbe de vie d'un marché (lot 21) : montée sur `rise` ans, plein jusqu'au `peak`, puis baisse de `fall` par an jusqu'au `floor`. */
 export interface MarketLife {
@@ -887,7 +890,7 @@ export const TUNES: Tune[] = ['eco', 'normal', 'perf'];
  * (pour un OS, du coût des modules). `review` : note gagnée (Perf) ou perdue (Éco) par emplacement clé.
  * `maxPerf` : l'équipe ne peut pousser que 2 emplacements par produit.
  */
-export const TUNE = { eco: { tech: 0.8, cost: 0.8 }, normal: { tech: 1, cost: 1 }, perf: { tech: 1.25, cost: 1.3 }, review: 0.15, maxPerf: 2 };
+export const TUNE = { eco: { tech: 0.8, cost: 0.9 }, normal: { tech: 1, cost: 1 }, perf: { tech: 1.15, cost: 1.3 }, review: 0.05, maxPerf: 2 };
 
 /** Emplacements auxquels chaque clientèle tient, par ordre de priorité (lot 27). */
 const AUDIENCE_SLOTS: Record<AudienceId, string[]> = {
