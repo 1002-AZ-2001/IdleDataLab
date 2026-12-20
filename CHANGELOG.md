@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.44.0]
+
+- **Grands chantiers** (onglet Carrière) : 6 projets de 3 à 15 Md€, payés chaque semaine pendant 2 à 3 ans. Fonderie de puces (plus de pénurie, fabrication −10 %), Fondation (fans chaque année), Centre de données (recherche +30 %), Laboratoire d'IA (développement +25 %), Campus monumental (fans et notes) et Constellation de satellites (5 millions de fans). Au plus deux à la fois, mise en pause possible, jamais de dette.
+- 3 nouveaux jalons d'héritage : Bâtisseur, Visionnaire et Héritage.
+- Les anciennes parties se chargent sans chantier.
+
 ## [0.43.0]
 
 - En début de partie, le temps attend ton premier projet : tant que tu n'as lancé ni produit ni contrat, le garage ne te coûte rien et l'écran indique « Lance un premier projet ».

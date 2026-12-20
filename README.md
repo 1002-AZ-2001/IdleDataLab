@@ -121,7 +121,7 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 
 **Les événements du marché** : l'histoire de l'informatique se fait sentir. De grands événements réels arrivent à leur date : essor du micro-ordinateur (1977), krach du jeu vidéo (1983), pénurie de mémoire (1988), bulle Internet (2001), crise financière (2009), inondations qui privent le monde de disques durs (2011). Entre eux, de petits aléas tirés certaines années : un engouement ou un ralentissement sur une architecture, une pénurie sur une famille de composants. Une pénurie renchérit la fabrication de tous les produits concernés, même ceux déjà en vente. Les événements en cours sont dans l'onglet Marché (« Conjoncture »). Enfin, un produit peut cacher un défaut, découvert quelques semaines après sa sortie : « Rappeler » coûte la moitié de la fabrication des unités déjà vendues, « Ignorer » ne coûte rien mais peut tourner au scandale (fans −15 %, ventes divisées par deux). Plus la note est basse, plus le risque est grand.
 
-**La carrière** (bureau, onglet Carrière) : la partie n'a pas de fin, mais 27 jalons donnent des buts à long terme, du premier produit sorti aux 10 Md€ en caisse, en passant par les fans, les parts de marché, les gammes et l'équipe. Chaque jalon rapporte une petite récompense (fans ou argent) et une nouvelle en haut de l'écran, sans arrêter le temps. L'onglet montre le prochain jalon, les jalons atteints en pastilles (date au survol) et la progression des autres.
+**La carrière** (bureau, onglet Carrière) : la partie n'a pas de fin, mais 30 jalons donnent des buts à long terme, du premier produit sorti aux 10 Md€ en caisse, en passant par les fans, les parts de marché, les gammes et l'équipe. Chaque jalon rapporte une petite récompense (fans ou argent) et une nouvelle en haut de l'écran, sans arrêter le temps. L'onglet montre le prochain jalon, les jalons atteints en pastilles (date au survol) et la progression des autres.
 
 **Les investissements de prestige** (onglet Carrière) : 7 achats chers donnent un bonus permanent, contre un entretien chaque semaine (0,1 % du prix) :
 
@@ -134,6 +134,17 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 | Usine automatisée | usine | 250 M€ | fabrication −15 % |
 | Siège emblématique | usine, 10 millions de fans | 300 M€ | fans +20 % à chaque sortie |
 | Musée de l'informatique | usine, dès 1990 | 600 M€ | fans +30 % à chaque sortie |
+
+**Les grands chantiers** (onglet Carrière) : 6 projets de plusieurs milliards, payés chaque semaine pendant 2 à 3 ans. Au plus deux à la fois ; s'il manque de l'argent pour un versement, le chantier se met en pause, sans dette. L'effet arrive à la fin, et 3 jalons d'héritage récompensent 1, 3 puis 6 chantiers terminés.
+
+| Chantier | Condition | Coût | Durée | Effet |
+| --- | --- | --- | --- | --- |
+| Fonderie de puces | usine, dès 1990 | 4 Md€ | 3 ans | plus de pénurie de composants, fabrication −10 % |
+| Fondation | usine, dès 2000 | 3 Md€ | 2 ans | +300 000 fans chaque nouvelle année |
+| Centre de données | usine, dès 2006 | 6 Md€ | 2 ans | recherche +30 % |
+| Laboratoire d'IA | campus, dès 2012 | 8 Md€ | 2 ans | développement +25 % |
+| Campus monumental | campus, dès 2015 | 10 Md€ | 3 ans | fans +50 % à chaque sortie, +0,2 sur chaque test |
+| Constellation de satellites | campus, dès 2019 | 15 Md€ | 3 ans | +5 millions de fans |
 
 Un investissement peut être arrêté : le bonus et l'entretien s'arrêtent, le prix n'est pas remboursé.
 

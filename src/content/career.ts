@@ -57,9 +57,9 @@ export const MILESTONES: MilestoneDef[] = [
   m('gamme-rep-8', 'gammes', 'Gamme culte', 'Avoir une gamme de réputation 8 ou plus.', 80, { fans: 5_000 * SCALE }),
   m('invest-1', 'investissements', 'Premier investissement', 'Faire un investissement de prestige.', 1, { fans: 5_000 * SCALE }),
   m('invest-tous', 'investissements', 'Empire', 'Avoir tous les investissements actifs en même temps.', 7, { fans: 50_000 * SCALE }),
-  m('chantier-1', 'heritage', 'Bâtisseur', 'Terminer un grand chantier.', 1, { fans: 20_000 * SCALE }),
-  m('chantiers-3', 'heritage', 'Visionnaire', 'Terminer 3 grands chantiers.', 3, { fans: 50_000 * SCALE }),
-  m('chantiers-6', 'heritage', 'Héritage', 'Terminer les 6 grands chantiers.', 6, { fans: 200_000 * SCALE }),
+  m('chantier-1', 'heritage', 'Bâtisseur', 'Terminer un grand chantier.', 1, { fans: 5_000 * SCALE }),
+  m('chantiers-3', 'heritage', 'Visionnaire', 'Terminer 3 grands chantiers.', 3, { fans: 20_000 * SCALE }),
+  m('chantiers-6', 'heritage', 'Héritage', 'Terminer les 6 grands chantiers.', 6, { fans: 100_000 * SCALE }),
 ];
 
 export interface InvestmentDef {
@@ -111,7 +111,7 @@ export const MEGAPROJECT_SLOTS = 2;
 
 export const MEGAPROJECTS: MegaprojectDef[] = [
   { id: 'fonderie', label: 'Fonderie de puces', blurb: 'Tes propres puces : plus de pénurie de composants et fabrication −10 %. (Une usine moderne coûte des dizaines de milliards.)', cost: 4_000_000_000 * SCALE, weeks: 144, year: 1990, location: 'usine', effects: [{ effect: 'fab', value: -0.1 }], noShortage: true },
-  { id: 'fondation', label: 'Fondation', blurb: 'Bourses, écoles et ateliers : +1 million de fans à chaque nouvelle année.', cost: 3_000_000_000 * SCALE, weeks: 96, year: 2000, location: 'usine', yearlyFans: 10_000 * SCALE },
+  { id: 'fondation', label: 'Fondation', blurb: 'Bourses, écoles et ateliers : +300 000 fans à chaque nouvelle année.', cost: 3_000_000_000 * SCALE, weeks: 96, year: 2000, location: 'usine', yearlyFans: 3_000 * SCALE },
   { id: 'datacenter', label: 'Centre de données', blurb: 'Des milliers de serveurs pour tes simulations : recherche +30 %.', cost: 6_000_000_000 * SCALE, weeks: 96, year: 2006, location: 'usine', effects: [{ effect: 'rp', value: 0.3 }] },
   { id: 'labo-ia', label: 'Laboratoire d’IA', blurb: 'Des modèles qui conçoivent avec tes ingénieurs : développement +25 %.', cost: 8_000_000_000 * SCALE, weeks: 96, year: 2012, location: 'campus', effects: [{ effect: 'dev', value: 0.25 }] },
   { id: 'campus-monumental', label: 'Campus monumental', blurb: 'Un siège que le monde entier visite : fans à chaque sortie +50 % et +0,2 sur chaque test.', cost: 10_000_000_000 * SCALE, weeks: 144, year: 2015, location: 'campus', effects: [{ effect: 'fans', value: 0.5 }, { effect: 'review', value: 0.2 }] },
