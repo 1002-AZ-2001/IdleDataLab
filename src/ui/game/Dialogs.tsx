@@ -4,11 +4,16 @@
  */
 import { tabKeys } from './tabs';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune } from '../../content/hardware';
+import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune, type WarrantyYears } from '../../content/hardware';
 import {
   styleOptions,
   partsShown,
   releaseUnitCost,
+  dateOf,
+  defaultWarranty,
+  seasonFactor,
+  warrantyDef,
+  warrantyOptions,
   priceDemand,
   productNameError,
   HYPE_WEEKS,
@@ -724,11 +729,14 @@ export function ReleaseDialog({
   /** Concurrents récents en vente sur la même architecture. */ rivals?: string[];
   readOnly: boolean;
   onClose(): void;
-  onRelease(price: PriceId): void;
+  onRelease(price: PriceId, warranty: WarrantyYears): void;
 }) {
   const [price, setPrice] = useState<PriceId>('juste');
+  const [warranty, setWarranty] = useState<WarrantyYears>(() => defaultWarranty(world));
   const score = product.score ?? 1;
-  const draftCost = releaseUnitCost(world, product);
+  const draftCost = Math.round(releaseUnitCost(world, product) * (1 + warrantyDef(warranty).cost));
+  const month = dateOf(world.week).month;
+  const season = seasonFactor(world.week);
   const prior = world.products.find(p => p.id === product.prev);
   const advice = reviewAdvice(world, product);
   return (
@@ -738,7 +746,7 @@ export function ReleaseDialog({
       className="g-release"
       onClose={onClose}
       onDigit={(n) => PRICES[n - 1] && setPrice(PRICES[n - 1].id)}
-      onSubmit={() => !readOnly && onRelease(price)}
+      onSubmit={() => !readOnly && onRelease(price, warranty)}
       footer={
         <>
           <button type="submit" className="btn btn-primary" data-autofocus disabled={readOnly}>
@@ -770,6 +778,9 @@ export function ReleaseDialog({
       {prior && <p className="g-sub">Comparaison avec {prior.name} · {prior.score?.toLocaleString('fr-FR')}/10 et {eur(prior.unitPrice - prior.unitCost)} de marge initiale par unité. Ce modèle atteint {score.toLocaleString('fr-FR')}/10 et {eur(unitPriceOf(product, price) - draftCost)} par unité au prix choisi.</p>}
       {shortageFactor(world, product) > 1 && <p className="g-tag g-tag-warn">Les marges incluent la pénurie actuelle.</p>}
       <p className="g-sub">{rivals.length ? `En vente face à toi : ${rivals.join(', ')}.` : 'Aucun concurrent récent sur cette architecture.'}</p>
+      <p className="g-sub">
+        Saison : {MONTH_NAMES[month - 1]} · ventes ×{season.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}. Les fêtes (novembre et décembre) font vendre davantage, janvier moins.
+      </p>
       <fieldset className="g-choices g-prices">
         <legend>Prix de vente</legend>
         {PRICES.map((p, i) => {
@@ -781,9 +792,23 @@ export function ReleaseDialog({
           );
         })}
       </fieldset>
+      <fieldset className="g-choices g-prices">
+        <legend>Garantie</legend>
+        {warrantyOptions(world).map((y) => {
+          const w = warrantyDef(y);
+          return (
+            <Choice key={y} selected={warranty === y} title={y === 1 ? '1 an' : `${y} ans`} meta={w.cost ? `+${Math.round(w.cost * 100)} %/u` : 'sans surcoût'} onPick={() => setWarranty(y)}>
+              {w.sales ? `Ventes +${Math.round(w.sales * 100)} %` : 'Garantie minimale'}
+              {w.scandal < 1 ? ' · scandale moitié moins coûteux en fans' : ''}
+            </Choice>
+          );
+        })}
+      </fieldset>
     </Modal>
   );
 }
+
+const MONTH_NAMES = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 // ------------------------------------------------------------------ Messages
 
