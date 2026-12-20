@@ -2,11 +2,11 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## En cours
+## [0.41.0]
 
-- Le moteur copie plus rapidement les grands catalogues et calcule les réputations par gamme en un passage sur les produits.
-- Les fenêtres, postes et personnages partagent des maillages en 3D. Les trois derniers dessins du mur restent en mémoire.
-- Le réglage facultatif **3D allégée** dans **Partie** réduit la charge graphique sur les appareils moins puissants. La qualité par défaut reste inchangée.
+- Les semaines avancent plus vite dans les longues carrières. Le moteur copie les historiques plus efficacement et regroupe les produits par gamme pour calculer leur réputation.
+- Le campus 3D regroupe le dessin des fenêtres, des postes et des personnages. Chaque salarié conserve ses couleurs et ses animations. Seuls les trois derniers dessins du mur restent en mémoire.
+- Sur un appareil moins puissant, active **3D allégée** dans **Partie → Affichage**. Le jeu réduit la résolution sur les écrans haute densité et coupe les ombres dynamiques. La qualité par défaut reste inchangée.
 
 ## [0.40.0]
 

@@ -1,4 +1,4 @@
-## Lot 32 — Performances du moteur et de la 3D (en cours)
+## Lot 32 — Performances du moteur et de la 3D (0.41)
 
 - Les lignes d’historique des produits sont copiées directement. Les gammes sont regroupées avant le calcul des réputations et les jalons simples lisent uniquement les données nécessaires.
 - Les postes de travail, les personnages et les fenêtres utilisent des maillages instanciés. Les variantes d’époque, les stations de recherche et les mouvements de chaque personne sont conservés. Le fondateur reste interactif.
