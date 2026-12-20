@@ -2,6 +2,11 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## En cours
+
+- Dans **Statistiques**, le bouton **Comparer** aligne deux modèles sur leur semaine de lancement. Tu peux comparer les unités ou les recettes sur une même durée et parcourir chaque semaine au clavier ou au doigt.
+- Le bilan de fin de vente détaille la meilleure semaine, le prix moyen, la marge réelle par unité et le bénéfice après frais. Tu peux le consulter à nouveau dans le catalogue et le comparer à un autre produit.
+
 ## [0.41.0]
 
 - Les semaines avancent plus vite dans les longues carrières. Le moteur copie les historiques plus efficacement et regroupe les produits par gamme pour calculer leur réputation.

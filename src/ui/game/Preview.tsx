@@ -2,7 +2,7 @@
  * Aperçu dessiné du produit dans la fenêtre Esthétique (lot 9) : un dessin par forme et par
  * architecture, la finition posée sur chaque élément du boîtier, puis le détail par-dessus.
  */
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { styleOf, type ArchId } from '../../content/hardware';
 import type { Style } from '../../game/engine';
 
@@ -1052,12 +1052,13 @@ function OsArt({ style }: { style: Style }) {
 
 /** Dessin du produit (fenêtre Esthétique, affiches du mur) : groupe SVG dans le repère 160 × 120. */
 export function PreviewArt({ arch, style }: { arch: ArchId; style: Style }) {
+  const id = useId();
   if (arch === 'os') return <OsArt style={style} />;
   const st = styleOf(arch);
   const detail = style.detail ?? 'aucun';
   const hex = st.colors.find((c) => c.id === style.color)?.hex ?? '#9aa1a9';
   const finish = style.finish;
-  const gid = `g-fin-${arch}-${finish}`;
+  const gid = `g-fin-${id}`;
   const d = drawingOf(arch, style.shape);
   const m = d.main ?? d.bodies[0];
   const left = Math.min(...d.bodies.map((b) => b.x), m.x);

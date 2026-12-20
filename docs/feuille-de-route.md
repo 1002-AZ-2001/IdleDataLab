@@ -1,3 +1,9 @@
+## Lot 33 — Comparateur et bilans de vente (en cours)
+
+- Le comparateur de Statistiques propose le prédécesseur ou un modèle proche. Les deux sélecteurs donnent accès à toutes les sorties, même lorsque le catalogue est filtré.
+- Le graphique aligne les semaines à partir de la sortie de chaque produit. La phrase sous le graphique compare uniquement les premières semaines documentées des deux côtés. Le tableau conserve les totaux complets.
+- Le même bilan s’ouvre au retrait. Les moyennes pondérées incluent les remises et les variations du coût de fabrication. Le bénéfice reprend les frais du grand livre, sans modifier la simulation ni le format de sauvegarde 15.
+
 ## Lot 32 — Performances du moteur et de la 3D (0.41)
 
 - Les lignes d’historique des produits sont copiées directement. Les gammes sont regroupées avant le calcul des réputations et les jalons simples lisent uniquement les données nécessaires.
