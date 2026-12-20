@@ -4,7 +4,7 @@
 - Repères réels : première usine TSMC en Arizona annoncée à 12 Md$ (2020), plus de 65 Md$ pour trois usines ; Apple Park ≈ 5 Md$ (estimation non confirmée par Apple) ; campus de centres de données de 1 à 10 Md$.
 - Robot (50 ans, chantier lancé dès que la trésorerie dépasse 2 fois son coût) : 0 anomalie. Stratégie « gros projets » : 16,8 → 29,2 Md€ en 2020 (campus atteint en 2012 au lieu de 2018) ; stratégie « petits produits » : 31,8 → 15,3 Md€. Les premiers réglages donnaient trop de fans (campus dès 2010, 43 Md€) : fondation ramenée à 300 000 fans par an et jalons d'héritage à 0,5, 2 et 10 millions de fans. L'effet sur la trésorerie dépend surtout de la date du campus, chaotique chez le robot ; l'équilibrage d'ensemble est prévu au lot 38.
 
-## Lot 35 — Début de partie sans perte (0.43)
+## Lot 35 — Début de partie sans perte (0.44, publié avec le lot 36)
 
 - Le temps reste arrêté tant que l'entreprise n'a lancé ni produit ni contrat (`firstProjectPending`). Raison affichée : « Lance un premier projet ». Un nouveau joueur ne perd plus 30 000 € par semaine pendant qu'il découvre l'écran.
 - Lancement de la 3D (`compileAsync` de three.js) laissé de côté : l'extension `KHR_parallel_shader_compile` manque au navigateur de test et à Firefox, le gain n'est pas mesurable ici.
