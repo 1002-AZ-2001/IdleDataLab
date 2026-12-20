@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 16;
+export const GAME_VERSION = 17;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 /** Échelle du jeu (lot 29) : volumes, argent fixe et fans ×100 ; prix et coûts par unité inchangés. */

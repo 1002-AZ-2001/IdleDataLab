@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MEGAPROJECTS, MILESTONES } from '../src/content/career';
-import { START_CASH, WEEKS_PER_YEAR, type LocationId } from '../src/content/hardware';
+import { GAME_VERSION, START_CASH, WEEKS_PER_YEAR, type LocationId } from '../src/content/hardware';
+import { makeSave, validateSave } from '../src/game/save';
 import {
   bonus,
   createGame,
@@ -134,5 +135,45 @@ describe('grands chantiers', () => {
     const fans0 = f.fans;
     f = ticks(f, 1);
     expect(f.fans - fans0).toBeGreaterThanOrEqual(fondation.yearlyFans!);
+  });
+});
+
+describe('sauvegarde des chantiers (v17)', () => {
+  const save = (s: GameState) => validateSave(JSON.parse(JSON.stringify(makeSave(s, 1))));
+  const building = () => ticks(ok(startMegaproject(world(2001, 'usine', 10_000_000_000), 'fondation')), 3);
+
+  it('relit une partie v16 sans chantier', () => {
+    const s = world(2001, 'usine', 0);
+    const old = JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
+    old.version = 16;
+    delete old.megaprojects;
+    const v = validateSave({ ...makeSave(s, 1), version: 16, world: old });
+    expect(v.ok && v.save.world.megaprojects).toEqual([]);
+    expect(v.ok && v.save.world.version).toBe(GAME_VERSION);
+  });
+
+  it('garde un chantier en cours', () => {
+    const s = building();
+    const v = save(s);
+    expect(v.ok && v.save.world.megaprojects).toEqual(s.megaprojects);
+  });
+
+  it('refuse un chantier incohérent', () => {
+    const s = building();
+    const def = megaprojectDef('fondation')!;
+    const bad = (m: GameState['megaprojects']) => save({ ...s, megaprojects: m }).ok;
+    expect(bad([{ id: 'pyramide', paid: 0, status: 'building' }])).toBe(false);
+    expect(bad([{ ...s.megaprojects[0], paid: def.cost + 1 }])).toBe(false);
+    expect(bad([{ ...s.megaprojects[0], status: 'done' }])).toBe(false);
+    expect(bad([{ ...s.megaprojects[0], paid: s.megaprojects[0].paid + 1 }])).toBe(false);
+    expect(bad([s.megaprojects[0], { id: 'fonderie', paid: 0, status: 'paused' }, { id: 'datacenter', paid: 0, status: 'paused' }])).toBe(false);
+    expect(bad([s.megaprojects[0], s.megaprojects[0]])).toBe(false);
+  });
+
+  it('reste valide quand les versements sont archivés', () => {
+    let s = building();
+    s = ticks(s, 3 * WEEKS_PER_YEAR + 10);
+    expect(s.ledger.some((e) => e.id === 'archive:chantier-fondation')).toBe(true);
+    expect(save(s).ok).toBe(true);
   });
 });
