@@ -1237,10 +1237,28 @@ function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: b
   );
 }
 
+/** Parts de marché des 12 dernières semaines ; un message quand personne n'a encore vendu (lot 34). */
+export function MarketShares({ shares }: { shares: { id: string; label: string; share: number }[] }) {
+  if (shares.every((x) => x.share === 0)) return <p className="g-sub">Aucune vente connue sur les 12 dernières semaines.</p>;
+  const top = Math.max(0.0001, ...shares.map((x) => x.share));
+  return (
+    <ul className="g-shares">
+      {shares.map((x) => (
+        <li key={x.id} className={`g-share${x.id === 'toi' ? ' is-me' : ''}`}>
+          <span className="g-share-name">{x.label}</span>
+          <span className="g-share-bar" aria-hidden="true">
+            <span style={{ width: `${(x.share / top) * 100}%` }} />
+          </span>
+          <span className="g-share-pct">{(x.share * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Market({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const shares = companyShares(s).slice(0, 8);
-  const top = Math.max(0.0001, ...shares.map((x) => x.share));
   const soon = announcedRivals(s);
   const recent = releasedRivals(s).slice(0, 10);
   const lines = linesFor(s).filter((l) => l.count > 1 || l.reputation !== null);
@@ -1301,17 +1319,7 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
       <section className="g-chart">
         <h3>Parts du marché</h3>
         <p className="g-sub">Ventes entre les marques connues, toutes architectures, sur les 12 dernières semaines.</p>
-        <ul className="g-shares">
-          {shares.map((x) => (
-            <li key={x.id} className={`g-share${x.id === 'toi' ? ' is-me' : ''}`}>
-              <span className="g-share-name">{x.label}</span>
-              <span className="g-share-bar" aria-hidden="true">
-                <span style={{ width: `${(x.share / top) * 100}%` }} />
-              </span>
-              <span className="g-share-pct">{(x.share * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
-            </li>
-          ))}
-        </ul>
+        <MarketShares shares={shares} />
       </section>
 
       <Acquisitions session={session} readOnly={readOnly} />

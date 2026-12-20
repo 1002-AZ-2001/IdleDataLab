@@ -46,3 +46,17 @@ it('ne laisse que l’onglet actif dans l’ordre de tabulation', () => {
   for (const t of tabs()) expect(t.tabIndex).toBe(t === selected() ? 0 : -1);
   root.unmount();
 });
+
+it('explique un marché sans ventes au lieu d’une liste vide', async () => {
+  const { MarketShares } = await import('../src/ui/game/Office');
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  flushSync(() => root.render(createElement(MarketShares, { shares: [] })));
+  expect(host.textContent).toContain('Aucune vente connue sur les 12 dernières semaines.');
+  expect(host.querySelectorAll('li.g-share').length).toBe(0);
+  flushSync(() => root.render(createElement(MarketShares, { shares: [{ id: 'toi', label: 'Moi', share: 0 }] })));
+  expect(host.textContent).toContain('Aucune vente connue');
+  flushSync(() => root.render(createElement(MarketShares, { shares: [{ id: 'toi', label: 'Moi', share: 0.4 }, { id: 'ibn', label: 'IBN', share: 0.6 }] })));
+  expect(host.querySelectorAll('li.g-share').length).toBe(2);
+  root.unmount();
+});
