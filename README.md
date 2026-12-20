@@ -18,7 +18,7 @@ Chaque produit suit les mêmes étapes :
 4. **Prototype** (3 semaines).
 5. **Esthétique** : forme, finition, couleur et détail, propres à chaque produit et dessinés dans l'aperçu (une calculatrice de poche, scientifique ou graphique ; un micro-ordinateur en kit, à clavier intégré ou en tour ; une borne d'arcade ; une baie de serveurs ; un portable à clapet ; un smartphone pliable…). De nouvelles options apparaissent selon l'époque. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
 6. **Finitions** (2 semaines).
-7. **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix (bas, juste, premium), puis les ventes montent et redescendent pendant 20 semaines, en barres vertes (recettes) et rouges (fabrication). Un rapport « Terminé ! » résume les ventes, le bénéfice et les fans gagnés.
+7. **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix (bas, juste, premium), puis les ventes montent et redescendent pendant 20 semaines, en barres vertes (recettes) et rouges (fabrication). Le bilan de fin de vente détaille les résultats et permet de les comparer à un autre lancement.
 
 | Architecture | Emplacements en plus de processeur, mémoire, carte mère |
 | --- | --- |
@@ -138,6 +138,10 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 Un investissement peut être arrêté : le bonus et l'entretien s'arrêtent, le prix n'est pas remboursé.
 
 Dans **Statistiques**, les recettes des 48 dernières semaines sont ventilées entre produits, brevets, contrats, filiales et jalons. Le bénéfice de chaque produit déduit la fabrication, le développement, les modules, les campagnes et les rappels. Le catalogue affiche les produits en vente et dix retraits par page. Recherche un modèle, une gamme ou une année de sortie, puis déplie son historique pour voir les ventes semaine par semaine.
+
+Dans **Statistiques**, ouvre **Bilan des ventes** pour ton premier produit. Dès la deuxième sortie, **Comparer** propose un autre modèle, en priorité son prédécesseur. Les sélecteurs incluent les anciennes générations, même si tu as filtré le catalogue. Choisis **Unités** ou **Recettes**, puis touche une barre ou utilise les flèches pour afficher une semaine. La première semaine correspond au lancement de chaque modèle. Si le premier a neuf semaines de vente et le second vingt, l’écart porte sur les neuf premières semaines des deux produits. Un tiret indique une valeur indisponible.
+
+Le **bilan complet** garde toutes les semaines enregistrées pour chaque produit. Le prix moyen et la marge brute par unité tiennent compte des remises et des pénuries réellement subies. Le même bilan s’ouvre à la fin des ventes et en cas de retrait anticipé.
 
 Dans **Carrière**, suis ta trésorerie et ton nombre de fans par rapport aux seuils du campus. Le défi facultatif « Nouveaux publics » consiste à obtenir au moins 7/10 auprès de trois clientèles différentes. Les contrats que ton équipe peut honorer sont estimés à partir de ses capacités actuelles. L’offre conseillée est la plus rapide parmi celles dont le délai paraît suffisant.
 

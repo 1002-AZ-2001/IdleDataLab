@@ -2,7 +2,7 @@
  * Le bureau : statistiques (ventes en barres vertes et rouges), entreprise (lieu, équipe, recrutement), journal et partie.
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { ARCHS, AUDIENCES, WEEKS_PER_YEAR, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
 import { CANNIBAL, COMPANIES } from '../../content/rivals';
@@ -86,7 +86,8 @@ import { ConfirmDialog, useModal } from '../common/ConfirmDialog';
 import { ROUTES } from '../../content/business';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
-import { CompanyNameDialog } from './Dialogs';
+import { CompanyNameDialog, Modal } from './Dialogs';
+import { SalesReview } from './SalesReview';
 import type { GameSession } from './useGameSession';
 import { SceneSettings } from './scene/SceneSettings';
 
@@ -207,7 +208,10 @@ export function Office({
   const ref = useModal(tab !== null);
   const readOnly = session.role !== 'writer';
   return (
-    <dialog ref={ref} className="dialog g-bureau" onClose={onClose} aria-labelledby="g-bureau-title">
+    <dialog ref={ref} className="dialog g-bureau" onClose={e => {
+      // Échap dans un bilan ou une confirmation ne ferme que la fenêtre au premier plan.
+      if (e.target === e.currentTarget) onClose();
+    }} aria-labelledby="g-bureau-title">
       <header className="g-dialog-head">
         <p className="g-kicker">Bureau · le temps est en pause</p>
         <h2 id="g-bureau-title">{TABS.find((t) => t.id === tab)?.label ?? 'Bureau'}</h2>
@@ -280,12 +284,21 @@ const ARCHIVE_PAGE = 10;
 function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
   const world = session.world;
   const [retiring, setRetiring] = useState<Product | null>(null);
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (reviewId === null) {
+      reviewButton.current?.focus({ preventScroll: true });
+      reviewButton.current = null;
+    }
+  }, [reviewId]);
   const lock = projectLock(world);
   const weeks = useMemo(() => weekLedger(world, 32), [world]);
   const expenses = useMemo(() => productExpenses(world), [world]);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const pub = world.products.filter((p) => p.status === 'market' || p.status === 'retired').reverse();
+  const review = pub.find(p => p.id === reviewId);
   const term = query.trim().toLowerCase();
   const matches = pub.filter(p => !term || `${p.name} ${p.line} ${yearAt(world, p.releaseWeek!)}`.toLowerCase().includes(term));
   const retired = matches.filter(p => p.status === 'retired')
@@ -407,6 +420,10 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
               {p.flaw === 'scandal' && <p className="g-tag g-tag-warn">Scandale : ventes −{Math.round((1 - FLAW.scandalSales) * 100)} %</p>}
               {p.status === 'market' && cannibalizedBy(world, p) && <p className="g-tag g-tag-warn">Remplacé par « {cannibalizedBy(world, p)!.name} » : ventes −{Math.round((1 - CANNIBAL) * 100)} %</p>}
               <div className="g-product-actions">
+                <button type="button" className="btn" aria-label={pub.length > 1 ? `Comparer ${p.name}` : `Bilan des ventes de ${p.name}`}
+                  onClick={e => { reviewButton.current = e.currentTarget; setReviewId(p.id); }}>
+                  <Icon name="chart" size={16} /> {pub.length > 1 ? 'Comparer' : 'Bilan des ventes'}
+                </button>
                 <button type="button" className="btn" disabled={readOnly || !!lock} title={lock ?? undefined} onClick={() => onSuccessor(p.id)}>
                   <Icon name="forward" size={16} /> Créer un successeur
                 </button>
@@ -463,6 +480,16 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
           );
         })
       )}
+      {review && <Modal
+        kicker="Statistiques"
+        title={pub.length > 1 ? 'Comparer les produits' : 'Bilan des ventes'}
+        className="g-sales-dialog"
+        onClose={() => setReviewId(null)}
+        onSubmit={() => setReviewId(null)}
+        footer={<button type="submit" className="btn btn-primary">Retour au catalogue</button>}
+      >
+        <SalesReview world={world} product={review} expenses={expenses} />
+      </Modal>}
       <ConfirmDialog
         open={retiring !== null}
         title={`Retirer « ${retiring?.name ?? ''} » ?`}

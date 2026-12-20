@@ -56,6 +56,7 @@ import { HYPE, type StandId } from '../../content/business';
 import { useModal } from '../common/ConfirmDialog';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { Preview } from './Preview';
+import { SalesReview } from './SalesReview';
 import { archGroups, soonLine } from './archPicker';
 
 const ic = (n: string) => n as IconName;
@@ -800,6 +801,7 @@ export function InboxDialog({
 }) {
   const deal = item.kind === 'report' && !!item.ref?.startsWith('c');
   const report = item.kind === 'report' && (!deal || item.title === 'Contrat livré');
+  const retired = report && !deal ? world.products.find(p => p.id === item.ref && p.status === 'retired') : undefined;
   const flawed = item.kind === 'recall' ? world.products.find((p) => p.id === item.ref && p.flaw === 'found') : undefined;
   const cost = flawed ? recallCost(flawed) : 0;
   const poor = !!flawed && world.cash < cost;
@@ -823,9 +825,9 @@ export function InboxDialog({
                     : 'Nouveauté';
   return (
     <Modal
-      kicker={kicker}
+      kicker={retired ? 'Bilan des ventes' : kicker}
       title={item.title}
-      className="g-inbox"
+      className={retired ? 'g-inbox g-sales-dialog' : 'g-inbox'}
       onClose={onAck}
       onSubmit={() => (flawed ? !readOnly && !poor && onRecall() : onAck())}
       footer={
@@ -845,16 +847,17 @@ export function InboxDialog({
         )
       }
     >
-      {report && (
+      {retired && <SalesReview world={world} product={retired} fromInbox />}
+      {report && !retired && (
         <p className="g-done" aria-hidden="true">
           <Icon name="trophy" size={28} />
         </p>
       )}
-      <ul className="g-lines">
+      {!retired && <ul className="g-lines">
         {item.lines.map((l) => (
           <li key={l}>{l}</li>
         ))}
-      </ul>
+      </ul>}
       {poor && <p className="g-sub">Pas assez d’argent pour rappeler.</p>}
     </Modal>
   );
