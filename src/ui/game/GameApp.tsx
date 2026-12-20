@@ -39,6 +39,7 @@ import {
   companyDef,
   tick,
   waitingDecision,
+  firstProjectPending,
   ack,
   ignoreFlaw,
   recallProduct,
@@ -187,11 +188,13 @@ export function GameApp({ session, updates }: Props) {
             ? 'Fenêtre ouverte'
             : decision
               ? 'Décision à prendre'
-              : hidden
-                ? 'Onglet masqué'
-                : paused
-                  ? 'En pause'
-                  : null;
+              : firstProjectPending(s)
+                ? 'Lance un premier projet'
+                : hidden
+                  ? 'Onglet masqué'
+                  : paused
+                    ? 'En pause'
+                    : null;
   const running = stopReason === null;
 
   // Horloge : une semaine toutes les WEEK_MS / vitesse.

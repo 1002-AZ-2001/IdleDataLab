@@ -1,3 +1,8 @@
+## Lot 35 — Début de partie sans perte (0.43)
+
+- Le temps reste arrêté tant que l'entreprise n'a lancé ni produit ni contrat (`firstProjectPending`). Raison affichée : « Lance un premier projet ». Un nouveau joueur ne perd plus 30 000 € par semaine pendant qu'il découvre l'écran.
+- Lancement de la 3D (`compileAsync` de three.js) laissé de côté : l'extension `KHR_parallel_shader_compile` manque au navigateur de test et à Firefox, le gain n'est pas mesurable ici.
+
 ## Lot 34 — Correctifs de l'audit (0.42)
 
 - Grand livre archivé au-delà de 96 semaines, à chaque changement d'année : une archive par produit (ventes, fabrication) et par type de charge ou de recette. Les contrats, salons, routes, jalons, rappels et frais de développement restent détaillés. Sauvegarde v16 (champ `ledgerCut`) ; la vérification compare chaque semaine récente une à une et les semaines archivées par somme.

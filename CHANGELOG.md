@@ -2,6 +2,10 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.43.0]
+
+- En début de partie, le temps attend ton premier projet : tant que tu n'as lancé ni produit ni contrat, le garage ne te coûte rien et l'écran indique « Lance un premier projet ».
+
 ## [0.42.0]
 
 - Les vieilles semaines du grand livre sont regroupées : au-delà de 2 ans, une ligne par produit pour ses ventes et sa fabrication, une ligne par type de charge. La trésorerie et les statistiques ne changent pas, et la sauvegarde d'une longue carrière est environ deux fois plus légère. Une ancienne partie est allégée au prochain changement d'année.
