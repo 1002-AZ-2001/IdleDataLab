@@ -2747,7 +2747,7 @@
 .g-archive-nav .btn { font-size: 1.15rem; min-width: 2.6rem; }
 .g-sales-history { margin-top: .6rem; }
 .g-sales-history summary { cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 600; }
-.g-bureau > .notice { margin: .35rem 1rem; font-size: .85rem; }
+.g-bureau > .notice { margin: .35rem 1rem; font-size: .85rem; background: #fff3d6; border-color: #e3c27f; }
 .g-bureau .g-mini dd, .g-bureau .g-kpis dd { overflow-wrap: anywhere; }
 .g-news-count {
   position: absolute;

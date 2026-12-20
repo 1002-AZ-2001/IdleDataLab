@@ -55,7 +55,7 @@ import {
   type UpgradeEffect,
   MARKET,
 } from '../content/hardware';
-import { CAREER, INVESTMENTS, MILESTONES, type InvestmentDef, type MilestoneDef } from '../content/career';
+import { CAREER, INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, type InvestmentDef, type MegaprojectDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
@@ -277,6 +277,8 @@ export interface GameState {
   milestones: { id: string; week: number; retro?: boolean }[];
   /** Investissements de prestige actifs. */
   investments: string[];
+  /** Grands chantiers lancés (lot 36) : montant déjà versé et état. */
+  megaprojects: { id: string; paid: number; status: 'building' | 'paused' | 'done' }[];
   /** Nombre d'achats par investissement (ids uniques du grand livre après un arrêt). */
   bought: Record<string, number>;
   /** Événements du marché en cours (lot 12). */
@@ -412,7 +414,7 @@ function post(n: GameState, id: string, amount: number, kind: LedgerEntry['kind'
   n.cash += amount;
 }
 
-const WEEKLY_ENTRY = /^(?:(.+):w(\d+):(vente|fab)|w(\d+):(charges|salaires|entretien|logistique)|(filiales|brevets):(\d+))$/;
+const WEEKLY_ENTRY = /^(?:(.+):w(\d+):(vente|fab)|w(\d+):(charges|salaires|entretien|logistique|chantier-[a-z-]+)|(filiales|brevets):(\d+))$/;
 const ARCHIVE_LABEL: Record<string, string> = {
   charges: 'Loyers',
   salaires: 'Salaires',
@@ -456,7 +458,8 @@ export function archiveLedger(n: GameState): void {
   for (const [id, t] of totals) {
     if (t.amount === 0) continue;
     const [owner, , what] = id.split(':');
-    const label = owner === 'archive' ? `${ARCHIVE_LABEL[id.slice(8)]} (archives)` : `${what === 'vente' ? 'Ventes' : 'Fabrication'} · ${names.get(owner) ?? owner} (archives)`;
+    const type = id.slice(8);
+    const label = owner === 'archive' ? `${ARCHIVE_LABEL[type] ?? `Chantier · ${megaprojectDef(type.replace(/^chantier-/, ''))?.label ?? type}`} (archives)` : `${what === 'vente' ? 'Ventes' : 'Fabrication'} · ${names.get(owner) ?? owner} (archives)`;
     archives.push({ id, week: cut - 1, amount: t.amount, kind: t.kind, label });
   }
   n.ledger = [...archives, ...rest];
@@ -504,6 +507,7 @@ export function createGame(name = 'Mon entreprise'): GameState {
     rivals: [],
     milestones: [],
     investments: [],
+    megaprojects: [],
     bought: {},
     events: [],
     subsidiaries: [],
@@ -596,7 +600,88 @@ export function candidates(s: GameState, role: Role = 'ingenieur'): Candidate[] 
 export function bonus(s: GameState, effect: UpgradeEffect): number {
   const fond = effect === 'dev' ? FUNDAMENTAL.step * fundamentalLevel(s) : 0;
   const up = fond + UPGRADES.filter((u) => u.effect === effect && !u.target && s.researched.includes(`up:${u.id}`)).reduce((a, u) => a + u.value, 0);
-  return up + INVESTMENTS.filter((i) => i.effect === effect && s.investments.includes(i.id)).reduce((a, i) => a + i.value, 0);
+  const inv = INVESTMENTS.filter((i) => i.effect === effect && s.investments.includes(i.id)).reduce((a, i) => a + i.value, 0);
+  return up + inv + megaprojectBonus(s, effect);
+}
+
+// ------------------------------------------------------------------ Grands chantiers (lot 36)
+
+export function megaprojectDef(id: string): MegaprojectDef | undefined {
+  return MEGAPROJECTS.find((d) => d.id === id);
+}
+
+/** Chantiers terminés. */
+export function megaprojectsDone(s: GameState): string[] {
+  return s.megaprojects.filter((m) => m.status === 'done').map((m) => m.id);
+}
+
+function megaprojectBonus(s: GameState, effect: UpgradeEffect): number {
+  let v = 0;
+  for (const id of megaprojectsDone(s)) for (const e of megaprojectDef(id)?.effects ?? []) if (e.effect === effect) v += e.value;
+  return v;
+}
+
+/** Versement de la semaine : coût / durée arrondi au-dessus ; le dernier solde le reste. */
+export function megaprojectInstallment(def: MegaprojectDef, paid: number): number {
+  return Math.min(Math.ceil(def.cost / def.weeks), def.cost - paid);
+}
+
+export function megaprojectLock(s: GameState, def: MegaprojectDef): string | null {
+  if (s.megaprojects.some((m) => m.id === def.id)) return 'Déjà lancé.';
+  if (calYear(s) < def.year) return `Disponible en ${def.year}.`;
+  if (locIndex(s.location) < locIndex(def.location)) return needLocation(def.location);
+  if (s.megaprojects.filter((m) => m.status !== 'done').length >= MEGAPROJECT_SLOTS) return `Déjà ${MEGAPROJECT_SLOTS} chantiers en cours.`;
+  return null;
+}
+
+export function startMegaproject(s: GameState, id: string): Result {
+  const def = megaprojectDef(id);
+  if (!def) return fail('Chantier inconnu.');
+  const lock = megaprojectLock(s, def);
+  if (lock) return fail(lock);
+  const n = clone(s);
+  n.megaprojects.push({ id, paid: 0, status: 'building' });
+  log(n, `Chantier lancé : ${def.label} (${shortEur(def.cost)} sur ${def.weeks} semaines).`);
+  return done(n, `${def.label} : chantier lancé. ${shortEur(megaprojectInstallment(def, 0))} par semaine.`);
+}
+
+export function pauseMegaproject(s: GameState, id: string): Result {
+  const i = s.megaprojects.findIndex((m) => m.id === id && m.status === 'building');
+  if (i < 0) return fail('Ce chantier n’est pas en construction.');
+  const n = clone(s);
+  n.megaprojects[i] = { ...n.megaprojects[i], status: 'paused' };
+  return done(n);
+}
+
+export function resumeMegaproject(s: GameState, id: string): Result {
+  const i = s.megaprojects.findIndex((m) => m.id === id && m.status === 'paused');
+  if (i < 0) return fail('Ce chantier n’est pas en pause.');
+  const n = clone(s);
+  n.megaprojects[i] = { ...n.megaprojects[i], status: 'building' };
+  return done(n);
+}
+
+/** Versements de la semaine ; sans trésorerie suffisante, le chantier passe en pause (jamais de dette). */
+function payMegaprojects(n: GameState): void {
+  const fab = fabOf(n);
+  n.megaprojects = n.megaprojects.map((m) => {
+    const def = megaprojectDef(m.id);
+    if (!def || m.status !== 'building') return m;
+    const amount = megaprojectInstallment(def, m.paid);
+    if (n.cash < amount) {
+      inbox(n, 'event', `chantier:${def.id}`, `${def.label} : chantier en pause`, [`Il manque ${shortEur(amount - n.cash)} pour le versement de la semaine.`, 'Reprends-le depuis l’onglet Carrière du bureau.']);
+      return { ...m, status: 'paused' };
+    }
+    post(n, `w${n.week}:chantier-${def.id}`, -amount, 'investissement', `Chantier · ${def.label}`);
+    const paid = m.paid + amount;
+    if (paid < def.cost) return { ...m, paid };
+    if (def.fans) n.fans += def.fans;
+    log(n, `Chantier terminé : ${def.label}.`);
+    inbox(n, 'event', `chantier:${def.id}`, `${def.label} : chantier terminé`, [def.blurb]);
+    return { ...m, paid, status: 'done' };
+  });
+  // Une fonderie terminée baisse aussi le coût des produits déjà en vente.
+  rescaleFab(n, fab);
 }
 
 /** Somme des améliorations recherchées qui visent un public ou une catégorie (lot 23). */
@@ -790,6 +875,11 @@ export function phaseIndex(p: Product): number {
 }
 
 /** Une décision attend le joueur : le temps s'arrête, comme aux étapes de développement. */
+/** Aucun produit ni contrat lancé : le temps attend le premier projet (lot 35). */
+export function firstProjectPending(s: GameState): boolean {
+  return s.products.length === 0 && s.contracts.every((c) => c.status === 'offer');
+}
+
 export function waitingDecision(s: GameState): boolean {
   return devProducts(s).some((p) => p.status === 'needHardware' || p.status === 'needStyle' || p.status === 'review');
 }
@@ -1516,6 +1606,7 @@ export function tick(s: GameState): Result {
   if (upkeep) post(n, `w${n.week}:entretien`, -upkeep, 'charges', `Entretien · ${n.investments.length} investissement(s)`);
   const logistics = routesUpkeep(n);
   if (logistics) post(n, `w${n.week}:logistique`, -logistics, 'charges', `Logistique · ${n.routes.length} route(s)`);
+  payMegaprojects(n);
   checkMilestones(n);
   n.week += 1;
   if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
@@ -1526,6 +1617,7 @@ export function tick(s: GameState): Result {
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
     archiveLedger(n);
+    for (const id of megaprojectsDone(n)) n.fans += megaprojectDef(id)?.yearlyFans ?? 0;
     const y = calYear(n);
     const fresh = RESEARCH_FAMILIES.flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
     log(n, `${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);
@@ -2043,6 +2135,7 @@ export function shortageOf(s: GameState, slot: SlotId): number {
 /** Facteur du coût de fabrication : 1 + Σ surcoût × part de la famille dans le coût des composants (1 pour un OS). */
 export function shortageFactor(s: GameState, p: Pick<Product, 'arch' | 'parts'> & { tune?: Tune[] | null }): number {
   if (archDef(p.arch).software || !p.parts) return 1;
+  if (megaprojectsDone(s).some((id) => megaprojectDef(id)?.noShortage)) return 1;
   const slots = slotsOf(p.arch);
   // Lot 27 : la part de chaque famille suit le coût réglé (Éco moins cher, Perf plus cher).
   const costs = p.parts.map((id, i) => (partById(p.arch, i, id)?.cost ?? 0) * TUNE[p.tune?.[i] ?? 'normal'].cost);
@@ -2287,6 +2380,10 @@ function milestoneValue(s: GameState, id: string): number {
     case 'invest-1':
     case 'invest-tous':
       return s.investments.length;
+    case 'chantier-1':
+    case 'chantiers-3':
+    case 'chantiers-6':
+      return megaprojectsDone(s).length;
     default:
       return 0;
   }

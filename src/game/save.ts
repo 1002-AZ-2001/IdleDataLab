@@ -5,7 +5,7 @@
 import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SCALE, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
-import { INVESTMENTS, MILESTONES } from '../content/career';
+import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES } from '../content/career';
 import { OPENING_MESSAGE, RESEARCH_IDS, retroMilestones, salePrice, type FlawState, type GameState } from './engine';
 
 const FLAWS: readonly FlawState[] = ['none', 'hidden', 'found', 'recalled', 'ignored', 'scandal'];
@@ -156,6 +156,10 @@ function migrate(raw: unknown): unknown {
   if (w.version === 15) {
     // Lot 34 : grand livre archivé au-delà de 2 ans ; une ancienne partie l'est au prochain changement d'année.
     w = { ...w, version: 16, ledgerCut: 1 };
+  }
+  if (w.version === 16) {
+    // Lot 36 : grands chantiers.
+    w = { ...w, version: 17, megaprojects: [] };
   }
   return w;
 }
@@ -362,6 +366,17 @@ function checkWorld(raw: unknown): GameState {
     return oneOf(m.id, 'Un jalon', MILESTONES.map((d) => d.id));
   });
   unique(milestones, 'Les jalons');
+  const megaprojects = list(w.megaprojects, 'Les grands chantiers').map((x) => {
+    const m = obj(x, 'Un grand chantier');
+    const id = oneOf(m.id, 'Un grand chantier', MEGAPROJECTS.map((d) => d.id));
+    const cost = MEGAPROJECTS.find((d) => d.id === id)!.cost;
+    const paid = int(m.paid, 'Le montant versé d’un chantier', 0, cost);
+    const status = oneOf(m.status, 'L’état d’un chantier', ['building', 'paused', 'done']);
+    if ((status === 'done') !== (paid === cost)) throw new E('Un chantier est incohérent');
+    return { id, paid, status };
+  });
+  unique(megaprojects.map((m) => m.id), 'Les grands chantiers');
+  if (megaprojects.filter((m) => m.status !== 'done').length > MEGAPROJECT_SLOTS) throw new E('Trop de chantiers en cours');
   const investments = list(w.investments, 'Les investissements').map((x) => oneOf(x, 'Un investissement', INVESTMENTS.map((d) => d.id)));
   unique(investments, 'Les investissements');
   for (const [k, v] of Object.entries(obj(w.bought, 'Les achats d’investissements'))) {
@@ -424,6 +439,12 @@ function checkWorld(raw: unknown): GameState {
   );
   if (sales.size) throw new E('Des ventes manquent au grand livre');
   if (ledger.reduce((a, e) => a + (e.amount as number), START_CASH) !== w.cash) throw new E('La trésorerie ne correspond pas au grand livre');
+  // Les versements d'un chantier (détaillés ou archivés) font exactement le montant versé.
+  for (const m of megaprojects) {
+    const own = new RegExp(`^(w\\d+|archive):chantier-${m.id}$`);
+    const spent = -ledger.filter((e) => own.test(e.id as string)).reduce((a, e) => a + (e.amount as number), 0);
+    if (spent !== m.paid) throw new E('Les versements d’un chantier ne correspondent pas au grand livre');
+  }
   return w as unknown as GameState;
 }
 
@@ -443,7 +464,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

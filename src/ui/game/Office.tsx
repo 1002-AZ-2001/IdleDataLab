@@ -4,7 +4,7 @@
  */
 import { tabKeys } from './tabs';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
+import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { ARCHS, AUDIENCES, WEEKS_PER_YEAR, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
 import { CANNIBAL, COMPANIES } from '../../content/rivals';
 import { FLAW } from '../../content/events';
@@ -35,6 +35,12 @@ import {
   subsidiaryIncome,
   audienceDef,
   buyInvestment,
+  megaprojectInstallment,
+  megaprojectLock,
+  megaprojectsDone,
+  pauseMegaproject,
+  resumeMegaproject,
+  startMegaproject,
   investmentLock,
   milestoneProgress,
   shortEur,
@@ -78,6 +84,7 @@ import {
   type Contract,
   type Employee,
   type GameState,
+  type Result,
   type Product,
   type ResearchItem,
   activeEvents,
@@ -1431,6 +1438,63 @@ function AudienceChallenge({ world }: { world: GameState }) {
   );
 }
 
+/** Grands chantiers (lot 36) : payés chaque semaine, effet à la fin. */
+export function Megaprojects({ world: s, readOnly, onRun }: { world: GameState; readOnly: boolean; onRun(cmd: (w: GameState) => Result): void }) {
+  const active = s.megaprojects.filter((m) => m.status !== 'done').length;
+  return (
+    <section className="g-chart">
+      <h3>
+        Grands chantiers <span className="g-sub">· {megaprojectsDone(s).length} sur {MEGAPROJECTS.length} terminés, {active} sur {MEGAPROJECT_SLOTS} en cours</span>
+      </h3>
+      <p className="g-sub">Payés chaque semaine pendant plusieurs années. S’il manque de l’argent, le chantier se met en pause, sans dette.</p>
+      <ul className="g-list">
+        {MEGAPROJECTS.map((d) => {
+          const m = s.megaprojects.find((x) => x.id === d.id);
+          const lock = m ? null : megaprojectLock(s, d);
+          const step = megaprojectInstallment(d, m?.paid ?? 0);
+          return (
+            <li key={d.id} className={`g-row g-mrow g-invest${m?.status === 'done' ? ' is-on' : ''}`}>
+              <span className="g-res-text g-invest-text">
+                <strong className="g-goal-title">
+                  {m?.status === 'done' && <Icon name="check" size={14} />}
+                  {d.label}
+                  {m?.status === 'paused' && <span className="g-sub"> · en pause</span>}
+                </strong>
+                <span className="g-sub">
+                  {d.blurb} · {shortEur(d.cost)} sur {d.weeks} semaines ({shortEur(step)}/sem.)
+                </span>
+                {m && m.status !== 'done' && (
+                  <>
+                    <GoalBar value={m.paid} target={d.cost} />
+                    <span className="g-sub">
+                      {shortEur(m.paid)} / {shortEur(d.cost)}
+                    </span>
+                  </>
+                )}
+              </span>
+              {m?.status === 'building' ? (
+                <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => pauseMegaproject(w, d.id))}>
+                  Mettre en pause
+                </button>
+              ) : m?.status === 'paused' ? (
+                <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => resumeMegaproject(w, d.id))}>
+                  Reprendre
+                </button>
+              ) : m ? null : lock ? (
+                <span className="g-sub g-res-lock">{lock}</span>
+              ) : (
+                <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => startMegaproject(w, d.id))}>
+                  Lancer le chantier
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Career({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const [stopping, setStopping] = useState<string | null>(null);
@@ -1541,6 +1605,8 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
         </ul>
         <p className="g-sub">{upkeep ? `Entretien total : ${eur(upkeep)} par semaine.` : 'Aucun investissement actif.'}</p>
       </section>
+
+      <Megaprojects world={s} readOnly={readOnly} onRun={(cmd) => session.run(cmd)} />
 
       <ConfirmDialog
         open={stopDef !== undefined}
