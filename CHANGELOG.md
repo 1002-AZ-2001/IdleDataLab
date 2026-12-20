@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.46.0]
+
+- **Le campus ouvre en 1995**, pour 6,5 Md€ et 5 millions de fans (au lieu de 4,5 Md€ et 22 millions de fans à tout moment). Sa date dépend surtout de ta trésorerie et plus d'un produit à succès sorti par chance.
+- **Marchés un peu plus petits** (−13 %) : la fin de partie reste riche sans s'emballer, et les grands chantiers comptent.
+- **Réglage des composants rééquilibré** : Perf donne +15 % de Technique (au lieu de +25 %) et 0,05 point de note par composant clé (au lieu de 0,15) ; Éco baisse le coût par unité de 10 % (au lieu de 20 %).
+
 ## [0.45.0]
 
 - **Saison des fêtes** : tes produits se vendent davantage en novembre (×1,3) et en décembre (×1,6), moins en janvier (×0,8), et le total de l'année ne change pas. L'écran de sortie indique la saison en cours.
