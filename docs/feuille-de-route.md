@@ -1,4 +1,12 @@
-## Lot 33 — Comparateur et bilans de vente (en cours)
+## Lot 34 — Correctifs de l'audit (0.42)
+
+- Grand livre archivé au-delà de 96 semaines, à chaque changement d'année : une archive par produit (ventes, fabrication) et par type de charge ou de recette. Les contrats, salons, routes, jalons, rappels et frais de développement restent détaillés. Sauvegarde v16 (champ `ledgerCut`) ; la vérification compare chaque semaine récente une à une et les semaines archivées par somme.
+- Sur une carrière de robot de 50 ans, le grand livre de 2020 passe de 26 175 lignes à 3 075, et la sauvegarde de 4,0 Mo à 1,7 Mo. La copie pour IndexedDB passe de 36 à 16 ms et la vérification complète de 75 à 6 ms (Node, une mesure). La trésorerie finale est identique au centime.
+- Trésorerie de l'en-tête sans centimes (`hudEur`). Onglets au clavier (motif « Tabs » de l'APG du W3C). Message quand le marché est vide.
+- Vérification du code avec oxlint 1.96.0 (`npm run lint`, aussi en CI) : typescript-eslint ne prend pas en charge TypeScript 7. Les règles du compilateur React restent en avertissement.
+- Le blocage d'environ 500 ms au lancement de la 3D a été mesuré : c'est la compilation des shaders (WebGL logiciel du test), après l'affichage du plan 2D. Différer la 3D ne l'enlève pas ; piste : `compileAsync` de three.js.
+
+## Lot 33 — Comparateur et bilans de vente (0.42)
 
 - Le comparateur de Statistiques propose le prédécesseur ou un modèle proche. Les deux sélecteurs donnent accès à toutes les sorties, même lorsque le catalogue est filtré.
 - Le graphique aligne les semaines à partir de la sortie de chaque produit. La phrase sous le graphique compare uniquement les premières semaines documentées des deux côtés. Le tableau conserve les totaux complets.
