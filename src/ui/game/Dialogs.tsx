@@ -816,7 +816,7 @@ export function InboxDialog({
         : item.kind === 'line'
           ? 'Gamme'
           : item.kind === 'event'
-            ? 'Marché'
+            ? item.ref?.startsWith('chantier:') ? 'Chantier' : 'Marché'
             : item.kind === 'recall'
               ? 'Défaut'
               : item.kind === 'scandal'

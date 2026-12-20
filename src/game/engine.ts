@@ -669,7 +669,7 @@ function payMegaprojects(n: GameState): void {
     if (!def || m.status !== 'building') return m;
     const amount = megaprojectInstallment(def, m.paid);
     if (n.cash < amount) {
-      inbox(n, 'event', null, `${def.label} : chantier en pause`, [`Il manque ${shortEur(amount - n.cash)} pour le versement de la semaine.`, 'Reprends-le depuis l’onglet Carrière du bureau.']);
+      inbox(n, 'event', `chantier:${def.id}`, `${def.label} : chantier en pause`, [`Il manque ${shortEur(amount - n.cash)} pour le versement de la semaine.`, 'Reprends-le depuis l’onglet Carrière du bureau.']);
       return { ...m, status: 'paused' };
     }
     post(n, `w${n.week}:chantier-${def.id}`, -amount, 'investissement', `Chantier · ${def.label}`);
@@ -677,7 +677,7 @@ function payMegaprojects(n: GameState): void {
     if (paid < def.cost) return { ...m, paid };
     if (def.fans) n.fans += def.fans;
     log(n, `Chantier terminé : ${def.label}.`);
-    inbox(n, 'event', null, `${def.label} : chantier terminé`, [def.blurb]);
+    inbox(n, 'event', `chantier:${def.id}`, `${def.label} : chantier terminé`, [def.blurb]);
     return { ...m, paid, status: 'done' };
   });
   // Une fonderie terminée baisse aussi le coût des produits déjà en vente.

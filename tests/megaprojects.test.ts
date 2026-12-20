@@ -90,7 +90,7 @@ describe('grands chantiers', () => {
     const n = ticks(s, 1);
     expect(n.megaprojects[0]).toMatchObject({ status: 'paused', paid: 0 });
     expect(entries(n, 'fondation')).toEqual([]);
-    expect(n.inbox.some((i) => i.title.includes('Fondation'))).toBe(true);
+    expect(n.inbox.find((i) => i.title.includes('Fondation'))?.ref).toBe('chantier:fondation');
     expect(sum(n)).toBe(n.cash);
   });
 
