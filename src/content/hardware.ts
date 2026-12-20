@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 15;
+export const GAME_VERSION = 16;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 /** Échelle du jeu (lot 29) : volumes, argent fixe et fans ×100 ; prix et coûts par unité inchangés. */
@@ -180,6 +180,8 @@ export const FUNDAMENTAL = { year: 1980, base: 600, growth: 1.15, step: 0.01 };
 export const WEEKS_PER_MONTH = 4;
 export const MONTHS_PER_YEAR = 12;
 export const WEEKS_PER_YEAR = WEEKS_PER_MONTH * MONTHS_PER_YEAR;
+/** Grand livre (lot 34) : semaines gardées en détail ; au-delà, les écritures hebdomadaires sont regroupées. */
+export const LEDGER = { keep: 2 * WEEKS_PER_YEAR };
 /** Durée réelle d'une semaine à la vitesse ×1. */
 export const WEEK_MS = 4000;
 
