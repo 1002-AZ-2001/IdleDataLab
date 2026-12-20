@@ -18,7 +18,7 @@ Chaque produit suit les mêmes étapes :
 4. **Prototype** (3 semaines).
 5. **Esthétique** : forme, finition, couleur et détail, propres à chaque produit et dessinés dans l'aperçu (une calculatrice de poche, scientifique ou graphique ; un micro-ordinateur en kit, à clavier intégré ou en tour ; une borne d'arcade ; une baie de serveurs ; un portable à clapet ; un smartphone pliable…). De nouvelles options apparaissent selon l'époque. Les goûts de la clientèle comptent dans la note ; ils s'affichent une fois que tu as sorti un produit pour elle.
 6. **Finitions** (2 semaines).
-7. **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix (bas, juste, premium), puis les ventes montent et redescendent pendant 20 semaines, en barres vertes (recettes) et rouges (fabrication). Le bilan de fin de vente détaille les résultats et permet de les comparer à un autre lancement.
+7. **Sortie** : quatre testeurs notent le produit sur 10, tu choisis le prix (bas, juste, premium) et la garantie (1 à 3 ans ; au moins 2 dès 2002), puis les ventes montent et redescendent pendant 20 semaines, en barres vertes (recettes) et rouges (fabrication). Les fêtes de novembre et décembre font vendre davantage, janvier moins. Le bilan de fin de vente détaille les résultats et permet de les comparer à un autre lancement.
 
 | Architecture | Emplacements en plus de processeur, mémoire, carte mère |
 | --- | --- |

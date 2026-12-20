@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 17;
+export const GAME_VERSION = 18;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 /** Échelle du jeu (lot 29) : volumes, argent fixe et fans ×100 ; prix et coûts par unité inchangés. */
@@ -179,6 +179,17 @@ export const FUNDAMENTAL = { year: 1980, base: 600, growth: 1.15, step: 0.01 };
 /** Une année de jeu : 12 mois de 4 semaines. */
 export const WEEKS_PER_MONTH = 4;
 export const MONTHS_PER_YEAR = 12;
+/** Saison des fêtes (lot 37) : multiplicateur de ventes par mois (1 à 12), ramené à une moyenne de 1 sur l'année. */
+export const SEASON: { months: Record<number, number> } = { months: { 1: 0.8, 11: 1.3, 12: 1.6 } };
+/** Garantie choisie à la sortie (lot 37) : surcoût par unité, bonus de ventes, part des fans perdus en cas de scandale. */
+export type WarrantyYears = 1 | 2 | 3;
+export const WARRANTIES: { years: WarrantyYears; cost: number; sales: number; scandal: number }[] = [
+  { years: 1, cost: 0, sales: 0, scandal: 1 },
+  { years: 2, cost: 0.02, sales: 0.03, scandal: 1 },
+  { years: 3, cost: 0.04, sales: 0.06, scandal: 0.5 },
+];
+/** Garantie légale européenne de 2 ans (directive 1999/44/CE, transposition avant 2002) : plus de garantie d'un an ensuite. */
+export const LEGAL_WARRANTY_YEAR = 2002;
 export const WEEKS_PER_YEAR = WEEKS_PER_MONTH * MONTHS_PER_YEAR;
 /** Grand livre (lot 34) : semaines gardées en détail ; au-delà, les écritures hebdomadaires sont regroupées. */
 export const LEDGER = { keep: 2 * WEEKS_PER_YEAR };

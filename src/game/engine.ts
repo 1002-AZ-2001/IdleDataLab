@@ -17,6 +17,10 @@ import {
   FANS_PER_SCORE2,
   FAN,
   LEDGER,
+  LEGAL_WARRANTY_YEAR,
+  SEASON,
+  WARRANTIES,
+  type WarrantyYears,
   GAME_VERSION,
   LOCATIONS,
   MONTHS_PER_YEAR,
@@ -116,6 +120,8 @@ export interface Product {
   fansGained: number;
   /** Unités achetées par les fans pendant les 4 premières semaines (lot 26). */
   fanUnits: number;
+  /** Garantie choisie à la sortie, en années (lot 37). */
+  warranty: WarrantyYears;
   /** Attente du public (0 à 100) : campagnes et salons ; augmente les premières ventes. */
   hype: number;
   /** Campagnes déjà achetées pour ce produit. */
@@ -1143,6 +1149,7 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     history: [],
     fansGained: 0,
     fanUnits: 0,
+    warranty: 1,
     hype: lineHype,
     campaigns: [],
     line: lineName,
@@ -1246,15 +1253,17 @@ export function chooseStyle(s: GameState, pid: string, style: Style): Result {
   return done(n);
 }
 
-export function releaseProduct(s: GameState, pid: string, price: PriceId): Result {
+export function releaseProduct(s: GameState, pid: string, price: PriceId, warranty: WarrantyYears = defaultWarranty(s)): Result {
   const p0 = s.products.find((p) => p.id === pid);
   if (!p0 || p0.status !== 'review') return fail('Ce produit n’est pas prêt.');
   if (!PRICES.some((x) => x.id === price)) return fail('Prix inconnu.');
+  if (!warrantyOptions(s).includes(warranty)) return fail('Garantie indisponible.');
   const n = clone(s);
   const p = getP(n, pid);
   p.status = 'market';
   p.price = price;
-  p.unitCost = manufacturingCost(n, p);
+  p.warranty = warranty;
+  p.unitCost = Math.round(manufacturingCost(n, p) * (1 + warrantyDef(warranty).cost));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
   if (seeded(`flaw:${p.id}`) < flawChance(p.score ?? 1)) {
@@ -1341,6 +1350,31 @@ export function recallSpent(s: GameState, p: Product): number {
   return productExpenses(s).get(p.id)?.recall ?? 0;
 }
 
+/** Facteur de saison de la semaine (lot 37) : fêtes en fin d'année, moyenne 1 sur l'année. */
+export function seasonFactor(week: number): number {
+  let sum = 0;
+  for (let m = 1; m <= MONTHS_PER_YEAR; m++) sum += SEASON.months[m] ?? 1;
+  return (SEASON.months[dateOf(week).month] ?? 1) / (sum / MONTHS_PER_YEAR);
+}
+
+export function warrantyDef(years: number) {
+  return WARRANTIES.find((w) => w.years === years) ?? WARRANTIES[0];
+}
+
+/** Garanties proposées à la sortie : plus d'un an dès la garantie légale européenne. */
+export function warrantyOptions(s: GameState): WarrantyYears[] {
+  return WARRANTIES.map((w) => w.years).filter((y) => y > 1 || calYear(s) < LEGAL_WARRANTY_YEAR);
+}
+
+export function defaultWarranty(s: GameState): WarrantyYears {
+  return warrantyOptions(s)[0];
+}
+
+/** Coût de fabrication par unité au lieu actuel, avant garantie et pénuries. */
+export function manufacturingCostOf(s: GameState, p: Product): number {
+  return manufacturingCost(s, p);
+}
+
 function manufacturingCost(s: GameState, p: Product): number {
   return unitCostOf(p, fabOf(s) * (1 + bonusFor(s, 'catFab', archDef(p.arch).category)), slotCostOf(s));
 }
@@ -1399,7 +1433,7 @@ function advanceFlaws(n: GameState): void {
       log(n, `Défaut découvert sur « ${p.name} ».`);
     } else if (p.flaw === 'ignored') {
       p.flaw = 'scandal';
-      const lost = Math.round(n.fans * FLAW.scandalFans);
+      const lost = Math.round(n.fans * FLAW.scandalFans * warrantyDef(p.warranty).scandal);
       n.fans -= lost;
       inbox(n, 'scandal', p.id, `Scandale : « ${p.name} »`, [
         `La presse révèle le défaut caché de « ${p.name} ».`,
@@ -1575,7 +1609,7 @@ export function tick(s: GameState): Result {
     const boost = fanBoost(n.fans) * (1 + bonus(n, 'sales'));
     const demand = priceDemand(q);
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1);
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1) * seasonFactor(n.week) * (1 + warrantyDef(q.warranty).sales);
     const base = Math.floor(q.acc + 1e-9);
     q.acc = Math.max(0, q.acc - base);
     const fan = fanBuyers(n, q, age);

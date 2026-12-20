@@ -1,3 +1,9 @@
+## Lot 37 — Saison des fêtes et garantie (0.45)
+
+- Ventes ×0,8 en janvier, ×1,3 en novembre, ×1,6 en décembre, divisées par la moyenne (12,7 / 12) : neutre sur l'année, novembre + décembre ≈ 22,8 %. Repère : ≈ 19 % du commerce de détail américain (NRF), 16,7 % si régulier (Statista).
+- Garantie 1/2/3 ans à la sortie (`releaseProduct(…, warranty)`) : coût par unité +0/+2/+4 %, ventes +0/+3/+6 %, fans perdus en cas de scandale ×1/×1/×0,5. Dès 2002, plus de garantie d'un an (directive 1999/44/CE, remplacée par la 2019/771). Sauvegarde v18.
+- Robot (gros projets) : 29,2 → 75,5 Md€ en 2020, dû à la saison (sans saison : 30,1 Md€). Sur 5 dates de départ : 3 fois plus haut, 1 fois égal, 1 fois plus bas ; l'écart suit la date du campus (1998 à 2012), très sensible chez le robot. La saison est neutre sur l'année, mais peut avancer le campus : à reprendre à l'équilibrage du lot 38.
+
 ## Lot 36 — Grands chantiers (0.44)
 
 - 6 chantiers payés chaque semaine (`w<n>:chantier-<id>`, regroupés par l'archivage du lot 34), au plus 2 non terminés, pause automatique quand la trésorerie manque. Effets à la fin, branchés sur `bonus()` (jamais `sales`) ; la fonderie annule les pénuries. Sauvegarde v17 : la vérification recoupe les versements de chaque chantier avec le grand livre.

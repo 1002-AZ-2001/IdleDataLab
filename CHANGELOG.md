@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.45.0]
+
+- **Saison des fêtes** : tes produits se vendent davantage en novembre (×1,3) et en décembre (×1,6), moins en janvier (×0,8), et le total de l'année ne change pas. L'écran de sortie indique la saison en cours.
+- **Garantie** choisie à la sortie, à côté du prix : 1 an (sans surcoût), 2 ans (+2 % par unité, ventes +3 %) ou 3 ans (+4 % par unité, ventes +6 %, un scandale coûte moitié moins de fans). Dès 2002, la garantie d'un an n'est plus proposée (garantie légale européenne de 2 ans).
+- Les anciennes parties se chargent : leurs produits ont 1 an de garantie.
+
 ## [0.44.0]
 
 - **Grands chantiers** (onglet Carrière) : 6 projets de 3 à 15 Md€, payés chaque semaine pendant 2 à 3 ans. Fonderie de puces (plus de pénurie, fabrication −10 %), Fondation (fans chaque année), Centre de données (recherche +30 %), Laboratoire d'IA (développement +25 %), Campus monumental (fans et notes) et Constellation de satellites (5 millions de fans). Au plus deux à la fois, mise en pause possible, jamais de dette.
