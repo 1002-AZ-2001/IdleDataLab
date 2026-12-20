@@ -323,6 +323,12 @@ export function eur(cents: number): string {
   return `${Number.isInteger(v) ? nfInt.format(v) : nfDec.format(v)} €`;
 }
 
+/** Montant de l'en-tête : jamais de centimes, forme courte à partir de 10 M€ (lot 34). */
+export function hudEur(cents: number): string {
+  if (Math.abs(cents) >= 1_000_000_000) return shortEur(cents);
+  return eur(Math.sign(cents) * Math.round(Math.abs(cents) / 100) * 100);
+}
+
 export function num(n: number): string {
   return nfInt.format(n);
 }
