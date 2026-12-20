@@ -4,7 +4,7 @@
  */
 import { SCALE, type LocationId, type UpgradeEffect } from './hardware';
 
-export type MilestoneGroup = 'produits' | 'argent' | 'fans' | 'marche' | 'entreprise' | 'gammes' | 'investissements';
+export type MilestoneGroup = 'produits' | 'argent' | 'fans' | 'marche' | 'entreprise' | 'gammes' | 'investissements' | 'heritage';
 
 export interface MilestoneDef {
   id: string;
@@ -24,6 +24,7 @@ export const MILESTONE_GROUPS: { id: MilestoneGroup; label: string }[] = [
   { id: 'entreprise', label: 'Entreprise' },
   { id: 'gammes', label: 'Gammes' },
   { id: 'investissements', label: 'Investissements' },
+  { id: 'heritage', label: 'Héritage' },
 ];
 
 const m = (id: string, group: MilestoneGroup, label: string, blurb: string, target: number, reward: MilestoneDef['reward']): MilestoneDef => ({ id, group, label, blurb, target, reward });
@@ -56,6 +57,9 @@ export const MILESTONES: MilestoneDef[] = [
   m('gamme-rep-8', 'gammes', 'Gamme culte', 'Avoir une gamme de réputation 8 ou plus.', 80, { fans: 5_000 * SCALE }),
   m('invest-1', 'investissements', 'Premier investissement', 'Faire un investissement de prestige.', 1, { fans: 5_000 * SCALE }),
   m('invest-tous', 'investissements', 'Empire', 'Avoir tous les investissements actifs en même temps.', 7, { fans: 50_000 * SCALE }),
+  m('chantier-1', 'heritage', 'Bâtisseur', 'Terminer un grand chantier.', 1, { fans: 20_000 * SCALE }),
+  m('chantiers-3', 'heritage', 'Visionnaire', 'Terminer 3 grands chantiers.', 3, { fans: 50_000 * SCALE }),
+  m('chantiers-6', 'heritage', 'Héritage', 'Terminer les 6 grands chantiers.', 6, { fans: 200_000 * SCALE }),
 ];
 
 export interface InvestmentDef {
@@ -80,6 +84,38 @@ export const INVESTMENTS: InvestmentDef[] = [
   { id: 'usine-auto', label: 'Usine automatisée', blurb: 'Robots de montage : fabrication −15 %.', price: 250_000_000 * SCALE, upkeep: 250_000 * SCALE, effect: 'fab', value: -0.15, location: 'usine' },
   { id: 'siege', label: 'Siège emblématique', blurb: 'Une tour à ton nom : +20 % de fans à chaque sortie.', price: 300_000_000 * SCALE, upkeep: 300_000 * SCALE, effect: 'fans', value: 0.2, location: 'usine', fans: 100_000 * SCALE },
   { id: 'musee', label: 'Musée de l’informatique', blurb: 'Ton histoire exposée au public : +30 % de fans à chaque sortie.', price: 600_000_000 * SCALE, upkeep: 600_000 * SCALE, effect: 'fans', value: 0.3, location: 'usine', year: 1990 },
+];
+
+/** Grand chantier (lot 36) : payé chaque semaine pendant `weeks` semaines, effet à la fin. */
+export interface MegaprojectDef {
+  id: string;
+  label: string;
+  blurb: string;
+  /** Coût total en centimes. */
+  cost: number;
+  weeks: number;
+  year: number;
+  location: LocationId;
+  /** Effets permanents une fois terminé (jamais `sales`). */
+  effects?: { effect: UpgradeEffect; value: number }[];
+  /** Fans gagnés à la fin du chantier. */
+  fans?: number;
+  /** Fans gagnés à chaque nouvelle année, une fois le chantier terminé. */
+  yearlyFans?: number;
+  /** Plus de pénurie de composants une fois terminé. */
+  noShortage?: boolean;
+}
+
+/** Au plus 2 chantiers en cours (en construction ou en pause). */
+export const MEGAPROJECT_SLOTS = 2;
+
+export const MEGAPROJECTS: MegaprojectDef[] = [
+  { id: 'fonderie', label: 'Fonderie de puces', blurb: 'Tes propres puces : plus de pénurie de composants et fabrication −10 %. (Une usine moderne coûte des dizaines de milliards.)', cost: 4_000_000_000 * SCALE, weeks: 144, year: 1990, location: 'usine', effects: [{ effect: 'fab', value: -0.1 }], noShortage: true },
+  { id: 'fondation', label: 'Fondation', blurb: 'Bourses, écoles et ateliers : +1 million de fans à chaque nouvelle année.', cost: 3_000_000_000 * SCALE, weeks: 96, year: 2000, location: 'usine', yearlyFans: 10_000 * SCALE },
+  { id: 'datacenter', label: 'Centre de données', blurb: 'Des milliers de serveurs pour tes simulations : recherche +30 %.', cost: 6_000_000_000 * SCALE, weeks: 96, year: 2006, location: 'usine', effects: [{ effect: 'rp', value: 0.3 }] },
+  { id: 'labo-ia', label: 'Laboratoire d’IA', blurb: 'Des modèles qui conçoivent avec tes ingénieurs : développement +25 %.', cost: 8_000_000_000 * SCALE, weeks: 96, year: 2012, location: 'campus', effects: [{ effect: 'dev', value: 0.25 }] },
+  { id: 'campus-monumental', label: 'Campus monumental', blurb: 'Un siège que le monde entier visite : fans à chaque sortie +50 % et +0,2 sur chaque test.', cost: 10_000_000_000 * SCALE, weeks: 144, year: 2015, location: 'campus', effects: [{ effect: 'fans', value: 0.5 }, { effect: 'review', value: 0.2 }] },
+  { id: 'satellites', label: 'Constellation de satellites', blurb: 'Ton nom dans le ciel : +5 millions de fans à la fin.', cost: 15_000_000_000 * SCALE, weeks: 144, year: 2019, location: 'campus', fans: 50_000 * SCALE },
 ];
 
 export const CAREER = {
