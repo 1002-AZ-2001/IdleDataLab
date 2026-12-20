@@ -3,7 +3,7 @@
  * L'affichage ne décide de rien : il montre l'état du moteur.
  * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement (lot 28 : plus de bouton « Recentrer »).
  */
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Vector3 } from 'three';
@@ -18,7 +18,7 @@ import { Flow } from './parts/Flow';
 import { Props } from './parts/Props';
 import { AssemblyLine } from './parts/AssemblyLine';
 import { Bench } from './parts/Bench';
-import { Desk } from './parts/Desk';
+import { Desks } from './parts/Desk';
 import { Bubbles, Coin, Confetti, Megaphone, Shipment } from './parts/Effects';
 import { PosterFace } from './parts/PosterFace';
 import { Prototype } from './parts/Prototype';
@@ -30,6 +30,7 @@ export interface Scene3DProps {
   world: GameState;
   focus: CameraView;
   calm: boolean;
+  lightweight: boolean;
   bubbles: Bubble[];
   working: boolean;
   /** Le temps avance (sinon : pause, fenêtre ouverte ou onglet caché). */
@@ -98,14 +99,22 @@ function Rig({ L, V, focus, controls }: { focus: CameraView; L: Layout; V: Scene
   );
 }
 
-export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, focus, calm }: Scene3DProps) {
+export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, focus, calm, lightweight }: Scene3DProps) {
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
-  const m = sceneOf(world);
+  const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [hover, setHover] = useState<GarageTarget | null>(null);
   const [arts, setArts] = useState<Record<string, string>>({});
-  const onArt = (id: string, art: string) => setArts((a) => (a[id] === art ? a : { ...a, [id]: art }));
+  // Seules les trois affiches visibles ont besoin de conserver leur dessin SVG.
+  const onArt = (id: string, art: string) => setArts(previous => {
+    if (previous[id] === art) return previous;
+    const visible: Record<string, string> = { [id]: art };
+    for (const p of m.posters) {
+      if (p && p.id !== id && previous[p.id]) visible[p.id] = previous[p.id];
+    }
+    return visible;
+  });
   const [bx, by] = L.bench;
   const width = benchWidth(L);
   const hit = (t: GarageTarget) => ({
@@ -123,7 +132,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
       document.body.style.cursor = '';
     },
   });
-  const founder = m.desks.find((d) => d.founder)!;
+  const founder = useMemo(() => m.desks.filter(d => d.founder), [m.desks]);
+  const employees = useMemo(() => m.desks.filter(d => !d.founder), [m.desks]);
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
@@ -132,8 +142,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
     <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={m.desc}>
       <Canvas
         orthographic
-        shadows="percentage"
-        dpr={[1, 2]}
+        shadows={lightweight ? false : 'percentage'}
+        dpr={lightweight ? 1 : [1, 2]}
         frameloop={animate ? 'always' : 'demand'}
         camera={{ position: [20, 20, 20], zoom: 40, near: -100, far: 200 }}
         onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost)}
@@ -141,7 +151,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <color attach="background" args={['#f5efe3']} />
         <ambientLight intensity={0.75} />
         <hemisphereLight args={['#fff6e6', '#c9b79c', 0.45]} />
-        <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} />
+        <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow={!lightweight} shadow-mapSize={[1024, 1024]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <Rig L={L} V={m.view} focus={focus} controls={controls} />
         <Outside L={L} o={m.outside} />
@@ -155,11 +165,9 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           </group>
         )}
         <Props L={L} props={m.props} />
-        {m.desks.map((d) =>
-          d.founder ? null : <Desk key={d.seat} desk={d} working={working} screens={m.screens} folder={false} hover={false} />,
-        )}
+        {employees.length > 0 && <Desks desks={employees} working={working} screens={m.screens} />}
         <group {...hit('desk')}>
-          <Desk desk={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
+          <Desks desks={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
         </group>
         <group {...hit('bench')}>
           <Bench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />

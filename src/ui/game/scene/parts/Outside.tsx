@@ -1,20 +1,24 @@
 /** Extérieur (lot 20) : terrain, parking, drapeaux des filiales, bâtiments et kiosque. */
 import { PX } from '../iso3d';
 import type { Layout, SceneBuilding, SceneOutside, SceneVehicle } from '../sceneModel';
-import { Block, BlockBatch } from './Block';
+import { Block, BlockBatch, type Box } from './Block';
 
 const GLASS = '#bfe3f2';
 
 function Windows({ b, rows, cols, color = GLASS }: { b: SceneBuilding; rows: number; cols: number; color?: string }) {
   // Fenêtres sur les deux faces visibles (avant +y et droite +x).
-  const out = [];
-  for (let r = 0; r < rows; r++)
+  const panes: Box[] = [];
+  const stepX = (b.w - 0.4) / cols;
+  const stepY = (b.d - 0.4) / cols;
+  const stepZ = (b.h - 50) / rows;
+  for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const z = 30 + r * ((b.h - 50) / rows);
-      out.push(<Block key={`f${r}-${c}`} x={b.x + 0.2 + c * ((b.w - 0.4) / cols)} y={b.y + b.d} z={z} w={(b.w - 0.4) / cols - 0.12} d={0.02} h={(b.h - 50) / rows - 10} color={color} emissive={color} intensity={0.15} />);
-      out.push(<Block key={`s${r}-${c}`} x={b.x + b.w} y={b.y + 0.2 + c * ((b.d - 0.4) / cols)} z={z} w={0.02} d={(b.d - 0.4) / cols - 0.12} h={(b.h - 50) / rows - 10} color={color} emissive={color} intensity={0.15} />);
+      const z = 30 + r * stepZ;
+      panes.push({ x: b.x + 0.2 + c * stepX, y: b.y + b.d, z, w: stepX - 0.12, d: 0.02, h: stepZ - 10, color });
+      panes.push({ x: b.x + b.w, y: b.y + 0.2 + c * stepY, z, w: 0.02, d: stepY - 0.12, h: stepZ - 10, color });
     }
-  return <>{out}</>;
+  }
+  return <BlockBatch boxes={panes} emissive={color} intensity={0.15} />;
 }
 
 function Building({ b }: { b: SceneBuilding }) {

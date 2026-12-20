@@ -290,10 +290,24 @@ export type Result = { ok: true; state: GameState; message?: string } | { ok: fa
 
 const fail = (error: string): Result => ({ ok: false, error });
 const done = (state: GameState, message?: string): Result => ({ ok: true, state, message });
-// Les écritures sont immuables après leur ajout. Chaque commande possède sa propre
-// liste et continue à copier en profondeur les objets de jeu qu’elle peut modifier.
-function clone({ ledger, ...state }: GameState): GameState {
-  return { ...structuredClone(state), ledger: ledger.slice() };
+// Les entrées du grand livre sont immuables. Les produits, eux, peuvent encore
+// changer après leur retrait (rappel ou scandale). Leurs historiques sont plats,
+// on peut donc copier chaque ligne sans resérialiser tout le catalogue.
+function cloneProduct(p: Product): Product {
+  return {
+    ...p,
+    parts: p.parts?.slice() ?? null,
+    tune: p.tune?.slice() ?? null,
+    style: p.style && { ...p.style },
+    campaigns: p.campaigns.slice(),
+    dev: p.dev.map(row => ({ ...row })),
+    history: p.history.map(row => ({ ...row })),
+    reviews: p.reviews.map(row => ({ ...row })),
+  };
+}
+
+function clone({ ledger, products, ...state }: GameState): GameState {
+  return { ...structuredClone(state), ledger: ledger.slice(), products: products.map(cloneProduct) };
 }
 
 // ------------------------------------------------------------------ Outils
@@ -2087,8 +2101,12 @@ export function companyShares(s: GameState): { id: string; label: string; share:
 /** Réputation d'une gamme : moyenne pondérée (3, 2, 1) des derniers produits sortis ; null si aucun. */
 export function lineReputation(s: GameState, line: string, exclude?: string): number | null {
   const k = line.toLowerCase();
-  const sold = s.products
-    .filter((p) => p.id !== exclude && p.line.toLowerCase() === k && (p.status === 'market' || p.status === 'retired') && p.score !== null)
+  return reputationOf(s.products.filter(p => p.id !== exclude && p.line.toLowerCase() === k));
+}
+
+function reputationOf(products: Product[]): number | null {
+  const sold = products
+    .filter(p => (p.status === 'market' || p.status === 'retired') && p.score !== null)
     .sort((x, y) => (y.releaseWeek ?? 0) - (x.releaseWeek ?? 0))
     .slice(0, LINE.weights.length);
   if (!sold.length) return null;
@@ -2106,15 +2124,25 @@ export function lineEffect(rep: number | null): { sales: number; hype: number } 
 
 /** Gammes d'une architecture, avec leur réputation et leur nombre de produits. */
 export function linesFor(s: GameState, arch?: ArchId): { line: string; arch: ArchId; reputation: number | null; count: number }[] {
-  const out = new Map<string, { line: string; arch: ArchId; reputation: number | null; count: number }>();
-  for (const p of s.products) {
+  return [...groupLines(s.products, arch).values()].map(group => ({
+    line: group[0].line,
+    arch: group[0].arch,
+    reputation: reputationOf(group),
+    count: group.length,
+  }));
+}
+
+/** Un seul parcours du catalogue, même avec une gamme différente par produit. */
+function groupLines(products: Product[], arch?: ArchId): Map<string, Product[]> {
+  const groups = new Map<string, Product[]>();
+  for (const p of products) {
     if (arch && p.arch !== arch) continue;
-    const k = p.line.toLowerCase();
-    const cur = out.get(k);
-    if (cur) cur.count += 1;
-    else out.set(k, { line: p.line, arch: p.arch, reputation: lineReputation(s, p.line), count: 1 });
+    const key = p.line.toLowerCase();
+    const group = groups.get(key);
+    if (group) group.push(p);
+    else groups.set(key, [p]);
   }
-  return [...out.values()];
+  return groups;
 }
 
 /** Nom proposé pour le produit suivant d'une gamme : « Atlas 2 », « Atlas 3 »… */
@@ -2133,7 +2161,14 @@ const released = (s: GameState) => s.products.filter((p) => p.status === 'market
 export function archShares(s: GameState): Map<ArchId, number> {
   const from = Math.max(1, s.week - RIVAL.shareWeeks);
   const mine = new Map<ArchId, number>();
-  for (const p of s.products) for (const h of p.history) if (h.week >= from && h.week < s.week) mine.set(p.arch, (mine.get(p.arch) ?? 0) + h.units);
+  for (const p of s.products) {
+    // L’historique est chronologique, y compris après un import.
+    for (let i = p.history.length - 1; i >= 0; i--) {
+      const h = p.history[i];
+      if (h.week < from) break;
+      if (h.week < s.week) mine.set(p.arch, (mine.get(p.arch) ?? 0) + h.units);
+    }
+  }
   const out = new Map<ArchId, number>();
   for (const [arch, units] of mine) {
     // Ventes concurrentes de chaque semaine de la fenêtre, même celles où tu ne vendais pas encore (même formule que tick).
@@ -2146,19 +2181,17 @@ export function archShares(s: GameState): Map<ArchId, number> {
 }
 
 function milestoneValue(s: GameState, id: string): number {
-  const out = released(s);
-  const lines = new Map<string, number>();
-  for (const p of out) lines.set(p.line.toLowerCase(), (lines.get(p.line.toLowerCase()) ?? 0) + 1);
+  // Beaucoup de jalons ne dépendent que d’un compteur de l’entreprise.
   switch (id) {
     case 'premier-produit':
     case 'produits-10':
     case 'produits-50':
-      return out.length;
+      return released(s).length;
     case 'note-8':
     case 'note-9':
-      return Math.max(0, ...out.map((p) => p.score ?? 0));
+      return Math.max(0, ...released(s).map((p) => p.score ?? 0));
     case 'note-10':
-      return out.filter((p) => (p.score ?? 0) >= 10).length;
+      return released(s).filter((p) => (p.score ?? 0) >= 10).length;
     case 'cash-100k':
     case 'cash-1m':
     case 'cash-10m':
@@ -2172,7 +2205,7 @@ function milestoneValue(s: GameState, id: string): number {
     case 'part-75':
       return Math.floor(Math.max(0, ...archShares(s).values()) * 100);
     case 'archs-5':
-      return new Set(out.map((p) => p.arch)).size;
+      return new Set(released(s).map((p) => p.arch)).size;
     case 'atelier':
     case 'usine':
       return locIndex(s.location);
@@ -2186,9 +2219,9 @@ function milestoneValue(s: GameState, id: string): number {
       return s.ledger.filter((e) => e.id.endsWith(':stand')).length;
     case 'gamme-3':
     case 'gamme-5':
-      return Math.max(0, ...lines.values());
+      return Math.max(0, ...[...groupLines(released(s)).values()].map(group => group.length));
     case 'gamme-rep-8':
-      return Math.round(Math.max(0, ...[...lines.keys()].map((l) => lineReputation(s, l) ?? 0)) * 10);
+      return Math.round(Math.max(0, ...[...groupLines(released(s)).values()].map(group => reputationOf(group) ?? 0)) * 10);
     case 'invest-1':
     case 'invest-tous':
       return s.investments.length;
@@ -2416,10 +2449,13 @@ export function devCostOf(s: GameState, p: Product): number {
 }
 
 export function productTotals(p: Product): { units: number; revenue: number; cost: number; profit: number; share: number } {
-  const units = p.history.reduce((a, h) => a + h.units, 0);
-  const revenue = p.history.reduce((a, h) => a + h.revenue, 0);
-  const cost = p.history.reduce((a, h) => a + h.cost, 0);
-  const rivals = p.history.reduce((a, h) => a + h.rivals, 0);
+  let units = 0, revenue = 0, cost = 0, rivals = 0;
+  for (const h of p.history) {
+    units += h.units;
+    revenue += h.revenue;
+    cost += h.cost;
+    rivals += h.rivals;
+  }
   return { units, revenue, cost, profit: revenue - cost, share: units + rivals ? units / (units + rivals) : 0 };
 }
 

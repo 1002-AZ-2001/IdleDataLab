@@ -82,6 +82,19 @@ function quarter(world, diversify) {
   return advance(world, start + 12 - world.week);
 }
 
+// Les mesures sont facultatives. Chaque essai part du même état et n’est
+// jamais réinjecté dans la simulation. Les durées excluent le rendu et IndexedDB.
+function medianMs(action) {
+  for (let i = 0; i < 5; i++) action();
+  const times = Array.from({ length: 31 }, () => {
+    const start = performance.now();
+    action();
+    return performance.now() - start;
+  });
+  return Number(times.sort((a, b) => a - b)[15].toFixed(3));
+}
+
+const benchmark = process.argv.includes('--benchmark');
 let withShows = false;
 for (const strategy of ['calc', 'diversification', 'salons']) {
   withShows = strategy === 'salons';
@@ -94,6 +107,14 @@ for (const strategy of ['calc', 'diversification', 'salons']) {
     if (!check.ok) throw new Error(`${strategy} en ${year} · ${check.error}`);
     s = check.save.world;
     if (year % 10 === 0) console.log(year, s.location, s.products.length, game.eur(s.cash), s.fans);
+  }
+  if (benchmark) {
+    console.log('Médianes du moteur sur 31 essais en ms', {
+      semaine: medianMs(() => apply(game.tick(s))),
+      renommage: medianMs(() => apply(game.renameCompany(s, 'Pixel'))),
+      gammes: medianMs(() => game.linesFor(s)),
+      prochainJalon: medianMs(() => game.nextMilestone(s)),
+    });
   }
   const income = game.incomeSources(s);
   console.log({

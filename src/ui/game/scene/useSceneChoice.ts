@@ -64,26 +64,33 @@ export function useSceneChoice(): SceneChoice {
   };
 }
 
-const CALM_KEY = 'idledatalab-reduce-motion';
-let reduce: boolean | undefined;
+/** Préférences locales partagées entre l’onglet Partie et la scène.
+ * En navigation privée, la valeur en mémoire reste valable pour la session. */
+const choices = new Map<string, boolean>();
 
-/** Partager le choix entre les deux scènes et l’onglet Partie. */
-export function useMotionPreference() {
-  const [calm, setCalm] = useState(() => {
-    try { return reduce ?? storage()?.getItem(CALM_KEY) === '1'; }
+function useSceneFlag(key: string) {
+  const [enabled, setEnabled] = useState(() => {
+    try { return choices.get(key) ?? storage()?.getItem(key) === '1'; }
     catch { return false; }
   });
   useEffect(() => {
-    const sync = () => setCalm(!!reduce);
-    window.addEventListener(CALM_KEY, sync);
-    return () => window.removeEventListener(CALM_KEY, sync);
-  }, []);
-  return {
-    calm,
-    change: (value: boolean) => {
-      reduce = value;
-      try { storage()?.setItem(CALM_KEY, value ? '1' : '0'); } catch { /* préférence de session */ }
-      window.dispatchEvent(new Event(CALM_KEY));
-    },
+    const sync = () => setEnabled(choices.get(key) ?? false);
+    window.addEventListener(key, sync);
+    return () => window.removeEventListener(key, sync);
+  }, [key]);
+  const change = (value: boolean) => {
+    choices.set(key, value);
+    try { storage()?.setItem(key, value ? '1' : '0'); } catch { /* préférence de session */ }
+    window.dispatchEvent(new Event(key));
   };
+  return [enabled, change] as const;
+}
+
+export function useMotionPreference() {
+  const [calm, change] = useSceneFlag('idledatalab-reduce-motion');
+  return { calm, change };
+}
+
+export function useLightweight3D() {
+  return useSceneFlag('idledatalab-lightweight-3d');
 }

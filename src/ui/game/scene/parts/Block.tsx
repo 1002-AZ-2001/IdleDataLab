@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { BoxGeometry, Color, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three';
 import { PX } from '../iso3d';
 
-type Box = { x: number; y: number; z?: number; w: number; d: number; h: number; color: string };
+export type Box = { x: number; y: number; z?: number; w: number; d: number; h: number; color: string };
 const cube = new BoxGeometry();
 const palette = new Map<string, MeshStandardMaterial>();
 
@@ -20,7 +20,13 @@ export function Block({ x, y, z = 0, w, d, h, color, emissive = '#000000', inten
 }
 
 /** Un seul appel de dessin pour un ensemble de pièces opaques et statiques. */
-export function BlockBatch({ boxes }: { boxes: Box[] }) {
+export function BlockBatch({ boxes, emissive, intensity = 0, receiveShadow = true, roughness = 0.85 }: {
+  boxes: Box[];
+  emissive?: string;
+  intensity?: number;
+  receiveShadow?: boolean;
+  roughness?: number;
+}) {
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -38,9 +44,8 @@ export function BlockBatch({ boxes }: { boxes: Box[] }) {
   }, [boxes]);
   if (!boxes.length) return null;
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, boxes.length]} castShadow receiveShadow>
-      <boxGeometry />
-      <meshStandardMaterial flatShading roughness={.85} />
+    <instancedMesh ref={ref} args={[cube, undefined, boxes.length]} castShadow receiveShadow={receiveShadow}>
+      <meshStandardMaterial flatShading roughness={roughness} emissive={emissive} emissiveIntensity={intensity} />
     </instancedMesh>
   );
 }
