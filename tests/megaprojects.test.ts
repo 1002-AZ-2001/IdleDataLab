@@ -177,3 +177,9 @@ describe('sauvegarde des chantiers (v17)', () => {
     expect(save(s).ok).toBe(true);
   });
 });
+
+it('annonce le versement sans centimes', async () => {
+  const { shortEur } = await import('../src/game/engine');
+  const r = startMegaproject(world(1995, 'usine', 0), 'fonderie');
+  expect(r.ok && r.message).toBe(`Fonderie de puces : chantier lancé. ${shortEur(megaprojectInstallment(megaprojectDef('fonderie')!, 0))} par semaine.`);
+});

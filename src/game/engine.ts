@@ -641,8 +641,8 @@ export function startMegaproject(s: GameState, id: string): Result {
   if (lock) return fail(lock);
   const n = clone(s);
   n.megaprojects.push({ id, paid: 0, status: 'building' });
-  log(n, `Chantier lancé : ${def.label} (${eur(def.cost)} sur ${def.weeks} semaines).`);
-  return done(n, `${def.label} : chantier lancé. ${eur(megaprojectInstallment(def, 0))} par semaine.`);
+  log(n, `Chantier lancé : ${def.label} (${shortEur(def.cost)} sur ${def.weeks} semaines).`);
+  return done(n, `${def.label} : chantier lancé. ${shortEur(megaprojectInstallment(def, 0))} par semaine.`);
 }
 
 export function pauseMegaproject(s: GameState, id: string): Result {
@@ -669,7 +669,7 @@ function payMegaprojects(n: GameState): void {
     if (!def || m.status !== 'building') return m;
     const amount = megaprojectInstallment(def, m.paid);
     if (n.cash < amount) {
-      inbox(n, 'event', null, `${def.label} : chantier en pause`, [`Il manque ${eur(amount - n.cash)} pour le versement de la semaine.`, 'Reprends-le depuis l’onglet Carrière du bureau.']);
+      inbox(n, 'event', null, `${def.label} : chantier en pause`, [`Il manque ${shortEur(amount - n.cash)} pour le versement de la semaine.`, 'Reprends-le depuis l’onglet Carrière du bureau.']);
       return { ...m, status: 'paused' };
     }
     post(n, `w${n.week}:chantier-${def.id}`, -amount, 'investissement', `Chantier · ${def.label}`);
