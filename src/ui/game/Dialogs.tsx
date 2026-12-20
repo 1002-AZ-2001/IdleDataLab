@@ -2,6 +2,7 @@
  * Fenêtres de décision : nouveau produit, matériel, style, sortie, messages.
  * Le temps est arrêté tant qu'une fenêtre est ouverte ; chaque choix est validé par le moteur.
  */
+import { tabKeys } from './tabs';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune } from '../../content/hardware';
 import {
@@ -289,14 +290,15 @@ export function NewProductDialog({
       }
     >
       <h3 className="g-step">1. Architecture</h3>
-      <div className="g-tabs g-cattabs" role="tablist" aria-label="Catégories de produits">
+      <div className="g-tabs g-cattabs" role="tablist" aria-label="Catégories de produits" onKeyDown={(e) => tabKeys(e, groups.map((g) => g.id), group.id, setTab, (id) => `gcat-${id}`)}>
         {groups.map((g) => (
           <button
             key={g.id}
             id={`gcat-${g.id}`}
             type="button"
             role="tab"
-            aria-selected={tab === g.id}
+            aria-selected={group.id === g.id}
+            tabIndex={group.id === g.id ? 0 : -1}
             aria-controls="g-catpanel"
             className="g-tab"
             onClick={() => setTab(g.id)}

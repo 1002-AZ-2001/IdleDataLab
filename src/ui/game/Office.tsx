@@ -2,6 +2,7 @@
  * Le bureau : statistiques (ventes en barres vertes et rouges), entreprise (lieu, équipe, recrutement), journal et partie.
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
+import { tabKeys } from './tabs';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { ARCHS, AUDIENCES, WEEKS_PER_YEAR, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
@@ -219,9 +220,9 @@ export function Office({
           ✕
         </button>
       </header>
-      <div className="g-tabs" role="tablist" aria-label="Fiches du bureau">
+      <div className="g-tabs" role="tablist" aria-label="Fiches du bureau" onKeyDown={(e) => tab && tabKeys(e, TABS.map((t) => t.id), tab, onTab, (id) => `gtab-${id}`)}>
         {TABS.map((t) => (
-          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} aria-controls="g-tabpanel" className="g-tab" style={famStyle(t.fam)} onClick={() => onTab(t.id)}>
+          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls="g-tabpanel" className="g-tab" style={famStyle(t.fam)} onClick={() => onTab(t.id)}>
             <Icon name={t.icon} size={16} /> <span>{t.label}</span>
           </button>
         ))}
