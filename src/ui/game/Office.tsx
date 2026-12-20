@@ -2,6 +2,7 @@
  * Le bureau : statistiques (ventes en barres vertes et rouges), entreprise (lieu, équipe, recrutement), journal et partie.
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
+import { tabKeys } from './tabs';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { INVESTMENTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { ARCHS, AUDIENCES, WEEKS_PER_YEAR, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
@@ -219,9 +220,9 @@ export function Office({
           ✕
         </button>
       </header>
-      <div className="g-tabs" role="tablist" aria-label="Fiches du bureau">
+      <div className="g-tabs" role="tablist" aria-label="Fiches du bureau" onKeyDown={(e) => tab && tabKeys(e, TABS.map((t) => t.id), tab, onTab, (id) => `gtab-${id}`)}>
         {TABS.map((t) => (
-          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} aria-controls="g-tabpanel" className="g-tab" style={famStyle(t.fam)} onClick={() => onTab(t.id)}>
+          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls="g-tabpanel" className="g-tab" style={famStyle(t.fam)} onClick={() => onTab(t.id)}>
             <Icon name={t.icon} size={16} /> <span>{t.label}</span>
           </button>
         ))}
@@ -1236,10 +1237,28 @@ function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: b
   );
 }
 
+/** Parts de marché des 12 dernières semaines ; un message quand personne n'a encore vendu (lot 34). */
+export function MarketShares({ shares }: { shares: { id: string; label: string; share: number }[] }) {
+  if (shares.every((x) => x.share === 0)) return <p className="g-sub">Aucune vente connue sur les 12 dernières semaines.</p>;
+  const top = Math.max(0.0001, ...shares.map((x) => x.share));
+  return (
+    <ul className="g-shares">
+      {shares.map((x) => (
+        <li key={x.id} className={`g-share${x.id === 'toi' ? ' is-me' : ''}`}>
+          <span className="g-share-name">{x.label}</span>
+          <span className="g-share-bar" aria-hidden="true">
+            <span style={{ width: `${(x.share / top) * 100}%` }} />
+          </span>
+          <span className="g-share-pct">{(x.share * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Market({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const shares = companyShares(s).slice(0, 8);
-  const top = Math.max(0.0001, ...shares.map((x) => x.share));
   const soon = announcedRivals(s);
   const recent = releasedRivals(s).slice(0, 10);
   const lines = linesFor(s).filter((l) => l.count > 1 || l.reputation !== null);
@@ -1300,17 +1319,7 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
       <section className="g-chart">
         <h3>Parts du marché</h3>
         <p className="g-sub">Ventes entre les marques connues, toutes architectures, sur les 12 dernières semaines.</p>
-        <ul className="g-shares">
-          {shares.map((x) => (
-            <li key={x.id} className={`g-share${x.id === 'toi' ? ' is-me' : ''}`}>
-              <span className="g-share-name">{x.label}</span>
-              <span className="g-share-bar" aria-hidden="true">
-                <span style={{ width: `${(x.share / top) * 100}%` }} />
-              </span>
-              <span className="g-share-pct">{(x.share * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
-            </li>
-          ))}
-        </ul>
+        <MarketShares shares={shares} />
       </section>
 
       <Acquisitions session={session} readOnly={readOnly} />

@@ -170,6 +170,10 @@ npm test
 ```
 
 ```bash
+npm run lint
+```
+
+```bash
 npm run build
 ```
 

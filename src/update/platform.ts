@@ -9,7 +9,7 @@ export function isDesktopApp(): boolean {
  * le lien part dans le navigateur par défaut (plugin opener). Sur le web, nouvel onglet.
  */
 export async function openExternal(url: string): Promise<void> {
-  if (!/^https:\/\//.test(url)) return;
+  if (!url.startsWith('https://')) return;
   if (isDesktopApp()) {
     try {
       const { openUrl } = await import('@tauri-apps/plugin-opener');

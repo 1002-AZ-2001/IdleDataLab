@@ -16,6 +16,7 @@ import {
   EXPECTED,
   FANS_PER_SCORE2,
   FAN,
+  LEDGER,
   GAME_VERSION,
   LOCATIONS,
   MONTHS_PER_YEAR,
@@ -240,6 +241,8 @@ export interface GameState {
   fans: number;
   products: Product[];
   ledger: LedgerEntry[];
+  /** Première semaine encore détaillée au grand livre ; avant, les écritures hebdomadaires sont archivées (lot 34). */
+  ledgerCut: number;
   inbox: InboxItem[];
   journal: { week: number; text: string }[];
   /** Semaines déjà traitées (jamais deux fois). */
@@ -318,6 +321,12 @@ const nfDec = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximum
 export function eur(cents: number): string {
   const v = cents / 100;
   return `${Number.isInteger(v) ? nfInt.format(v) : nfDec.format(v)} €`;
+}
+
+/** Montant de l'en-tête : jamais de centimes, forme courte à partir de 10 M€ (lot 34). */
+export function hudEur(cents: number): string {
+  if (Math.abs(cents) >= 1_000_000_000) return shortEur(cents);
+  return eur(Math.sign(cents) * Math.round(Math.abs(cents) / 100) * 100);
 }
 
 export function num(n: number): string {
@@ -403,6 +412,57 @@ function post(n: GameState, id: string, amount: number, kind: LedgerEntry['kind'
   n.cash += amount;
 }
 
+const WEEKLY_ENTRY = /^(?:(.+):w(\d+):(vente|fab)|w(\d+):(charges|salaires|entretien|logistique)|(filiales|brevets):(\d+))$/;
+const ARCHIVE_LABEL: Record<string, string> = {
+  charges: 'Loyers',
+  salaires: 'Salaires',
+  entretien: 'Entretien',
+  logistique: 'Logistique',
+  filiales: 'Filiales',
+  brevets: 'Brevets',
+};
+
+/** Identifiant d'archive d'une écriture hebdomadaire antérieure à `cut`, ou null si elle reste détaillée. */
+function archiveKey(e: LedgerEntry, cut: number): string | null {
+  const m = WEEKLY_ENTRY.exec(e.id);
+  if (!m) return null;
+  const week = Number(m[2] ?? m[4] ?? m[7]);
+  if (week >= cut) return null;
+  return m[1] !== undefined ? `${m[1]}:archive:${m[3]}` : `archive:${m[5] ?? m[6]}`;
+}
+
+/**
+ * Regroupe les écritures hebdomadaires de plus de LEDGER.keep semaines (lot 34) :
+ * une archive par produit (ventes, fabrication) et par type de charge ou de recette.
+ * La trésorerie et les statistiques récentes ne changent pas. Mute `n` (déjà cloné).
+ */
+export function archiveLedger(n: GameState): void {
+  const cut = n.week - LEDGER.keep;
+  if (cut <= n.ledgerCut) return;
+  const totals = new Map<string, { amount: number; kind: LedgerEntry['kind'] }>();
+  const rest: LedgerEntry[] = [];
+  for (const e of n.ledger) {
+    const key = e.id.includes(':archive:') || e.id.startsWith('archive:') ? e.id : archiveKey(e, cut);
+    if (key === null) {
+      rest.push(e);
+      continue;
+    }
+    const t = totals.get(key) ?? { amount: 0, kind: e.kind };
+    t.amount += e.amount;
+    totals.set(key, t);
+  }
+  const names = new Map(n.products.map((p) => [p.id, p.name]));
+  const archives: LedgerEntry[] = [];
+  for (const [id, t] of totals) {
+    if (t.amount === 0) continue;
+    const [owner, , what] = id.split(':');
+    const label = owner === 'archive' ? `${ARCHIVE_LABEL[id.slice(8)]} (archives)` : `${what === 'vente' ? 'Ventes' : 'Fabrication'} · ${names.get(owner) ?? owner} (archives)`;
+    archives.push({ id, week: cut - 1, amount: t.amount, kind: t.kind, label });
+  }
+  n.ledger = [...archives, ...rest];
+  n.ledgerCut = cut;
+}
+
 function inbox(n: GameState, kind: InboxItem['kind'], ref: string | null, title: string, lines: string[] = []): void {
   n.inbox.push({ id: newId(n, 'i'), kind, ref, title, lines });
 }
@@ -424,6 +484,7 @@ export function createGame(name = 'Mon entreprise'): GameState {
     fans: 0,
     products: [],
     ledger: [],
+    ledgerCut: 1,
     inbox: [],
     journal: [],
     weeks: [],
@@ -1464,6 +1525,7 @@ export function tick(s: GameState): Result {
   announceShows(n);
   unlockArchs(n);
   if (dateOf(n.week).year > yearBefore) {
+    archiveLedger(n);
     const y = calYear(n);
     const fresh = RESEARCH_FAMILIES.flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
     log(n, `${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);

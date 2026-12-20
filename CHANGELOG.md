@@ -2,8 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
-## En cours
+## [0.42.0]
 
+- Les vieilles semaines du grand livre sont regroupées : au-delà de 2 ans, une ligne par produit pour ses ventes et sa fabrication, une ligne par type de charge. La trésorerie et les statistiques ne changent pas, et la sauvegarde d'une longue carrière est environ deux fois plus légère. Une ancienne partie est allégée au prochain changement d'année.
+- La trésorerie de l'en-tête n'affiche plus de centimes, et passe en forme courte au-delà de 10 M€ (« 16,8 Md€ »). Le montant exact reste au survol.
+- Les onglets du bureau et les catégories de « Nouveau produit » se parcourent aux flèches ← et →, et Début et Fin vont au premier et au dernier onglet.
+- Dans **Marché**, « Parts du marché » indique quand personne n'a encore vendu sur les 12 dernières semaines.
 - Dans **Statistiques**, le bouton **Comparer** aligne deux modèles sur leur semaine de lancement. Tu peux comparer les unités ou les recettes sur une même durée et parcourir chaque semaine au clavier ou au doigt.
 - Le bilan de fin de vente détaille la meilleure semaine, le prix moyen, la marge réelle par unité et le bénéfice après frais. Tu peux le consulter à nouveau dans le catalogue et le comparer à un autre produit.
 

@@ -23,6 +23,7 @@ import {
   dateLabel,
   devProducts,
   eur,
+  hudEur,
   locationDef,
   lastWeekNet,
   nextAction,
@@ -386,7 +387,7 @@ export function GameApp({ session, updates }: Props) {
             <dt>Trésorerie</dt>
             <dd>
               <strong title={eur(s.cash)} className={s.cash < 0 ? 'neg' : ''}>
-                <span className="g-exact">{eur(s.cash)}</span><span className="g-compact">{shortEur(s.cash)}</span>
+                <span className="g-exact">{hudEur(s.cash)}</span><span className="g-compact">{shortEur(s.cash)}</span>
               </strong>
               <span className={`g-sub ${net >= 0 ? 'pos' : 'neg'}`}>
                 {net >= 0 ? '+' : '−'}

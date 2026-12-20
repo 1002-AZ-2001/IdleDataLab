@@ -153,6 +153,10 @@ function migrate(raw: unknown): unknown {
       subsidiaries: each(w.subsidiaries, (x) => ({ ...x, price: k(x.price) })),
     };
   }
+  if (w.version === 15) {
+    // Lot 34 : grand livre archivé au-delà de 2 ans ; une ancienne partie l'est au prochain changement d'année.
+    w = { ...w, version: 16, ledgerCut: 1 };
+  }
   return w;
 }
 
@@ -219,6 +223,14 @@ function checkWorld(raw: unknown): GameState {
 
   // Réconcilier aussi le détail des ventes, même si le solde global est juste.
   const sales = new Map<string, { amount: number; week: number; kind: string }>();
+  // Avant `cut`, les ventes d'un produit sont regroupées en une archive (lot 34).
+  const cut = int(w.ledgerCut, 'La coupure du grand livre', 1, w.week as number);
+  const archived = new Map<string, { amount: number; week: number; kind: string }>();
+  const addArchive = (id: string, amount: number, kind: string) => {
+    const a = archived.get(id) ?? { amount: 0, week: cut - 1, kind };
+    a.amount += amount;
+    archived.set(id, a);
+  };
   const products = list(w.products, 'Les produits').map((x) => {
     const p = obj(x, 'Un produit');
     str(p.id, 'Un produit', 40);
@@ -278,8 +290,13 @@ function checkWorld(raw: unknown): GameState {
         throw new E('Les quantités vendues ne correspondent pas aux recettes');
       }
       if (units ? cost % units !== 0 : cost !== 0) throw new E('Les quantités vendues ne correspondent pas à la fabrication');
-      if (units) sales.set(`${p.id}:w${week}:vente`, { amount: revenue, week, kind: 'vente' });
-      if (cost) sales.set(`${p.id}:w${week}:fab`, { amount: -cost, week, kind: 'fabrication' });
+      if (week < cut) {
+        if (units) addArchive(`${p.id}:archive:vente`, revenue, 'vente');
+        if (cost) addArchive(`${p.id}:archive:fab`, -cost, 'fabrication');
+      } else {
+        if (units) sales.set(`${p.id}:w${week}:vente`, { amount: revenue, week, kind: 'vente' });
+        if (cost) sales.set(`${p.id}:w${week}:fab`, { amount: -cost, week, kind: 'fabrication' });
+      }
     }
     list(p.dev, 'Le développement');
     int(p.hype, 'La hype', 0, HYPE.max);
@@ -385,6 +402,7 @@ function checkWorld(raw: unknown): GameState {
   });
   unique(shows, 'Les salons');
 
+  for (const [id, a] of archived) if (a.amount !== 0) sales.set(id, a);
   const ledger = list(w.ledger, 'Le grand livre').map((x) => {
     const e = obj(x, 'Une écriture');
     str(e.id, 'Une écriture', 80);
@@ -392,7 +410,7 @@ function checkWorld(raw: unknown): GameState {
     int(e.week, 'Une écriture', 1, 100_000);
     const id = e.id as string;
     const sale = sales.get(id);
-    if (sale || /:w\d+:(vente|fab)$/.test(id)) {
+    if (sale || /:(w\d+|archive):(vente|fab)$/.test(id)) {
       if (!sale || sale.week !== e.week || sale.kind !== e.kind || sale.amount !== e.amount) {
         throw new E('Les ventes ne correspondent pas au grand livre');
       }
@@ -425,7 +443,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));
