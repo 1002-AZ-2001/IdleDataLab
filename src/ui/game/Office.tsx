@@ -5,6 +5,8 @@
 import { tabKeys } from './tabs';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BOURSE } from '../../content/finance';
+import { ACHIEVEMENTS } from '../../content/achievements';
+import { careerSummary, type EarnedAchievements } from '../../game/achievements';
 import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
 import { ARCHS, AUDIENCES, WEEKS_PER_YEAR, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
 import { CANNIBAL, COMPANIES } from '../../content/rivals';
@@ -1571,6 +1573,61 @@ export function Megaprojects({ world: s, readOnly, onRun }: { world: GameState; 
   );
 }
 
+/** Succès de carrière (lot 41) : gardés d'une partie à l'autre, sans récompense. */
+export function AchievementsGrid({ earned }: { earned: EarnedAchievements }) {
+  const count = ACHIEVEMENTS.filter((a) => earned[a.id]).length;
+  return (
+    <section className="g-chart">
+      <h3>
+        Succès <span className="g-sub">· {count} sur {ACHIEVEMENTS.length}, gardés d’une partie à l’autre</span>
+      </h3>
+      <ul className="g-list g-achievements">
+        {ACHIEVEMENTS.map((a) => {
+          const got = earned[a.id];
+          return (
+            <li key={a.id} className={`g-row g-achievement${got ? ' is-done' : ''}`}>
+              <span className="g-res-text">
+                <strong className="g-goal-title">
+                  {got && <Icon name="check" size={14} />}
+                  {a.label}
+                </strong>
+                <span className="g-sub">{got ? `Obtenu en ${got.year} (partie), le ${new Date(got.at).toLocaleDateString('fr-FR')}.` : a.blurb}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Récapitulatif de la partie en cours (lot 41). */
+export function CareerSummaryCard({ world }: { world: GameState }) {
+  const r = careerSummary(world);
+  const LABEL: Record<string, string> = { atelier: 'atelier', usine: 'usine', campus: 'campus' };
+  return (
+    <section className="g-chart">
+      <h3>Récapitulatif de la partie</h3>
+      {r.released === 0 ? (
+        <p className="g-sub">Aucun produit sorti pour l’instant.</p>
+      ) : (
+        <ul className="g-list is-dense">
+          <li className="g-row"><span>Premier produit</span><span>{r.firstRelease}</span></li>
+          {r.best && <li className="g-row"><span>Meilleur produit</span><span>{r.best.name} · {r.best.score.toLocaleString('fr-FR')}/10 ({r.best.year})</span></li>}
+          <li className="g-row"><span>Produits sortis</span><span>{num(r.released)}</span></li>
+          <li className="g-row"><span>Unités vendues</span><span>{shortNum(r.units)}</span></li>
+          <li className="g-row"><span>Chiffre d’affaires des produits</span><span>{shortEur(r.revenue)}</span></li>
+          <li className="g-row"><span>Fans</span><span>{shortNum(r.fans)}</span></li>
+          <li className="g-row"><span>Jalons atteints</span><span>{r.milestones} sur {MILESTONES.length}</span></li>
+          {r.moves.map((m) => (
+            <li key={m.location} className="g-row"><span>Installation : {LABEL[m.location] ?? m.location}</span><span>{m.year}</span></li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Career({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const [stopping, setStopping] = useState<string | null>(null);
@@ -1683,6 +1740,10 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
       </section>
 
       <Megaprojects world={s} readOnly={readOnly} onRun={(cmd) => session.run(cmd)} />
+
+      <AchievementsGrid earned={session.achievements} />
+
+      <CareerSummaryCard world={s} />
 
       <ConfirmDialog
         open={stopDef !== undefined}

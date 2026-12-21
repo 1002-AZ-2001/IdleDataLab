@@ -4,13 +4,17 @@
  * Un seul onglet rédacteur : deux onglets ne peuvent pas faire avancer le temps ni encaisser deux fois.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createGame, type GameState, type Result } from '../../game/engine';
+import { calYear, createGame, type GameState, type Result } from '../../game/engine';
+import { newAchievements, type EarnedAchievements } from '../../game/achievements';
+import { ACHIEVEMENTS } from '../../content/achievements';
 import { canCheckpoint, makeSave, parseImport, validateSave, type GameSave } from '../../game/save';
 import { openDb, readKey, writeKey } from '../../storage/idb';
 import { electWriter } from '../../storage/writerLock';
 
 export const GAME_KEY = 'hardware-v1';
 export const BACKUP_KEY = GAME_KEY + '-backup';
+/** Succès de carrière (lot 41) : gardés hors de la sauvegarde, d'une partie à l'autre. */
+export const ACHIEVEMENTS_KEY = 'achievements-v1';
 const CHECKPOINT_WEEKS = 4;
 const LOCK = 'idledatalab-hardware-writer';
 const CHANNEL = 'idledatalab-hardware';
@@ -32,6 +36,8 @@ export interface GameSession {
   exportSave(): void;
   importSave(file: File): Promise<void>;
   flush(): Promise<boolean>;
+  /** Succès obtenus, toutes parties confondues. */
+  achievements: EarnedAchievements;
 }
 
 export function downloadJson(data: unknown, name: string): void {
@@ -51,6 +57,8 @@ export function useGameSession(): GameSession {
   const [notice, setNotice] = useState<GameSession['notice']>(null);
   const [persistence, setPersistence] = useState<'ok' | 'unavailable'>('ok');
   const [recovery, setRecovery] = useState<GameSession['recovery']>(null);
+  const [achievements, setAchievements] = useState<EarnedAchievements>({});
+  const achievementsRef = useRef<EarnedAchievements>({});
   const blocked = useRef(false);
   const checkpoint = useRef<number | null>(null);
   const worldRef = useRef(world);
@@ -145,6 +153,15 @@ export function useGameSession(): GameSession {
         const db = await openDb();
         if (disposed) { db.close(); return; }
         dbRef.current = db;
+        try {
+          const stored = await readKey(db, ACHIEVEMENTS_KEY);
+          if (stored && typeof stored === 'object') {
+            achievementsRef.current = { ...(stored as EarnedAchievements), ...achievementsRef.current };
+            setAchievements(achievementsRef.current);
+          }
+        } catch {
+          /* succès illisibles : on repart de ceux de cette session */
+        }
       } catch {
         if (disposed) return;
         setPersistence('unavailable');
@@ -195,6 +212,19 @@ export function useGameSession(): GameSession {
     return true;
   }, []);
 
+  // Lot 41 : succès gardés hors de la sauvegarde, vérifiés après chaque changement de partie.
+  const award = useCallback((w: GameState) => {
+    if (roleRef.current !== 'writer') return;
+    const fresh = newAchievements(w, achievementsRef.current);
+    if (!fresh.length) return;
+    const now = Date.now();
+    const year = calYear(w);
+    achievementsRef.current = { ...achievementsRef.current, ...Object.fromEntries(fresh.map((id) => [id, { at: now, year }])) };
+    setAchievements(achievementsRef.current);
+    setNotice({ kind: 'info', text: `Succès débloqué : ${fresh.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.label ?? id).join(', ')}.` });
+    if (dbRef.current) void writeKey(dbRef.current, ACHIEVEMENTS_KEY, achievementsRef.current).catch(() => {});
+  }, []);
+
   const run = useCallback(
     (cmd: (s: GameState) => Result, quiet = false): boolean => {
       if (!guard()) return false;
@@ -207,9 +237,10 @@ export function useGameSession(): GameSession {
       if (r.message) setNotice({ kind: 'info', text: r.message });
       else if (!quiet) setNotice(null);
       void persist();
+      award(r.state);
       return true;
     },
-    [guard, persist, setBoth],
+    [guard, persist, setBoth, award],
   );
 
   return {
@@ -223,6 +254,7 @@ export function useGameSession(): GameSession {
     world,
     notice,
     persistence,
+    achievements,
     run,
     notify: (kind, text) => setNotice({ kind, text }),
     dismissNotice: () => setNotice(null),
@@ -256,6 +288,7 @@ export function useGameSession(): GameSession {
       setBoth(v.save.world);
       const saved = await persist(previous);
       setNotice(saved ? { kind: 'info', text: 'Partie importée.' } : { kind: 'error', text: 'Partie importée en mémoire uniquement. Exporte-la avant de fermer.' });
+      award(v.save.world);
     },
     flush: persist,
   };
