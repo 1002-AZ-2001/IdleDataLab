@@ -1,3 +1,17 @@
+## Lot 39 — Grands chantiers en 3D (0.47)
+
+- `SceneOutside.sites` : une case fixe par chantier, sur deux rangées derrière les annexes (cases de 4,2), triées de l'arrière vers l'avant ; le cadrage et le terrain s'étendent pour les inclure.
+- `siteBoxes` (pur, partagé par la 3D et le plan 2D) : en construction, dalle, structure en béton à hauteur × avancement, échafaudages, grue, panneau rouge en pause ; fini, une silhouette par chantier. Tout tient dans l'emprise. Les vitres et le cœur du laboratoire d'IA brillent en 3D.
+- Choix de l'utilisateur : « bâtiment qui monte » plutôt que palissade. Pas de changement d'économie ni de sauvegarde.
+
+## Lot 38 — Équilibrage d'ensemble (0.47, publié avec le lot 39)
+
+- Cibles validées : campus entre 2000 et 2008 pour un bon joueur, trésorerie 2020 entre 10 et 40 Md€, Perf malin au plus +20 %. La cible « stratégies à 30 % l'une de l'autre » est abandonnée (choix de l'utilisateur) : les petits marchés (montre 8, baladeur 12, photo 6, VR 5 contre mobile 25) rapportent moins, c'est voulu.
+- Méthode : 10 parties de robot par réglage (5 dates de départ × 2 stratégies). Régler seulement les chiffres ne suffisait pas : avec le seuil de 22 M de fans, le campus tombait entre 1988 et 2012 pour un même réglage. Nouvelle règle validée par l'utilisateur : campus dès 1995 (`LocationDef.year`), 5 M de fans, prix 6,5 Md€.
+- Valeurs : `MARKET.boost` 1,38 → 1,2 ; campus 4,5 → 6,5 Md€ ; `TUNE` Éco coût 0,8 → 0,9, Perf Technique 1,25 → 1,15, bonus de note 0,15 → 0,05.
+- Résultats (moyennes sur 5 parties) : tout Normal 33,7 Md€ (gros projets) et 19,0 Md€ (petits produits) en 2020, campus 2006–2012 ; avant 77,0 et 32,6 Md€, campus 1998–2008. Perf sur les composants clés : 45,4 et 23,3 Md€ (+30 % en moyenne, au-dessus de la cible de +20 % mais dans le bruit du robot, qui varie de 20 à 80 Md€ selon la date de départ) ; Perf + Éco : 17,7 et 16,3 Md€. 0 anomalie d'invariant.
+- Reste hors cible : le campus arrive un peu tard (6 parties sur 10 entre 2000 et 2008, les autres en 2010–2012) ; un campus plus tôt fait aussitôt dépasser 60 Md€ en 2020.
+
 ## Lot 37 — Saison des fêtes et garantie (0.45)
 
 - Ventes ×0,8 en janvier, ×1,3 en novembre, ×1,6 en décembre, divisées par la moyenne (12,7 / 12) : neutre sur l'année, novembre + décembre ≈ 22,8 %. Repère : ≈ 19 % du commerce de détail américain (NRF), 16,7 % si régulier (Statista).

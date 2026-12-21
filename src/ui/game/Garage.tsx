@@ -8,7 +8,8 @@
 import type { KeyboardEvent } from 'react';
 import { styleOf } from '../../content/hardware';
 import { seeded, type GameState, type Product } from '../../game/engine';
-import { C, DECADE, plantSpots, FOUNDER, benchWidth, frameScene, prototypeX, sceneOf, type CameraView, type Layout, type Look, type SceneBuilding, type SceneDesk, type FactoryBox, type SceneFlow, type SceneOutside, type SceneProps, type SceneVehicle, type ScreenEra } from './scene/sceneModel';
+import { siteBoxes } from './scene/siteBoxes';
+import { C, DECADE, plantSpots, FOUNDER, benchWidth, frameScene, prototypeX, sceneOf, type CameraView, type Layout, type Look, type SceneBuilding, type SceneDesk, type SceneSite, type FactoryBox, type SceneFlow, type SceneOutside, type SceneProps, type SceneVehicle, type ScreenEra } from './scene/sceneModel';
 import { P, TH, TW, pts, wallMatrix } from './iso';
 import { PreviewArt } from './Preview';
 import { faceColors, protoVolumes } from './protoVolumes';
@@ -239,6 +240,24 @@ function FrontProps({ L, props }: { L: Layout; props: SceneProps }) {
 }
 
 /** Bâtiment derrière les murs (lot 20), en bloc avec quelques fenêtres. */
+/** Grand chantier en 2D (lot 39) : mêmes volumes que la 3D, faces ombrées. */
+function shade(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0');
+  return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
+}
+function Site2D({ s }: { s: SceneSite }) {
+  return (
+    <g aria-hidden="true">
+      {siteBoxes(s)
+        .sort((a, b) => a.x + a.y + (a.z ?? 0) / 1000 - (b.x + b.y + (b.z ?? 0) / 1000))
+        .map((b, i) => (
+          <Box key={i} x={b.x} y={b.y} z={b.z} w={b.w} d={b.d} h={b.h} top={shade(b.color, 1.08)} left={b.color} right={shade(b.color, 0.82)} stroke="#00000018" />
+        ))}
+    </g>
+  );
+}
+
 function Building2D({ b }: { b: SceneBuilding }) {
   const body = { siege: ['#6a95c2', '#4f7fae', '#3f6a96'], musee: ['#fdf8ec', '#f1ead9', '#e0d6c0'], cafeteria: ['#f2c69a', '#e9b47c', '#c99a62'], 'labo-rd': ['#ffffff', '#f1efe9', '#d8d4ca'], 'centre-design': ['#f2b8c8', '#e8a0b4', '#c9849a'] }[b.kind as string] ?? ['#b2bdcb', '#9aa7b8', '#7e8b9c'];
   const rows = Math.max(1, Math.round(b.h / 70));
@@ -409,6 +428,9 @@ export function Garage({ world, bubbles, working, speed, onOpen, focus = 'all' }
       <polygon points={pts(P(V.x0, V.y0), P(V.x1, V.y0), P(V.x1, V.y1), P(V.x0, V.y1))} fill="#9cc47a" />
       <polygon points={pts(P(0, ROOM.d), P(V.x1, ROOM.d), P(V.x1, V.y1), P(0, V.y1))} fill="#6f747c" />
       <polygon points={pts(P(ROOM.w, 0), P(V.x1, 0), P(V.x1, ROOM.d), P(ROOM.w, ROOM.d))} fill="#6f747c" />
+      {m.outside.sites.map((x) => (
+        <Site2D key={x.kind} s={x} />
+      ))}
       {[...m.outside.buildings].sort((a, b) => a.x + a.y - (b.x + b.y)).map((b) => (
         <Building2D key={b.kind} b={b} />
       ))}

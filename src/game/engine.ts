@@ -563,6 +563,7 @@ export function nextLocation(s: GameState): LocationDef | null {
 
 /** Ce qui manque pour déménager (null si possible). */
 export function moveLock(s: GameState, loc: LocationDef): string | null {
+  if (loc.year && calYear(s) < loc.year) return `Disponible en ${loc.year}.`;
   const miss: string[] = [];
   if (s.fans < loc.fans) miss.push(`${num(loc.fans - s.fans)} fans`);
   if (s.cash < loc.price) miss.push(eur(loc.price - s.cash));

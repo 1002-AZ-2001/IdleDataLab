@@ -609,7 +609,7 @@ export function HardwareDialog({
 
 const TUNE_LABEL: Record<Tune, string> = { eco: 'Éco', normal: 'Normal', perf: 'Perf' };
 
-/** Effet d'un réglage : « Tech +25 % · +30 % €/u » (pour un OS, sur le coût des modules). */
+/** Effet d'un réglage : « Tech +15 % · +30 % €/u » (pour un OS, sur le coût des modules). */
 function tuneEffect(t: Tune, software: boolean): string {
   if (t === 'normal') return 'Sans effet';
   const pct = (x: number) => `${x > 1 ? '+' : '−'}${Math.round(Math.abs(x - 1) * 100)} %`;

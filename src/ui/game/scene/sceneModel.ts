@@ -5,6 +5,7 @@
 import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/hardware';
 import { activeContracts, calYear, companyDef, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
 import { COMPANIES } from '../../../content/rivals';
+import { MEGAPROJECTS } from '../../../content/career';
 
 /** Couleurs de l'affiche murale par décennie (fond, motif). */
 export const DECADE: Record<SceneProps['poster'], [string, string]> = {
@@ -245,6 +246,15 @@ export interface SceneBuilding extends FlowBox {
   h: number;
   label: string;
 }
+/** Grand chantier (lot 39) : bâtiment qui monte avec l'avancement, fini à 1. */
+export interface SceneSite extends FlowBox {
+  kind: string;
+  label: string;
+  /** Hauteur du bâtiment fini. */
+  h: number;
+  progress: number;
+  status: 'building' | 'paused' | 'done';
+}
 export interface SceneCar extends FlowBox {
   color: string;
 }
@@ -264,6 +274,8 @@ export interface SceneOutside {
   flags: SceneFlag[];
   /** Bâtiments derrière les murs : investissements et annexes du campus. */
   buildings: SceneBuilding[];
+  /** Grands chantiers, en construction ou finis (lot 39). */
+  sites: SceneSite[];
   /** Kiosque du réseau de boutiques. */
   kiosk: FlowBox | null;
   /** Usine automatisée : bras robotisés en plus sur la chaîne. */
@@ -324,6 +336,32 @@ const BUILDINGS: Record<BuildingKind, { label: string; w: number; d: number; h: 
   bureaux: { label: 'Bureaux du campus', w: 2.5, d: 2.5, h: 220, side: 'right' },
   cafeteria: { label: 'Cafétéria', w: 2.5, d: 2.5, h: 130, side: 'right' },
 };
+/** Emprise des grands chantiers (lot 39) : une case fixe par chantier, sur deux rangées derrière les annexes. */
+const SITES: Record<string, { w: number; d: number; h: number }> = {
+  fonderie: { w: 3.2, d: 2.8, h: 150 },
+  fondation: { w: 3.2, d: 2.8, h: 100 },
+  datacenter: { w: 3.8, d: 2.4, h: 110 },
+  'labo-ia': { w: 2.8, d: 2.8, h: 190 },
+  'campus-monumental': { w: 4, d: 4, h: 120 },
+  satellites: { w: 3.2, d: 3.2, h: 240 },
+};
+const SITE_SLOT = 4.2;
+
+function sitesOf(world: GameState): SceneSite[] {
+  const sites = MEGAPROJECTS.flatMap((def, i): SceneSite[] => {
+    const m = world.megaprojects.find((x) => x.id === def.id);
+    const box = SITES[def.id];
+    if (!m || !box) return [];
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = 0.5 + col * SITE_SLOT + (SITE_SLOT - 0.2 - box.w) / 2;
+    const y = -3.6 - (row + 1) * SITE_SLOT + (SITE_SLOT - 0.2 - box.d) / 2;
+    return [{ kind: def.id, label: def.label, x, y, w: box.w, d: box.d, h: box.h, progress: Math.min(1, m.paid / def.cost), status: m.status }];
+  });
+  // De l'arrière vers l'avant : le plan 2D les dessine dans cet ordre.
+  return sites.sort((a, b) => a.x + a.y - (b.x + b.y));
+}
+
 const CAR_COLORS = ['#c8443a', '#2f6fb3', '#f2c230', '#3aa676', '#e9e4d8', '#2b2a33', '#7a5bd1', '#e07b39'];
 const FLAG_COLORS = ['#2f6fb3', '#c8443a', '#3aa676', '#f2c230', '#7a5bd1', '#e07b39', '#d45a91', '#2f8fd0', '#4f9d69', '#5f45a3', '#b0412d', '#2b2a33'];
 
@@ -365,9 +403,12 @@ function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { 
     return { kind, label: b.label, h: b.h, x, y: -0.6 - b.d, w: b.w, d: b.d };
   });
   const kiosk = world.investments.includes('boutiques') ? (F ? { x: F.x + 0.3, y: F.y + F.d + 0.6, w: 1.6, d: 1.2 } : { x: w + 0.6, y: d - 2, w: 1.6, d: 1.2 }) : null;
-  const h = Math.max(layout.h, ...buildings.map((b) => b.h));
+  const sites = sitesOf(world);
+  const h = Math.max(layout.h, ...buildings.map((b) => b.h), ...sites.map((b) => b.h + 60));
   const hh = Math.max(h, F?.h ?? 0);
-  return { outside: { ground, cars, flags, buildings, kiosk, robots: world.investments.includes('usine-auto'), vehicles }, view: { ...view0, h: hh } };
+  const y0 = Math.min(view0.y0, ...sites.map((b) => b.y - 0.4));
+  const ground2: FlowBox = { ...ground, y: y0, d: view0.y1 - y0 };
+  return { outside: { ground: ground2, cars, flags, buildings, sites, kiosk, robots: world.investments.includes('usine-auto'), vehicles }, view: { ...view0, y0, h: hh } };
 }
 
 const STATION_NAME: Record<Exclude<Station, 'bureau'>, string> = { soudure: 'poste électronique', dessin: 'table à dessin', labo: 'labo' };

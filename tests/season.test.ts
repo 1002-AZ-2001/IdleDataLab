@@ -70,10 +70,11 @@ describe('garantie', () => {
 
   it('fait vendre davantage avec une garantie longue', () => {
     const { s, pid } = ready(1995);
+    // Sur 8 semaines, pour que l'arrondi des unités ne fausse pas le rapport.
     const base = (w: 1 | 3) => {
-      const n = ok(tick(ok(releaseProduct(s, pid, 'juste', w))));
-      const h = n.products[0].history.at(-1)!;
-      return h.units - n.products[0].fanUnits;
+      let n = ok(releaseProduct(s, pid, 'juste', w));
+      for (let i = 0; i < 8; i++) n = ok(tick(n));
+      return n.products[0].history.reduce((a, h) => a + h.units, 0) - n.products[0].fanUnits;
     };
     const ratio = base(3) / base(1);
     expect(ratio).toBeGreaterThan(1.04);
