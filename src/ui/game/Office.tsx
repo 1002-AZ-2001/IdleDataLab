@@ -123,6 +123,8 @@ const TABS: { id: OfficeTab; label: string; icon: IconName; fam: string }[] = [
   { id: 'journal', label: 'Journal', icon: 'list', fam: 'screen' },
   { id: 'partie', label: 'Partie', icon: 'folder', fam: 'io' },
 ];
+/** Lot 43 : onglets qui mènent à une étape du guide « Premiers pas ». */
+const TAB_GUIDE: Partial<Record<OfficeTab, string>> = { contrats: 'contrat', recherche: 'recherche', entreprise: 'atelier employe' };
 
 // ------------------------------------------------------------------ Graphique en barres
 
@@ -240,7 +242,7 @@ export function Office({
       </header>
       <div className="g-tabs" role="tablist" aria-label="Fiches du bureau" onKeyDown={(e) => tab && tabKeys(e, TABS.map((t) => t.id), tab, onTab, (id) => `gtab-${id}`)}>
         {TABS.map((t) => (
-          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls="g-tabpanel" className="g-tab" style={famStyle(t.fam)} onClick={() => onTab(t.id)}>
+          <button key={t.id} id={`gtab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls="g-tabpanel" className="g-tab" data-guide={TAB_GUIDE[t.id]} style={famStyle(t.fam)} onClick={() => onTab(t.id)}>
             <Icon name={t.icon} size={16} /> <span>{t.label}</span>
           </button>
         ))}
@@ -736,7 +738,7 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
             {next.fab < 1 ? ` · fabrication −${Math.round((1 - next.fab) * 100)} %` : ''}
           </p>
           <div className="actions">
-            <button type="button" className="btn btn-primary" disabled={readOnly || !!lock} onClick={() => setConfirmMove(true)}>
+            <button type="button" className="btn btn-primary" data-guide="atelier" disabled={readOnly || !!lock} onClick={() => setConfirmMove(true)}>
               Déménager pour {eur(next.price)}
             </button>
             {lock && <span className="g-sub">{lock}</span>}
@@ -800,7 +802,7 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
                     <span className="g-sub">
                       Salaire {eur(c.salary)}/sem · recrutement {eur(fee)}
                     </span>
-                    <button type="button" className="btn" disabled={readOnly || s.cash < fee} onClick={() => session.run((w) => hire(w, i, role))}>
+                    <button type="button" className="btn" data-guide="employe" disabled={readOnly || s.cash < fee} onClick={() => session.run((w) => hire(w, i, role))}>
                       Recruter {c.name}
                     </button>
                   </li>
@@ -1234,6 +1236,17 @@ function Game({ session, updates, readOnly }: { session: GameSession; updates: U
           Recommencer
         </button>
       </div>
+      {session.guideHidden && (
+        <>
+          <h3>Premiers pas</h3>
+          <div className="g-row">
+            <span className="g-sub">Le guide de première partie est masqué.</span>
+            <button type="button" className="btn" onClick={() => session.setGuideHidden(false)}>
+              Afficher le guide
+            </button>
+          </div>
+        </>
+      )}
       <h3>Affichage</h3>
       <SceneSettings />
       <h3>Mises à jour</h3>
