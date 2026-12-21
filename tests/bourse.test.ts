@@ -141,3 +141,9 @@ it('fait payer chaque rachat, même après une levée dans la même semaine', ()
   expect(before - s.cash).toBe(cost);
   expect(sum(s)).toBe(s.cash);
 });
+
+it('ouvre la bourse en 1980, comme le repère d’Apple', () => {
+  expect(BOURSE.year).toBe(1980);
+  expect(ipoLock(earning(11_000_000, 1979))).toMatch(/1980/);
+  expect(ipoLock(earning(11_000_000, 1980))).toBeNull();
+});

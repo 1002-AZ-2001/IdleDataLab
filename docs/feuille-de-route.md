@@ -1,3 +1,10 @@
+## Lot 42 — Fin de l'équilibrage (0.50)
+
+- Mesure de départ (10 parties de robot, avec bourse et succès) : trésorerie 2020 de 29,4 et 16,9 Md€ (dans la cible), campus 2006–2014, Perf sur les composants clés environ +24 %, entrée en bourse 1975–1979.
+- Relever le seuil de la bourse ne donne pas de date stable : le chiffre d'affaires du robot stagne à l'usine (1 Md€ → entrée entre 1978 et 2003 ; 1,5 Md€ → 2003–2008 ; 2 Md€ → 2005–2011). Choix de l'utilisateur : bourse ouverte en 1980 (`BOURSE.year`), seuil inchangé.
+- Choix de l'utilisateur : campus et Perf laissés tels quels (écarts dans le bruit du robot ; un campus à 6 Md€ arrive entre 1996 et 2008 mais fait dépasser 40 Md€ en 2020).
+- Après : entrée en bourse en 1980 dans les 10 parties, trésorerie 2020 de 33,3 et 17,1 Md€, campus 2006–2012, 0 anomalie d'invariant.
+
 ## Lot 41 — Succès de carrière (0.49)
 
 - Choix de l'utilisateur : succès gardés entre parties. `src/content/achievements.ts` (12 succès) et `src/game/achievements.ts` (conditions pures, `newAchievements`, `careerSummary`). La session les garde sous la clé IndexedDB `achievements-v1`, à part de la sauvegarde ; ils sont vérifiés après chaque action, chaque semaine et chaque import.

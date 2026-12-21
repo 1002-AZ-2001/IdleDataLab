@@ -5,6 +5,8 @@
 import { SCALE } from './hardware';
 
 export const BOURSE = {
+  /** Année d'ouverture (lot 42), repère : Apple entre en bourse le 12 décembre 1980. */
+  year: 1980,
   /** Chiffre d'affaires minimum sur 48 semaines pour entrer en bourse. */
   minRevenue: 500_000_000 * SCALE,
   /** Capitalisation = multiple × chiffre d'affaires × cours / 100. */
@@ -27,4 +29,4 @@ export const BOURSE = {
   /** Prime payée sur le cours pour racheter ses actions. */
   buybackPremium: 0.2,
   startPrice: 10_000,
-} as const;
+};
