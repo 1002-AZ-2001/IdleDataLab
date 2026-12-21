@@ -2,6 +2,10 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.47.0]
+
+- **Les grands chantiers se voient** derrière les bâtiments, en 3D comme en plan 2D : la structure monte avec l'avancement, entourée d'échafaudages et d'une grue ; un panneau rouge signale un chantier en pause. Une fois fini, chaque chantier a sa silhouette : salle blanche et cheminées pour la fonderie, cour arborée pour la fondation, climatiseurs sur le toit du centre de données, cube vitré au cœur lumineux pour le laboratoire d'IA, anneau autour d'un jardin pour le campus monumental, paraboles et antenne pour les satellites.
+
 ## [0.46.0]
 
 - **Le campus ouvre en 1995**, pour 6,5 Md€ et 5 millions de fans (au lieu de 4,5 Md€ et 22 millions de fans à tout moment). Sa date dépend surtout de ta trésorerie et plus d'un produit à succès sorti par chance.

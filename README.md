@@ -135,7 +135,7 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 | Siège emblématique | usine, 10 millions de fans | 300 M€ | fans +20 % à chaque sortie |
 | Musée de l'informatique | usine, dès 1990 | 600 M€ | fans +30 % à chaque sortie |
 
-**Les grands chantiers** (onglet Carrière) : 6 projets de plusieurs milliards, payés chaque semaine pendant 2 à 3 ans. Au plus deux à la fois ; s'il manque de l'argent pour un versement, le chantier se met en pause, sans dette. L'effet arrive à la fin, et 3 jalons d'héritage récompensent 1, 3 puis 6 chantiers terminés.
+**Les grands chantiers** (onglet Carrière) : 6 projets de plusieurs milliards, payés chaque semaine pendant 2 à 3 ans. Au plus deux à la fois ; s'il manque de l'argent pour un versement, le chantier se met en pause, sans dette. L'effet arrive à la fin, et 3 jalons d'héritage récompensent 1, 3 puis 6 chantiers terminés. Les chantiers se voient derrière les bâtiments : la structure monte avec l'avancement, sous une grue, puis le bâtiment fini prend sa forme.
 
 | Chantier | Condition | Coût | Durée | Effet |
 | --- | --- | --- | --- | --- |

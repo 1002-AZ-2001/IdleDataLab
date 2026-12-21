@@ -1,3 +1,9 @@
+## Lot 39 — Grands chantiers en 3D (0.47)
+
+- `SceneOutside.sites` : une case fixe par chantier, sur deux rangées derrière les annexes (cases de 4,2), triées de l'arrière vers l'avant ; le cadrage et le terrain s'étendent pour les inclure.
+- `siteBoxes` (pur, partagé par la 3D et le plan 2D) : en construction, dalle, structure en béton à hauteur × avancement, échafaudages, grue, panneau rouge en pause ; fini, une silhouette par chantier. Tout tient dans l'emprise. Les vitres et le cœur du laboratoire d'IA brillent en 3D.
+- Choix de l'utilisateur : « bâtiment qui monte » plutôt que palissade. Pas de changement d'économie ni de sauvegarde.
+
 ## Lot 38 — Équilibrage d'ensemble (0.46)
 
 - Cibles validées : campus entre 2000 et 2008 pour un bon joueur, trésorerie 2020 entre 10 et 40 Md€, Perf malin au plus +20 %. La cible « stratégies à 30 % l'une de l'autre » est abandonnée (choix de l'utilisateur) : les petits marchés (montre 8, baladeur 12, photo 6, VR 5 contre mobile 25) rapportent moins, c'est voulu.
