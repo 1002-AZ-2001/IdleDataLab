@@ -1882,6 +1882,7 @@
   white-space: nowrap;
 }
 .g-share-bar {
+  display: block;
   height: 0.5rem;
   border-radius: 999px;
   background: var(--line);
