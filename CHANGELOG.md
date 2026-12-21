@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.49.0]
+
+- **12 succès de carrière** (onglet Carrière), gardés d'une partie à l'autre : Prodige, Sans tache, Milliardaire précoce, Campus avant l'an 2000, Best-seller, Touche-à-tout absolu, Saga, Équipe au complet, Chouchou des marchés, Indépendance, Conquérant et Bâtisseur de l'impossible. Aucune récompense en jeu : un badge et sa date. Ils restent acquis après une nouvelle partie ou un import, et ne sont pas dans l'export de partie.
+- **Récapitulatif de partie** : premier produit, meilleur produit, unités vendues, chiffre d'affaires, fans, jalons et années des déménagements.
+- **Introduction en bourse** (onglet Entreprise) : dès l'usine, avec 500 M€ de chiffre d'affaires sur 12 mois, vends 25 % du capital pour lever des fonds tout de suite. Chaque année, les actionnaires attendent +10 % de chiffre d'affaires : objectif atteint, le cours monte et tu peux lever à nouveau 10 % (au plus tous les 2 ans) ; objectif raté, le cours baisse, 5 % des fans partent et les levées sont bloquées. Jamais de fin de partie, tu gardes au moins 51 %. Rachète tes actions (cours + 20 %) pour reprendre le contrôle et quitter la bourse.
+- Les barres de progression gardent leur taille partout.
+
 ## [0.47.0]
 
 - **Les grands chantiers se voient** derrière les bâtiments, en 3D comme en plan 2D : la structure monte avec l'avancement, entourée d'échafaudages et d'une grue ; un panneau rouge signale un chantier en pause. Une fois fini, chaque chantier a sa silhouette : salle blanche et cheminées pour la fonderie, cour arborée pour la fondation, climatiseurs sur le toit du centre de données, cube vitré au cœur lumineux pour le laboratoire d'IA, anneau autour d'un jardin pour le campus monumental, paraboles et antenne pour les satellites.

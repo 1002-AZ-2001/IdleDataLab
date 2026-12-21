@@ -1,3 +1,15 @@
+## Lot 41 — Succès de carrière (0.49)
+
+- Choix de l'utilisateur : succès gardés entre parties. `src/content/achievements.ts` (12 succès) et `src/game/achievements.ts` (conditions pures, `newAchievements`, `careerSummary`). La session les garde sous la clé IndexedDB `achievements-v1`, à part de la sauvegarde ; ils sont vérifiés après chaque action, chaque semaine et chaque import.
+- Aucun effet sur l'économie ni sur le format de sauvegarde.
+
+## Lot 40 — Introduction en bourse (0.49, publié avec le lot 41)
+
+- Choix de l'utilisateur : « pression douce », jamais de fin de partie. `src/content/finance.ts` (BOURSE) ; `revenue12`, `capitalisation`, `goPublic`, `raiseCapital`, `buyBack`, bilan annuel au changement d'année ; écritures `bourse:*` (genre `investissement`). Sauvegarde v19 (`bourse`).
+- Repère réel : Apple, 12 décembre 1980, 4,6 M d'actions à 22 $, environ 100 M$ levés.
+- Robot (entrée dès que possible, levées dès que permises, rachat total quand il coûte moins d'un tiers de la trésorerie) : 30,6 et 17,1 Md€ en 2020 contre 33,7 et 19,0 sans bourse ; entrée en 1975–1976, rachat en 1981–1984 ; 0 anomalie d'invariant.
+- Corrigé : la barre de progression (`.g-share-bar`) s'étalait en disque hors d'une grille.
+
 ## Lot 39 — Grands chantiers en 3D (0.47)
 
 - `SceneOutside.sites` : une case fixe par chantier, sur deux rangées derrière les annexes (cases de 4,2), triées de l'arrière vers l'avant ; le cadrage et le terrain s'étendent pour les inclure.

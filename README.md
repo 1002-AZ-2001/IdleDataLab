@@ -135,6 +135,10 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 | Siège emblématique | usine, 10 millions de fans | 300 M€ | fans +20 % à chaque sortie |
 | Musée de l'informatique | usine, dès 1990 | 600 M€ | fans +30 % à chaque sortie |
 
+**Les succès** (onglet Carrière) : 12 exploits sans récompense (un 10/10 avant 1980, 1 Md€ avant 1990, les 6 chantiers avant 2020…). Ils sont gardés d'une partie à l'autre, même après une nouvelle partie, mais ne sont pas dans l'export de partie. L'onglet montre aussi un récapitulatif de la partie en cours.
+
+**La bourse** (onglet Entreprise) : dès l'usine, avec 500 M€ de chiffre d'affaires sur 12 mois, tu peux vendre 25 % du capital (au triple de ton chiffre d'affaires) pour lever des fonds. Chaque année, les actionnaires attendent +10 % de chiffre d'affaires. Objectif atteint : le cours monte et une nouvelle levée de 10 % devient possible (au plus tous les 2 ans). Objectif raté : le cours baisse de 20 %, 5 % des fans partent et les levées sont bloquées jusqu'au prochain objectif atteint. Tu gardes toujours au moins 51 % et la partie ne s'arrête jamais. Racheter tes actions coûte le cours du moment plus 20 % ; tout racheter fait quitter la bourse.
+
 **Les grands chantiers** (onglet Carrière) : 6 projets de plusieurs milliards, payés chaque semaine pendant 2 à 3 ans. Au plus deux à la fois ; s'il manque de l'argent pour un versement, le chantier se met en pause, sans dette. L'effet arrive à la fin, et 3 jalons d'héritage récompensent 1, 3 puis 6 chantiers terminés. Les chantiers se voient derrière les bâtiments : la structure monte avec l'avancement, sous une grue, puis le bâtiment fini prend sa forme.
 
 | Chantier | Condition | Coût | Durée | Effet |

@@ -88,3 +88,20 @@ it('propose le secours si seule la clé principale a disparu', async () => {
   expect(await readKey(db, BACKUP_KEY)).toEqual(valid);
   db.close();
 });
+
+it('garde les succès d’une partie à l’autre, hors de la sauvegarde', async () => {
+  const { ACHIEVEMENTS_KEY } = await import('../src/ui/game/useGameSession');
+  await mount();
+  const week1990 = (1990 - 1970) * 48 + 1;
+  expect(session.run((s) => ({ ok: true, state: { ...s, week: week1990 } }))).toBe(true);
+  await vi.waitFor(() => expect(session.achievements['sans-tache']).toMatchObject({ year: 1990 }));
+  const db = await openDb();
+  await vi.waitFor(async () => expect(await readKey(db, ACHIEVEMENTS_KEY)).toMatchObject({ 'sans-tache': { year: 1990 } }));
+  expect(JSON.stringify(await readKey(db, GAME_KEY))).not.toContain('sans-tache');
+  session.newGame();
+  await vi.waitFor(() => expect(session.world.week).toBe(1));
+  expect(session.achievements['sans-tache']).toBeDefined();
+  root.unmount();
+  await mount();
+  await vi.waitFor(() => expect(session.achievements['sans-tache']).toBeDefined());
+});

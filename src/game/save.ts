@@ -5,6 +5,7 @@
 import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SCALE, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
+import { BOURSE } from '../content/finance';
 import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES } from '../content/career';
 import { OPENING_MESSAGE, RESEARCH_IDS, retroMilestones, salePrice, type FlawState, type GameState } from './engine';
 
@@ -165,6 +166,10 @@ function migrate(raw: unknown): unknown {
     // Lot 37 : garantie choisie à la sortie ; les anciens produits ont 1 an.
     const products = Array.isArray(w.products) ? (w.products as Record<string, unknown>[]).map((p) => (p && typeof p === 'object' ? { ...p, warranty: 1 } : p)) : w.products;
     w = { ...w, version: 18, products };
+  }
+  if (w.version === 18) {
+    // Lot 40 : bourse ; les anciennes parties commencent hors bourse.
+    w = { ...w, version: 19, bourse: null };
   }
   return w;
 }
@@ -372,6 +377,23 @@ function checkWorld(raw: unknown): GameState {
     return oneOf(m.id, 'Un jalon', MILESTONES.map((d) => d.id));
   });
   unique(milestones, 'Les jalons');
+  if (w.bourse !== null) {
+    const b = obj(w.bourse, 'La bourse');
+    if (typeof b.listed !== 'boolean' || typeof b.blocked !== 'boolean') throw new E('La bourse est invalide');
+    const stake = int(b.stake, 'La part détenue', BOURSE.minStake, 100);
+    if (b.listed === (stake === 100)) throw new E('La bourse est invalide');
+    int(b.price, 'Le cours', 1);
+    int(b.target, 'L’objectif des actionnaires', 0);
+    if (b.lastRaise !== null) int(b.lastRaise, 'L’année de la dernière levée', START_YEAR, 3000);
+    list(b.history, 'L’historique de la bourse').forEach((x) => {
+      const h = obj(x, 'Une année de bourse');
+      int(h.year, 'Une année de bourse', START_YEAR, 3000);
+      int(h.revenue, 'Une année de bourse', 0);
+      int(h.target, 'Une année de bourse', 0);
+      int(h.price, 'Une année de bourse', 1);
+      if (typeof h.met !== 'boolean') throw new E('Une année de bourse est invalide');
+    });
+  }
   const megaprojects = list(w.megaprojects, 'Les grands chantiers').map((x) => {
     const m = obj(x, 'Un grand chantier');
     const id = oneOf(m.id, 'Un grand chantier', MEGAPROJECTS.map((d) => d.id));
@@ -470,7 +492,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));
