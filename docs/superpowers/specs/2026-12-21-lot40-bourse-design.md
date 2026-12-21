@@ -4,7 +4,7 @@
 Donner un défi neuf à la fin de partie : de l'argent tout de suite contre des objectifs de croissance, sans fin de partie (choix de l'utilisateur : « pression douce »).
 
 ## Règles (valeurs de départ, réglées au robot)
-- **Entrée** : dès l'usine, si le chiffre d'affaires des 48 dernières semaines (écritures de recettes) atteint 500 M€. Capitalisation = 3 × chiffre d'affaires × cours / 100. On vend 25 % du capital ; cours de départ 100.
+- **Entrée** : dès 1980 (ajouté au lot 42) et l'usine, si le chiffre d'affaires des 48 dernières semaines (écritures de recettes) atteint 500 M€. Capitalisation = 3 × chiffre d'affaires × cours / 100. On vend 25 % du capital ; cours de départ 100.
 - **Chaque nouvelle année** : objectif = chiffre d'affaires au moment de l'objectif × 1,10.
   - Atteint : cours × (1 + 2 × (croissance − 10 %)), borné entre ×1 et ×1,6 ; levées de nouveau possibles.
   - Raté : cours × 0,8, fans −5 %, levées bloquées jusqu'au prochain objectif atteint.

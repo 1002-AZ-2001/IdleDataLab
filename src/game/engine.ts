@@ -702,6 +702,7 @@ export function capitalisation(s: GameState, price: number): number {
 
 export function ipoLock(s: GameState): string | null {
   if (s.bourse) return s.bourse.listed ? 'Déjà en bourse.' : 'Tu as déjà quitté la bourse.';
+  if (calYear(s) < BOURSE.year) return `Disponible en ${BOURSE.year}.`;
   if (locIndex(s.location) < locIndex('usine')) return needLocation('usine');
   const r = revenue12(s);
   if (r < BOURSE.minRevenue) return `Il faut ${shortEur(BOURSE.minRevenue)} de chiffre d’affaires sur 12 mois (${shortEur(r)} aujourd’hui).`;

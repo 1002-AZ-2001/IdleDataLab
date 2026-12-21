@@ -2,6 +2,10 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.50.0]
+
+- **La bourse ouvre en 1980**, en plus du seuil de 500 M€ de chiffre d'affaires (repère : Apple entre en bourse le 12 décembre 1980). Avant, on pouvait y entrer dès le milieu des années 1970.
+
 ## [0.49.0]
 
 - **12 succès de carrière** (onglet Carrière), gardés d'une partie à l'autre : Prodige, Sans tache, Milliardaire précoce, Campus avant l'an 2000, Best-seller, Touche-à-tout absolu, Saga, Équipe au complet, Chouchou des marchés, Indépendance, Conquérant et Bâtisseur de l'impossible. Aucune récompense en jeu : un badge et sa date. Ils restent acquis après une nouvelle partie ou un import, et ne sont pas dans l'export de partie.
