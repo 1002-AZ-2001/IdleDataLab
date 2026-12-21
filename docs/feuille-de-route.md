@@ -1,4 +1,9 @@
-## Lot 40 — Introduction en bourse (0.48)
+## Lot 41 — Succès de carrière (0.49)
+
+- Choix de l'utilisateur : succès gardés entre parties. `src/content/achievements.ts` (12 succès) et `src/game/achievements.ts` (conditions pures, `newAchievements`, `careerSummary`). La session les garde sous la clé IndexedDB `achievements-v1`, à part de la sauvegarde ; ils sont vérifiés après chaque action, chaque semaine et chaque import.
+- Aucun effet sur l'économie ni sur le format de sauvegarde.
+
+## Lot 40 — Introduction en bourse (0.49, publié avec le lot 41)
 
 - Choix de l'utilisateur : « pression douce », jamais de fin de partie. `src/content/finance.ts` (BOURSE) ; `revenue12`, `capitalisation`, `goPublic`, `raiseCapital`, `buyBack`, bilan annuel au changement d'année ; écritures `bourse:*` (genre `investissement`). Sauvegarde v19 (`bourse`).
 - Repère réel : Apple, 12 décembre 1980, 4,6 M d'actions à 22 $, environ 100 M$ levés.
