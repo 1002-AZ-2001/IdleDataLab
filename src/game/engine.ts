@@ -752,7 +752,8 @@ export function buyBack(s: GameState, pct: number): Result {
   const cost = buyBackCost(s, pct);
   if (s.cash < cost) return fail(`Il manque ${shortEur(cost - s.cash)}.`);
   const n = clone(s);
-  post(n, `bourse:rachat:${n.week}:${b.stake}`, -cost, 'investissement', 'Rachat d’actions');
+  // Identifiant unique : deux rachats dans la même semaine (avec une levée entre eux) restent deux écritures.
+  post(n, newId(n, `bourse:rachat:${n.week}:`), -cost, 'investissement', 'Rachat d’actions');
   const stake = b.stake + pct;
   n.bourse = { ...b, stake, listed: stake < 100 };
   log(n, stake < 100 ? `Rachat de ${pct} % du capital pour ${shortEur(cost)}.` : `Rachat complet pour ${shortEur(cost)} : l’entreprise quitte la bourse.`);

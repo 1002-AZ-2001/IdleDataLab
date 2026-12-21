@@ -3,6 +3,7 @@ import { BOURSE } from '../src/content/finance';
 import { START_CASH, WEEKS_PER_YEAR } from '../src/content/hardware';
 import {
   buyBack,
+  buyBackCost,
   capitalisation,
   createGame,
   goPublic,
@@ -126,4 +127,17 @@ describe('sauvegarde de la bourse (v19)', () => {
     const bad = validateSave(JSON.parse(JSON.stringify(makeSave({ ...listed, bourse: { ...listed.bourse!, stake: 40 } }, 1))));
     expect(bad.ok).toBe(false);
   });
+});
+
+it('fait payer chaque rachat, même après une levée dans la même semaine', () => {
+  let s = ok(goPublic(earning(11_000_000)));
+  s = { ...s, ledger: [...s.ledger, { id: 'riche', week: s.week, amount: 100_000_000_000 * EUR, kind: 'vente', label: 'test' }], cash: s.cash + 100_000_000_000 * EUR };
+  s = ok(buyBack(s, 10));
+  s = { ...s, bourse: { ...s.bourse!, lastRaise: null } };
+  s = ok(raiseCapital(s));
+  const before = s.cash;
+  const cost = buyBackCost(s, 10);
+  s = ok(buyBack(s, 10));
+  expect(before - s.cash).toBe(cost);
+  expect(sum(s)).toBe(s.cash);
 });
