@@ -2985,13 +2985,14 @@
 .g-root[data-guide-now='employe'] [data-guide~="employe"]:not(:disabled) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  animation: g-guide-pulse 1.6s ease-in-out infinite;
+  animation: var(--g-guide-anim, g-guide-pulse 1.6s ease-in-out infinite);
 }
-.g-root.is-reduced [data-guide] {
-  animation: none;
+/* Variable héritée : coupe le pulse quelle que soit la spécificité des règles ci-dessus. */
+.g-root.is-reduced {
+  --g-guide-anim: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .g-root [data-guide] {
-    animation: none;
+  .g-root {
+    --g-guide-anim: none;
   }
 }

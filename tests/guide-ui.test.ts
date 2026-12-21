@@ -70,3 +70,13 @@ it('chaque étape a une marque et un style, sans pulse sur un bouton désactivé
     expect(css, id).toContain(`[data-guide~="${id}"]:not(:disabled)`);
   }
 });
+
+it('mouvement réduit : le pulse passe par une variable coupée par les deux réglages', () => {
+  // Les règles du pulse sont plus spécifiques que celles du mouvement réduit :
+  // seule une variable héritée les coupe sans course à la spécificité.
+  const css = readFileSync(join(process.cwd(), 'src/ui/game/game.css'), 'utf8');
+  const lot = css.slice(css.indexOf('Premiers pas (lot 43)'));
+  expect(lot).toMatch(/animation: var\(--g-guide-anim, g-guide-pulse [^)]*\);/);
+  expect(lot).toMatch(/\.g-root\.is-reduced \{\s*--g-guide-anim: none;\s*\}/);
+  expect(lot).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.g-root \{\s*--g-guide-anim: none;\s*\}\s*\}/);
+});
