@@ -2902,3 +2902,6 @@
   .g-stage { min-height: clamp(120px, calc(100dvh - 460px), 220px); }
   .g-bottom { row-gap: .25rem; }
 }
+
+/* Bourse (lot 40) : boutons sur une ligne, repliés sur petit écran. */
+.g-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
