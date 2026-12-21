@@ -4,7 +4,7 @@
 - `siteBoxes` (pur, partagé par la 3D et le plan 2D) : en construction, dalle, structure en béton à hauteur × avancement, échafaudages, grue, panneau rouge en pause ; fini, une silhouette par chantier. Tout tient dans l'emprise. Les vitres et le cœur du laboratoire d'IA brillent en 3D.
 - Choix de l'utilisateur : « bâtiment qui monte » plutôt que palissade. Pas de changement d'économie ni de sauvegarde.
 
-## Lot 38 — Équilibrage d'ensemble (0.46)
+## Lot 38 — Équilibrage d'ensemble (0.47, publié avec le lot 39)
 
 - Cibles validées : campus entre 2000 et 2008 pour un bon joueur, trésorerie 2020 entre 10 et 40 Md€, Perf malin au plus +20 %. La cible « stratégies à 30 % l'une de l'autre » est abandonnée (choix de l'utilisateur) : les petits marchés (montre 8, baladeur 12, photo 6, VR 5 contre mobile 25) rapportent moins, c'est voulu.
 - Méthode : 10 parties de robot par réglage (5 dates de départ × 2 stratégies). Régler seulement les chiffres ne suffisait pas : avec le seuil de 22 M de fans, le campus tombait entre 1988 et 2012 pour un même réglage. Nouvelle règle validée par l'utilisateur : campus dès 1995 (`LocationDef.year`), 5 M de fans, prix 6,5 Md€.

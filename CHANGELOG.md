@@ -5,9 +5,6 @@ Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la releas
 ## [0.47.0]
 
 - **Les grands chantiers se voient** derrière les bâtiments, en 3D comme en plan 2D : la structure monte avec l'avancement, entourée d'échafaudages et d'une grue ; un panneau rouge signale un chantier en pause. Une fois fini, chaque chantier a sa silhouette : salle blanche et cheminées pour la fonderie, cour arborée pour la fondation, climatiseurs sur le toit du centre de données, cube vitré au cœur lumineux pour le laboratoire d'IA, anneau autour d'un jardin pour le campus monumental, paraboles et antenne pour les satellites.
-
-## [0.46.0]
-
 - **Le campus ouvre en 1995**, pour 6,5 Md€ et 5 millions de fans (au lieu de 4,5 Md€ et 22 millions de fans à tout moment). Sa date dépend surtout de ta trésorerie et plus d'un produit à succès sorti par chance.
 - **Marchés un peu plus petits** (−13 %) : la fin de partie reste riche sans s'emballer, et les grands chantiers comptent.
 - **Réglage des composants rééquilibré** : Perf donne +15 % de Technique (au lieu de +25 %) et 0,05 point de note par composant clé (au lieu de 0,15) ; Éco baisse le coût par unité de 10 % (au lieu de 20 %).
