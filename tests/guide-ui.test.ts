@@ -60,13 +60,13 @@ it('partie finie : rien', () => {
   root.unmount();
 });
 
-it('chaque étape a une marque et un style', () => {
+it('chaque étape a une marque et un style, sans pulse sur un bouton désactivé', () => {
   const dir = join(process.cwd(), 'src/ui/game');
   const tsx = readdirSync(dir).filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
   const marks = [...tsx.matchAll(/data-guide="([^"]+)"/g)].flatMap((m) => m[1].split(' '));
   const css = readFileSync(join(dir, 'game.css'), 'utf8');
   for (const { id } of GUIDE_STEPS) {
     expect(marks, id).toContain(id);
-    expect(css, id).toContain(`[data-guide~="${id}"]`);
+    expect(css, id).toContain(`[data-guide~="${id}"]:not(:disabled)`);
   }
 });

@@ -2975,14 +2975,14 @@
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent);
   }
 }
-.g-root[data-guide-now='produit'] [data-guide~="produit"],
-.g-root[data-guide-now='composants'] [data-guide~="composants"],
-.g-root[data-guide-now='esthetique'] [data-guide~="esthetique"],
-.g-root[data-guide-now='sortie'] [data-guide~="sortie"],
-.g-root[data-guide-now='contrat'] [data-guide~="contrat"],
-.g-root[data-guide-now='recherche'] [data-guide~="recherche"],
-.g-root[data-guide-now='atelier'] [data-guide~="atelier"],
-.g-root[data-guide-now='employe'] [data-guide~="employe"] {
+.g-root[data-guide-now='produit'] [data-guide~="produit"]:not(:disabled),
+.g-root[data-guide-now='composants'] [data-guide~="composants"]:not(:disabled),
+.g-root[data-guide-now='esthetique'] [data-guide~="esthetique"]:not(:disabled),
+.g-root[data-guide-now='sortie'] [data-guide~="sortie"]:not(:disabled),
+.g-root[data-guide-now='contrat'] [data-guide~="contrat"]:not(:disabled),
+.g-root[data-guide-now='recherche'] [data-guide~="recherche"]:not(:disabled),
+.g-root[data-guide-now='atelier'] [data-guide~="atelier"]:not(:disabled),
+.g-root[data-guide-now='employe'] [data-guide~="employe"]:not(:disabled) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   animation: g-guide-pulse 1.6s ease-in-out infinite;
