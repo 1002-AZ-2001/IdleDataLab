@@ -1,7 +1,8 @@
 /** Extérieur (lot 20) : terrain, parking, drapeaux des filiales, bâtiments et kiosque. */
 import { PX } from '../iso3d';
-import type { Layout, SceneBuilding, SceneOutside, SceneVehicle } from '../sceneModel';
+import type { Layout, SceneBuilding, SceneOutside, SceneSite, SceneVehicle } from '../sceneModel';
 import { Block, BlockBatch, type Box } from './Block';
+import { GLOWING, siteBoxes } from '../siteBoxes';
 
 const GLASS = '#bfe3f2';
 
@@ -19,6 +20,19 @@ function Windows({ b, rows, cols, color = GLASS }: { b: SceneBuilding; rows: num
     }
   }
   return <BlockBatch boxes={panes} emissive={color} intensity={0.15} />;
+}
+
+/** Grand chantier (lot 39) : structure qui monte, puis bâtiment fini. */
+function Site({ s }: { s: SceneSite }) {
+  const boxes = siteBoxes(s);
+  return (
+    <group>
+      <BlockBatch boxes={boxes.filter((b) => !GLOWING.has(b.color))} />
+      {boxes.filter((b) => GLOWING.has(b.color)).map((b, i) => (
+        <Block key={i} {...b} emissive={b.color} intensity={0.3} />
+      ))}
+    </group>
+  );
 }
 
 function Building({ b }: { b: SceneBuilding }) {
@@ -157,6 +171,9 @@ export function Outside({ L, o }: { L: Layout; o: SceneOutside }) {
       )}
       {o.buildings.map((b) => (
         <Building key={b.kind} b={b} />
+      ))}
+      {o.sites.map((x) => (
+        <Site key={x.kind} s={x} />
       ))}
       {o.vehicles.map((v) => (
         <Vehicle key={v.kind} v={v} />
