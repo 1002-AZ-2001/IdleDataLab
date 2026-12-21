@@ -2,6 +2,10 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.51.0]
+
+- **Premiers pas** : une petite carte guide ta première partie en 8 étapes, de la calculatrice au premier employé (composants, esthétique, sortie, contrat, recherche, atelier). Chaque étape se coche dès que tu l'as faite, dans n'importe quel ordre, et le bouton à utiliser s'éclaire. Le temps ne s'arrête jamais pour le guide. Masque-le d'un clic ; il revient depuis l'onglet Partie. Une partie déjà avancée ne l'affiche pas.
+
 ## [0.50.0]
 
 - **La bourse ouvre en 1980**, en plus du seuil de 500 M€ de chiffre d'affaires (repère : Apple entre en bourse le 12 décembre 1980). Avant, on pouvait y entrer dès le milieu des années 1970.

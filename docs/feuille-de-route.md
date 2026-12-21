@@ -1,3 +1,10 @@
+## Lot 43 — Première partie guidée (0.51)
+
+- Choix de l'utilisateur : carte « Premiers pas » + bouton éclairé, jusqu'au premier employé, étapes calculées depuis la partie (pas de changement de sauvegarde).
+- 8 étapes (`src/content/guide.ts`) : calculatrice, composants, esthétique, sortie, contrat, recherche, atelier, premier employé. `src/game/guide.ts` (pur) : `guideDone`, `guideProgress` (étape en cours, attente de l'atelier via `moveLock`), `guidePulse`.
+- Interface : `data-guide-now` sur `.g-root`, marques `data-guide` sur les boutons ; pulse en CSS, contour fixe si moins d'animations. « Guide masqué » gardé sur l'appareil (clé IndexedDB `guide-v1`), relance dans l'onglet Partie.
+- Repères : apprendre en faisant, ne pas tout enseigner d'un coup (Apple, « Onboarding for Games » ; Smashing Magazine, « Rethinking Mobile Tutorials »).
+
 ## Lot 42 — Fin de l'équilibrage (0.50)
 
 - Mesure de départ (10 parties de robot, avec bourse et succès) : trésorerie 2020 de 29,4 et 16,9 Md€ (dans la cible), campus 2006–2014, Perf sur les composants clés environ +24 %, entrée en bourse 1975–1979.
