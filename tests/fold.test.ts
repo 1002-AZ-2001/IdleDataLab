@@ -14,7 +14,7 @@ function mount(el: ReactElement) {
   draw(el);
   return { host, draw, end: () => root.unmount() };
 }
-const fold = (open: boolean, n = 0) => createElement(Fold, { title: 'Formation', open, children: `contenu ${n}` });
+const fold = (open: boolean, n = 0) => createElement(Fold, { title: 'Formation', open }, `contenu ${n}`);
 const items = (n: number) => createElement(ShortList<number>, { items: Array.from({ length: n }, (_, i) => i + 1), more: 'gammes', render: (x: number) => createElement('li', { key: x }, `ligne ${x}`) });
 
 it('garde l’état choisi quand le parent se redessine', () => {
