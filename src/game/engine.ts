@@ -60,11 +60,11 @@ import {
   MARKET,
 } from '../content/hardware';
 import { BOURSE } from '../content/finance';
-import type { PlatformFee, PlatformId } from '../content/platforms';
+import { FEES, PLATFORM, PLATFORMS, type PlatformFee, type PlatformId } from '../content/platforms';
 import { CAREER, INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, type InvestmentDef, type MegaprojectDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
-import { closedPlatforms } from './platforms';
+import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -452,7 +452,7 @@ function post(n: GameState, id: string, amount: number, kind: LedgerEntry['kind'
   n.cash += amount;
 }
 
-const WEEKLY_ENTRY = /^(?:(.+):w(\d+):(vente|fab)|w(\d+):(charges|salaires|entretien|logistique|chantier-[a-z-]+)|(filiales|brevets):(\d+))$/;
+const WEEKLY_ENTRY = /^(?:(.+):w(\d+):(vente|fab)|w(\d+):(charges|salaires|entretien|logistique|chantier-[a-z-]+)|(filiales|brevets|plateformes):(\d+))$/;
 const ARCHIVE_LABEL: Record<string, string> = {
   charges: 'Loyers',
   salaires: 'Salaires',
@@ -460,6 +460,7 @@ const ARCHIVE_LABEL: Record<string, string> = {
   logistique: 'Logistique',
   filiales: 'Filiales',
   brevets: 'Brevets',
+  plateformes: 'Commissions',
 };
 
 /** Identifiant d'archive d'une écriture hebdomadaire antérieure à `cut`, ou null si elle reste détaillée. */
@@ -796,6 +797,45 @@ function reviewBourse(n: GameState): void {
     `Chiffre d’affaires : ${shortEur(revenue)} pour un objectif de ${shortEur(b.target)}.`,
     met ? `Le cours monte à ${(price / 100).toLocaleString('fr-FR')} points.` : `Le cours baisse à ${(price / 100).toLocaleString('fr-FR')} points, −${num(lost)} fans, levées bloquées jusqu’au prochain objectif atteint.`,
   ]);
+}
+
+/** Raison qui empêche de changer la commission d'une plateforme, ou null. */
+export function platformFeeLock(s: GameState, id: PlatformId): string | null {
+  const p = s.platforms[id];
+  if (p.openWeek === null) return `La plateforme ${platformDef(id).label} est fermée : elle ouvre ${platformDef(id).need}.`;
+  if (p.feeWeek !== null && s.week < p.feeWeek + PLATFORM.every) return `Prochain changement possible : ${dateLabel(p.feeWeek + PLATFORM.every, s.startYear)}.`;
+  return null;
+}
+
+export function setPlatformFee(s: GameState, id: PlatformId, fee: PlatformFee): Result {
+  const lock = platformFeeLock(s, id);
+  if (lock) return fail(lock);
+  if (!FEES.includes(fee)) return fail('Commission inconnue.');
+  if (s.platforms[id].fee === fee) return fail(`La commission est déjà à ${fee} %.`);
+  const n = clone(s);
+  n.platforms[id] = { ...n.platforms[id], fee, feeWeek: n.week };
+  log(n, `Plateforme ${platformDef(id).label} : commission à ${fee} %.`);
+  return done(n, `Commission de la plateforme ${platformDef(id).label} : ${fee} %.`);
+}
+
+/** Semaine des plateformes : ouverture, commission sur le catalogue du début de semaine, puis catalogue suivant. */
+function advancePlatforms(n: GameState): void {
+  const year = calYear(n);
+  let total = 0;
+  for (const def of PLATFORMS) {
+    const p = n.platforms[def.id];
+    if (p.openWeek === null) {
+      if (year < def.year || !n.products.some((x) => def.base.includes(x.arch) && (x.status === 'market' || x.status === 'retired'))) continue;
+      p.openWeek = n.week;
+      const title = `Plateforme ${def.label} ouverte`;
+      inbox(n, 'event', `plateforme:${def.id}`, title, [`D’autres studios vendent sur tes appareils : tu touches ${p.fee} % de commission.`, 'Règle la commission dans l’onglet Marché.']);
+      log(n, `${title} : commission à ${p.fee} %.`);
+    }
+    const base = platformBase(n, def.id);
+    total += weeklyCommission(base, p.catalogue, p.fee);
+    p.catalogue = nextCatalogue(p.catalogue, catalogueTarget(def, base, p.fee));
+  }
+  if (total > 0) post(n, `plateformes:${n.week}`, total, 'vente', 'Commissions');
 }
 
 /** Versements de la semaine ; sans trésorerie suffisante, le chantier passe en pause (jamais de dette). */
@@ -1740,7 +1780,7 @@ export function tick(s: GameState): Result {
     const boost = fanBoost(n.fans) * (1 + bonus(n, 'sales'));
     const demand = priceDemand(q);
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1) * seasonFactor(n.week) * (1 + warrantyDef(q.warranty).sales);
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1) * seasonFactor(n.week) * (1 + warrantyDef(q.warranty).sales) * (1 + platformSales(n, q.arch));
     const base = Math.floor(q.acc + 1e-9);
     q.acc = Math.max(0, q.acc - base);
     const fan = fanBuyers(n, q, age);
@@ -1764,6 +1804,7 @@ export function tick(s: GameState): Result {
   if (subs > 0) post(n, `filiales:${n.week}`, subs, 'vente', 'Filiales');
   const royalties = patentIncome(n, n.week);
   if (royalties > 0) post(n, `brevets:${n.week}`, royalties, 'vente', 'Brevets');
+  advancePlatforms(n);
   const costs = weeklyCosts(n);
   post(n, `w${n.week}:charges`, -costs.rent, 'charges', `Loyer · ${locationDef(n.location).label}`);
   if (costs.salaries) post(n, `w${n.week}:salaires`, -costs.salaries, 'charges', `Salaires · ${n.staff.length} employé(s)`);
@@ -2757,10 +2798,11 @@ export function productReport(p: Product, expenses: Map<string, Expenses>) {
 }
 
 export function incomeSources(s: GameState, weeks = WEEKS_PER_YEAR) {
-  const result = { products: 0, patents: 0, contracts: 0, subsidiaries: 0, milestones: 0 };
+  const result = { products: 0, patents: 0, contracts: 0, subsidiaries: 0, milestones: 0, platforms: 0 };
   for (const e of s.ledger) {
     if (e.kind !== 'vente' || e.week < s.week - weeks || e.week >= s.week) continue;
     if (e.id.startsWith('brevets:')) result.patents += e.amount;
+    else if (e.id.startsWith('plateformes:')) result.platforms += e.amount;
     else if (e.id.startsWith('filiales:')) result.subsidiaries += e.amount;
     else if (e.id.startsWith('ms:')) result.milestones += e.amount;
     else if (e.id.endsWith(':paie')) result.contracts += e.amount;

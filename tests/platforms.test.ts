@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLATFORM, PLATFORMS, type PlatformFee, type PlatformId } from '../src/content/platforms';
-import { WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
-import { createGame, startProduct, type GameState, type Product, type Result } from '../src/game/engine';
+import { START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
+import { createGame, incomeSources, platformFeeLock, setPlatformFee, startProduct, tick, type GameState, type Product, type Result } from '../src/game/engine';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from '../src/game/platforms';
 
 const ok = (r: Result): GameState => {
@@ -93,5 +93,81 @@ describe('règles des plateformes', () => {
     const [f10, f20, f30] = ([10, 20, 30] as const).map((f) => play(fall, f, 53).fees);
     expect(f30).toBeGreaterThan(f20);
     expect(f20).toBeGreaterThan(f10);
+  });
+});
+
+describe('plateformes, semaine après semaine', () => {
+  const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
+  const fees = (s: GameState) => s.ledger.filter((e) => e.id.startsWith('plateformes:'));
+
+  it('ouvre avec l’année et un produit de la famille', () => {
+    const early = world(1983, [sold('console', { [weekOf(1982)]: 10_000 })]);
+    expect(ok(tick(early)).platforms.jeu.openWeek).toBeNull();
+    const s = world(1984, [sold('console', { [weekOf(1983)]: 10_000 })]);
+    const n = ok(tick(s));
+    expect(n.platforms.jeu).toMatchObject({ openWeek: s.week, fee: 20, feeWeek: null });
+    expect(n.platforms.jeu.catalogue).toBeGreaterThan(0);
+    expect(n.platforms.ordinateurs.openWeek).toBeNull();
+    expect(n.inbox.some((i) => i.kind === 'event' && i.title === 'Plateforme Jeu ouverte')).toBe(true);
+    expect(ok(tick(world(1984, []))).platforms.jeu.openWeek).toBeNull();
+    expect(s.platforms.jeu.openWeek).toBeNull();
+  });
+
+  it('vieille partie : pas de rattrapage à l’ouverture', () => {
+    let s = world(2015, [sold('mobile', { [weekOf(2014)]: 5_000_000 })]);
+    s = ok(tick(s));
+    expect(s.platforms.mobile.openWeek).not.toBeNull();
+    expect(fees(s)).toHaveLength(0);
+    s = ok(tick(ok(tick(s))));
+    expect(fees(s)).toHaveLength(2);
+    expect(fees(s).every((e) => e.amount > 0 && e.kind === 'vente' && e.label === 'Commissions')).toBe(true);
+  });
+
+  it('écrit une seule ligne par semaine pour toutes les plateformes, et la trésorerie reste juste', () => {
+    const w = weekOf(1990);
+    const s0 = open(open(world(1990, [sold('console', { [w - 10]: 500_000 }), sold('os', { [w - 10]: 300_000 })]), 'jeu', 40), 'ordinateurs', 20, 30);
+    const s = ok(tick({ ...s0, cash: sum(s0) }));
+    const [e, ...rest] = fees(s);
+    expect(rest).toHaveLength(0);
+    expect(e.id).toBe(`plateformes:${w}`);
+    expect(e.amount).toBe(weeklyCommission(500_000, 40, 20) + weeklyCommission(300_000, 20, 30));
+    expect(s.cash).toBe(sum(s));
+    expect(incomeSources(s).platforms).toBe(e.amount);
+    expect(incomeSources(s).products).toBe(0);
+  });
+
+  it('sans client depuis plus de 3 ans : ni commission, ni valeur négative', () => {
+    let s = open(world(1995, [sold('console', { [weekOf(1985)]: 500_000 })]), 'jeu', 1);
+    for (let i = 0; i < 60; i++) s = ok(tick(s));
+    expect(fees(s)).toHaveLength(0);
+    expect(s.platforms.jeu.catalogue).toBeGreaterThanOrEqual(0);
+    expect(s.platforms.jeu.catalogue).toBeLessThan(0.5);
+  });
+
+  it('le catalogue augmente les ventes, pas les achats des fans', () => {
+    const w = weekOf(1990);
+    const p: Product = { ...sold('console', {}), status: 'market', releaseWeek: w, unitPrice: 200_000, unitCost: 100_000 };
+    const run = (catalogue: number) => ok(tick(open({ ...world(1990, [p]), fans: 1_000_000 }, 'jeu', catalogue))).products[0];
+    const [none, full] = [run(0), run(100)];
+    expect(none.fanUnits).toBeGreaterThan(0);
+    expect(full.fanUnits).toBe(none.fanUnits);
+    const base = (x: Product) => x.history[0].units - x.fanUnits;
+    expect(base(full) / base(none)).toBeCloseTo(1 + PLATFORM.sales, 1);
+  });
+
+  it('change la commission une fois par an', () => {
+    const s = open(world(1990, []), 'jeu', 40);
+    expect(platformFeeLock(s, 'jeu')).toBeNull();
+    const n = ok(setPlatformFee(s, 'jeu', 10));
+    expect(n.platforms.jeu).toMatchObject({ fee: 10, feeWeek: s.week, catalogue: 40 });
+    expect(s.platforms.jeu.fee).toBe(20);
+    const again = setPlatformFee(n, 'jeu', 30);
+    expect(again.ok).toBe(false);
+    if (!again.ok) expect(again.error).toMatch(/Prochain changement/);
+    expect(setPlatformFee({ ...n, week: n.week + 47 }, 'jeu', 30).ok).toBe(false);
+    expect(ok(setPlatformFee({ ...n, week: n.week + 48 }, 'jeu', 30)).platforms.jeu.fee).toBe(30);
+    expect(setPlatformFee(s, 'jeu', 20).ok).toBe(false);
+    expect(setPlatformFee(s, 'mobile', 10).ok).toBe(false);
+    expect(setPlatformFee(s, 'jeu', 0 as PlatformFee).ok).toBe(false);
   });
 });
