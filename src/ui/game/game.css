@@ -3009,6 +3009,14 @@
 .g-platform p {
   margin: 0;
 }
+.g-platform h4 {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.g-platform .g-row,
+.g-platform-facts {
+  font-size: 0.875rem;
+}
 .g-platform-facts {
   display: grid;
   gap: 0.25rem;
@@ -3036,6 +3044,8 @@
   display: grid;
   gap: 0.1rem;
   justify-items: center;
+  align-content: start;
+  text-align: center;
   min-height: 2.75rem;
   padding: 0.5rem 0.25rem;
   font: inherit;

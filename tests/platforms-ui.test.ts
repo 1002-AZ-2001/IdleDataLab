@@ -49,7 +49,10 @@ it('plateforme ouverte : clients, catalogue, ventes et commission en cours', () 
 it('chaque choix annonce son effet, et un clic change la commission', () => {
   const s = gaming();
   const v = show(s);
-  expect(v.buttons[0].textContent!.replace(/\s/g, ' ')).toMatch(/10 %.*catalogue 50/);
+  const label = (i: number) => v.buttons[i].textContent!.replace(/\s/g, ' ');
+  expect(label(0)).toMatch(/10 %.*catalogue 50.*6 M€ d’abord.*10 M€ ensuite/);
+  // 30 % rapporte plus tout de suite, puis moins : le joueur doit voir les deux.
+  expect(label(2)).toMatch(/30 %.*catalogue 25.*18 M€ d’abord.*15 M€ ensuite/);
   flushSync(() => v.buttons[0].click());
   expect(v.run).toHaveBeenCalledTimes(1);
   const r = v.run.mock.calls[0][0](s);

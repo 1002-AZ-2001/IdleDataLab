@@ -3,6 +3,11 @@ import { FEES, PLATFORM, PLATFORMS, type PlatformDef, type PlatformFee } from '.
 import { platformFeeLock, setPlatformFee, shortEur, shortNum, type GameState, type Result } from '../../game/engine';
 import { catalogueTarget, platformBase, weeklyCommission } from '../../game/platforms';
 
+/** Estimation : deux chiffres significatifs suffisent (« 38 M€ »). */
+function roughEur(cents: number): string {
+  return shortEur(Number((cents / 100).toPrecision(2)) * 100);
+}
+
 type Run = (cmd: (w: GameState) => Result) => void;
 
 /** Lot 44 : plateformes. Une commission basse fait grandir le catalogue, une haute rapporte tout de suite. */
@@ -39,7 +44,7 @@ function PlatformCard({ def, world, readOnly, onRun }: { def: PlatformDef; world
   const goal = Math.round(target);
   const trend = now === goal ? 'stable' : `${goal > now ? 'monte' : 'baisse'} vers ${goal}`;
   const lock = platformFeeLock(world, def.id);
-  const yearly = (catalogue: number, fee: PlatformFee) => shortEur(weeklyCommission(base, catalogue, fee) * WEEKS_PER_YEAR);
+  const yearly = (catalogue: number, fee: PlatformFee) => roughEur(weeklyCommission(base, catalogue, fee) * WEEKS_PER_YEAR);
   const sales = (PLATFORM.sales * p.catalogue).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
   return (
     <section className="g-platform" aria-label={`Plateforme ${def.label}`}>
@@ -71,12 +76,12 @@ function PlatformCard({ def, world, readOnly, onRun }: { def: PlatformDef; world
           const t = catalogueTarget(def, base, fee);
           return (
             <button key={fee} type="button" className="g-platform-fee" aria-pressed={p.fee === fee} disabled={readOnly || lock !== null} onClick={() => p.fee !== fee && onRun((w) => setPlatformFee(w, def.id, fee))}>
-              <strong>{fee} %</strong> <span>catalogue {Math.round(t)}</span> <span>{yearly(t, fee)}/an</span>
+              <strong>{fee} %</strong> <span>catalogue {Math.round(t)}</span> <span>{yearly(p.catalogue, fee)} d’abord</span> <span>{yearly(t, fee)} ensuite</span>
             </button>
           );
         })}
       </div>
-      <p className="g-sub">{lock ?? 'Sous chaque choix : le résultat à terme avec tes clients actuels. Ensuite, un an d’attente avant de changer.'}</p>
+      <p className="g-sub">{lock ?? 'Commissions par an, avec tes clients actuels : d’abord avec le catalogue du moment, ensuite avec le catalogue visé. Un an d’attente entre deux changements.'}</p>
     </section>
   );
 }
