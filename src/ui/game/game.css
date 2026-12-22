@@ -2722,7 +2722,7 @@
 .g-catalog-tools input { flex: 1 1 14rem; min-width: 0; }
 .g-archive-nav .btn { font-size: 1.15rem; min-width: 2.6rem; }
 .g-sales-history { margin-top: .6rem; }
-.g-sales-history summary { cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 600; }
+.g-sales-history summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 600; }
 .g-bureau > .notice { margin: .35rem 1rem; font-size: .85rem; background: #fff3d6; border-color: #e3c27f; }
 .g-bureau .g-mini dd, .g-bureau .g-kpis dd { overflow-wrap: anywhere; }
 .g-news-count {
@@ -3079,4 +3079,32 @@
 .g-others > summary {
   color: var(--accent);
   font-size: 0.875rem;
+}
+.g-fold > summary h3 {
+  margin: 0;
+}
+.g-pf {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  min-width: 0;
+}
+.g-pf-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.g-pf-name .g-tag {
+  margin: 0;
+}
+.g-pf-facts {
+  display: flex;
+  gap: 0.9rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }

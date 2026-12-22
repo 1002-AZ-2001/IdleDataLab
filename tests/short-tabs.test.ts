@@ -4,8 +4,8 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WEEKS_PER_YEAR } from '../src/content/hardware';
-import { createGame, researchItems, type GameState, type Result } from '../src/game/engine';
-import { Research } from '../src/ui/game/Office';
+import { createGame, discountProduct, researchItems, retireProduct, startProduct, type GameState, type Product, type Result } from '../src/game/engine';
+import { Research, Stats } from '../src/ui/game/Office';
 import type { GameSession } from '../src/ui/game/useGameSession';
 
 afterEach(() => document.body.replaceChildren());
@@ -118,6 +118,71 @@ describe('Recherche', () => {
     v.click([...f.querySelectorAll('button')][0]);
     expect(v.world().staff[0].trained).toBe(1);
     expect(v.fold('Formation')!.open).toBe(true);
+    v.end();
+  });
+});
+
+describe('Statistiques', () => {
+  const W = weekOf(1990);
+  const ok = (r: Result): GameState => {
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  const model = ok(startProduct(createGame(), 'calc', 'bureau', 'Modèle')).products[0];
+  const product = (name: string, releaseWeek: number, changes: Partial<Product> = {}): Product => ({
+    ...model, id: name, name, line: name, status: 'market', price: 'juste', score: 7.5, unitPrice: 10_000, unitCost: 4_000, releaseWeek,
+    history: [{ week: releaseWeek, units: 500, revenue: 5_000_000, cost: 2_000_000, rivals: 0 }, { week: releaseWeek + 1, units: 362, revenue: 3_620_000, cost: 1_448_000, rivals: 0 }], ...changes,
+  });
+  const game = (products: Product[], changes: Partial<GameState> = {}): GameState => ({ ...createGame(), week: W, products, ...changes });
+  const stats = (s: GameState) => show(Stats, s, { onNew: () => {}, onSuccessor: () => {} });
+  const title = (d: HTMLDetailsElement | undefined) => clean(d?.querySelector('summary')?.textContent);
+  const cards = (v: ReturnType<typeof stats>) => [...v.host.querySelectorAll<HTMLDetailsElement>('details.g-product-fold')];
+
+  it('ouvre seulement le produit en vente le plus récent', () => {
+    const v = stats(game([product('Atlas', W - 30, { status: 'retired' }), product('Orion', W - 9), product('Vega', W - 4), product('Zeta', W - 3, { status: 'retired' })]));
+    expect(cards(v).filter((d) => d.open).map(title)).toEqual([expect.stringContaining('Vega')]);
+    expect(cards(v)).toHaveLength(4);
+    v.end();
+    const one = stats(game([product('Atlas', W - 30, { status: 'retired' })]));
+    expect(cards(one)[0].open).toBe(true);
+    one.end();
+  });
+
+  it('dit l’essentiel dans le titre, alertes comprises', () => {
+    const v = stats(game([product('Vieux', W - 40, { status: 'retired' }), product('Honte', W - 9, { flaw: 'scandal' }), product('Rappel', W - 8, { flaw: 'recalled' }), product('Vega', W - 4)]));
+    expect(title(v.fold('Honte'))).toMatch(/Honte.*Scandale.*7[.,]5\/10.*362\/sem.*\+51 720 €/);
+    expect(title(v.fold('Rappel'))).toContain('Rappelé');
+    expect(title(v.fold('Vieux'))).toContain('terminé');
+    expect(title(v.fold('Vieux'))).not.toContain('/sem');
+    v.end();
+  });
+
+  it('solder ou retirer ne change pas les plis', () => {
+    const v = stats(game([product('Atlas', W - 12), product('Orion', W - 9), product('Vega', W - 4)]));
+    v.fold('Orion')!.open = true;
+    const open = () => cards(v).filter((d) => d.open).map((d) => title(d).split(' ')[0]).sort();
+    expect(open()).toEqual(['Orion', 'Vega']);
+    v.draw(ok(discountProduct(v.world(), 'Orion')));
+    expect(open()).toEqual(['Orion', 'Vega']);
+    v.draw(ok(retireProduct(v.world(), 'Orion')));
+    expect(title(v.fold('Orion'))).toContain('terminé');
+    expect(open()).toEqual(['Orion', 'Vega']);
+    v.end();
+  });
+
+  it('replie les filiales avec leur nombre et leur total', () => {
+    const v = stats(game([product('Vega', W - 4)], { subsidiaries: [{ company: 'ibn', week: W - 20, price: 1_000_000 }] }));
+    const f = v.fold('Filiale')!;
+    expect(f.open).toBe(false);
+    expect(title(f)).toMatch(/1.*\/sem/);
+    v.end();
+  });
+
+  it('reste lisible dans une partie neuve', () => {
+    const v = stats(createGame());
+    expect(v.host.textContent).toContain('Aucun produit sorti');
+    expect(v.buttons('Nouveau produit')).toHaveLength(1);
+    expect(v.host.querySelectorAll('details')).toHaveLength(0);
     v.end();
   });
 });

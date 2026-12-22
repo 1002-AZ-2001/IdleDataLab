@@ -304,7 +304,30 @@ function Income({ world }: { world: GameState }) {
 
 const ARCHIVE_PAGE = 10;
 
-function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
+/** Titre d'une fiche produit repliée : ce qui permet de choisir laquelle ouvrir, alertes comprises. */
+function ProductTitle({ world, product: p, net }: { world: GameState; product: Product; net: number }) {
+  const last = p.history.at(-1);
+  const alert = p.flaw === 'scandal' ? 'Scandale' : p.flaw === 'recalled' ? 'Rappelé' : p.status === 'market' && cannibalizedBy(world, p) ? 'Remplacé' : null;
+  return (
+    <span className="g-pf">
+      <span className="g-pf-name">
+        <h3>
+          <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
+        </h3>{' '}
+        {alert && <span className={`g-tag${p.flaw === 'recalled' ? '' : ' g-tag-warn'}`}>{alert}</span>}
+      </span>{' '}
+      <span className="g-pf-facts">
+        <span>{score1(p.score ?? 0)}/10</span> <span>{p.status === 'retired' ? 'terminé' : last ? `${num(last.units)}/sem` : 'en vente'}</span>{' '}
+        <strong className={net >= 0 ? 'pos' : 'neg'}>
+          {net >= 0 ? '+' : ''}
+          {shortEur(net)}
+        </strong>
+      </span>
+    </span>
+  );
+}
+
+export function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
   const world = session.world;
   const [retiring, setRetiring] = useState<Product | null>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -331,6 +354,8 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
   const visible = [...matches.filter(p => p.status === 'market'), ...retired.slice(current * ARCHIVE_PAGE, (current + 1) * ARCHIVE_PAGE)];
   const sold = world.products.reduce((a, p) => a + productTotals(p).units, 0);
   const best = pub.reduce((a, p) => Math.max(a, p.score ?? 0), 0);
+  // Ouvert au départ : le produit en vente le plus récent, ou le seul produit.
+  const first = pub.length === 1 ? pub[0].id : matches.find((p) => p.status === 'market')?.id;
   return (
     <div className="g-stats">
       <dl className="g-kpis">
@@ -379,8 +404,15 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
       </section>
       <Income world={world} />
       {world.subsidiaries.length > 0 && (
-        <section className="g-chart">
-          <h3>Filiales</h3>
+        <Fold
+          className="g-chart"
+          title={
+            <>
+              <h3>Filiales</h3>
+              <span className="g-sub">{world.subsidiaries.length} · {shortEur(world.subsidiaries.reduce((t, x) => t + weeklyAverage(world, x.company), 0))}/sem</span>
+            </>
+          }
+        >
           <ul className="g-list">
             {world.subsidiaries.map((x) => {
               const co = COMPANIES.find((c) => c.id === x.company)!;
@@ -396,7 +428,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
               );
             })}
           </ul>
-        </section>
+        </Fold>
       )}
       {pub.length > ARCHIVE_PAGE && (
         <div className="g-catalog-tools">
@@ -424,11 +456,9 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
           const { dev, recall } = t;
           const previous = p.prev ? world.products.find(x => x.id === p.prev) : undefined;
           return (
-            <section key={p.id} className="g-chart">
-              <h3>
-                <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
-                <span className="g-sub g-h3-sub">
-                  {yearAt(world, p.releaseWeek!)} · {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()}{' '}
+            <Fold key={p.id} className="g-chart g-product-fold" open={p.id === first} title={<ProductTitle world={world} product={p} net={t.net} />}>
+              <p className="g-sub">
+                  {yearAt(world, p.releaseWeek!)} · {audienceDef(p.audience).label} · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()}{' '}
                   {p.discount ? (
                     <>
                       <s>{eur(p.unitPrice)}</s> {eur(salePrice(p))} (−{p.discount} %)
@@ -436,10 +466,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   ) : (
                     eur(p.unitPrice)
                   )}
-                  {p.status === 'retired' ? ' · terminé' : ''}
-                </span>
-              </h3>
-              {p.flaw === 'recalled' && <p className="g-tag">Rappelé</p>}
+              </p>
               {p.flaw === 'scandal' && <p className="g-tag g-tag-warn">Scandale : ventes −{Math.round((1 - FLAW.scandalSales) * 100)} %</p>}
               {p.status === 'market' && cannibalizedBy(world, p) && <p className="g-tag g-tag-warn">Remplacé par « {cannibalizedBy(world, p)!.name} » : ventes −{Math.round((1 - CANNIBAL) * 100)} %</p>}
               <div className="g-product-actions">
@@ -499,7 +526,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   <dd>+{num(p.fansGained)}</dd>
                 </div>
               </dl>
-            </section>
+            </Fold>
           );
         })
       )}
