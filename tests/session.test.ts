@@ -105,3 +105,27 @@ it('garde les succès d’une partie à l’autre, hors de la sauvegarde', async
   await mount();
   await vi.waitFor(() => expect(session.achievements['sans-tache']).toBeDefined());
 });
+
+it('garde le guide masqué entre deux ouvertures', async () => {
+  const { GUIDE_KEY } = await import('../src/ui/game/useGameSession');
+  await mount();
+  expect(session.guideHidden).toBe(false);
+  session.setGuideHidden(true);
+  await vi.waitFor(() => expect(session.guideHidden).toBe(true));
+  const db = await openDb();
+  await vi.waitFor(async () => expect(await readKey(db, GUIDE_KEY)).toEqual({ hidden: true }));
+  db.close();
+  root.unmount();
+  await mount();
+  await vi.waitFor(() => expect(session.guideHidden).toBe(true));
+});
+
+it('ignore un guide-v1 illisible', async () => {
+  const { GUIDE_KEY } = await import('../src/ui/game/useGameSession');
+  const db = await openDb();
+  await writeKey(db, GUIDE_KEY, 'oops');
+  db.close();
+  await mount();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(session.guideHidden).toBe(false);
+});

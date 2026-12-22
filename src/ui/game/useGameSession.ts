@@ -15,6 +15,8 @@ export const GAME_KEY = 'hardware-v1';
 export const BACKUP_KEY = GAME_KEY + '-backup';
 /** Succès de carrière (lot 41) : gardés hors de la sauvegarde, d'une partie à l'autre. */
 export const ACHIEVEMENTS_KEY = 'achievements-v1';
+/** Lot 43 : guide de première partie masqué sur cet appareil, hors de la sauvegarde. */
+export const GUIDE_KEY = 'guide-v1';
 const CHECKPOINT_WEEKS = 4;
 const LOCK = 'idledatalab-hardware-writer';
 const CHANNEL = 'idledatalab-hardware';
@@ -38,6 +40,9 @@ export interface GameSession {
   flush(): Promise<boolean>;
   /** Succès obtenus, toutes parties confondues. */
   achievements: EarnedAchievements;
+  /** Guide « Premiers pas » masqué sur cet appareil. */
+  guideHidden: boolean;
+  setGuideHidden(hidden: boolean): void;
 }
 
 export function downloadJson(data: unknown, name: string): void {
@@ -59,6 +64,7 @@ export function useGameSession(): GameSession {
   const [recovery, setRecovery] = useState<GameSession['recovery']>(null);
   const [achievements, setAchievements] = useState<EarnedAchievements>({});
   const achievementsRef = useRef<EarnedAchievements>({});
+  const [guideHidden, setGuideHiddenState] = useState(false);
   const blocked = useRef(false);
   const checkpoint = useRef<number | null>(null);
   const worldRef = useRef(world);
@@ -162,6 +168,12 @@ export function useGameSession(): GameSession {
         } catch {
           /* succès illisibles : on repart de ceux de cette session */
         }
+        try {
+          const guide = await readKey(db, GUIDE_KEY);
+          if (!disposed && guide && typeof guide === 'object' && (guide as { hidden?: unknown }).hidden === true) setGuideHiddenState(true);
+        } catch {
+          /* réglage illisible : guide affiché */
+        }
       } catch {
         if (disposed) return;
         setPersistence('unavailable');
@@ -255,6 +267,12 @@ export function useGameSession(): GameSession {
     notice,
     persistence,
     achievements,
+    guideHidden,
+    setGuideHidden: (hidden: boolean) => {
+      setGuideHiddenState(hidden);
+      // Un onglet en lecture seule ne change rien sur l'appareil.
+      if (roleRef.current === 'writer' && dbRef.current) void writeKey(dbRef.current, GUIDE_KEY, { hidden }).catch(() => {});
+    },
     run,
     notify: (kind, text) => setNotice({ kind, text }),
     dismissNotice: () => setNotice(null),

@@ -51,6 +51,7 @@ import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
 import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
+import { GuideCard } from './Guide';
 import { SceneBoundary } from './scene/SceneBoundary';
 import type { CameraView } from './scene/sceneModel';
 import { useLightweight3D, useMotionPreference, useSceneChoice } from './scene/useSceneChoice';
@@ -59,6 +60,7 @@ import { useLightweight3D, useMotionPreference, useSceneChoice } from './scene/u
 const Scene3D = lazy(() => import('./scene/Scene3D'));
 import { Office, ProductCards, type OfficeTab } from './Office';
 import type { GameSession } from './useGameSession';
+import { guidePulse } from '../../game/guide';
 
 interface Props {
   session: GameSession;
@@ -328,7 +330,11 @@ export function GameApp({ session, updates }: Props) {
   const weekMs = WEEK_MS / speed;
 
   return (
-    <div className={`g-root${reduced ? ' is-reduced' : ''}${running ? '' : ' is-paused'}`} style={{ ['--g-week' as string]: `${weekMs}ms` }}>
+    <div
+      className={`g-root${reduced ? ' is-reduced' : ''}${running ? '' : ' is-paused'}`}
+      style={{ ['--g-week' as string]: `${weekMs}ms` }}
+      data-guide-now={session.guideHidden ? undefined : (guidePulse(s) ?? undefined)}
+    >
       <header className="g-top">
         <div className="g-brand">
           <span className="logo" aria-hidden="true">
@@ -343,10 +349,10 @@ export function GameApp({ session, updates }: Props) {
           <button type="button" className="g-icon tip-below" aria-label="Statistiques" data-tip="Statistiques" onClick={() => setOffice('stats')}>
             <Icon name="chart" size={18} />
           </button>
-          <button type="button" className="g-icon tip-below" aria-label="Entreprise : lieu et équipe" data-tip="Entreprise" onClick={() => setOffice('entreprise')}>
+          <button type="button" className="g-icon tip-below" aria-label="Entreprise : lieu et équipe" data-tip="Entreprise" data-guide="atelier employe" onClick={() => setOffice('entreprise')}>
             <Icon name="building" size={18} />
           </button>
-          <button type="button" className="g-icon tip-below" aria-label="Recherche" data-tip="Recherche" onClick={() => setOffice('recherche')}>
+          <button type="button" className="g-icon tip-below" aria-label="Recherche" data-tip="Recherche" data-guide="recherche" onClick={() => setOffice('recherche')}>
             <Icon name="test" size={18} />
           </button>
           <button type="button" className="g-icon tip-below" aria-label={newsCount ? `Journal, ${newsCount} actualité${newsCount > 1 ? 's' : ''}` : 'Journal'} data-tip="Journal" onClick={() => setOffice('journal')}>
@@ -407,7 +413,7 @@ export function GameApp({ session, updates }: Props) {
           <div>
             <dt>Recherche</dt>
             <dd>
-              <button type="button" className="g-rp" aria-label={`${num(s.rp)} points de recherche : ouvrir la recherche`} onClick={() => setOffice('recherche')}>
+              <button type="button" className="g-rp" data-guide="recherche" aria-label={`${num(s.rp)} points de recherche : ouvrir la recherche`} onClick={() => setOffice('recherche')}>
                 {num(s.rp)} pts
               </button>
             </dd>
@@ -435,6 +441,7 @@ export function GameApp({ session, updates }: Props) {
       )}
 
       <main className="g-stage">
+        {!session.guideHidden && <GuideCard world={s} onHide={() => session.setGuideHidden(true)} />}
         {scene.scene === '3d' ? (
           <SceneBoundary onError={scene.markLost} fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
             <Suspense fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
@@ -472,7 +479,7 @@ export function GameApp({ session, updates }: Props) {
             {stopReason ?? 'Le temps passe'}
           </span>
         </div>
-        <button ref={mainBtn} type="button" className="g-main" disabled={(readOnly && action.kind !== 'inbox') || action.kind === 'dev' || action.kind === 'contract'} onClick={openMain}>
+        <button ref={mainBtn} type="button" className="g-main" data-guide="produit composants esthetique sortie" disabled={(readOnly && action.kind !== 'inbox') || action.kind === 'dev' || action.kind === 'contract'} onClick={openMain}>
           {mainLabel}
           {action.kind !== 'dev' && action.kind !== 'contract' && <kbd aria-hidden="true">Entrée</kbd>}
         </button>
@@ -701,7 +708,7 @@ function IdleCard({ place, onContracts }: { place: string; onContracts(): void }
     <section className="g-card g-project" aria-label="Produit">
       <p className="g-kicker">{place}</p>
       <h2>Aucun produit en développement</h2>
-      <p className="g-sub">Lance un produit ou <button type="button" className="g-text-link" onClick={onContracts}>consulte les contrats</button>.</p>
+      <p className="g-sub">Lance un produit ou <button type="button" className="g-text-link" data-guide="contrat" onClick={onContracts}>consulte les contrats</button>.</p>
     </section>
   );
 }
