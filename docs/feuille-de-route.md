@@ -1,3 +1,12 @@
+## Lot 44 — Plateformes et commissions (0.52)
+
+- Choix de l'utilisateur : une commission à régler (10, 20 ou 30 %), une plateforme par famille. Valeurs dans `src/content/platforms.ts`, lectures pures dans `src/game/platforms.ts`, `setPlatformFee` et `advancePlatforms` dans le moteur, écran `src/ui/game/Platforms.tsx`. Écriture hebdomadaire `plateformes:<semaine>`. Sauvegarde v20 (`platforms`).
+- La base de clients (ventes des 144 dernières semaines) se calcule, elle n'est pas sauvegardée. Pas de commissions rétroactives.
+- Robot, 10 parties à 20 % : trésorerie 2020 de 37,8 et 19,5 Md€ (32,2 et 15,6 sans plateformes), commissions de 2019 entre 2,1 et 3,1 % du chiffre d'affaires pour les gros produits, 0 anomalie. À 10 % : 37,4 Md€ ; à 30 % : 33,1 Md€.
+- À surveiller : un robot qui sort aussi un OS tous les 3 ans atteint 51,3 Md€ (41,0 sans plateformes), au-dessus de la cible de 40.
+- Simplification assumée : Ordinateurs ouvre dès 1984, alors que le Mac App Store date du 6 janvier 2011.
+- Suite possible : exclusivités et studios à financer.
+
 ## Lot 43 — Première partie guidée (0.51)
 
 - Choix de l'utilisateur : carte « Premiers pas » + bouton éclairé, jusqu'au premier employé, étapes calculées depuis la partie (pas de changement de sauvegarde).
