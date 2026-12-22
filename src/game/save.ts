@@ -6,7 +6,9 @@ import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { BOURSE } from '../content/finance';
+import { FEES, PLATFORMS } from '../content/platforms';
 import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES } from '../content/career';
+import { closedPlatforms } from './platforms';
 import { OPENING_MESSAGE, RESEARCH_IDS, retroMilestones, salePrice, type FlawState, type GameState } from './engine';
 
 const FLAWS: readonly FlawState[] = ['none', 'hidden', 'found', 'recalled', 'ignored', 'scandal'];
@@ -170,6 +172,10 @@ function migrate(raw: unknown): unknown {
   if (w.version === 18) {
     // Lot 40 : bourse ; les anciennes parties commencent hors bourse.
     w = { ...w, version: 19, bourse: null };
+  }
+  if (w.version === 19) {
+    // Lot 44 : plateformes ; elles ouvrent à la semaine suivante, sans commissions rétroactives.
+    w = { ...w, version: 20, platforms: closedPlatforms() };
   }
   return w;
 }
@@ -394,6 +400,19 @@ function checkWorld(raw: unknown): GameState {
       if (typeof h.met !== 'boolean') throw new E('Une année de bourse est invalide');
     });
   }
+  const platforms = obj(w.platforms, 'Les plateformes');
+  if (Object.keys(platforms).length !== PLATFORMS.length) throw new E('Les plateformes sont invalides');
+  for (const def of PLATFORMS) {
+    const p = obj(platforms[def.id], `La plateforme ${def.label}`);
+    if (!FEES.some((f) => f === p.fee)) throw new E(`La commission de la plateforme ${def.label} est invalide`);
+    const catalogue = real(p.catalogue, `Le catalogue de la plateforme ${def.label}`, 0, 100);
+    if (p.openWeek === null) {
+      if (p.feeWeek !== null || catalogue !== 0) throw new E(`La plateforme ${def.label} est invalide`);
+      continue;
+    }
+    const opened = int(p.openWeek, `L’ouverture de la plateforme ${def.label}`, 1, w.week as number);
+    if (p.feeWeek !== null) int(p.feeWeek, `Le dernier changement de la plateforme ${def.label}`, opened, w.week as number);
+  }
   const megaprojects = list(w.megaprojects, 'Les grands chantiers').map((x) => {
     const m = obj(x, 'Un grand chantier');
     const id = oneOf(m.id, 'Un grand chantier', MEGAPROJECTS.map((d) => d.id));
@@ -492,7 +511,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

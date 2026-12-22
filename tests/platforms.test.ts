@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLATFORM, PLATFORMS, type PlatformFee, type PlatformId } from '../src/content/platforms';
 import { START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
 import { createGame, incomeSources, platformFeeLock, setPlatformFee, startProduct, tick, type GameState, type Product, type Result } from '../src/game/engine';
+import { makeSave, validateSave } from '../src/game/save';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from '../src/game/platforms';
 
 const ok = (r: Result): GameState => {
@@ -169,5 +170,42 @@ describe('plateformes, semaine après semaine', () => {
     expect(setPlatformFee(s, 'jeu', 20).ok).toBe(false);
     expect(setPlatformFee(s, 'mobile', 10).ok).toBe(false);
     expect(setPlatformFee(s, 'jeu', 0 as PlatformFee).ok).toBe(false);
+  });
+});
+
+describe('sauvegarde des plateformes (v20)', () => {
+  const load = (w: unknown, version = 20) => validateSave(JSON.parse(JSON.stringify({ ...makeSave(w as GameState, 1), version })));
+
+  it('migre une partie v19 avec trois plateformes fermées', () => {
+    const { platforms: _, ...old } = createGame();
+    const v = load({ ...old, version: 19 }, 19);
+    expect(v.ok).toBe(true);
+    if (v.ok) {
+      expect(v.save.world.version).toBe(20);
+      expect(v.save.world.platforms).toEqual(closedPlatforms());
+    }
+  });
+
+  it('garde une plateforme ouverte à l’identique', () => {
+    const g = createGame();
+    const s: GameState = { ...g, week: 700, platforms: { ...g.platforms, jeu: { openWeek: 680, fee: 10, feeWeek: 690, catalogue: 12.345 } } };
+    const v = load(s);
+    expect(v.ok && v.save.world.platforms).toEqual(s.platforms);
+  });
+
+  it('refuse une plateforme invalide', () => {
+    const g = createGame();
+    const jeu = { openWeek: 680, fee: 10, feeWeek: null, catalogue: 12 };
+    const bad = (platforms: unknown) => load({ ...g, week: 700, platforms }).ok;
+    expect(bad({ ...g.platforms, jeu })).toBe(true);
+    expect(bad({ ...g.platforms, jeu: { ...jeu, fee: 0 } })).toBe(false);
+    expect(bad({ ...g.platforms, jeu: { ...jeu, catalogue: 500 } })).toBe(false);
+    expect(bad({ ...g.platforms, jeu: { ...jeu, catalogue: Number.NaN } })).toBe(false);
+    expect(bad({ ...g.platforms, jeu: { ...jeu, openWeek: 900 } })).toBe(false);
+    expect(bad({ ...g.platforms, jeu: { ...jeu, feeWeek: 900 } })).toBe(false);
+    expect(bad({ ...g.platforms, jeu: { ...jeu, openWeek: null } })).toBe(false);
+    expect(bad({ jeu, mobile: g.platforms.mobile })).toBe(false);
+    expect(bad({ ...g.platforms, tele: jeu })).toBe(false);
+    expect(bad(null)).toBe(false);
   });
 });
