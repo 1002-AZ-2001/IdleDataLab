@@ -253,7 +253,8 @@ export function Office({
         <span>{session.notice.text}</span>
         <button type="button" className="g-icon" aria-label="Fermer le message" onClick={session.dismissNotice}>✕</button>
       </div>}
-      <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
+      {/* Clé par onglet : chaque page s'ouvre en haut, sans garder le défilement de la précédente. */}
+      <div key={tab ?? 'ferme'} className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
         {tab === 'stats' && <Stats session={session} onNew={onNew} onSuccessor={onSuccessor} readOnly={readOnly} />}
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
         {tab === 'contrats' && <Contracts session={session} readOnly={readOnly} />}

@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WEEKS_PER_YEAR } from '../src/content/hardware';
 import { createGame, discountProduct, researchItems, retireProduct, startProduct, type GameState, type Product, type Result } from '../src/game/engine';
-import { Market, Research, Stats } from '../src/ui/game/Office';
+import { Market, Office, Research, Stats } from '../src/ui/game/Office';
 import type { GameSession } from '../src/ui/game/useGameSession';
 
 afterEach(() => document.body.replaceChildren());
@@ -223,4 +223,20 @@ describe('Marché', () => {
     expect(v.buttons('Voir les')).toHaveLength(0);
     v.end();
   });
+});
+
+it('chaque onglet s’ouvre en haut de page, même si le précédent était défilé', () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const session = { world: createGame(), role: 'writer', notice: null, run: () => true } as unknown as GameSession;
+  const draw = (tab: string) => flushSync(() => root.render(createElement(Office, { session, updates: {}, tab, onTab: () => {}, onClose: () => {}, onNew: () => {}, onSuccessor: () => {} } as never)));
+  draw('recherche');
+  document.getElementById('g-tabpanel')!.scrollTop = 300;
+  draw('recherche');
+  expect(document.getElementById('g-tabpanel')!.scrollTop).toBe(300);
+  draw('marche');
+  expect(document.getElementById('g-tabpanel')!.scrollTop).toBe(0);
+  root.unmount();
 });

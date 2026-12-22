@@ -3109,3 +3109,28 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.g-fold.g-chart {
+  padding-block: 0;
+}
+.g-fold.g-chart[open] {
+  padding-bottom: 0.75rem;
+}
+.g-product-fold + .g-product-fold {
+  margin-top: -0.5rem;
+}
+.g-pf {
+  padding-block: 0.4rem;
+}
+@media (min-width: 761px) {
+  .g-product-fold .g-pf-facts > * {
+    min-width: 5.5rem;
+    text-align: right;
+  }
+}
+.g-sales-history summary::before {
+  content: '▸';
+  margin-right: 0.4rem;
+}
+.g-sales-history[open] summary::before {
+  content: '▾';
+}
