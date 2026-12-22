@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WEEKS_PER_YEAR } from '../src/content/hardware';
 import { createGame, discountProduct, researchItems, retireProduct, startProduct, type GameState, type Product, type Result } from '../src/game/engine';
-import { Research, Stats } from '../src/ui/game/Office';
+import { Market, Research, Stats } from '../src/ui/game/Office';
 import type { GameSession } from '../src/ui/game/useGameSession';
 
 afterEach(() => document.body.replaceChildren());
@@ -183,6 +183,44 @@ describe('Statistiques', () => {
     expect(v.host.textContent).toContain('Aucun produit sorti');
     expect(v.buttons('Nouveau produit')).toHaveLength(1);
     expect(v.host.querySelectorAll('details')).toHaveLength(0);
+    v.end();
+  });
+});
+
+describe('Marché', () => {
+  const W = weekOf(1990);
+  const started = startProduct(createGame(), 'calc', 'bureau', 'Modèle');
+  if (!started.ok) throw new Error(started.error);
+  const model = started.state.products[0];
+  // Réputation d'une gamme = note de ses produits ; une gamme sans note reste en dernier.
+  const line = (name: string, score: number | null): Product[] => [1, 2].map((k) => ({ ...model, id: `${name}${k}`, name: `${name} ${k}`, line: name, status: score === null ? 'conception' : 'retired', score, price: 'juste', releaseWeek: score === null ? null : W - 50 }) as Product);
+  const scores: [string, number | null][] = [['A', 5], ['Sans note', null], ['B', 9], ['C', 6], ['D', 8], ['E', 7], ['F', 4]];
+
+  it('montre les 5 gammes les mieux notées, puis toutes', () => {
+    const v = show(Market, { ...createGame(), week: W, products: scores.flatMap(([n, x]) => line(n, x)) });
+    const section = [...v.host.querySelectorAll('section')].find((x) => clean(x.querySelector('h3')?.textContent).startsWith('Tes gammes'))!;
+    const names = () => [...section.querySelectorAll('li strong:first-child')].map((x) => x.textContent).filter((x) => scores.some(([n]) => n === x));
+    expect(names()).toEqual(['B', 'D', 'E', 'C', 'A']);
+    const more = v.buttons('Voir les 7 gammes')[0];
+    v.click(more);
+    expect(names()).toEqual(['B', 'D', 'E', 'C', 'A', 'F', 'Sans note']);
+    v.end();
+  });
+
+  it('montre 5 sorties concurrentes, puis toutes', () => {
+    const rivals = Array.from({ length: 9 }, (_, i) => ({ id: `r${i}`, company: 'ibn', arch: 'pc' as const, name: `Rival ${i}`, score: 6, week: W - 10 + i }));
+    const v = show(Market, { ...createGame(), week: W, rivals });
+    const section = [...v.host.querySelectorAll('section')].find((x) => clean(x.querySelector('h3')?.textContent) === 'Dernières sorties')!;
+    expect(section.querySelectorAll('li')).toHaveLength(5);
+    v.click(v.buttons('Voir les 9 sorties')[0]);
+    expect(section.querySelectorAll('li')).toHaveLength(9);
+    v.end();
+  });
+
+  it('reste lisible dans une partie neuve', () => {
+    const v = show(Market, createGame());
+    expect(v.host.textContent).toContain('Pas encore de gamme');
+    expect(v.buttons('Voir les')).toHaveLength(0);
     v.end();
   });
 });

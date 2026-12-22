@@ -37,7 +37,7 @@ it('plateforme fermée : sa condition, sans bouton', () => {
 
 it('plateforme ouverte : clients, catalogue, ventes et commission en cours', () => {
   const v = show(gaming());
-  expect(v.text).toContain('Clients sur 3 ans : 1 M');
+  expect(v.text).toMatch(/Clients sur 3 ans ?1 M/);
   expect(v.text).toMatch(/Catalogue.*30\/100/);
   expect(v.text).toContain('monte vers 40');
   expect(v.text).toMatch(/\+2,4 %/);
@@ -69,4 +69,33 @@ it('bloquée moins d’un an après un changement, et en lecture seule', () => {
   const reader = show(s, true);
   expect(reader.buttons.every((b) => b.disabled)).toBe(true);
   reader.root.unmount();
+});
+
+it('seule plateforme : ouverte ; plusieurs : fermées, avec l’essentiel dans le titre', () => {
+  const s = gaming();
+  const one = show(s);
+  const folds = () => [...document.querySelectorAll<HTMLDetailsElement>('details')];
+  expect(folds().map((d) => d.open)).toEqual([true]);
+  one.root.unmount();
+  document.body.replaceChildren();
+  const two = show({ ...s, platforms: { ...s.platforms, mobile: { openWeek: s.week - 1, fee: 10, feeWeek: null, catalogue: 0 } } });
+  expect(folds().map((d) => d.open)).toEqual([false, false]);
+  expect(folds()[0].querySelector('summary')!.textContent!.replace(/\s+/g, ' ')).toMatch(/Jeu.*20 %.*catalogue 30 ↗.*12 M€\/an/);
+  two.root.unmount();
+});
+
+it('changer la commission garde le pli ouvert', () => {
+  const s = gaming();
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  let world: GameState = { ...s, platforms: { ...s.platforms, mobile: { openWeek: s.week - 1, fee: 20, feeWeek: null, catalogue: 0 } } };
+  const draw = () => flushSync(() => root.render(createElement(Platforms, { world, readOnly: false, onRun: (cmd) => { const r = cmd(world); if (r.ok) { world = r.state; draw(); } } })));
+  draw();
+  const fold = host.querySelector('details')!;
+  fold.open = true;
+  flushSync(() => fold.querySelector('button')!.click());
+  expect(world.platforms.jeu.fee).toBe(10);
+  expect(fold.open).toBe(true);
+  expect(host.contains(fold)).toBe(true);
+  root.unmount();
 });

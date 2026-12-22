@@ -106,7 +106,7 @@ import { ROUTES } from '../../content/business';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import { CompanyNameDialog, Modal } from './Dialogs';
-import { Fold } from './Fold';
+import { Fold, ShortList } from './Fold';
 import { Platforms } from './Platforms';
 import { SalesReview } from './SalesReview';
 import type { GameSession } from './useGameSession';
@@ -1424,12 +1424,15 @@ export function MarketShares({ shares }: { shares: { id: string; label: string; 
   );
 }
 
-function Market({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+export function Market({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const shares = companyShares(s).slice(0, 8);
   const soon = announcedRivals(s);
   const recent = releasedRivals(s).slice(0, 10);
-  const lines = linesFor(s).filter((l) => l.count > 1 || l.reputation !== null);
+  // Les mieux notées d'abord ; sans réputation, en dernier.
+  const lines = linesFor(s)
+    .filter((l) => l.count > 1 || l.reputation !== null)
+    .sort((a, b) => (b.reputation ?? -1) - (a.reputation ?? -1));
   const events = activeEvents(s);
   return (
     <div className="g-stack">
@@ -1520,8 +1523,10 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
         {recent.length === 0 ? (
           <p className="g-sub">Aucune sortie concurrente pour l’instant.</p>
         ) : (
-          <ul className="g-list">
-            {recent.map((r) => (
+          <ShortList
+            items={recent}
+            more="sorties"
+            render={(r) => (
               <li key={r.id} className="g-row g-mrow">
                 <span className="g-res-text">
                   <strong>{r.name}</strong>
@@ -1531,18 +1536,22 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
                 </span>
                 <strong className={r.score >= 8 ? 'neg' : ''}>{score1(r.score)}/10</strong>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
 
       <section className="g-chart">
-        <h3>Tes gammes</h3>
+        <h3>
+          Tes gammes {lines.length > 5 && <span className="g-sub">· les mieux notées d’abord</span>}
+        </h3>
         {lines.length === 0 ? (
           <p className="g-sub">Pas encore de gamme. À la création d’un produit, choisis une gamme existante pour lui faire profiter de la réputation des précédents.</p>
         ) : (
-          <ul className="g-list">
-            {lines.map((l) => (
+          <ShortList
+            items={lines}
+            more="gammes"
+            render={(l) => (
               <li key={l.line} className="g-row g-mrow">
                 <span className="g-res-text">
                   <strong>{l.line}</strong>
@@ -1552,8 +1561,8 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
                 </span>
                 <strong>{l.reputation === null ? '—' : `${score1(l.reputation)}/10`}</strong>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
     </div>

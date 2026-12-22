@@ -2974,11 +2974,12 @@
 
 /* ------------------------------------------------------------------ Plateformes (lot 44) */
 .g-platform {
+  border-top: 1px solid var(--line);
+}
+.g-platform-body {
   display: grid;
   gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
+  padding: 0.25rem 0 0.75rem;
 }
 .g-platform h4,
 .g-platform p {
