@@ -60,9 +60,11 @@ import {
   MARKET,
 } from '../content/hardware';
 import { BOURSE } from '../content/finance';
+import type { PlatformFee, PlatformId } from '../content/platforms';
 import { CAREER, INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, type InvestmentDef, type MegaprojectDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
+import { closedPlatforms } from './platforms';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
@@ -255,6 +257,15 @@ export interface Employee {
   hiredWeek: number;
 }
 
+/** Plateforme (lot 44) : fermée tant que `openWeek` est null ; `feeWeek` = dernier changement de commission. */
+export interface PlatformState {
+  openWeek: number | null;
+  fee: PlatformFee;
+  feeWeek: number | null;
+  /** 0 à 100. */
+  catalogue: number;
+}
+
 export interface GameState {
   version: number;
   /** Nom de l’entreprise du joueur (lot 8), modifiable à tout moment. */
@@ -302,6 +313,8 @@ export interface GameState {
   investments: string[];
   /** Bourse (lot 40) : null tant que l'entreprise n'est jamais entrée en bourse. */
   bourse: BourseState | null;
+  /** Plateformes (lot 44) : ouverture, commission et catalogue ; la base de clients se calcule. */
+  platforms: Record<PlatformId, PlatformState>;
   /** Grands chantiers lancés (lot 36) : montant déjà versé et état. */
   megaprojects: { id: string; paid: number; status: 'building' | 'paused' | 'done' }[];
   /** Nombre d'achats par investissement (ids uniques du grand livre après un arrêt). */
@@ -534,6 +547,7 @@ export function createGame(name = 'Mon entreprise'): GameState {
     investments: [],
     megaprojects: [],
     bourse: null,
+    platforms: closedPlatforms(),
     bought: {},
     events: [],
     subsidiaries: [],
