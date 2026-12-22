@@ -2996,3 +2996,81 @@
     --g-guide-anim: none;
   }
 }
+
+/* ------------------------------------------------------------------ Plateformes (lot 44) */
+.g-platform {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.g-platform h4,
+.g-platform p {
+  margin: 0;
+}
+.g-platform h4 {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.g-platform .g-row,
+.g-platform-facts {
+  font-size: 0.875rem;
+}
+.g-platform-facts {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.g-platform-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.g-platform-facts dt {
+  color: var(--muted);
+}
+.g-platform-facts dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.g-platform-fees {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.g-platform-fee {
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.g-platform-fee strong {
+  font-size: 1rem;
+}
+.g-platform-fee:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.g-platform-fee:disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+/* Le choix en cours reste lisible, même bloqué. */
+.g-platform-fee[aria-pressed='true'],
+.g-platform-fee[aria-pressed='true']:disabled {
+  color: var(--bg);
+  background: var(--text);
+  border: 1px solid var(--text);
+}

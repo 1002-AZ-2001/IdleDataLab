@@ -141,6 +141,8 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 
 **La bourse** (onglet Entreprise) : dès 1980 et l'usine, avec 500 M€ de chiffre d'affaires sur 12 mois, tu peux vendre 25 % du capital (au triple de ton chiffre d'affaires) pour lever des fonds. Chaque année, les actionnaires attendent +10 % de chiffre d'affaires. Objectif atteint : le cours monte et une nouvelle levée de 10 % devient possible (au plus tous les 2 ans). Objectif raté : le cours baisse de 20 %, 5 % des fans partent et les levées sont bloquées jusqu'au prochain objectif atteint. Tu gardes toujours au moins 51 % et la partie ne s'arrête jamais. Racheter tes actions coûte le cours du moment plus 20 % ; tout racheter fait quitter la bourse.
 
+**Les plateformes** (onglet Marché) : d'autres studios vendent leurs jeux et applications à tes clients des 3 dernières années, et tu touches une commission. Jeu et Ordinateurs ouvrent dès 1984 (avec une console, avec un OS), Mobile dès 2008. Tu règles la commission une fois par an : à 10 %, le catalogue grandit et tes appareils se vendent mieux (jusqu'à +8 %) ; à 30 %, l'argent rentre vite, mais les studios partent.
+
 **Les grands chantiers** (onglet Carrière) : 6 projets de plusieurs milliards, payés chaque semaine pendant 2 à 3 ans. Au plus deux à la fois ; s'il manque de l'argent pour un versement, le chantier se met en pause, sans dette. L'effet arrive à la fin, et 3 jalons d'héritage récompensent 1, 3 puis 6 chantiers terminés. Les chantiers se voient derrière les bâtiments : la structure monte avec l'avancement, sous une grue, puis le bâtiment fini prend sa forme.
 
 | Chantier | Condition | Coût | Durée | Effet |

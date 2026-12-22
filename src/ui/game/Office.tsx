@@ -106,6 +106,7 @@ import { ROUTES } from '../../content/business';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import { CompanyNameDialog, Modal } from './Dialogs';
+import { Platforms } from './Platforms';
 import { SalesReview } from './SalesReview';
 import type { GameSession } from './useGameSession';
 import { SceneSettings } from './scene/SceneSettings';
@@ -279,7 +280,7 @@ function SalesHistory({ product, startYear }: { product: Product; startYear: num
 function Income({ world }: { world: GameState }) {
   const sources = useMemo(() => incomeSources(world), [world]);
   const rows = [
-    ['Produits', sources.products], ['Brevets', sources.patents], ['Contrats', sources.contracts],
+    ['Produits', sources.products], ['Commissions', sources.platforms], ['Brevets', sources.patents], ['Contrats', sources.contracts],
     ['Filiales', sources.subsidiaries], ['Jalons', sources.milestones],
   ] as const;
   const sum = rows.reduce((a, [, value]) => a + value, 0);
@@ -1381,6 +1382,8 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
           <p className="g-sub">Marché calme.</p>
         )}
       </section>
+
+      <Platforms world={s} readOnly={readOnly} onRun={(cmd) => session.run(cmd)} />
 
       <section className="g-chart">
         <h3>Marchés de l’année</h3>

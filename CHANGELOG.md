@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.52.0]
+
+- **Plateformes** (onglet Marché) : d'autres studios vendent leurs jeux et applications à tes clients, et tu touches une commission. Trois plateformes : Jeu et Ordinateurs dès 1984, Mobile dès 2008. Chacune ouvre avec ton premier produit de la famille (une console, un OS, un smartphone…).
+- **Une commission à régler, une fois par an : 10, 20 ou 30 %.** Basse, elle attire les studios : le catalogue grandit et tes appareils se vendent jusqu'à 8 % de plus. Haute, elle rapporte vite, mais le catalogue recule. Chaque choix montre ce qu'il donnera à terme.
+- **L'OS a enfin un rôle** : son catalogue aide à vendre tes micro-ordinateurs et tes portables.
+- Les statistiques montrent la part des commissions dans tes recettes. Dans une partie déjà avancée, les plateformes ouvrent dès la semaine suivante, avec un catalogue vide.
+- Corrigé : le guide « Premiers pas » restait affiché dans une partie avancée si une étape avait été sautée, par exemple sans aucun contrat signé. Il disparaît désormais à l'usine.
+
 ## [0.51.0]
 
 - **Premiers pas** : une petite carte guide ta première partie en 8 étapes, de la calculatrice au premier employé (composants, esthétique, sortie, contrat, recherche, atelier). Chaque étape se coche dès que tu l'as faite, dans n'importe quel ordre, et le bouton à utiliser s'éclaire. Le temps ne s'arrête jamais pour le guide. Masque-le d'un clic ; il revient depuis l'onglet Partie. Une partie déjà avancée ne l'affiche pas.

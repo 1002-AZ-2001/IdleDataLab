@@ -103,6 +103,15 @@ describe('grand livre archivé', () => {
     expect(v.ok && v.save.world.ledgerCut).toBe(s.ledgerCut);
   });
 
+  it('archive les commissions des plateformes', () => {
+    const week = LEDGER.keep + 50;
+    const ledger = [1, 2, 3].map((w) => ({ id: `plateformes:${w}`, week: w, amount: 500, kind: 'vente' as const, label: 'Commissions' }));
+    const s = { ...createGame(), week, ledger, cash: START_CASH + 1500 };
+    archiveLedger(s);
+    expect(s.ledger).toEqual([expect.objectContaining({ id: 'archive:plateformes', amount: 1500, label: 'Commissions (archives)' })]);
+    expect(sum(s)).toBe(s.cash);
+  });
+
   it('refuse une archive de ventes trafiquée', () => {
     const s = career(4 * WEEKS_PER_YEAR);
     const bad = structuredClone(s);
