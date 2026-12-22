@@ -1,3 +1,10 @@
+## Lot 45 — Onglets plus courts (0.53)
+
+- Choix de l'utilisateur : raccourcir sur place, sans sous-onglets. `src/ui/game/Fold.tsx` : `Fold` (pli natif, état laissé au joueur) et `ShortList` (5 lignes puis tout). Moteur et sauvegarde inchangés.
+- Partie de robot de 2011 (385 produits, 57 gammes) au téléphone, en écrans à défiler : Recherche 25,1 → 7,5, Statistiques 19,8 → 4,4, Marché 15,3 → 5,1. À 1280 px : 12 → 4,2, 9,6 → 3,1 et 11,8 → 3,9.
+- Corrigé : la position de défilement passait d'un onglet à l'autre.
+- Reste long : Carrière, environ 11 écrans au téléphone.
+
 ## Lot 44 — Plateformes et commissions (0.52)
 
 - Choix de l'utilisateur : une commission à régler (10, 20 ou 30 %), une plateforme par famille. Valeurs dans `src/content/platforms.ts`, lectures pures dans `src/game/platforms.ts`, `setPlatformFee` et `advancePlatforms` dans le moteur, écran `src/ui/game/Platforms.tsx`. Écriture hebdomadaire `plateformes:<semaine>`. Sauvegarde v20 (`platforms`).

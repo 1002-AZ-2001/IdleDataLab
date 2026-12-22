@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.53.0]
+
+- **Onglets plus courts, surtout au téléphone.** Chaque onglet montre d'abord ce qui demande une action, le reste se déplie d'un appui. Rien n'a changé de place.
+- **Recherche** : les recherches possibles d'abord ; les acquises et celles à venir sont rangées dans un pli, tout comme la formation.
+- **Statistiques** : une ligne par produit, avec sa note, ses ventes de la semaine et son bénéfice. Un scandale, un rappel ou un produit remplacé se voit même quand la fiche est fermée.
+- **Marché** : une ligne par plateforme, tes 5 gammes les mieux notées et les 5 dernières sorties, puis « Voir tout ».
+- Un onglet s'ouvre toujours en haut de page. Avant, il gardait la position de défilement de l'onglet précédent.
+
 ## [0.52.0]
 
 - **Plateformes** (onglet Marché) : d'autres studios vendent leurs jeux et applications à tes clients, et tu touches une commission. Trois plateformes : Jeu et Ordinateurs dès 1984, Mobile dès 2008. Chacune ouvre avec ton premier produit de la famille (une console, un OS, un smartphone…).

@@ -156,7 +156,7 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 
 Un investissement peut être arrêté : le bonus et l'entretien s'arrêtent, le prix n'est pas remboursé.
 
-Dans **Statistiques**, les recettes des 48 dernières semaines sont ventilées entre produits, brevets, contrats, filiales et jalons. Le bénéfice de chaque produit déduit la fabrication, le développement, les modules, les campagnes et les rappels. Le catalogue affiche les produits en vente et dix retraits par page. Recherche un modèle, une gamme ou une année de sortie, puis déplie son historique pour voir les ventes semaine par semaine.
+Dans **Statistiques**, les recettes des 48 dernières semaines sont ventilées entre produits, commissions, brevets, contrats, filiales et jalons. Chaque produit tient sur une ligne ; ouvre-la pour ses chiffres complets et ses actions. Le bénéfice de chaque produit déduit la fabrication, le développement, les modules, les campagnes et les rappels. Le catalogue affiche les produits en vente et dix retraits par page. Recherche un modèle, une gamme ou une année de sortie, puis déplie son historique pour voir les ventes semaine par semaine.
 
 Dans **Statistiques**, ouvre **Bilan des ventes** pour ton premier produit. Dès la deuxième sortie, **Comparer** propose un autre modèle, en priorité son prédécesseur. Les sélecteurs incluent les anciennes générations, même si tu as filtré le catalogue. Choisis **Unités** ou **Recettes**, puis touche une barre ou utilise les flèches pour afficher une semaine. La première semaine correspond au lancement de chaque modèle. Si le premier a neuf semaines de vente et le second vingt, l’écart porte sur les neuf premières semaines des deux produits. Un tiret indique une valeur indisponible.
 
