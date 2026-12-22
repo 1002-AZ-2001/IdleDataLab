@@ -4,7 +4,7 @@
  * finis sont gardés, et `hires` compte les recrutements même après un départ.
  */
 import { GUIDE_STEPS, type GuideId, type GuideStep } from '../content/guide';
-import { locationDef, moveLock, type GameState, type ProductStatus } from './engine';
+import { locationDef, locIndex, moveLock, type GameState, type ProductStatus } from './engine';
 
 const BEFORE_HARDWARE: ProductStatus[] = ['conception', 'needHardware'];
 const BEFORE_STYLE: ProductStatus[] = [...BEFORE_HARDWARE, 'prototype', 'needStyle'];
@@ -25,7 +25,9 @@ export function guideDone(s: GameState): Record<GuideId, boolean> {
 
 export function guideProgress(s: GameState): { done: number; total: number; current: GuideStep | null; waiting: string | null } {
   const done = guideDone(s);
-  const current = GUIDE_STEPS.find((x) => !done[x.id]) ?? null;
+  // À l'usine et au-delà, la partie est avancée : plus rien à montrer, même si une étape a été sautée.
+  const advanced = locIndex(s.location) > locIndex('atelier');
+  const current = advanced ? null : (GUIDE_STEPS.find((x) => !done[x.id]) ?? null);
   const waiting = current?.id === 'atelier' ? moveLock(s, locationDef('atelier')) : null;
   return { done: GUIDE_STEPS.filter((x) => done[x.id]).length, total: GUIDE_STEPS.length, current, waiting };
 }

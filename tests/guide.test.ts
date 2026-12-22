@@ -72,3 +72,11 @@ it('partie finie : rien à montrer', () => {
   expect(g.done).toBe(8);
   expect(guidePulse(s)).toBeNull();
 });
+
+it('partie avancée : plus de guide à l’usine, même sans contrat signé', () => {
+  const s: GameState = { ...withProduct('market'), location: 'usine' };
+  expect(guideDone(s).contrat).toBe(false);
+  expect(guideProgress(s).current).toBeNull();
+  expect(guidePulse(s)).toBeNull();
+  expect(guideProgress({ ...s, location: 'atelier' }).current?.id).toBe('contrat');
+});
