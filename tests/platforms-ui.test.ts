@@ -40,7 +40,7 @@ it('plateforme ouverte : clients, catalogue, ventes et commission en cours', () 
   expect(v.text).toContain('Clients sur 3 ans : 1 M');
   expect(v.text).toMatch(/Catalogue.*30\/100/);
   expect(v.text).toContain('monte vers 40');
-  expect(v.text).toMatch(/\+4,5 %/);
+  expect(v.text).toMatch(/\+2,4 %/);
   expect(v.buttons).toHaveLength(3);
   expect(v.buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent)).toEqual([expect.stringContaining('20 %')]);
   v.root.unmount();

@@ -1,6 +1,6 @@
 /**
  * Plateformes (lot 44) : d'autres studios vendent sur tes appareils, tu touches une commission.
- * Valeurs de départ, réglées au robot. Montants en centimes.
+ * Valeurs réglées au robot (10 parties, trésorerie 2020 entre 10 et 40 Md€). Montants en centimes.
  */
 import type { ArchId } from './hardware';
 
@@ -35,7 +35,7 @@ export const PLATFORMS: readonly PlatformDef[] = [
     need: 'dès 1984, avec une première console (de salon, portable ou VR)', helps: 'consoles et casques',
   },
   {
-    id: 'ordinateurs', label: 'Ordinateurs', year: 1984, base: ['os'], boosts: ['os', 'pc', 'portable'], half: 1_000_000,
+    id: 'ordinateurs', label: 'Ordinateurs', year: 1984, base: ['os'], boosts: ['os', 'pc', 'portable'], half: 150_000,
     need: 'dès 1984, avec un premier OS', helps: 'OS et ordinateurs',
   },
   {
@@ -48,11 +48,11 @@ export const PLATFORM = {
   /** Semaines de ventes qui comptent comme clients (3 ans). */
   weeks: 144,
   /** Achats d'un client par an quand le catalogue est complet (valeur de jeu). */
-  spend: 25_000,
+  spend: 20_000,
   /** Part du chemin vers le catalogue visé, chaque semaine. */
   speed: 1 / 48,
   /** Ventes en plus quand le catalogue est complet. */
-  sales: 0.15,
+  sales: 0.08,
   /** Semaines entre deux changements de commission. */
   every: 48,
   openFee: 20 as PlatformFee,
