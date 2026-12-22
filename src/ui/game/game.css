@@ -3074,3 +3074,30 @@
   background: var(--text);
   border: 1px solid var(--text);
 }
+
+/* ------------------------------------------------------------------ Plis et listes courtes (lot 45) */
+.g-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.g-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.g-fold > summary::after {
+  content: '▸';
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+.g-fold[open] > summary::after {
+  content: '▾';
+}
+.g-more {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+}
