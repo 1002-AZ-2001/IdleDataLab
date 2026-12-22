@@ -106,6 +106,7 @@ import { ROUTES } from '../../content/business';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import { CompanyNameDialog, Modal } from './Dialogs';
+import { Fold } from './Fold';
 import { Platforms } from './Platforms';
 import { SalesReview } from './SalesReview';
 import type { GameSession } from './useGameSession';
@@ -886,7 +887,14 @@ function upFamily(itemId: string): string {
   return 'up';
 }
 
-function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+/** « 15 autres : 12 acquises, 3 à venir », sans jamais écrire de zéro. */
+function othersLabel(done: number, locked: number): string {
+  const total = done + locked;
+  const parts = [done ? `${done} acquise${done > 1 ? 's' : ''}` : '', locked ? `${locked} à venir` : ''].filter(Boolean);
+  return `${total} autre${total > 1 ? 's' : ''} : ${parts.join(', ')}`;
+}
+
+export function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const items = researchItems(s);
   const per = researchPerWeek(s);
@@ -934,12 +942,12 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
           </dd>
         </div>
       </dl>
-      <p className="g-sub">Chaque semaine de développement rapporte des points (bulles R violettes), surtout en conception. Les chercheurs en produisent chaque semaine, même sans produit en cours. Chaque composant demande le précédent de sa famille.</p>
+      <p className="g-sub">Le développement et tes chercheurs rapportent des points chaque semaine.</p>
 
       <div className="g-chips" role="group" aria-label="Filtrer la recherche">
         {chip('todo', 'À rechercher', undefined, todo.reduce((a, f) => a + ready(f), 0))}
         {chip('all', 'Tout')}
-        {fams.map((f) => chip(f.id, f.label, f.icon, ready(f)))}
+        {fams.filter((f) => ready(f) > 0 || filter === f.id).map((f) => chip(f.id, f.label, f.icon, ready(f)))}
       </div>
 
       {shown.length === 0 ? (
@@ -947,33 +955,67 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
       ) : (
         shown.map((f) => {
           const doneN = f.items.filter((x) => x.state === 'done').length;
+          const rows = (list: ResearchItem[]) => (
+            <ul className="g-list g-tree-list">
+              {list.map((it) => (
+                <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />
+              ))}
+            </ul>
+          );
+          const others = f.items.filter((x) => x.state !== 'ready');
           return (
-            <details key={f.id} className="g-chart g-tree" open={filter !== 'all' || ready(f) > 0} style={famStyle(f.id)}>
-              <summary>
-                <span className="g-fam is-sm">
-                  <Icon name={f.icon} size={15} />
-                </span>
-                <span className="g-tree-title">{f.label}</span>
-                <span className="g-sub">
-                  {doneN}/{f.items.length}
-                  {ready(f) ? ` · ${ready(f)} à rechercher` : ''}
-                </span>
-              </summary>
-              <ul className="g-list g-tree-list">
-                {f.items.map((it) => (
-                  <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />
-                ))}
-              </ul>
-            </details>
+            <Fold
+              key={`${filter}:${f.id}`}
+              className="g-chart g-tree"
+              open={filter !== 'all' || ready(f) > 0}
+              style={famStyle(f.id)}
+              title={
+                <>
+                  <span className="g-fam is-sm">
+                    <Icon name={f.icon} size={15} />
+                  </span>
+                  <span className="g-tree-title">{f.label}</span>
+                  <span className="g-sub">
+                    {doneN}/{f.items.length}
+                    {ready(f) ? ` · ${ready(f)} à rechercher` : ''}
+                  </span>
+                </>
+              }
+            >
+              {ready(f) > 0 ? (
+                <>
+                  {rows(f.items.filter((x) => x.state === 'ready'))}
+                  {others.length > 0 && (
+                    <Fold className="g-others" title={othersLabel(doneN, others.length - doneN)}>
+                      {rows(others)}
+                    </Fold>
+                  )}
+                </>
+              ) : (
+                rows(f.items)
+              )}
+            </Fold>
           );
         })
       )}
 
-      <section className="g-chart">
-        <h3>Formation</h3>
-        {s.staff.length === 0 ? (
+      {s.staff.length === 0 ? (
+        <section className="g-chart">
+          <h3>Formation</h3>
           <p className="g-sub">Recrute une équipe (onglet Entreprise) pour la former : +{STAFF.train.gain} sur une compétence, salaire ajusté.</p>
-        ) : (
+        </section>
+      ) : (
+        <Fold
+          className="g-chart"
+          title={
+            <>
+              <strong>Formation</strong>
+              <span className="g-sub">
+                {s.staff.length} employé{s.staff.length > 1 ? 's' : ''}
+              </span>
+            </>
+          }
+        >
           <ul className="g-list">
             {s.staff.map((e) => {
               const cost = trainCost(e);
@@ -995,8 +1037,8 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
               );
             })}
           </ul>
-        )}
-      </section>
+        </Fold>
+      )}
     </div>
   );
 }

@@ -2049,26 +2049,6 @@
 .g-tree {
   border-left: 3px solid var(--fam, var(--accent));
 }
-.g-tree > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  list-style: none;
-  min-height: 2.25rem;
-}
-.g-tree > summary::-webkit-details-marker {
-  display: none;
-}
-.g-tree > summary::after {
-  content: '▸';
-  margin-left: auto;
-  color: var(--muted);
-  transition: transform 120ms ease-out;
-}
-.g-tree[open] > summary::after {
-  transform: rotate(90deg);
-}
 .g-tree-title {
   font-weight: 600;
 }
@@ -2119,11 +2099,6 @@
 }
 .g-node.is-ready .g-node-dot {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--fam, var(--accent)) 25%, transparent);
-}
-@media (prefers-reduced-motion: reduce) {
-  .g-tree > summary::after {
-    transition: none;
-  }
 }
 
 /* Lot 8 : nom de l'entreprise. */
@@ -3100,4 +3075,8 @@
   width: 100%;
   min-height: 2.75rem;
   margin-top: 0.5rem;
+}
+.g-others > summary {
+  color: var(--accent);
+  font-size: 0.875rem;
 }
