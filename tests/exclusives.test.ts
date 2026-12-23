@@ -77,12 +77,15 @@ describe('règles des exclusivités', () => {
     const idle = world(1990, [sold('console', { [w - 100]: 30_000_000 })]);
     expect(yearlyMargin(idle, 'jeu')).toBe(10_000_000 * EUR);
     expect(yearlyMargin(world(1990, []), 'jeu')).toBe(0);
+    // Les achats des fans (ici 40 % des unités) ne profitent pas de l'exclusivité : hors du prix et de la fourchette.
+    const fans = world(1990, [{ ...sold('console', { [w - 10]: 30_000_000 }), fanUnits: 400 }]);
+    expect(yearlyMargin(fans, 'jeu')).toBe(18_000_000 * EUR);
   });
 
   it('fixe un prix à la taille de la plateforme', () => {
     const price = exclusivePrice(318_000_000 * EUR, 3) / EUR;
     expect(price).toBeGreaterThan(70_000_000);
-    expect(price).toBeLessThan(78_000_000);
+    expect(price).toBeLessThan(83_000_000);
     expect(Number(price.toPrecision(2))).toBe(price);
     expect(exclusivePrice(318_000_000 * EUR, 5)).toBeGreaterThan(exclusivePrice(318_000_000 * EUR, 1));
   });

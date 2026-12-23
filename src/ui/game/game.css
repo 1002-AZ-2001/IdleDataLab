@@ -480,6 +480,8 @@
   border-bottom-color: var(--accent);
 }
 .g-tabpanel {
+  /* Repère des textes masqués (.sr-only) : sinon ils agrandissent la fenêtre et la font défiler. */
+  position: relative;
   padding: 1rem;
   overflow: auto;
   flex: 1;
@@ -3168,4 +3170,11 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--panel);
+}
+.g-exclu .g-row {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+.g-exclu .g-row > strong {
+  flex: none;
 }

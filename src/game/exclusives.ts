@@ -57,25 +57,28 @@ export function boostRange(stars: number): { low: number; high: number } {
 /**
  * Marge annuelle des produits que la plateforme aide : la meilleure entre les 48 dernières semaines
  * et la moyenne sur 3 ans. Une année sans produit ne rend donc pas les offres presque gratuites.
+ * Sans la part achetée par les fans, que l'exclusivité n'augmente pas.
  */
 export function yearlyMargin(s: GameState, id: PlatformId): number {
   const { boosts: helped } = platformDef(id);
   let last = 0, total = 0;
   for (const p of s.products) {
     if (!helped.includes(p.arch)) continue;
+    const units = p.history.reduce((a, h) => a + h.units, 0);
+    const share = units ? 1 - Math.min(1, p.fanUnits / units) : 0;
     for (const h of p.history) {
       if (h.week <= s.week - 3 * WEEKS_PER_YEAR || h.week > s.week) continue;
-      const margin = h.revenue - h.cost;
+      const margin = (h.revenue - h.cost) * share;
       total += margin;
       if (h.week > s.week - WEEKS_PER_YEAR) last += margin;
     }
   }
-  return Math.max(0, last, Math.round(total / 3));
+  return Math.round(Math.max(0, last, total / 3));
 }
 
-/** Prix équilibré : presque ce que le titre rapporte en moyenne à ventes constantes, à deux chiffres significatifs. */
+/** Prix équilibré : ce que le titre rapporte en moyenne à ventes constantes, à deux chiffres significatifs. */
 export function exclusivePrice(margin: number, stars: number): number {
-  const euros = (margin * (EXCLUSIVE.weeks / WEEKS_PER_YEAR) * averageBoost(stars) * EXCLUSIVE.priceShare) / 100;
+  const euros = (margin * (EXCLUSIVE.weeks / WEEKS_PER_YEAR) * averageBoost(stars)) / 100;
   return Number(euros.toPrecision(2)) * 100;
 }
 

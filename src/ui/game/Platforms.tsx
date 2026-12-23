@@ -63,6 +63,8 @@ function PlatformCard({ def, alone, world, readOnly, onRun }: { def: PlatformDef
       }
     >
       <div className="g-platform-body">
+        {/* En tête : une offre est limitée dans le temps, la commission ne l'est pas. */}
+        <ExclusivePanel world={world} platform={def.id} readOnly={readOnly} onRun={onRun} />
         <div className="g-row">
           <span>Clients sur 3 ans</span>
           <strong>{shortNum(base)}</strong>
@@ -97,7 +99,6 @@ function PlatformCard({ def, alone, world, readOnly, onRun }: { def: PlatformDef
           })}
         </div>
         <p className="g-sub">{lock ?? 'Commissions par an, avec tes clients actuels : d’abord avec le catalogue du moment, ensuite avec le catalogue visé. Un an d’attente entre deux changements.'}</p>
-        <ExclusivePanel world={world} platform={def.id} readOnly={readOnly} onRun={onRun} />
       </div>
     </Fold>
   );

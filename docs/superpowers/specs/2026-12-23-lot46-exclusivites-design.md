@@ -48,19 +48,19 @@ Les plateformes du lot 44 rapportent, mais n'offrent qu'une décision par an. Av
 
 **Aide aux ventes** : `25 % × (note − 3) / 7`, entre 2,5 et 25 %, sur les produits aidés de la plateforme. Elle s'ajoute à l'aide du catalogue. Les achats des fans ne sont pas concernés.
 
-**Prix** : `marge annuelle × 2 ans × aide moyenne du studio × 0,93`. Les 7 % en moins compensent des ventes qui baissent souvent un peu avant la fin. La marge annuelle est celle des produits aidés (ventes moins fabrication) : la plus haute entre les 48 dernières semaines et la moyenne des 3 dernières années. Ce choix empêche de signer pour presque rien après une année sans produit. Pas d'offre sous 1 M€.
+**Prix** : `marge annuelle × 2 ans × aide moyenne du studio`. La marge annuelle est celle des produits aidés (ventes moins fabrication), sans la part achetée par les fans, que l'exclusivité n'augmente pas : la plus haute entre les 48 dernières semaines et la moyenne des 3 dernières années. Ce choix empêche de signer pour presque rien après une année sans produit. Pas d'offre sous 1 M€.
 
 **Fans** : un titre noté 8 ou plus rapporte 1 % de fans en plus à sa sortie.
 
 | Étoiles | Note moyenne | Flop (< 5) | Succès (≥ 8) | Aide moyenne | Prix, Jeu en 1990 | Prix, Mobile en 2010 |
 |---|---|---|---|---|---|---|
-| 1 | 5,1 | 40 % | 2 % | 7,9 % | 47 M€ | 380 M€ |
-| 2 | 5,8 | 23 % | 9 % | 10,1 % | 60 M€ | 480 M€ |
-| 3 | 6,5 | 11 % | 20 % | 12,5 % | 74 M€ | 590 M€ |
-| 4 | 7,2 | 3 % | 34 % | 15,0 % | 89 M€ | 710 M€ |
-| 5 | 7,9 | < 1 % | 54 % | 17,4 % | 100 M€ | 830 M€ |
+| 1 | 5,1 | 40 % | 2 % | 7,9 % | 50 M€ | 404 M€ |
+| 2 | 5,8 | 23 % | 9 % | 10,1 % | 64 M€ | 517 M€ |
+| 3 | 6,5 | 11 % | 20 % | 12,5 % | 79 M€ | 639 M€ |
+| 4 | 7,2 | 3 % | 34 % | 15,0 % | 95 M€ | 765 M€ |
+| 5 | 7,9 | < 1 % | 54 % | 17,4 % | 110 M€ | 889 M€ |
 
-Calcul hors moteur, avec les marges d'une partie de robot (318 M€ en 1990 pour Jeu, 2 555 M€ en 2010 pour Mobile). À ventes constantes, un flop rend 33 à 49 % de la mise, et un succès 130 % (5 étoiles) à 245 % (1 étoile).
+Calcul hors moteur, pour une marge hors achats des fans de 318 M€ (Jeu en 1990) et de 2 555 M€ (Mobile en 2010). À ventes constantes, un flop rend 31 à 46 % de la mise, et un succès 121 % (5 étoiles) à 228 % (1 étoile).
 
 La plateforme Ordinateurs a une marge de quelques millions par an chez ce robot : ses offres seront rares et petites. Un joueur qui mise sur les ordinateurs en verra davantage.
 
@@ -71,7 +71,7 @@ La plateforme Ordinateurs a une marge de quelques millions par an chez ce robot 
 
 ## Interface
 
-Dans la fiche de chaque plateforme (onglet Marché), sous la commission :
+Dans la fiche de chaque plateforme (onglet Marché), en tête, car une offre est limitée dans le temps :
 
 ```
 Offre · encore 9 semaines
@@ -89,7 +89,7 @@ A rapporté 48 M€ sur 95 M€ payés
 
 - Le titre replié de la plateforme signale une offre en attente (« offre »), pour ne pas la cacher.
 - Une offre, une sortie et une fin d'exclusivité sont des actualités, sans arrêter le temps. La fin donne le bilan : « a rapporté 128 M€ pour 95 M€ ».
-- Sous la fiche, un pli « Tes exclusivités » liste les anciennes avec note, prix et bilan.
+- Juste après, un pli « Tes exclusivités » liste les anciennes avec note, prix et bilan.
 - « Signer » est inactif sans trésorerie suffisante, avec le montant manquant, et en lecture seule.
 
 ## Sauvegarde
@@ -117,15 +117,17 @@ Si les valeurs ne suffisent pas, je reviens vers l'utilisateur avant de changer 
 
 | Stratégie | Trésorerie 2020 sans | avec |
 |---|---|---|
-| Gros produits | 47,9 Md€ | 51,3 Md€ (+7 %) |
-| Petits produits | 17,3 Md€ | 18,3 Md€ (+6 %) |
+| Gros produits | 47,9 Md€ | 50,1 Md€ (+5 %) |
+| Petits produits | 17,3 Md€ | 19,0 Md€ (+10 %) |
 
 | 268 titres finis | Rapporté sur payé |
 |---|---|
-| Tous | 0,90 (0,95 en moyenne par titre) |
-| Notés 8 ou plus | 1,53 |
-| Notés moins de 5 | 0,33 |
+| Tous | 0,96 (1,11 en moyenne par titre) |
+| Notés 8 ou plus | 1,43 |
+| Notés moins de 5 | 0,39 |
 
+- 42 % des titres rapportent plus que leur prix, pour un robot qui ne choisit ni le studio ni le moment.
+- Première version corrigée : le prix et la fourchette comptaient les achats des fans. Seuls 37 % des titres étaient alors gagnants, et l'offre promettait trop.
 - Les critères 2, 3 et 4 passent, et l'écart de trésorerie reste sous 15 %.
 - **La cible de 10 à 40 Md€ n'est pas tenue pour les gros produits, mais elle ne l'était déjà pas sans ce lot.** Le lot 44 avait mesuré 37,8 Md€ sur 5 départs seulement. Avec 10 départs, la même stratégie donne 47,9 Md€, de 17,6 à 78,5 selon la partie. Le rééquilibrage de fin de partie est laissé à un lot à part, après accord de l'utilisateur.
 - Un départ retardé de 36 semaines ruine le robot avant son premier produit. Il est écarté : dans le jeu, le temps attend le premier projet.

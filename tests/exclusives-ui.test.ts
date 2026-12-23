@@ -40,6 +40,8 @@ it('présente une offre et envoie la bonne commande', () => {
   expect(v.text).toContain('4 étoiles sur 5');
   expect(v.text).toContain('encore 9 semaines');
   expect(v.text).toMatch(/rapporterait \d+ à \d+ M€/);
+  // L'offre, limitée dans le temps, passe avant le réglage de la commission.
+  expect(v.text.indexOf('Course spatiale')).toBeLessThan(v.text.indexOf('Clients sur 3 ans'));
   flushSync(() => v.button('Signer · 95 M€')!.click());
   flushSync(() => v.button('Laisser passer')!.click());
   expect(v.run).toHaveBeenCalledTimes(2);

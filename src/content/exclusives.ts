@@ -53,8 +53,6 @@ export const EXCLUSIVE = {
   /** Ventes en plus : max × (note − 3) / 7, jamais sous floor. */
   max: 0.25,
   floor: 0.025,
-  /** Part du gain moyen demandée : les ventes baissent souvent un peu avant la fin des 2 ans (réglé au robot). */
-  priceShare: 0.93,
   /** Pas d'offre sous ce prix. */
   minPrice: 100_000_000,
   /** Un titre noté `hit` ou plus rapporte `fans` de fans en plus. */
