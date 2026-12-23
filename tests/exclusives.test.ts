@@ -81,8 +81,8 @@ describe('règles des exclusivités', () => {
 
   it('fixe un prix à la taille de la plateforme', () => {
     const price = exclusivePrice(318_000_000 * EUR, 3) / EUR;
-    expect(price).toBeGreaterThan(75_000_000);
-    expect(price).toBeLessThan(83_000_000);
+    expect(price).toBeGreaterThan(70_000_000);
+    expect(price).toBeLessThan(78_000_000);
     expect(Number(price.toPrecision(2))).toBe(price);
     expect(exclusivePrice(318_000_000 * EUR, 5)).toBeGreaterThan(exclusivePrice(318_000_000 * EUR, 1));
   });

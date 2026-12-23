@@ -35,7 +35,7 @@ Les plateformes du lot 44 rapportent, mais n'offrent qu'une décision par an. Av
 - Un pari équilibré, plutôt qu'une dépense de prestige ou un investissement rentable.
 - Approche A.
 
-## Règles (valeurs de départ, dans `src/content/exclusives.ts`)
+## Règles (valeurs finales, dans `src/content/exclusives.ts`)
 
 **Offre**
 - Une offre au plus par plateforme ouverte. Une nouvelle arrive toutes les 24 semaines si aucune exclusivité n'est signée ou en cours sur la plateforme. Elle reste 12 semaines.
@@ -48,19 +48,19 @@ Les plateformes du lot 44 rapportent, mais n'offrent qu'une décision par an. Av
 
 **Aide aux ventes** : `25 % × (note − 3) / 7`, entre 2,5 et 25 %, sur les produits aidés de la plateforme. Elle s'ajoute à l'aide du catalogue. Les achats des fans ne sont pas concernés.
 
-**Prix** : `marge annuelle × 2 ans × aide moyenne du studio`. La marge annuelle est celle des produits aidés (ventes moins fabrication) : la plus haute entre les 48 dernières semaines et la moyenne des 3 dernières années. Ce choix empêche de signer pour presque rien après une année sans produit. Pas d'offre sous 1 M€.
+**Prix** : `marge annuelle × 2 ans × aide moyenne du studio × 0,93`. Les 7 % en moins compensent des ventes qui baissent souvent un peu avant la fin. La marge annuelle est celle des produits aidés (ventes moins fabrication) : la plus haute entre les 48 dernières semaines et la moyenne des 3 dernières années. Ce choix empêche de signer pour presque rien après une année sans produit. Pas d'offre sous 1 M€.
 
 **Fans** : un titre noté 8 ou plus rapporte 1 % de fans en plus à sa sortie.
 
 | Étoiles | Note moyenne | Flop (< 5) | Succès (≥ 8) | Aide moyenne | Prix, Jeu en 1990 | Prix, Mobile en 2010 |
 |---|---|---|---|---|---|---|
-| 1 | 5,1 | 40 % | 2 % | 7,9 % | 50 M€ | 404 M€ |
-| 2 | 5,8 | 23 % | 9 % | 10,1 % | 64 M€ | 517 M€ |
-| 3 | 6,5 | 11 % | 20 % | 12,5 % | 79 M€ | 639 M€ |
-| 4 | 7,2 | 3 % | 34 % | 15,0 % | 95 M€ | 765 M€ |
-| 5 | 7,9 | < 1 % | 54 % | 17,4 % | 110 M€ | 889 M€ |
+| 1 | 5,1 | 40 % | 2 % | 7,9 % | 47 M€ | 380 M€ |
+| 2 | 5,8 | 23 % | 9 % | 10,1 % | 60 M€ | 480 M€ |
+| 3 | 6,5 | 11 % | 20 % | 12,5 % | 74 M€ | 590 M€ |
+| 4 | 7,2 | 3 % | 34 % | 15,0 % | 89 M€ | 710 M€ |
+| 5 | 7,9 | < 1 % | 54 % | 17,4 % | 100 M€ | 830 M€ |
 
-Calcul hors moteur, avec les marges d'une partie de robot (318 M€ en 1990 pour Jeu, 2 555 M€ en 2010 pour Mobile). À ventes constantes, un flop rend 31 à 46 % de la mise, et un succès 121 % (5 étoiles) à 228 % (1 étoile).
+Calcul hors moteur, avec les marges d'une partie de robot (318 M€ en 1990 pour Jeu, 2 555 M€ en 2010 pour Mobile). À ventes constantes, un flop rend 33 à 49 % de la mise, et un succès 130 % (5 étoiles) à 245 % (1 étoile).
 
 La plateforme Ordinateurs a une marge de quelques millions par an chez ce robot : ses offres seront rares et petites. Un joueur qui mise sur les ordinateurs en verra davantage.
 
@@ -94,7 +94,7 @@ A rapporté 48 M€ sur 95 M€ payés
 
 ## Sauvegarde
 
-Version 21. `GameState.exclusives` (signées, avec studio, titre, prix, semaines de signature, de sortie et de fin, note une fois connue, marge apportée) et `GameState.exclusiveOffers` (une offre ou `null` par plateforme). Les parties v1 à v20 reçoivent une liste vide et aucune offre.
+Version 21. `GameState.exclusives` (signées, avec studio, titre, prix, semaines de signature, de sortie et de fin, note une fois connue, marge apportée, qui peut être négative si un produit est bradé sous son coût) et `GameState.exclusiveOffers` (une offre ou `null` par plateforme). Les parties v1 à v20 reçoivent une liste vide et aucune offre.
 
 ## Équilibrage à vérifier au robot
 
@@ -110,6 +110,25 @@ Sur une simulation simple :
 5. Signer 24 semaines avant la sortie d'un nouvel appareil rapporte au moins 1,25 fois plus que signer sur une gamme dont les ventes finissent.
 
 Si les valeurs ne suffisent pas, je reviens vers l'utilisateur avant de changer une règle. Les parties d'une même série varient beaucoup : les critères 2 et 3 portent sur l'ensemble des titres signés, pas sur une partie.
+
+### Mesures au robot
+
+10 départs par ligne (0 à 27 semaines), le robot signe toute offre qu'il peut payer avec la moitié de sa trésorerie.
+
+| Stratégie | Trésorerie 2020 sans | avec |
+|---|---|---|
+| Gros produits | 47,9 Md€ | 51,3 Md€ (+7 %) |
+| Petits produits | 17,3 Md€ | 18,3 Md€ (+6 %) |
+
+| 268 titres finis | Rapporté sur payé |
+|---|---|
+| Tous | 0,90 (0,95 en moyenne par titre) |
+| Notés 8 ou plus | 1,53 |
+| Notés moins de 5 | 0,33 |
+
+- Les critères 2, 3 et 4 passent, et l'écart de trésorerie reste sous 15 %.
+- **La cible de 10 à 40 Md€ n'est pas tenue pour les gros produits, mais elle ne l'était déjà pas sans ce lot.** Le lot 44 avait mesuré 37,8 Md€ sur 5 départs seulement. Avec 10 départs, la même stratégie donne 47,9 Md€, de 17,6 à 78,5 selon la partie. Le rééquilibrage de fin de partie est laissé à un lot à part, après accord de l'utilisateur.
+- Un départ retardé de 36 semaines ruine le robot avant son premier produit. Il est écarté : dans le jeu, le temps attend le premier projet.
 
 ## Tests
 

@@ -73,9 +73,9 @@ export function yearlyMargin(s: GameState, id: PlatformId): number {
   return Math.max(0, last, Math.round(total / 3));
 }
 
-/** Prix équilibré : ce que le titre rapporte en moyenne à ventes constantes, à deux chiffres significatifs. */
+/** Prix équilibré : presque ce que le titre rapporte en moyenne à ventes constantes, à deux chiffres significatifs. */
 export function exclusivePrice(margin: number, stars: number): number {
-  const euros = (margin * (EXCLUSIVE.weeks / WEEKS_PER_YEAR) * averageBoost(stars)) / 100;
+  const euros = (margin * (EXCLUSIVE.weeks / WEEKS_PER_YEAR) * averageBoost(stars) * EXCLUSIVE.priceShare) / 100;
   return Number(euros.toPrecision(2)) * 100;
 }
 
