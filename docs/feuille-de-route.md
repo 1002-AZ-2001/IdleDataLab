@@ -1,3 +1,10 @@
+## Lot 46 — Exclusivités de studios (0.54)
+
+- Choix de l'utilisateur : un pari équilibré, dont le gain passe par les ventes. Contenu et valeurs dans `src/content/exclusives.ts`, calculs purs dans `src/game/exclusives.ts`, `signExclusive`, `passExclusive` et `advanceExclusives` dans le moteur, écran `src/ui/game/Exclusives.tsx`. Sauvegarde v21.
+- Le prix exclut les achats des fans, que l'exclusivité n'augmente pas. Le compteur `gain` sert au bilan et n'entre pas dans la trésorerie.
+- Robot, 20 parties (10 départs × 2 stratégies), 268 titres : 0,96 fois la mise au total, 1,43 pour un titre noté 8 ou plus, 0,39 sous 5. Trésorerie 2020 : +5 % et +10 %.
+- **À traiter : la fin de partie est trop riche.** Avec 10 départs, la stratégie des gros produits donne 47,9 Md€ en 2020 sans ce lot, pour une cible de 40 au plus. Les 37,8 Md€ du lot 44 venaient de 5 départs seulement.
+
 ## Lot 45 — Onglets plus courts (0.53)
 
 - Choix de l'utilisateur : raccourcir sur place, sans sous-onglets. `src/ui/game/Fold.tsx` : `Fold` (pli natif, état laissé au joueur) et `ShortList` (5 lignes puis tout). Moteur et sauvegarde inchangés.

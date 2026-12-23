@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.54.0]
+
+- **Exclusivités de studios** (onglet Marché) : environ tous les 6 mois, un studio propose un titre à réserver à l'une de tes plateformes. Tu paies, le titre sort 6 mois plus tard, puis tes appareils se vendent 2,5 à 25 % de plus pendant 2 ans, selon sa note.
+- **Un vrai pari** : tu vois les étoiles du studio, le prix et une fourchette de gain, mais la note reste cachée jusqu'à la sortie. Un petit studio coûte peu et rate souvent, un grand est cher et plus sûr. Signer juste avant de sortir un nouvel appareil rapporte davantage. Un titre noté 8 ou plus attire aussi des fans.
+- À la fin, le jeu dit ce que l'exclusivité t'a rapporté. Tes anciens titres restent listés avec leur bilan. Une offre refusée part chez un concurrent, sans pénalité.
+- Corrigé : la fenêtre du bureau pouvait se décaler et couper ses onglets.
+
 ## [0.53.0]
 
 - **Onglets plus courts, surtout au téléphone.** Chaque onglet montre d'abord ce qui demande une action, le reste se déplie d'un appui. Rien n'a changé de place.

@@ -143,6 +143,8 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 
 **Les plateformes** (onglet Marché) : d'autres studios vendent leurs jeux et applications à tes clients des 3 dernières années, et tu touches une commission. Jeu et Ordinateurs ouvrent dès 1984 (avec une console, avec un OS), Mobile dès 2008. Tu règles la commission une fois par an : à 10 %, le catalogue grandit et tes appareils se vendent mieux (jusqu'à +8 %) ; à 30 %, l'argent rentre vite, mais les studios partent.
 
+**Les exclusivités** (onglet Marché) : sur une plateforme ouverte, un studio propose environ tous les 6 mois un titre à réserver. Son prix suit ta marge de l'année. Le titre sort 6 mois après la signature et augmente tes ventes de 2,5 à 25 % pendant 2 ans, selon une note connue seulement à la sortie. En moyenne, tu récupères à peu près ta mise : le studio et le moment font la différence.
+
 **Les grands chantiers** (onglet Carrière) : 6 projets de plusieurs milliards, payés chaque semaine pendant 2 à 3 ans. Au plus deux à la fois ; s'il manque de l'argent pour un versement, le chantier se met en pause, sans dette. L'effet arrive à la fin, et 3 jalons d'héritage récompensent 1, 3 puis 6 chantiers terminés. Les chantiers se voient derrière les bâtiments : la structure monte avec l'avancement, sous une grue, puis le bâtiment fini prend sa forme.
 
 | Chantier | Condition | Coût | Durée | Effet |
