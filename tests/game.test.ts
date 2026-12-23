@@ -1448,7 +1448,9 @@ describe('lot 9 : vitrine', () => {
     const late = { ...newGame(), week: 40 * WEEKS_PER_YEAR + 1 };
     expect(styleOptions(late, 'calc').shapes.map((x) => x.id)).not.toContain('ultrafin');
     expect(styleOptions(newGame(), 'calc').shapes.map((x) => x.id)).toEqual(expect.arrayContaining(['tour', 'compact', 'rack']));
-    let s = ok(startProduct(late, 'calc', 'bureau', 'Calc'));
+    // En 2010, une calculatrice coûte plus que le capital de départ (lot 47).
+    const apport = { id: 'test:apport', week: 1, amount: 1_000_000_000, kind: 'vente' as const, label: 'test' };
+    let s = ok(startProduct({ ...late, ledger: [...late.ledger, apport], cash: late.cash + apport.amount }, 'calc', 'bureau', 'Calc'));
     const id = devProduct(s)!.id;
     s = ticks(s, PHASES[0].weeks);
     const parts = slotsOf('calc').map((sl) => sl.parts[0].id);

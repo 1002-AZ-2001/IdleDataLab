@@ -6,10 +6,10 @@
  * Le « hasard » (bulles, écarts entre testeurs) est tiré d'une graine fixe : recharger ne change jamais un résultat.
  */
 import {
-  DEV_COST,
   ALL_PARTS,
   ARCHS,
   AUDIENCES,
+  DEV_COST,
   TUNE,
   TUNES,
   keySlots,

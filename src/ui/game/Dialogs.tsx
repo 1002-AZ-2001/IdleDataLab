@@ -4,7 +4,7 @@
  */
 import { tabKeys } from './tabs';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ARCHS, AUDIENCES, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune, type WarrantyYears } from '../../content/hardware';
+import { ARCHS, AUDIENCES, DEV_COST, PRICES, PHASES, TUNE, TUNES, keySlots, slotsOf, styleOf, type ArchId, type AudienceId, type CategoryId, type PriceId, type SlotId, type StyleOption, type Tune, type WarrantyYears } from '../../content/hardware';
 import {
   styleOptions,
   partsShown,
@@ -45,6 +45,8 @@ import {
   phaseForecast,
   targetPoints,
   calYear,
+  launchCost,
+  shortEur,
   partCost,
   partsAvailable,
   prefillHardware,
@@ -252,6 +254,8 @@ export function NewProductDialog({
   // Le lien de succession tient tant que l'architecture et la gamme restent celles du prédécesseur.
   const prev = preset && arch === preset.arch && line.toLowerCase() === preset.line.toLowerCase() ? preset.prev : undefined;
   const a = archDef(arch);
+  const cost = launchCost(world, arch);
+  const year = calYear(world);
   const lines = linesFor(world, arch);
   const picked = lines.find((l) => l.line === line);
   const effect = lineEffect(picked?.reputation ?? null);
@@ -259,7 +263,7 @@ export function NewProductDialog({
   const nameInput = useRef<HTMLInputElement>(null);
   const nameError = productNameError(world, name, line || undefined);
   const visible = group.open.some(d => d.id === arch);
-  const can = !readOnly && visible && aud !== null && name.trim().length > 0 && world.cash >= a.devCost;
+  const can = !readOnly && visible && aud !== null && name.trim().length > 0 && world.cash >= cost;
   const start = () => {
     if (!can || !aud) return;
     if (nameError) {
@@ -285,7 +289,7 @@ export function NewProductDialog({
           <button type="submit" className="btn btn-primary" data-autofocus disabled={!can}>
             Lancer le développement
             <small>
-              {visible ? `${a.label} · ${weeks} semaines · ${eur(a.devCost)}` : 'Choisis une architecture disponible'}
+              {visible ? `${a.label} · ${weeks} semaines · ${shortEur(cost)}` : 'Choisis une architecture disponible'}
             </small>
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
@@ -334,7 +338,7 @@ export function NewProductDialog({
                   <span className="g-arch-text">
                     <strong>{d.label}</strong>
                     <span className="g-arch-share" title={trend === 'up' ? 'Marché en croissance' : trend === 'down' ? 'Marché en déclin' : 'Marché stable'}>
-                      {eur(d.devCost)} · {Math.round(marketShareAt(world, d.id) * 100)} % {trend === 'up' ? '↗' : trend === 'down' ? '↘' : '→'}
+                      {shortEur(launchCost(world, d.id))} · {Math.round(marketShareAt(world, d.id) * 100)} % {trend === 'up' ? '↗' : trend === 'down' ? '↘' : '→'}
                     </span>
                   </span>
                 </button>
@@ -342,6 +346,7 @@ export function NewProductDialog({
             })}
           </div>
         )}
+        {year >= DEV_COST.from && year < DEV_COST.to && <p className="g-soon">Développer coûte plus cher chaque année, jusqu’en {DEV_COST.to}.</p>}
         {soonLine(group) && <p className="g-soon">{soonLine(group)}</p>}
       </div>
       {visible && <>
@@ -423,9 +428,9 @@ export function NewProductDialog({
         disabled={readOnly}
       />
       {nameError && <p className="g-priority" id="g-name-error" role="alert">{nameError}</p>}
-      {world.cash < a.devCost && (
+      {world.cash < cost && (
         <p className="g-priority" role="alert">
-          <Icon name="alert" size={16} /> Il manque {eur(a.devCost - world.cash)}.
+          <Icon name="alert" size={16} /> Il manque {eur(cost - world.cash)}.
         </p>
       )}
       </>}
