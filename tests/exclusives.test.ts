@@ -82,6 +82,15 @@ describe('règles des exclusivités', () => {
     expect(yearlyMargin(fans, 'jeu')).toBe(18_000_000 * EUR);
   });
 
+  it('retire les achats des fans des semaines où ils ont eu lieu, à leur marge', () => {
+    const w = weekOf(1990) - 20;
+    // 4 semaines à 1 000 € de marge par unité, puis 8 semaines soldées à 100 €. Les fans : 2 000 unités, au lancement.
+    const history = Array.from({ length: 12 }, (_, i) => ({ week: w + i, units: 1000, revenue: (i < 4 ? 2000 : 1100) * 1000 * EUR, cost: 1000 * 1000 * EUR, rivals: 0 }));
+    const p: Product = { ...sold('console', {}), releaseWeek: w, history, fanUnits: 2000 };
+    // Reste : (4 000 − 2 000) × 1 000 € + 8 000 × 100 € = 2,8 M€.
+    expect(yearlyMargin(world(1990, [p]), 'jeu')).toBe(2_800_000 * EUR);
+  });
+
   it('fixe un prix à la taille de la plateforme', () => {
     const price = exclusivePrice(318_000_000 * EUR, 3) / EUR;
     expect(price).toBeGreaterThan(70_000_000);

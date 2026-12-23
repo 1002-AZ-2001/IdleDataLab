@@ -1,6 +1,6 @@
 /** Calculs purs des exclusivités (lot 46). Types seulement depuis `engine` : pas d'import circulaire. */
 import { STUDIOS, EXCLUSIVE, type StudioDef } from '../content/exclusives';
-import { WEEKS_PER_YEAR, type ArchId } from '../content/hardware';
+import { FAN, WEEKS_PER_YEAR, type ArchId } from '../content/hardware';
 import { PLATFORMS, type PlatformId } from '../content/platforms';
 import type { Exclusive, GameState } from './engine';
 import { platformDef } from './platforms';
@@ -64,11 +64,13 @@ export function yearlyMargin(s: GameState, id: PlatformId): number {
   let last = 0, total = 0;
   for (const p of s.products) {
     if (!helped.includes(p.arch)) continue;
-    const units = p.history.reduce((a, h) => a + h.units, 0);
-    const share = units ? 1 - Math.min(1, p.fanUnits / units) : 0;
-    for (const h of p.history) {
+    // Les fans n'achètent que les premières semaines (FAN.weeks) : on y répartit `fanUnits`, à la marge de ces semaines.
+    const ages = p.history.map((h) => FAN.weeks[h.week - (p.releaseWeek ?? h.week)] ?? 0);
+    const spread = ages.reduce((a, b) => a + b, 0);
+    for (const [i, h] of p.history.entries()) {
       if (h.week <= s.week - 3 * WEEKS_PER_YEAR || h.week > s.week) continue;
-      const margin = (h.revenue - h.cost) * share;
+      const fans = spread ? Math.min(h.units, (p.fanUnits * ages[i]) / spread) : 0;
+      const margin = h.units ? (h.revenue - h.cost) * (1 - fans / h.units) : 0;
       total += margin;
       if (h.week > s.week - WEEKS_PER_YEAR) last += margin;
     }
