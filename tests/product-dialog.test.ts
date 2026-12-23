@@ -53,3 +53,27 @@ it('relie le doublon au champ, y remet le focus et autorise une correction', () 
   expect(onStart).toHaveBeenCalledWith('calc', 'bureau', 'Atlas II', undefined, undefined);
   root.unmount();
 });
+
+it('affiche et exige le coût de l’année, et prévient tant qu’il monte', () => {
+  const show = (year: number, euros: number) => {
+    const g = createGame();
+    const world = { ...g, week: (year - 1970) * 48 + 1, cash: euros * 100, archs: [...g.archs, 'pc' as const], products: [] };
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    flushSync(() => root.render(createElement(NewProductDialog, { world, readOnly: false, onStart: vi.fn(), onClose: vi.fn(), preset: { arch: 'pc' as const, audience: 'bureau' as const, name: 'Atlas', line: 'Atlas', prev: 'p0', prevName: 'Vieux' } })));
+    const text = host.textContent!.replace(/\s/g, ' ');
+    const submit = host.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const chip = [...host.querySelectorAll('.g-arch')].find((b) => b.textContent!.includes('Micro-ordinateur'))!.textContent!.replace(/\s/g, ' ');
+    root.unmount();
+    return { text, chip, can: !submit.disabled, summary: submit.textContent!.replace(/\s/g, ' ') };
+  };
+  const late = show(2015, 7_000_000);
+  expect(late.chip).toContain('7,5 M€');
+  expect(late.summary).toContain('7,5 M€');
+  expect(late.can).toBe(false);
+  expect(late.text).toContain('Il manque 500 000 €');
+  expect(show(2015, 8_000_000).can).toBe(true);
+  expect(show(2000, 8_000_000).text).toContain('coûte plus cher chaque année, jusqu’en 2015');
+  expect(show(2016, 8_000_000).text).not.toContain('plus cher chaque année');
+  expect(show(1975, 8_000_000).text).not.toContain('plus cher chaque année');
+});

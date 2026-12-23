@@ -1,3 +1,9 @@
+## Lot 47 — Coût de développement selon l'époque (0.55)
+
+- Choix de l'utilisateur : ×25 en 2015, plutôt que ×40 ou des frais généraux de 10 %. `DEV_COST` dans `src/content/hardware.ts`, `devCostAt` et `launchCost` dans le moteur. Sauvegarde inchangée (v21), le coût se calcule.
+- Robot, 10 départs × 2 stratégies avec exclusivités : 31,1 et 15,9 Md€ en 2020 (50,1 et 19,0 avant), 0 anomalie, 2 parties sur 10 au-dessus de 40 Md€.
+- À surveiller : l'écart entre les parties. La plus faible finit à 5,1 et 2,1 Md€, sans faillite.
+
 ## Fin de macOS (0.54, publié avec le lot 46)
 
 - Choix de l'utilisateur : Windows, Linux et Web seulement. Retiré de la CI, de la release, de `latest.json` et de la mise à jour en un clic (`src-tauri/src/update.rs`, `src/update/`).

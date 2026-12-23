@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.55.0]
+
+- **Développer un produit coûte plus cher avec les années.** Le prix monte peu à peu de 1985 à 2015, jusqu'à 25 fois celui d'origine : un micro-ordinateur passe de 0,3 à 7,5 M€, une console de 2 à 50 M€. Rien ne change avant 1985, ni après 2015.
+- **La fin de partie est moins riche**, et chaque lancement redevient un choix. « Nouveau produit » affiche le prix de l'année.
+- Ta partie en cours garde son argent et ses produits. Seuls les prochains lancements coûtent plus cher.
+
 ## [0.54.0]
 
 - **Exclusivités de studios** (onglet Marché) : environ tous les 6 mois, un studio propose un titre à réserver à l'une de tes plateformes. Tu paies, le titre sort 6 mois plus tard, puis tes appareils se vendent 2,5 à 25 % de plus pendant 2 ans, selon sa note.
