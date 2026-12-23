@@ -7,8 +7,10 @@ import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../con
 import { COMPANIES, LINE } from '../content/rivals';
 import { BOURSE } from '../content/finance';
 import { FEES, PLATFORMS } from '../content/platforms';
+import { STUDIOS } from '../content/exclusives';
 import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES } from '../content/career';
 import { closedPlatforms } from './platforms';
+import { noOffers } from './exclusives';
 import { OPENING_MESSAGE, RESEARCH_IDS, retroMilestones, salePrice, type FlawState, type GameState } from './engine';
 
 const FLAWS: readonly FlawState[] = ['none', 'hidden', 'found', 'recalled', 'ignored', 'scandal'];
@@ -176,6 +178,10 @@ function migrate(raw: unknown): unknown {
   if (w.version === 19) {
     // Lot 44 : plateformes ; elles ouvrent à la semaine suivante, sans commissions rétroactives.
     w = { ...w, version: 20, platforms: closedPlatforms() };
+  }
+  if (w.version === 20) {
+    // Lot 46 : exclusivités de studios ; les premières offres arrivent dans les 24 semaines.
+    w = { ...w, version: 21, exclusives: [], exclusiveOffers: noOffers() };
   }
   return w;
 }
@@ -480,6 +486,46 @@ function checkWorld(raw: unknown): GameState {
     }
     return e;
   });
+  const now = w.week as number;
+  const studios = STUDIOS.map((x) => x.id);
+  const platformIds = PLATFORMS.map((x) => x.id);
+  const payments = new Map(ledger.filter((e) => (e.id as string).startsWith('exclu:')).map((e) => [e.id as string, e.amount as number]));
+  const running = new Set<string>();
+  const exclusiveIds = list(w.exclusives, 'Les exclusivités').map((x) => {
+    const e = obj(x, 'Une exclusivité');
+    const id = str(e.id, 'Une exclusivité', 40);
+    const platform = oneOf(e.platform, 'La plateforme d’une exclusivité', platformIds);
+    oneOf(e.studio, 'Le studio d’une exclusivité', studios);
+    str(e.title, 'Le titre d’une exclusivité', 60);
+    const price = int(e.price, 'Le prix d’une exclusivité', 1);
+    int(e.gain, 'Le bilan d’une exclusivité');
+    const signed = int(e.signedWeek, 'La signature d’une exclusivité', 1, now);
+    const release = int(e.releaseWeek, 'La sortie d’une exclusivité', signed + 1, 100_000);
+    const end = int(e.endWeek, 'La fin d’une exclusivité', release + 1, 100_000);
+    // La note n'existe qu'une fois le titre sorti.
+    if ((e.score === null) !== now < release) throw new E('La note d’une exclusivité est invalide');
+    if (e.score !== null && !Number.isInteger(real(e.score, 'La note d’une exclusivité', 1, 10) * 2)) throw new E('La note d’une exclusivité est invalide');
+    if (end > now) {
+      if (running.has(platform)) throw new E('Deux exclusivités sont en cours sur la même plateforme');
+      running.add(platform);
+    }
+    if (payments.get(`exclu:${id}`) !== -price) throw new E('Le paiement d’une exclusivité ne correspond pas au grand livre');
+    payments.delete(`exclu:${id}`);
+    return id;
+  });
+  if (payments.size) throw new E('Le paiement d’une exclusivité ne correspond pas au grand livre');
+  const offers = obj(w.exclusiveOffers, 'Les offres d’exclusivité');
+  if (Object.keys(offers).length !== PLATFORMS.length) throw new E('Les offres d’exclusivité sont invalides');
+  for (const id of platformIds) {
+    if (offers[id] === null) continue;
+    const o = obj(offers[id], 'Une offre d’exclusivité');
+    exclusiveIds.push(str(o.id, 'Une offre d’exclusivité', 40));
+    oneOf(o.studio, 'Le studio d’une offre', studios);
+    str(o.title, 'Le titre d’une offre', 60);
+    int(o.price, 'Le prix d’une offre', 1);
+    int(o.week, 'La semaine d’une offre', 1, now);
+  }
+  unique(exclusiveIds, 'Les exclusivités');
   unique(
     ledger.map((e) => e.id),
     'Le grand livre',
@@ -511,7 +557,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLATFORM, PLATFORMS, type PlatformFee, type PlatformId } from '../src/content/platforms';
-import { START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
+import { GAME_VERSION, START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
 import { createGame, incomeSources, platformFeeLock, setPlatformFee, startProduct, tick, type GameState, type Product, type Result } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from '../src/game/platforms';
@@ -174,14 +174,14 @@ describe('plateformes, semaine après semaine', () => {
 });
 
 describe('sauvegarde des plateformes (v20)', () => {
-  const load = (w: unknown, version = 20) => validateSave(JSON.parse(JSON.stringify({ ...makeSave(w as GameState, 1), version })));
+  const load = (w: unknown, version = GAME_VERSION) => validateSave(JSON.parse(JSON.stringify({ ...makeSave(w as GameState, 1), version })));
 
   it('migre une partie v19 avec trois plateformes fermées', () => {
     const { platforms: _, ...old } = createGame();
     const v = load({ ...old, version: 19 }, 19);
     expect(v.ok).toBe(true);
     if (v.ok) {
-      expect(v.save.world.version).toBe(20);
+      expect(v.save.world.version).toBe(GAME_VERSION);
       expect(v.save.world.platforms).toEqual(closedPlatforms());
     }
   });

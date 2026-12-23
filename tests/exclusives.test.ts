@@ -3,6 +3,7 @@ import { EXCLUSIVE, STUDIOS, TITLES } from '../src/content/exclusives';
 import { START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
 import { PLATFORMS, type PlatformId } from '../src/content/platforms';
 import { createGame, passExclusive, seeded, signExclusive, signLock, startProduct, tick, type Exclusive, type ExclusiveOffer, type GameState, type Product, type Result } from '../src/game/engine';
+import { makeSave, validateSave } from '../src/game/save';
 import { averageBoost, boostRange, currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, scoreBoost, yearlyMargin } from '../src/game/exclusives';
 
 const ok = (r: Result): GameState => {
@@ -181,7 +182,7 @@ describe('exclusivités, semaine après semaine', () => {
     expect(n.exclusiveOffers.jeu).toBeNull();
     expect(n.cash).toBe(s.cash);
     expect(n.exclusives).toHaveLength(0);
-    const told = { ...s, inbox: [{ id: 'i1', week: s.week, kind: 'event' as const, ref: 'exclu:jeu', title: 'Offre', lines: [] }] } as GameState;
+    const told = { ...s, inbox: [{ id: 'i1', kind: 'event' as const, ref: 'exclu:jeu', title: 'Offre', lines: [] }] };
     expect(ok(passExclusive(told, 'jeu', 'x900')).inbox).toHaveLength(0);
     expect(ok(signExclusive(told, 'jeu', 'x900')).inbox).toHaveLength(0);
     expect(passExclusive(n, 'jeu', 'x900').ok).toBe(false);
@@ -241,5 +242,62 @@ describe('exclusivités, semaine après semaine', () => {
     // Même titre, signé en w : appareil sorti en même temps que lui, ou déjà en fin de courbe à sa sortie.
     const gain = (release: number) => ticks({ ...s0, products: [launch(release)], exclusives: [deal(w, { studio: 'etoile-filante', score: null })] }, 60).exclusives[0].gain;
     expect(gain(w + EXCLUSIVE.delay)).toBeGreaterThan(1.25 * gain(w + 10));
+  });
+});
+
+describe('sauvegarde des exclusivités (v21)', () => {
+  const load = (w: unknown, version = 21) => validateSave(JSON.parse(JSON.stringify({ ...makeSave(w as GameState, 1), version })));
+  const W = 1000;
+  const x = (id: string, signedWeek: number, changes: Partial<Exclusive> = {}) => deal(signedWeek, { id, ...changes });
+  /** Partie avec les paiements correspondants au grand livre. */
+  const game = (exclusives: Exclusive[], changes: Partial<GameState> = {}): GameState => {
+    const g = createGame();
+    const paid = exclusives.map((e) => ({ id: `exclu:${e.id}`, week: e.signedWeek, amount: -e.price, kind: 'investissement' as const, label: e.title }));
+    const ledger = [{ id: 'test:apport', week: 1, amount: 1_000_000_000 * EUR, kind: 'vente' as const, label: 'test' }, ...paid];
+    return { ...g, week: W, nextId: 50, ledger, cash: START_CASH + ledger.reduce((a, e) => a + e.amount, 0), exclusives, ...changes };
+  };
+  const good = () => game([x('x1', 100, { gain: 90_000_000 * EUR }), x('x2', W - 50, { score: 8.5 }), x('x3', W - 3, { platform: 'mobile', score: null })], {
+    exclusiveOffers: { jeu: null, ordinateurs: { id: 'x4', studio: 'couronne', title: 'Plume & Page', price: 2_000_000 * EUR, week: W - 2 }, mobile: null },
+  });
+
+  it('migre une partie v20 sans exclusivité ni offre', () => {
+    const { exclusives: _a, exclusiveOffers: _b, ...old } = createGame();
+    const v = load({ ...old, version: 20 }, 20);
+    expect(v.ok).toBe(true);
+    if (v.ok) expect(v.save.world).toMatchObject({ version: 21, exclusives: [], exclusiveOffers: { jeu: null, ordinateurs: null, mobile: null } });
+  });
+
+  it('garde offres et exclusivités à l’identique', () => {
+    const s = good();
+    const v = load(s);
+    expect(v.ok ? '' : v.error).toBe('');
+    if (v.ok) {
+      expect(v.save.world.exclusives).toEqual(s.exclusives);
+      expect(v.save.world.exclusiveOffers).toEqual(s.exclusiveOffers);
+    }
+  });
+
+  it('refuse des exclusivités incohérentes', () => {
+    const bad = (exclusives: Exclusive[], changes: Partial<GameState> = {}) => load(game(exclusives, changes)).ok;
+    expect(bad([x('x1', 100)])).toBe(true);
+    expect(bad([x('x1', 100, { studio: 'inconnu' })])).toBe(false);
+    expect(bad([x('x1', 100, { platform: 'tele' as PlatformId })])).toBe(false);
+    expect(bad([x('x1', 100, { releaseWeek: 100 })])).toBe(false);
+    expect(bad([x('x1', 100, { endWeek: 124 })])).toBe(false);
+    expect(bad([x('x1', W + 1, { score: null })])).toBe(false);
+    expect(bad([x('x1', W - 3, { score: 9 })])).toBe(false);
+    expect(bad([x('x1', 100, { score: null })])).toBe(false);
+    expect(bad([x('x1', 100, { score: 7.3 })])).toBe(false);
+    // Un produit bradé sous son coût donne un bilan négatif : accepté.
+    expect(bad([x('x1', 100, { gain: -500 })])).toBe(true);
+    expect(bad([x('x1', 100, { gain: 1.5 })])).toBe(false);
+    expect(bad([x('x1', W - 60), x('x2', W - 50)])).toBe(false);
+    expect(bad([x('x1', 100), x('x1', 300)])).toBe(false);
+    const s = good();
+    expect(load({ ...s, exclusives: s.exclusives.map((e) => (e.id === 'x2' ? { ...e, price: e.price + 100 } : e)) }).ok).toBe(false);
+    expect(load({ ...s, exclusives: s.exclusives.slice(1) }).ok).toBe(false);
+    expect(load({ ...s, exclusiveOffers: { jeu: null, mobile: null } }).ok).toBe(false);
+    expect(load({ ...s, exclusiveOffers: { ...s.exclusiveOffers, ordinateurs: { ...s.exclusiveOffers.ordinateurs!, price: 0 } } }).ok).toBe(false);
+    expect(load({ ...s, exclusiveOffers: { ...s.exclusiveOffers, ordinateurs: { ...s.exclusiveOffers.ordinateurs!, week: W + 5 } } }).ok).toBe(false);
   });
 });
