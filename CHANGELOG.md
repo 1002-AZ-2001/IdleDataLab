@@ -8,6 +8,7 @@ Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la releas
 - **Un vrai pari** : tu vois les étoiles du studio, le prix et une fourchette de gain, mais la note reste cachée jusqu'à la sortie. Un petit studio coûte peu et rate souvent, un grand est cher et plus sûr. Signer juste avant de sortir un nouvel appareil rapporte davantage. Un titre noté 8 ou plus attire aussi des fans.
 - À la fin, le jeu dit ce que l'exclusivité t'a rapporté. Tes anciens titres restent listés avec leur bilan. Une offre refusée part chez un concurrent, sans pénalité.
 - Corrigé : la fenêtre du bureau pouvait se décaler et couper ses onglets.
+- **macOS n'est plus pris en charge.** Le jeu sort désormais pour Windows, Linux et le Web. Sur un Mac, la 0.53 continue de fonctionner sans mises à jour ; tu peux exporter ta partie et la reprendre dans la version web.
 
 ## [0.53.0]
 

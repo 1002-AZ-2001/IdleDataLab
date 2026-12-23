@@ -7,7 +7,6 @@
 //! - AppImage : le fichier est remplacé sur place (plugin updater de Tauri) ;
 //! - .deb : `pkexec dpkg -i` (plugin updater de Tauri) ;
 //! - Arch : `pkexec pacman -U` (ci-dessous), le paquet Arch reprenant le binaire du .deb ;
-//! - macOS : l'application `.app` est remplacée sur place (plugin updater de Tauri) ;
 //! - Windows : l'installeur NSIS est gardé en mémoire et lancé seulement au redémarrage, après la
 //!   sauvegarde de la partie, car il ferme le jeu (`std::process::exit`) puis le relance.
 //!
@@ -35,7 +34,6 @@ pub enum Kind {
     Deb,
     Arch,
     Windows,
-    Macos,
 }
 
 impl Kind {
@@ -46,17 +44,7 @@ impl Kind {
             Kind::Deb => "linux-x86_64-deb",
             Kind::Arch => "linux-x86_64-arch",
             Kind::Windows => "windows-x86_64",
-            Kind::Macos => mac_target(std::env::consts::ARCH),
         }
-    }
-}
-
-/// Cible macOS selon le processeur : la même archive universelle sert aux deux.
-fn mac_target(arch: &str) -> &'static str {
-    if arch == "aarch64" {
-        "darwin-aarch64"
-    } else {
-        "darwin-x86_64"
     }
 }
 
@@ -73,25 +61,17 @@ pub fn pubkey() -> Option<&'static str> {
 /// Type d'installation en cours. `None` pour un binaire lancé hors paquet (développement).
 fn detect() -> Option<Kind> {
     let os = std::env::consts::OS;
-    let supported = match os {
-        "linux" | "windows" => cfg!(target_arch = "x86_64"),
-        "macos" => cfg!(any(target_arch = "x86_64", target_arch = "aarch64")),
-        _ => false,
-    };
-    if !supported {
+    if !matches!(os, "linux" | "windows") || !cfg!(target_arch = "x86_64") {
         return None;
     }
     let bundle = bundle_type();
     // Seulement pour un .deb : pacman dit si le paquet Arch a installé ce binaire.
     let pacman_owned = os == "linux" && matches!(bundle, Some(BundleType::Deb) | Some(BundleType::Pacman)) && owned_by_pacman();
-    let in_app_bundle = std::env::current_exe()
-        .map(|p| p.to_string_lossy().contains(".app/Contents/MacOS/"))
-        .unwrap_or(false);
-    classify(os, bundle, std::env::var_os("APPIMAGE").is_some(), pacman_owned, in_app_bundle)
+    classify(os, bundle, std::env::var_os("APPIMAGE").is_some(), pacman_owned)
 }
 
 /// Type d'installation d'après le système, le paquet d'origine et l'environnement. Pure.
-fn classify(os: &str, bundle: Option<BundleType>, appimage_env: bool, pacman_owned: bool, exe_in_app_bundle: bool) -> Option<Kind> {
+fn classify(os: &str, bundle: Option<BundleType>, appimage_env: bool, pacman_owned: bool) -> Option<Kind> {
     match os {
         "linux" => {
             if appimage_env {
@@ -105,8 +85,6 @@ fn classify(os: &str, bundle: Option<BundleType>, appimage_env: bool, pacman_own
             }
         }
         "windows" => (bundle == Some(BundleType::Nsis)).then_some(Kind::Windows),
-        // bundle_type() vaut App sur macOS même pour un binaire de développement.
-        "macos" => (bundle == Some(BundleType::App) && exe_in_app_bundle).then_some(Kind::Macos),
         _ => None,
     }
 }
@@ -206,7 +184,7 @@ pub async fn install_update<R: Runtime>(
 
     tauri::async_runtime::spawn_blocking(move || match kind {
         Kind::Arch => install_pacman(&bytes),
-        Kind::Appimage | Kind::Deb | Kind::Macos | Kind::Windows => {
+        Kind::Appimage | Kind::Deb | Kind::Windows => {
             update.install(&bytes).map_err(|e| format!("Installation échouée : {e}"))
         }
     })
@@ -272,31 +250,24 @@ mod tests {
     }
 
     #[test]
-    fn cible_mac_selon_processeur() {
-        assert_eq!(mac_target("aarch64"), "darwin-aarch64");
-        assert_eq!(mac_target("x86_64"), "darwin-x86_64");
-    }
-
-    #[test]
     fn reconnait_le_type_d_installation() {
         use BundleType::*;
-        assert_eq!(classify("linux", Some(AppImage), false, false, false), Some(Kind::Appimage));
-        assert_eq!(classify("linux", None, true, false, false), Some(Kind::Appimage));
-        assert_eq!(classify("linux", Some(Deb), false, false, false), Some(Kind::Deb));
-        assert_eq!(classify("linux", Some(Deb), false, true, false), Some(Kind::Arch));
-        assert_eq!(classify("windows", Some(Nsis), false, false, false), Some(Kind::Windows));
-        assert_eq!(classify("windows", Some(Msi), false, false, false), None);
-        assert_eq!(classify("windows", None, false, false, false), None);
-        assert_eq!(classify("macos", Some(App), false, false, true), Some(Kind::Macos));
-        // `tauri dev` : bundle_type() vaut App sur macOS même hors d'un .app.
-        assert_eq!(classify("macos", Some(App), false, false, false), None);
-        assert_eq!(classify("linux", None, false, false, false), None);
+        assert_eq!(classify("linux", Some(AppImage), false, false), Some(Kind::Appimage));
+        assert_eq!(classify("linux", None, true, false), Some(Kind::Appimage));
+        assert_eq!(classify("linux", Some(Deb), false, false), Some(Kind::Deb));
+        assert_eq!(classify("linux", Some(Deb), false, true), Some(Kind::Arch));
+        assert_eq!(classify("windows", Some(Nsis), false, false), Some(Kind::Windows));
+        assert_eq!(classify("windows", Some(Msi), false, false), None);
+        assert_eq!(classify("windows", None, false, false), None);
+        // macOS n'est plus pris en charge depuis la 0.54.
+        assert_eq!(classify("macos", Some(App), false, false), None);
+        assert_eq!(classify("linux", None, false, false), None);
     }
 
     #[test]
     fn installe_au_redemarrage() {
         assert!(installs_on_restart(Kind::Windows));
-        for k in [Kind::Appimage, Kind::Deb, Kind::Arch, Kind::Macos] {
+        for k in [Kind::Appimage, Kind::Deb, Kind::Arch] {
             assert!(!installs_on_restart(k));
         }
     }
@@ -304,7 +275,6 @@ mod tests {
     #[test]
     fn types_serialises_en_minuscules() {
         assert_eq!(serde_json::to_string(&Kind::Windows).unwrap(), "\"windows\"");
-        assert_eq!(serde_json::to_string(&Kind::Macos).unwrap(), "\"macos\"");
     }
 
     #[test]

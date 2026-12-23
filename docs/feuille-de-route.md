@@ -1,3 +1,9 @@
+## Fin de macOS (0.54, publié avec le lot 46)
+
+- Choix de l'utilisateur : Windows, Linux et Web seulement. Retiré de la CI, de la release, de `latest.json` et de la mise à jour en un clic (`src-tauri/src/update.rs`, `src/update/`).
+- Contexte : le 22 décembre 2026, GitHub a annulé 14 tentatives de jobs macOS faute de machines, ce qui bloquait les releases.
+- Une release compte maintenant 11 fichiers et `latest.json` 4 plateformes.
+
 ## Lot 46 — Exclusivités de studios (0.54)
 
 - Choix de l'utilisateur : un pari équilibré, dont le gain passe par les ventes. Contenu et valeurs dans `src/content/exclusives.ts`, calculs purs dans `src/game/exclusives.ts`, `signExclusive`, `passExclusive` et `advanceExclusives` dans le moteur, écran `src/ui/game/Exclusives.tsx`. Sauvegarde v21.
@@ -371,7 +377,7 @@ La trésorerie 2020 dépasse la cible de +50 % : avec un loyer plus haut, les fi
 
 La trésorerie monte plus que la cible de ±25 % : de meilleures notes font vendre plus, même sans la recherche fondamentale (+31 % et +40 %).
 
-## Lot 13 — Windows et macOS (fait, 0.22)
+## Lot 13 — Windows et macOS (fait, 0.22 ; macOS retiré en 0.54)
 
 - Installeur Windows (NSIS, pour l'utilisateur courant) et `.dmg` macOS universel, construits par la release sur des machines GitHub Windows et macOS, et à chaque PR par la CI.
 - Pas de signature payante : Windows non signé, macOS signé ad hoc. Les notes de release expliquent le premier lancement.

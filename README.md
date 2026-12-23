@@ -1,6 +1,6 @@
 # IdleDataLab
 
-Jeu de gestion en solo et en français : pars d'un garage, conçois du hardware de 1970 à nos jours (calculatrices, serveurs, micro-ordinateurs, consoles, smartphones…), sors-le et vends-le. Il se joue dans le navigateur, s'installe sur Linux, Windows et macOS, et s'auto-héberge facilement.
+Jeu de gestion en solo et en français : pars d'un garage, conçois du hardware de 1970 à nos jours (calculatrices, serveurs, micro-ordinateurs, consoles, smartphones…), sors-le et vends-le. Il se joue dans le navigateur, s'installe sur Linux et Windows, et s'auto-héberge facilement.
 
 ## Comment jouer
 
@@ -292,23 +292,15 @@ npm run desktop:build
 
 Le paquet est créé dans `src-tauri/target/release/bundle/deb/`. Pour l'AppImage : `npx tauri build --bundles appimage`. Le paquet Arch se construit à partir de ce `.deb` dans un conteneur Arch (voir `packaging/arch/build.sh`).
 
-## Version Windows et macOS (non signée)
+## Version Windows (non signée)
 
-Chaque release fournit aussi :
+Chaque release fournit aussi `IdleDataLab_X.Y.Z_x64-setup.exe`, un installeur pour Windows 10 et 11. Il installe le jeu pour ton compte, sans droits administrateur.
 
-- `IdleDataLab_X.Y.Z_x64-setup.exe` : installeur pour Windows 10 et 11. Il installe le jeu pour ton compte, sans droits administrateur.
-- `IdleDataLab_X.Y.Z_universal.dmg` : image pour macOS 10.15 ou plus, Mac Intel et Apple Silicon. Ouvre-la et glisse IdleDataLab dans Applications.
+Il n'est pas signé par Microsoft, donc Windows avertit au premier lancement : sur « Windows a protégé votre ordinateur », clique sur « Informations complémentaires », puis « Exécuter quand même ».
 
-Ces fichiers ne sont pas signés par Microsoft ni par Apple, donc le système avertit au premier lancement :
+Pour construire toi-même : `npx tauri build --bundles nsis` sous Windows.
 
-- **Windows** : sur « Windows a protégé votre ordinateur », clique sur « Informations complémentaires », puis « Exécuter quand même ».
-- **macOS** : au premier refus, va dans Réglages système, puis Confidentialité et sécurité, puis « Ouvrir quand même ». Si macOS dit que l'application est « endommagée », lance dans le Terminal :
-
-```bash
-xattr -dr com.apple.quarantine /Applications/IdleDataLab.app
-```
-
-Pour construire toi-même : `npx tauri build --bundles nsis` sous Windows, `npx tauri build --target universal-apple-darwin --bundles app,dmg` sous macOS (cibles Rust `aarch64-apple-darwin` et `x86_64-apple-darwin`).
+macOS n'est plus pris en charge depuis la 0.54. La 0.53 reste téléchargeable, mais ne reçoit plus de mises à jour. Sur un Mac, joue à la version web, à héberger toi-même (voir « Héberger avec Docker ») ; exporte ta partie depuis l'application (bouton **Partie**), puis importe-la dans le navigateur.
 
 ## Où sont mes parties ?
 
@@ -326,7 +318,6 @@ Le jeu vérifie s'il existe une nouvelle version : il interroge l'API des releas
 
 - **Application Linux** : avec l'installation automatique, une nouvelle version est téléchargée pour ta distribution (AppImage, .deb ou Arch), sa signature minisign est vérifiée avec la clé publique embarquée (`src-tauri/updater-key.pub`), puis elle est installée. Le jeu sauvegarde et redémarre après un compte à rebours de 10 secondes ; « Plus tard » l'annule. Pour le .deb et Arch, `pkexec` demande le mot de passe administrateur. Sans installation automatique, rien n'est installé sans ton clic. « Télécharger » ouvre la page de la release.
 - **Application Windows** : même vérification de signature. La mise à jour est téléchargée en arrière-plan, puis installée au redémarrage, après la sauvegarde : l'installeur ferme le jeu et le relance. Aucun mot de passe.
-- **Application macOS** : même vérification ; l'application est remplacée sur place, puis le jeu redémarre.
 - **Site hébergé** : le build publie `version.json`. Quand une nouvelle version est déployée, la partie est sauvegardée et la page se recharge après 10 secondes (ou sur clic si l'option est décochée). Pour mettre à jour une installation Docker construite depuis le dépôt :
 
 ```bash
@@ -370,7 +361,7 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 | `src/content/hardware.ts` | Données d'équilibrage : architectures, clientèles, composants, styles, prix, courbe de ventes. |
 | `src/game/` | Moteur pur : semaines, développement, note des testeurs, ventes, fans, grand livre ; sauvegarde vérifiée. |
 | `src/storage/` | IndexedDB et élection de l'onglet rédacteur. |
-| `src/update/` | Vérification des releases, installation signée (application de bureau : Linux, Windows, macOS). |
+| `src/update/` | Vérification des releases, installation signée (application de bureau : Linux et Windows). |
 | `src/ui/` | Interface React : pièces SVG isométriques (garage, atelier, usine), fenêtres de décision, bureau (statistiques, entreprise, journal, partie), bannière de mise à jour. |
 | `tests/` | Tests Vitest : moteur, sauvegardes, stockage, mises à jour. |
 | `src-tauri/` | Application de bureau Tauri. |
