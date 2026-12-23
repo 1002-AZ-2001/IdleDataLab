@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EXCLUSIVE, STUDIOS, TITLES } from '../src/content/exclusives';
-import { WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
+import { START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
 import { PLATFORMS, type PlatformId } from '../src/content/platforms';
-import { createGame, seeded, startProduct, type Exclusive, type GameState, type Product, type Result } from '../src/game/engine';
+import { createGame, passExclusive, seeded, signExclusive, signLock, startProduct, tick, type Exclusive, type ExclusiveOffer, type GameState, type Product, type Result } from '../src/game/engine';
 import { averageBoost, boostRange, currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, scoreBoost, yearlyMargin } from '../src/game/exclusives';
 
 const ok = (r: Result): GameState => {
@@ -97,5 +97,149 @@ describe('règles des exclusivités', () => {
     const s = { ...world(1990, []), exclusives: [x] };
     const cur = (week: number, id: PlatformId = 'jeu') => currentExclusive({ ...s, week }, id)?.id ?? null;
     expect([cur(1000), cur(x.endWeek - 1), cur(x.endWeek), cur(1000, 'mobile')]).toEqual(['x1', 'x1', null, null]);
+  });
+});
+
+describe('exclusivités, semaine après semaine', () => {
+  const sum = (s: GameState) => s.ledger.reduce((a, e) => a + e.amount, START_CASH);
+  const ticks = (s: GameState, n: number) => {
+    for (let i = 0; i < n; i++) s = ok(tick(s));
+    return s;
+  };
+  /** 1990 : plateforme Jeu ouverte depuis 23 semaines, avec une bonne année de ventes. */
+  const gaming = (margin = 300_000_000): GameState => {
+    const s = world(1990, [sold('console', { [weekOf(1990) - 5]: margin })]);
+    return { ...s, platforms: { ...s.platforms, jeu: { openWeek: s.week - 23, fee: 20, feeWeek: null, catalogue: 0 } } };
+  };
+  const offered = (s: GameState, changes: Partial<ExclusiveOffer> = {}): GameState => ({
+    ...s, exclusiveOffers: { ...s.exclusiveOffers, jeu: { id: 'x900', studio: 'etoile-filante', title: 'Course spatiale', price: 80_000_000 * EUR, week: s.week, ...changes } },
+  });
+  /** Trésorerie choisie, avec un grand livre qui tombe juste. */
+  const rich = (s: GameState, euros: number): GameState => {
+    const ledger = [...s.ledger, { id: 'test:apport', week: 1, amount: euros * EUR - sum(s), kind: 'vente' as const, label: 'test' }];
+    return { ...s, ledger, cash: euros * EUR };
+  };
+
+  it('propose une offre toutes les 24 semaines, qui expire après 12', () => {
+    let s = gaming();
+    expect(s.exclusiveOffers.jeu).toBeNull();
+    s = ticks(s, 1);
+    const o = s.exclusiveOffers.jeu!;
+    expect(o).toMatchObject({ week: s.week });
+    expect(o.price).toBeGreaterThan(30_000_000 * EUR);
+    expect(TITLES.jeu).toContain(o.title);
+    expect(s.exclusiveOffers.mobile).toBeNull();
+    expect(s.inbox.filter((i) => i.kind === 'event' && i.title.startsWith('Offre'))).toHaveLength(1);
+    s = ticks(s, 11);
+    expect(s.exclusiveOffers.jeu?.id).toBe(o.id);
+    s = ticks(s, 1);
+    expect(s.exclusiveOffers.jeu).toBeNull();
+    expect(s.journal.some((j) => j.text.includes(o.title) && j.text.includes('concurrent'))).toBe(true);
+    s = ticks(s, 12);
+    expect(s.exclusiveOffers.jeu).not.toBeNull();
+    expect(s.exclusiveOffers.jeu!.id).not.toBe(o.id);
+  });
+
+  it('n’en propose pas sans ventes, plateforme fermée, ou exclusivité déjà signée', () => {
+    expect(ticks(gaming(100_000), 1).exclusiveOffers.jeu).toBeNull();
+    const closed = gaming();
+    expect(ticks({ ...closed, platforms: createGame().platforms }, 1).exclusiveOffers.jeu).toBeNull();
+    const busy = gaming();
+    expect(ticks({ ...busy, exclusives: [deal(busy.week - 2, { score: null })] }, 1).exclusiveOffers.jeu).toBeNull();
+  });
+
+  it('signe une seule fois et paie le prix', () => {
+    const s = offered(rich(gaming(), 200_000_000));
+    const n = ok(signExclusive(s, 'jeu', 'x900'));
+    expect(n.cash).toBe(120_000_000 * EUR);
+    expect(n.cash).toBe(sum(n));
+    expect(n.ledger.filter((e) => e.id === 'exclu:x900')).toEqual([expect.objectContaining({ amount: -80_000_000 * EUR, kind: 'investissement' })]);
+    expect(n.exclusiveOffers.jeu).toBeNull();
+    expect(n.exclusives).toEqual([expect.objectContaining({ id: 'x900', platform: 'jeu', signedWeek: s.week, releaseWeek: s.week + 24, endWeek: s.week + 120, score: null, gain: 0 })]);
+    expect(signExclusive(n, 'jeu', 'x900').ok).toBe(false);
+    // Une exclusivité en cours bloque toute nouvelle signature.
+    const again = signExclusive(offered(n, { id: 'x901' }), 'jeu', 'x901');
+    expect(again.ok).toBe(false);
+    expect(s.exclusives).toHaveLength(0);
+  });
+
+  it('refuse sans assez d’argent, ou une offre périmée', () => {
+    const poor = offered(rich(gaming(), 79_000_000));
+    expect(signLock(poor, 'jeu')?.replace(/\s/g, ' ')).toContain('Il manque 1 000 000 €');
+    expect(signExclusive(poor, 'jeu', 'x900').ok).toBe(false);
+    const s = offered(rich(gaming(), 200_000_000));
+    expect(signLock(s, 'jeu')).toBeNull();
+    const stale = signExclusive(s, 'jeu', 'x899');
+    expect(stale.ok).toBe(false);
+    if (!stale.ok) expect(stale.error).toMatch(/plus disponible/);
+    expect(signExclusive(s, 'mobile', 'x900').ok).toBe(false);
+  });
+
+  it('laisse passer une offre sans rien payer', () => {
+    const s = offered(rich(gaming(), 200_000_000));
+    const n = ok(passExclusive(s, 'jeu', 'x900'));
+    expect(n.exclusiveOffers.jeu).toBeNull();
+    expect(n.cash).toBe(s.cash);
+    expect(n.exclusives).toHaveLength(0);
+    const told = { ...s, inbox: [{ id: 'i1', week: s.week, kind: 'event' as const, ref: 'exclu:jeu', title: 'Offre', lines: [] }] } as GameState;
+    expect(ok(passExclusive(told, 'jeu', 'x900')).inbox).toHaveLength(0);
+    expect(ok(signExclusive(told, 'jeu', 'x900')).inbox).toHaveLength(0);
+    expect(passExclusive(n, 'jeu', 'x900').ok).toBe(false);
+  });
+
+  it('révèle la note à la sortie, avec des fans pour un titre noté 8 ou plus', () => {
+    const find = (good: boolean) => Array.from({ length: 500 }, (_, i) => `x${i + 2000}`).find((id) => exclusiveScore(id, 5, seeded) >= EXCLUSIVE.hit === good)!;
+    for (const good of [true, false]) {
+      const id = find(good);
+      const base = gaming();
+      let s: GameState = { ...base, fans: 1_000_000, exclusives: [deal(base.week, { id, studio: 'couronne', score: null })] };
+      s = ticks(s, 23);
+      expect(s.exclusives[0].score).toBeNull();
+      const before = s.fans;
+      s = ticks(s, 1);
+      expect(s.exclusives[0].score).toBe(exclusiveScore(id, 5, seeded));
+      expect(s.fans - before).toBe(good ? Math.round(before * EXCLUSIVE.fans) : 0);
+    }
+  });
+
+  it('augmente les ventes sans toucher aux fans, compte la marge, puis s’arrête avec un bilan', () => {
+    const w = weekOf(1990);
+    const live: Product = { ...sold('console', {}), status: 'market', releaseWeek: w, unitPrice: 200_000, unitCost: 100_000 };
+    const start: GameState = { ...world(1990, [live]), fans: 1_000_000 };
+    const x = deal(w - 30, { score: 10, releaseWeek: w - 6, endWeek: w + 90 });
+    const plain = ticks(start, 20), boosted = ticks({ ...start, exclusives: [x] }, 20);
+    const margin = (s: GameState) => s.products[0].history.reduce((a, h) => a + h.revenue - h.cost, 0);
+    const extra = margin(boosted) - margin(plain);
+    expect(extra).toBeGreaterThan(0);
+    // Première semaine : mêmes achats des fans. Ensuite, plus de ventes attirent plus de fans.
+    expect(ticks({ ...start, exclusives: [x] }, 1).products[0].fanUnits).toBe(ticks(start, 1).products[0].fanUnits);
+    expect(Math.abs(boosted.exclusives[0].gain - extra) / extra).toBeLessThan(0.02);
+    const end = ticks({ ...start, exclusives: [deal(w - 119, { score: 6.5, gain: 5_000_000 * EUR })] }, 1);
+    expect(end.exclusives[0].endWeek).toBe(end.week);
+    const news = end.inbox.find((i) => i.title.startsWith('Fin de l’exclusivité'))!;
+    expect(news.kind).toBe('event');
+    expect(news.lines.join(' ').replace(/\s/g, ' ')).toMatch(/5 M€|5 0\d\d \d{3} €|5,\d+ M€/);
+  });
+
+  it('reste à zéro sans produit en vente', () => {
+    const s0 = world(1990, []);
+    const s = ticks({ ...s0, exclusives: [deal(s0.week - 24, { score: 9 })] }, 97);
+    expect(s.exclusives[0].gain).toBe(0);
+    expect(s.week).toBeGreaterThan(s.exclusives[0].endWeek);
+    expect(JSON.stringify(s)).not.toContain('null,"gain":null');
+  });
+
+  it('ne garde qu’une actualité d’exclusivité par plateforme', () => {
+    const s = ticks(gaming(3_000_000_000), 140);
+    expect(s.inbox.filter((i) => i.ref === 'exclu:jeu').length).toBeLessThanOrEqual(1);
+  });
+
+  it('récompense le bon moment : signer avant un nouvel appareil rapporte plus', () => {
+    const w = weekOf(1990);
+    const launch = (release: number): Product => ({ ...sold('console', {}), status: 'market', releaseWeek: release, unitPrice: 200_000, unitCost: 100_000 });
+    const s0 = world(1990, []);
+    // Même titre, signé en w : appareil sorti en même temps que lui, ou déjà en fin de courbe à sa sortie.
+    const gain = (release: number) => ticks({ ...s0, products: [launch(release)], exclusives: [deal(w, { studio: 'etoile-filante', score: null })] }, 60).exclusives[0].gain;
+    expect(gain(w + EXCLUSIVE.delay)).toBeGreaterThan(1.25 * gain(w + 10));
   });
 });

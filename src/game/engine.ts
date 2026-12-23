@@ -64,7 +64,8 @@ import { FEES, PLATFORM, PLATFORMS, type PlatformFee, type PlatformId } from '..
 import { CAREER, INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, type InvestmentDef, type MegaprojectDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
-import { noOffers } from './exclusives';
+import { EXCLUSIVE, STUDIOS, TITLES } from '../content/exclusives';
+import { currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, noOffers, scoreBoost, studioDef, yearlyMargin } from './exclusives';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -866,6 +867,94 @@ function advancePlatforms(n: GameState): void {
     p.catalogue = nextCatalogue(p.catalogue, catalogueTarget(def, base, p.fee));
   }
   if (total > 0) post(n, `plateformes:${n.week}`, total, 'vente', 'Commissions');
+}
+
+/** Raison qui empêche de signer l'offre en attente d'une plateforme, ou null. */
+export function signLock(s: GameState, id: PlatformId): string | null {
+  const offer = s.exclusiveOffers[id];
+  if (!offer) return 'Cette offre n’est plus disponible.';
+  const current = currentExclusive(s, id);
+  if (current) return `« ${current.title} » est déjà ton exclusivité sur cette plateforme.`;
+  if (s.cash < offer.price) return `Il manque ${eur(offer.price - s.cash)}.`;
+  return null;
+}
+
+/** Signe l'offre `offerId` : un clic sur une offre remplacée entre-temps ne paie rien. */
+export function signExclusive(s: GameState, id: PlatformId, offerId: string): Result {
+  const offer = s.exclusiveOffers[id];
+  if (offer?.id !== offerId) return fail('Cette offre n’est plus disponible.');
+  const lock = signLock(s, id);
+  if (lock) return fail(lock);
+  const n = clone(s);
+  const releaseWeek = n.week + EXCLUSIVE.delay;
+  n.exclusives.push({ id: offer.id, platform: id, studio: offer.studio, title: offer.title, price: offer.price, signedWeek: n.week, releaseWeek, endWeek: releaseWeek + EXCLUSIVE.weeks, score: null, gain: 0 });
+  n.exclusiveOffers[id] = null;
+  dropExclusiveNews(n, id);
+  post(n, `exclu:${offer.id}`, -offer.price, 'investissement', `Exclusivité · ${offer.title}`);
+  log(n, `Exclusivité signée : « ${offer.title} » (${studioDef(offer.studio).name}), sortie ${dateLabel(releaseWeek, n.startYear)}.`);
+  return done(n, `« ${offer.title} » sera ton exclusivité. Sortie : ${dateLabel(releaseWeek, n.startYear)}.`);
+}
+
+export function passExclusive(s: GameState, id: PlatformId, offerId: string): Result {
+  const offer = s.exclusiveOffers[id];
+  if (offer?.id !== offerId) return fail('Cette offre n’est plus disponible.');
+  const n = clone(s);
+  n.exclusiveOffers[id] = null;
+  dropExclusiveNews(n, id);
+  log(n, `« ${offer.title} » part chez un concurrent.`);
+  return done(n, `Tu laisses passer « ${offer.title} ».`);
+}
+
+/** Une seule actualité d'exclusivité par plateforme : la dernière remplace la précédente. */
+function exclusiveNews(n: GameState, id: PlatformId, title: string, lines: string[]): void {
+  dropExclusiveNews(n, id);
+  inbox(n, 'event', `exclu:${id}`, title, lines);
+}
+
+function dropExclusiveNews(n: GameState, id: PlatformId): void {
+  n.inbox = n.inbox.filter((i) => i.ref !== `exclu:${id}`);
+}
+
+/** Début de semaine des exclusivités : sorties, fins, offres expirées, puis nouvelles offres. */
+function advanceExclusives(n: GameState): void {
+  for (const x of n.exclusives) {
+    if (x.score === null && n.week >= x.releaseWeek) {
+      const studio = studioDef(x.studio);
+      x.score = exclusiveScore(x.id, studio.stars, seeded);
+      const fans = x.score >= EXCLUSIVE.hit ? Math.round(n.fans * EXCLUSIVE.fans) : 0;
+      n.fans += fans;
+      const note = x.score.toLocaleString('fr-FR');
+      const lines = [`Ventes de tes ${platformDef(x.platform).helps} : +${(100 * scoreBoost(x.score)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % jusqu’en ${dateLabel(x.endWeek, n.startYear)}.`];
+      if (fans) lines.push(`+${num(fans)} fans.`);
+      exclusiveNews(n, x.platform, `« ${x.title} » est noté ${note}/10`, lines);
+      log(n, `« ${x.title} », ton exclusivité, sort avec la note de ${note}/10.`);
+    } else if (x.endWeek === n.week) {
+      const text = `Elle a rapporté ${shortEur(x.gain)} pour ${shortEur(x.price)} payés.`;
+      exclusiveNews(n, x.platform, `Fin de l’exclusivité « ${x.title} »`, [text]);
+      log(n, `Fin de l’exclusivité « ${x.title} ». ${text}`);
+    }
+  }
+  for (const def of PLATFORMS) {
+    const offer = n.exclusiveOffers[def.id];
+    if (offer && n.week >= offer.week + EXCLUSIVE.offerWeeks) {
+      n.exclusiveOffers[def.id] = null;
+      dropExclusiveNews(n, def.id);
+      log(n, `« ${offer.title} » part chez un concurrent.`);
+    }
+    const { openWeek } = n.platforms[def.id];
+    if (openWeek === null || n.week <= openWeek || (n.week - openWeek) % EXCLUSIVE.every !== 0) continue;
+    if (n.exclusiveOffers[def.id] || currentExclusive(n, def.id)) continue;
+    const seed = `offre:${def.id}:${n.week}:${n.nextId}`;
+    const studio = STUDIOS[Math.floor(seeded(seed) * STUDIOS.length)];
+    const price = exclusivePrice(yearlyMargin(n, def.id), studio.stars);
+    if (price < EXCLUSIVE.minPrice) continue;
+    const used = new Set(n.exclusives.map((x) => x.title));
+    const fresh = TITLES[def.id].filter((t) => !used.has(t));
+    const titles = fresh.length ? fresh : TITLES[def.id];
+    const title = titles[Math.floor(seeded(`${seed}:titre`) * titles.length)];
+    n.exclusiveOffers[def.id] = { id: newId(n, 'x'), studio: studio.id, title, price, week: n.week };
+    exclusiveNews(n, def.id, `Offre d’exclusivité : « ${title} »`, [`${studio.name} (${studio.stars}/5) demande ${shortEur(price)} pour ta plateforme ${def.label}.`, `Réponds dans l’onglet Marché avant ${EXCLUSIVE.offerWeeks} semaines.`]);
+  }
 }
 
 /** Versements de la semaine ; sans trésorerie suffisante, le chantier passe en pause (jamais de dette). */
@@ -1810,14 +1899,22 @@ export function tick(s: GameState): Result {
     const boost = fanBoost(n.fans) * (1 + bonus(n, 'sales'));
     const demand = priceDemand(q);
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
-    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1) * seasonFactor(n.week) * (1 + warrantyDef(q.warranty).sales) * (1 + platformSales(n, q.arch));
+    const exclu = exclusiveSales(n, q.arch);
+    const platform = 1 + platformSales(n, q.arch) + exclu;
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1) * seasonFactor(n.week) * (1 + warrantyDef(q.warranty).sales) * platform;
     const base = Math.floor(q.acc + 1e-9);
     q.acc = Math.max(0, q.acc - base);
     const fan = fanBuyers(n, q, age);
     const units = base + fan;
     q.fanUnits += fan;
     const revenue = units * salePrice(q);
-    const cost = units * Math.round(q.unitCost * shortageFactor(n, q));
+    const unitCost = Math.round(q.unitCost * shortageFactor(n, q));
+    const cost = units * unitCost;
+    if (exclu > 0) {
+      // Part des ventes due au titre exclusif : pour le bilan, hors trésorerie.
+      const deal = currentExclusive(n, PLATFORMS.find((d) => d.boosts.includes(q.arch))!.id)!;
+      deal.gain += Math.round((base * exclu * (salePrice(q) - unitCost)) / platform);
+    }
     const r = anonRivals(a, year) + n.rivals.filter((x) => x.arch === q.arch).reduce((t, x) => t + rivalUnits(x, n.week), 0);
     if (units) {
       post(n, `${q.id}:w${n.week}:vente`, revenue, 'vente', `Ventes · ${q.name} (${units})`);
@@ -1848,6 +1945,7 @@ export function tick(s: GameState): Result {
   if ((n.week - 1) % CONTRACT.every === 0) refreshOffers(n);
   drawRivals(n, n.week + RIVAL.notice);
   releaseRivals(n);
+  advanceExclusives(n);
   updateEvents(n);
   announceShows(n);
   unlockArchs(n);
