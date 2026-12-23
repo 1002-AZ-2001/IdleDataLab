@@ -64,6 +64,7 @@ import { FEES, PLATFORM, PLATFORMS, type PlatformFee, type PlatformId } from '..
 import { CAREER, INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, type InvestmentDef, type MegaprojectDef, type MilestoneDef } from '../content/career';
 import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
+import { noOffers } from './exclusives';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -266,6 +267,29 @@ export interface PlatformState {
   catalogue: number;
 }
 
+/** Offre d'un studio (lot 46), valable quelques semaines. */
+export interface ExclusiveOffer {
+  id: string;
+  studio: string;
+  title: string;
+  price: number;
+  week: number;
+}
+
+/** Exclusivité signée (lot 46). `score` reste null jusqu'à la sortie ; `gain` = marge apportée, hors trésorerie. */
+export interface Exclusive {
+  id: string;
+  platform: PlatformId;
+  studio: string;
+  title: string;
+  price: number;
+  signedWeek: number;
+  releaseWeek: number;
+  endWeek: number;
+  score: number | null;
+  gain: number;
+}
+
 export interface GameState {
   version: number;
   /** Nom de l’entreprise du joueur (lot 8), modifiable à tout moment. */
@@ -315,6 +339,10 @@ export interface GameState {
   bourse: BourseState | null;
   /** Plateformes (lot 44) : ouverture, commission et catalogue ; la base de clients se calcule. */
   platforms: Record<PlatformId, PlatformState>;
+  /** Exclusivités signées, de la plus ancienne à la plus récente (lot 46). */
+  exclusives: Exclusive[];
+  /** Offre en attente sur chaque plateforme (lot 46). */
+  exclusiveOffers: Record<PlatformId, ExclusiveOffer | null>;
   /** Grands chantiers lancés (lot 36) : montant déjà versé et état. */
   megaprojects: { id: string; paid: number; status: 'building' | 'paused' | 'done' }[];
   /** Nombre d'achats par investissement (ids uniques du grand livre après un arrêt). */
@@ -549,6 +577,8 @@ export function createGame(name = 'Mon entreprise'): GameState {
     megaprojects: [],
     bourse: null,
     platforms: closedPlatforms(),
+    exclusives: [],
+    exclusiveOffers: noOffers(),
     bought: {},
     events: [],
     subsidiaries: [],
