@@ -231,7 +231,7 @@ export interface ArchDef {
   label: string;
   icon: string;
   blurb: string;
-  /** Coût de développement payé au lancement. */
+  /** Coût de développement de base, avant l'effet de l'époque (`devCostAt`). */
   devCost: number;
   /** Part du marché total que représente cette famille de produits (affichage et ventes). */
   marketShare: number;
@@ -256,6 +256,9 @@ export interface ArchDef {
   /** Nombre de jeux de composants par unité (un supercalculateur en contient beaucoup). */
   unitMult: number;
 }
+
+/** Le coût de développement monte avec l'époque (lot 47) : inchangé jusqu'en `from`, ×`max` à partir de `to`. */
+export const DEV_COST = { from: 1985, to: 2015, max: 25 };
 
 export const ARCHS: ArchDef[] = [
   {

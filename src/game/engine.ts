@@ -6,6 +6,7 @@
  * Le « hasard » (bulles, écarts entre testeurs) est tiré d'une graine fixe : recharger ne change jamais un résultat.
  */
 import {
+  DEV_COST,
   ALL_PARTS,
   ARCHS,
   AUDIENCES,
@@ -1180,6 +1181,17 @@ export function waitingDecision(s: GameState): boolean {
   return devProducts(s).some((p) => p.status === 'needHardware' || p.status === 'needStyle' || p.status === 'review');
 }
 
+/** Coût de développement une année donnée, à deux chiffres significatifs (lot 47). */
+export function devCostAt(arch: ArchDef, year: number): number {
+  const t = Math.min(1, Math.max(0, (year - DEV_COST.from) / (DEV_COST.to - DEV_COST.from)));
+  return Number(((arch.devCost * DEV_COST.max ** t) / 100).toPrecision(2)) * 100;
+}
+
+/** Coût pour lancer un produit cette année. */
+export function launchCost(s: GameState, id: ArchId): number {
+  return devCostAt(archDef(id), calYear(s));
+}
+
 export function archLock(s: GameState, a: ArchDef): string | null {
   if (s.archs.includes(a.id)) return null;
   if (calYear(s) < a.year) return `Apparaît en ${a.year}.`;
@@ -1412,7 +1424,8 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     lineName = ex.line;
   }
   const lineHype = lineEffect(lineReputation(s, lineName)).hype;
-  if (s.cash < a.devCost) return fail(`Il manque ${eur(a.devCost - s.cash)}.`);
+  const devCost = launchCost(s, a.id);
+  if (s.cash < devCost) return fail(`Il manque ${eur(devCost - s.cash)}.`);
   const n = clone(s);
   const id = newId(n, 'p');
   n.products.push({
@@ -1449,7 +1462,7 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     flaw: 'none',
     flawWeek: null,
   });
-  post(n, `${id}:dev`, -a.devCost, 'dev', `Développement · ${name}`);
+  post(n, `${id}:dev`, -devCost, 'dev', `Développement · ${name}`);
   log(n, `Tu lances « ${name} » (${a.label}, ${audienceDef(audience).label.toLowerCase()}).`);
   return done(n);
 }
@@ -3020,6 +3033,6 @@ export function nextAction(s: GameState): NextAction {
 export function bankrupt(s: GameState): boolean {
   if (devProduct(s) || activeContracts(s).length || s.products.some((p) => p.status === 'market')) return false;
   if (contractOffers(s).some((c) => !contractLock(s, c))) return false;
-  const cheapest = Math.min(...ARCHS.filter((a) => s.archs.includes(a.id)).map((a) => a.devCost));
+  const cheapest = Math.min(...ARCHS.filter((a) => s.archs.includes(a.id)).map((a) => launchCost(s, a.id)));
   return s.cash < cheapest;
 }
