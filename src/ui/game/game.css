@@ -480,6 +480,8 @@
   border-bottom-color: var(--accent);
 }
 .g-tabpanel {
+  /* Repère des textes masqués (.sr-only) : sinon ils agrandissent la fenêtre et la font défiler. */
+  position: relative;
   padding: 1rem;
   overflow: auto;
   flex: 1;
@@ -3133,4 +3135,46 @@
 }
 .g-sales-history[open] summary::before {
   content: '▾';
+}
+
+/* ------------------------------------------------------------------ Exclusivités (lot 46) */
+.g-exclu {
+  display: grid;
+  gap: 0.5rem;
+}
+.g-offer {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.g-offer h5,
+.g-offer p {
+  margin: 0;
+}
+.g-offer h5 {
+  font-size: 1rem;
+}
+.g-offer .g-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.g-stars {
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+.g-tag-offer {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--panel);
+}
+.g-exclu .g-row {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+.g-exclu .g-row > strong {
+  flex: none;
 }

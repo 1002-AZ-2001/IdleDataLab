@@ -1,14 +1,14 @@
 /**
  * Mise à jour en un clic de l'application de bureau (commandes Rust de src-tauri/src/update.rs).
  *
- * Le paquet (AppImage, .deb, Arch, installeur Windows ou archive macOS) est téléchargé depuis la
+ * Le paquet (AppImage, .deb, Arch ou installeur Windows) est téléchargé depuis la
  * release GitHub, sa signature vérifiée, puis installé. Le joueur redémarre ensuite le jeu, après la
  * sauvegarde de la partie. Sous Windows, l'installation elle-même a lieu à ce redémarrage.
  */
 
-export type InstallKind = 'appimage' | 'deb' | 'arch' | 'windows' | 'macos';
+export type InstallKind = 'appimage' | 'deb' | 'arch' | 'windows';
 
-const KINDS: readonly InstallKind[] = ['appimage', 'deb', 'arch', 'windows', 'macos'];
+const KINDS: readonly InstallKind[] = ['appimage', 'deb', 'arch', 'windows'];
 
 export interface DesktopSupport {
   kind: InstallKind | null;

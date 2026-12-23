@@ -368,7 +368,6 @@ const KIND_LABEL: Record<string, string> = {
   deb: 'application Linux, paquet Debian',
   arch: 'application Linux, paquet Arch',
   windows: 'application Windows',
-  macos: 'application macOS',
   none: 'application de bureau',
 };
 

@@ -5,9 +5,10 @@ describe('Configuration de l’application de bureau', () => {
   const conf = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
   const icons: string[] = conf.bundle.icon;
 
-  it('fournit les icônes exigées par Windows (.ico) et macOS (.icns)', () => {
+  it('fournit l’icône exigée par Windows (.ico), et rien pour macOS', () => {
     expect(icons.some((i) => i.endsWith('.ico'))).toBe(true);
-    expect(icons.some((i) => i.endsWith('.icns'))).toBe(true);
+    expect(icons.some((i) => i.endsWith('.icns'))).toBe(false);
+    expect(conf.bundle.macOS).toBeUndefined();
   });
 
   it('chaque icône déclarée existe', () => {

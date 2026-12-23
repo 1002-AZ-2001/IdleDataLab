@@ -1,13 +1,9 @@
 import { WEEKS_PER_YEAR } from '../../content/hardware';
 import { FEES, PLATFORM, PLATFORMS, type PlatformDef, type PlatformFee } from '../../content/platforms';
-import { platformFeeLock, setPlatformFee, shortEur, shortNum, type GameState, type Result } from '../../game/engine';
+import { platformFeeLock, setPlatformFee, shortNum, type GameState, type Result } from '../../game/engine';
+import { ExclusivePanel, roughEur } from './Exclusives';
 import { Fold } from './Fold';
 import { catalogueTarget, platformBase, weeklyCommission } from '../../game/platforms';
-
-/** Estimation : deux chiffres significatifs suffisent (« 38 M€ »). */
-function roughEur(cents: number): string {
-  return shortEur(Number((cents / 100).toPrecision(2)) * 100);
-}
 
 type Run = (cmd: (w: GameState) => Result) => void;
 
@@ -53,7 +49,9 @@ function PlatformCard({ def, alone, world, readOnly, onRun }: { def: PlatformDef
       open={alone}
       title={
         <span className="g-pf">
-          <h4>{def.label}</h4>{' '}
+          <span className="g-pf-name">
+            <h4>{def.label}</h4> {world.exclusiveOffers[def.id] && <span className="g-tag g-tag-offer">Offre</span>}
+          </span>{' '}
           <span className="g-pf-facts">
             <span>{p.fee} %</span>{' '}
             <span>
@@ -65,6 +63,8 @@ function PlatformCard({ def, alone, world, readOnly, onRun }: { def: PlatformDef
       }
     >
       <div className="g-platform-body">
+        {/* En tête : une offre est limitée dans le temps, la commission ne l'est pas. */}
+        <ExclusivePanel world={world} platform={def.id} readOnly={readOnly} onRun={onRun} />
         <div className="g-row">
           <span>Clients sur 3 ans</span>
           <strong>{shortNum(base)}</strong>

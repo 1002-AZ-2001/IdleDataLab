@@ -1,3 +1,16 @@
+## Fin de macOS (0.54, publié avec le lot 46)
+
+- Choix de l'utilisateur : Windows, Linux et Web seulement. Retiré de la CI, de la release, de `latest.json` et de la mise à jour en un clic (`src-tauri/src/update.rs`, `src/update/`).
+- Contexte : le 22 décembre 2026, GitHub a annulé 14 tentatives de jobs macOS faute de machines, ce qui bloquait les releases.
+- Une release compte maintenant 11 fichiers et `latest.json` 4 plateformes.
+
+## Lot 46 — Exclusivités de studios (0.54)
+
+- Choix de l'utilisateur : un pari équilibré, dont le gain passe par les ventes. Contenu et valeurs dans `src/content/exclusives.ts`, calculs purs dans `src/game/exclusives.ts`, `signExclusive`, `passExclusive` et `advanceExclusives` dans le moteur, écran `src/ui/game/Exclusives.tsx`. Sauvegarde v21.
+- Le prix exclut les achats des fans, que l'exclusivité n'augmente pas. Le compteur `gain` sert au bilan et n'entre pas dans la trésorerie.
+- Robot, 20 parties (10 départs × 2 stratégies), 268 titres : 0,96 fois la mise au total, 1,43 pour un titre noté 8 ou plus, 0,39 sous 5. Trésorerie 2020 : +5 % et +10 %.
+- **À traiter : la fin de partie est trop riche.** Avec 10 départs, la stratégie des gros produits donne 47,9 Md€ en 2020 sans ce lot, pour une cible de 40 au plus. Les 37,8 Md€ du lot 44 venaient de 5 départs seulement.
+
 ## Lot 45 — Onglets plus courts (0.53)
 
 - Choix de l'utilisateur : raccourcir sur place, sans sous-onglets. `src/ui/game/Fold.tsx` : `Fold` (pli natif, état laissé au joueur) et `ShortList` (5 lignes puis tout). Moteur et sauvegarde inchangés.
@@ -364,7 +377,7 @@ La trésorerie 2020 dépasse la cible de +50 % : avec un loyer plus haut, les fi
 
 La trésorerie monte plus que la cible de ±25 % : de meilleures notes font vendre plus, même sans la recherche fondamentale (+31 % et +40 %).
 
-## Lot 13 — Windows et macOS (fait, 0.22)
+## Lot 13 — Windows et macOS (fait, 0.22 ; macOS retiré en 0.54)
 
 - Installeur Windows (NSIS, pour l'utilisateur courant) et `.dmg` macOS universel, construits par la release sur des machines GitHub Windows et macOS, et à chaque PR par la CI.
 - Pas de signature payante : Windows non signé, macOS signé ad hoc. Les notes de release expliquent le premier lancement.

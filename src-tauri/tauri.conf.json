@@ -35,10 +35,6 @@
         "installMode": "currentUser"
       }
     },
-    "macOS": {
-      "signingIdentity": "-",
-      "minimumSystemVersion": "10.15"
-    },
     "shortDescription": "Jeu de gestion : concevoir et vendre du hardware",
     "longDescription": "IdleDataLab : pars d'un garage, conçois des PC, serveurs et systèmes d'exploitation, choisis composants et esthétique, sors-les et suis leurs ventes. Le temps s'arrête quand le jeu est fermé.",
     "icon": [
@@ -46,7 +42,6 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.png",
-      "icons/icon.icns",
       "icons/icon.ico"
     ]
   },

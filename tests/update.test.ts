@@ -129,13 +129,11 @@ describe('Mise à jour en un clic (application de bureau)', () => {
   it('Windows : prête au redémarrage, sans mot de passe', () => {
     expect(describeInstall({ step: 'done', version: '0.22.0' }, 'windows')).toBe("Version 0.22.0 prête. Redémarre le jeu pour l'installer.");
     expect(describeInstall({ step: 'installing' }, 'windows')).toBe('Installation…');
-    expect(describeInstall({ step: 'installing' }, 'macos')).toBe('Installation…');
-    expect(describeInstall({ step: 'done', version: '0.22.0' }, 'macos')).toMatch(/installée/);
+    expect(describeInstall({ step: 'done', version: '0.22.0' }, 'deb')).toMatch(/installée/);
   });
 
-  it('fichier proposé pour Windows et macOS', () => {
+  it('fichier proposé pour Windows', () => {
     expect(installHints('0.22.0', 'desktop', 'windows')).toEqual(['IdleDataLab_0.22.0_x64-setup.exe']);
-    expect(installHints('0.22.0', 'desktop', 'macos')).toEqual(['IdleDataLab_0.22.0_universal.dmg']);
   });
 
   it('la commande proposée correspond au type d’installation', () => {
@@ -146,15 +144,13 @@ describe('Mise à jour en un clic (application de bureau)', () => {
 });
 
 describe('Manifeste latest.json de la release', () => {
-  it('donne une adresse et une signature pour Linux, Windows et macOS', async () => {
+  it('donne une adresse et une signature pour Linux et Windows, sans macOS', async () => {
     // @ts-expect-error script Node sans déclaration de types
     const { buildManifest, packageFiles } = await import('../scripts/update-manifest.mjs');
     const files = packageFiles('0.22.0') as Record<string, string>;
     const signatures = Object.fromEntries(Object.keys(files).map((k) => [k, `sig-${files[k]}`]));
     const m = buildManifest({ version: '0.22.0', notes: 'n', pubDate: '2026-12-08T00:00:00.000Z', repository: 'o/r', signatures });
     expect(Object.keys(m.platforms).sort()).toEqual([
-      'darwin-aarch64',
-      'darwin-x86_64',
       'linux-x86_64-appimage',
       'linux-x86_64-arch',
       'linux-x86_64-deb',
@@ -163,8 +159,6 @@ describe('Manifeste latest.json de la release', () => {
     expect(m.platforms['linux-x86_64-deb'].url).toBe('https://github.com/o/r/releases/download/v0.22.0/IdleDataLab_0.22.0_amd64.deb');
     expect(m.platforms['linux-x86_64-arch'].signature).toBe('sig-idledatalab-0.22.0-1-x86_64.pkg.tar.zst');
     expect(m.platforms['windows-x86_64'].url).toBe('https://github.com/o/r/releases/download/v0.22.0/IdleDataLab_0.22.0_x64-setup.exe');
-    expect(m.platforms['darwin-aarch64'].url).toBe('https://github.com/o/r/releases/download/v0.22.0/IdleDataLab_0.22.0_universal.app.tar.gz');
-    expect(m.platforms['darwin-x86_64']).toEqual(m.platforms['darwin-aarch64']);
     const { 'windows-x86_64': _windows, ...sansWindows } = signatures;
     expect(() => buildManifest({ version: '0.22.0', notes: '', pubDate: '', repository: 'o/r', signatures: sansWindows })).toThrow(
       /Signature manquante pour windows-x86_64/,
