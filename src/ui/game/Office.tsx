@@ -106,6 +106,7 @@ import { ROUTES } from '../../content/business';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { UpdateSettings, type Updates } from '../updates';
 import { CompanyNameDialog, Modal } from './Dialogs';
+import { Fold, ShortList } from './Fold';
 import { Platforms } from './Platforms';
 import { SalesReview } from './SalesReview';
 import type { GameSession } from './useGameSession';
@@ -252,7 +253,8 @@ export function Office({
         <span>{session.notice.text}</span>
         <button type="button" className="g-icon" aria-label="Fermer le message" onClick={session.dismissNotice}>✕</button>
       </div>}
-      <div className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
+      {/* Clé par onglet : chaque page s'ouvre en haut, sans garder le défilement de la précédente. */}
+      <div key={tab ?? 'ferme'} className="g-tabpanel" id="g-tabpanel" role="tabpanel" aria-labelledby={`gtab-${tab}`}>
         {tab === 'stats' && <Stats session={session} onNew={onNew} onSuccessor={onSuccessor} readOnly={readOnly} />}
         {tab === 'entreprise' && <Company session={session} readOnly={readOnly} />}
         {tab === 'contrats' && <Contracts session={session} readOnly={readOnly} />}
@@ -303,7 +305,30 @@ function Income({ world }: { world: GameState }) {
 
 const ARCHIVE_PAGE = 10;
 
-function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
+/** Titre d'une fiche produit repliée : ce qui permet de choisir laquelle ouvrir, alertes comprises. */
+function ProductTitle({ world, product: p, net }: { world: GameState; product: Product; net: number }) {
+  const last = p.history.at(-1);
+  const alert = p.flaw === 'scandal' ? 'Scandale' : p.flaw === 'recalled' ? 'Rappelé' : p.status === 'market' && cannibalizedBy(world, p) ? 'Remplacé' : null;
+  return (
+    <span className="g-pf">
+      <span className="g-pf-name">
+        <h3>
+          <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
+        </h3>{' '}
+        {alert && <span className={`g-tag${p.flaw === 'recalled' ? '' : ' g-tag-warn'}`}>{alert}</span>}
+      </span>{' '}
+      <span className="g-pf-facts">
+        <span>{score1(p.score ?? 0)}/10</span> <span>{p.status === 'retired' ? 'terminé' : last ? `${num(last.units)}/sem` : 'en vente'}</span>{' '}
+        <strong className={net >= 0 ? 'pos' : 'neg'}>
+          {net >= 0 ? '+' : ''}
+          {shortEur(net)}
+        </strong>
+      </span>
+    </span>
+  );
+}
+
+export function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession; onNew(): void; onSuccessor(pid: string): void; readOnly: boolean }) {
   const world = session.world;
   const [retiring, setRetiring] = useState<Product | null>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -330,6 +355,8 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
   const visible = [...matches.filter(p => p.status === 'market'), ...retired.slice(current * ARCHIVE_PAGE, (current + 1) * ARCHIVE_PAGE)];
   const sold = world.products.reduce((a, p) => a + productTotals(p).units, 0);
   const best = pub.reduce((a, p) => Math.max(a, p.score ?? 0), 0);
+  // Ouvert au départ : le produit en vente le plus récent, ou le seul produit.
+  const first = pub.length === 1 ? pub[0].id : matches.find((p) => p.status === 'market')?.id;
   return (
     <div className="g-stats">
       <dl className="g-kpis">
@@ -378,8 +405,15 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
       </section>
       <Income world={world} />
       {world.subsidiaries.length > 0 && (
-        <section className="g-chart">
-          <h3>Filiales</h3>
+        <Fold
+          className="g-chart"
+          title={
+            <>
+              <h3>Filiales</h3>
+              <span className="g-sub">{world.subsidiaries.length} · {shortEur(world.subsidiaries.reduce((t, x) => t + weeklyAverage(world, x.company), 0))}/sem</span>
+            </>
+          }
+        >
           <ul className="g-list">
             {world.subsidiaries.map((x) => {
               const co = COMPANIES.find((c) => c.id === x.company)!;
@@ -395,7 +429,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
               );
             })}
           </ul>
-        </section>
+        </Fold>
       )}
       {pub.length > ARCHIVE_PAGE && (
         <div className="g-catalog-tools">
@@ -423,11 +457,9 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
           const { dev, recall } = t;
           const previous = p.prev ? world.products.find(x => x.id === p.prev) : undefined;
           return (
-            <section key={p.id} className="g-chart">
-              <h3>
-                <Icon name={archDef(p.arch).icon as IconName} size={16} /> {p.name}
-                <span className="g-sub g-h3-sub">
-                  {yearAt(world, p.releaseWeek!)} · {audienceDef(p.audience).label} · {p.score}/10 · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()}{' '}
+            <Fold key={p.id} className="g-chart g-product-fold" open={p.id === first} title={<ProductTitle world={world} product={p} net={t.net} />}>
+              <p className="g-sub">
+                  {yearAt(world, p.releaseWeek!)} · {audienceDef(p.audience).label} · {PRICES.find((x) => x.id === p.price)?.label.toLowerCase()}{' '}
                   {p.discount ? (
                     <>
                       <s>{eur(p.unitPrice)}</s> {eur(salePrice(p))} (−{p.discount} %)
@@ -435,10 +467,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   ) : (
                     eur(p.unitPrice)
                   )}
-                  {p.status === 'retired' ? ' · terminé' : ''}
-                </span>
-              </h3>
-              {p.flaw === 'recalled' && <p className="g-tag">Rappelé</p>}
+              </p>
               {p.flaw === 'scandal' && <p className="g-tag g-tag-warn">Scandale : ventes −{Math.round((1 - FLAW.scandalSales) * 100)} %</p>}
               {p.status === 'market' && cannibalizedBy(world, p) && <p className="g-tag g-tag-warn">Remplacé par « {cannibalizedBy(world, p)!.name} » : ventes −{Math.round((1 - CANNIBAL) * 100)} %</p>}
               <div className="g-product-actions">
@@ -498,7 +527,7 @@ function Stats({ session, onNew, onSuccessor, readOnly }: { session: GameSession
                   <dd>+{num(p.fansGained)}</dd>
                 </div>
               </dl>
-            </section>
+            </Fold>
           );
         })
       )}
@@ -886,7 +915,14 @@ function upFamily(itemId: string): string {
   return 'up';
 }
 
-function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+/** « 15 autres : 12 acquises, 3 à venir », sans jamais écrire de zéro. */
+function othersLabel(done: number, locked: number): string {
+  const total = done + locked;
+  const parts = [done ? `${done} acquise${done > 1 ? 's' : ''}` : '', locked ? `${locked} à venir` : ''].filter(Boolean);
+  return `${total} autre${total > 1 ? 's' : ''} : ${parts.join(', ')}`;
+}
+
+export function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const items = researchItems(s);
   const per = researchPerWeek(s);
@@ -934,12 +970,12 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
           </dd>
         </div>
       </dl>
-      <p className="g-sub">Chaque semaine de développement rapporte des points (bulles R violettes), surtout en conception. Les chercheurs en produisent chaque semaine, même sans produit en cours. Chaque composant demande le précédent de sa famille.</p>
+      <p className="g-sub">Le développement et tes chercheurs rapportent des points chaque semaine.</p>
 
       <div className="g-chips" role="group" aria-label="Filtrer la recherche">
         {chip('todo', 'À rechercher', undefined, todo.reduce((a, f) => a + ready(f), 0))}
         {chip('all', 'Tout')}
-        {fams.map((f) => chip(f.id, f.label, f.icon, ready(f)))}
+        {fams.filter((f) => ready(f) > 0 || filter === f.id).map((f) => chip(f.id, f.label, f.icon, ready(f)))}
       </div>
 
       {shown.length === 0 ? (
@@ -947,33 +983,67 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
       ) : (
         shown.map((f) => {
           const doneN = f.items.filter((x) => x.state === 'done').length;
+          const rows = (list: ResearchItem[]) => (
+            <ul className="g-list g-tree-list">
+              {list.map((it) => (
+                <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />
+              ))}
+            </ul>
+          );
+          const others = f.items.filter((x) => x.state !== 'ready');
           return (
-            <details key={f.id} className="g-chart g-tree" open={filter !== 'all' || ready(f) > 0} style={famStyle(f.id)}>
-              <summary>
-                <span className="g-fam is-sm">
-                  <Icon name={f.icon} size={15} />
-                </span>
-                <span className="g-tree-title">{f.label}</span>
-                <span className="g-sub">
-                  {doneN}/{f.items.length}
-                  {ready(f) ? ` · ${ready(f)} à rechercher` : ''}
-                </span>
-              </summary>
-              <ul className="g-list g-tree-list">
-                {f.items.map((it) => (
-                  <ResearchRow key={it.id} it={it} rp={s.rp} readOnly={readOnly} onDo={() => doIt(it.id)} />
-                ))}
-              </ul>
-            </details>
+            <Fold
+              key={`${filter}:${f.id}`}
+              className="g-chart g-tree"
+              open={filter !== 'all' || ready(f) > 0}
+              style={famStyle(f.id)}
+              title={
+                <>
+                  <span className="g-fam is-sm">
+                    <Icon name={f.icon} size={15} />
+                  </span>
+                  <span className="g-tree-title">{f.label}</span>
+                  <span className="g-sub">
+                    {doneN}/{f.items.length}
+                    {ready(f) ? ` · ${ready(f)} à rechercher` : ''}
+                  </span>
+                </>
+              }
+            >
+              {ready(f) > 0 ? (
+                <>
+                  {rows(f.items.filter((x) => x.state === 'ready'))}
+                  {others.length > 0 && (
+                    <Fold className="g-others" title={othersLabel(doneN, others.length - doneN)}>
+                      {rows(others)}
+                    </Fold>
+                  )}
+                </>
+              ) : (
+                rows(f.items)
+              )}
+            </Fold>
           );
         })
       )}
 
-      <section className="g-chart">
-        <h3>Formation</h3>
-        {s.staff.length === 0 ? (
+      {s.staff.length === 0 ? (
+        <section className="g-chart">
+          <h3>Formation</h3>
           <p className="g-sub">Recrute une équipe (onglet Entreprise) pour la former : +{STAFF.train.gain} sur une compétence, salaire ajusté.</p>
-        ) : (
+        </section>
+      ) : (
+        <Fold
+          className="g-chart"
+          title={
+            <>
+              <strong>Formation</strong>
+              <span className="g-sub">
+                {s.staff.length} employé{s.staff.length > 1 ? 's' : ''}
+              </span>
+            </>
+          }
+        >
           <ul className="g-list">
             {s.staff.map((e) => {
               const cost = trainCost(e);
@@ -995,8 +1065,8 @@ function Research({ session, readOnly }: { session: GameSession; readOnly: boole
               );
             })}
           </ul>
-        )}
-      </section>
+        </Fold>
+      )}
     </div>
   );
 }
@@ -1355,12 +1425,15 @@ export function MarketShares({ shares }: { shares: { id: string; label: string; 
   );
 }
 
-function Market({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+export function Market({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const shares = companyShares(s).slice(0, 8);
   const soon = announcedRivals(s);
   const recent = releasedRivals(s).slice(0, 10);
-  const lines = linesFor(s).filter((l) => l.count > 1 || l.reputation !== null);
+  // Les mieux notées d'abord ; sans réputation, en dernier.
+  const lines = linesFor(s)
+    .filter((l) => l.count > 1 || l.reputation !== null)
+    .sort((a, b) => (b.reputation ?? -1) - (a.reputation ?? -1));
   const events = activeEvents(s);
   return (
     <div className="g-stack">
@@ -1451,8 +1524,10 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
         {recent.length === 0 ? (
           <p className="g-sub">Aucune sortie concurrente pour l’instant.</p>
         ) : (
-          <ul className="g-list">
-            {recent.map((r) => (
+          <ShortList
+            items={recent}
+            more="sorties"
+            render={(r) => (
               <li key={r.id} className="g-row g-mrow">
                 <span className="g-res-text">
                   <strong>{r.name}</strong>
@@ -1462,18 +1537,22 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
                 </span>
                 <strong className={r.score >= 8 ? 'neg' : ''}>{score1(r.score)}/10</strong>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
 
       <section className="g-chart">
-        <h3>Tes gammes</h3>
+        <h3>
+          Tes gammes {lines.length > 5 && <span className="g-sub">· les mieux notées d’abord</span>}
+        </h3>
         {lines.length === 0 ? (
           <p className="g-sub">Pas encore de gamme. À la création d’un produit, choisis une gamme existante pour lui faire profiter de la réputation des précédents.</p>
         ) : (
-          <ul className="g-list">
-            {lines.map((l) => (
+          <ShortList
+            items={lines}
+            more="gammes"
+            render={(l) => (
               <li key={l.line} className="g-row g-mrow">
                 <span className="g-res-text">
                   <strong>{l.line}</strong>
@@ -1483,8 +1562,8 @@ function Market({ session, readOnly }: { session: GameSession; readOnly: boolean
                 </span>
                 <strong>{l.reputation === null ? '—' : `${score1(l.reputation)}/10`}</strong>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
     </div>

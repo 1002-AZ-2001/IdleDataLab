@@ -2049,26 +2049,6 @@
 .g-tree {
   border-left: 3px solid var(--fam, var(--accent));
 }
-.g-tree > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  list-style: none;
-  min-height: 2.25rem;
-}
-.g-tree > summary::-webkit-details-marker {
-  display: none;
-}
-.g-tree > summary::after {
-  content: '▸';
-  margin-left: auto;
-  color: var(--muted);
-  transition: transform 120ms ease-out;
-}
-.g-tree[open] > summary::after {
-  transform: rotate(90deg);
-}
 .g-tree-title {
   font-weight: 600;
 }
@@ -2119,11 +2099,6 @@
 }
 .g-node.is-ready .g-node-dot {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--fam, var(--accent)) 25%, transparent);
-}
-@media (prefers-reduced-motion: reduce) {
-  .g-tree > summary::after {
-    transition: none;
-  }
 }
 
 /* Lot 8 : nom de l'entreprise. */
@@ -2747,7 +2722,7 @@
 .g-catalog-tools input { flex: 1 1 14rem; min-width: 0; }
 .g-archive-nav .btn { font-size: 1.15rem; min-width: 2.6rem; }
 .g-sales-history { margin-top: .6rem; }
-.g-sales-history summary { cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 600; }
+.g-sales-history summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 600; }
 .g-bureau > .notice { margin: .35rem 1rem; font-size: .85rem; background: #fff3d6; border-color: #e3c27f; }
 .g-bureau .g-mini dd, .g-bureau .g-kpis dd { overflow-wrap: anywhere; }
 .g-news-count {
@@ -2999,11 +2974,12 @@
 
 /* ------------------------------------------------------------------ Plateformes (lot 44) */
 .g-platform {
+  border-top: 1px solid var(--line);
+}
+.g-platform-body {
   display: grid;
   gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
+  padding: 0.25rem 0 0.75rem;
 }
 .g-platform h4,
 .g-platform p {
@@ -3073,4 +3049,88 @@
   color: var(--bg);
   background: var(--text);
   border: 1px solid var(--text);
+}
+
+/* ------------------------------------------------------------------ Plis et listes courtes (lot 45) */
+.g-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.g-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.g-fold > summary::after {
+  content: '▸';
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+.g-fold[open] > summary::after {
+  content: '▾';
+}
+.g-more {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+}
+.g-others > summary {
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+.g-fold > summary h3 {
+  margin: 0;
+}
+.g-pf {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  min-width: 0;
+}
+.g-pf-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.g-pf-name .g-tag {
+  margin: 0;
+}
+.g-pf-facts {
+  display: flex;
+  gap: 0.9rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.g-fold.g-chart {
+  padding-block: 0;
+}
+.g-fold.g-chart[open] {
+  padding-bottom: 0.75rem;
+}
+.g-product-fold + .g-product-fold {
+  margin-top: -0.5rem;
+}
+.g-pf {
+  padding-block: 0.4rem;
+}
+@media (min-width: 761px) {
+  .g-product-fold .g-pf-facts > * {
+    min-width: 5.5rem;
+    text-align: right;
+  }
+}
+.g-sales-history summary::before {
+  content: '▸';
+  margin-right: 0.4rem;
+}
+.g-sales-history[open] summary::before {
+  content: '▾';
 }

@@ -1,6 +1,7 @@
 import { WEEKS_PER_YEAR } from '../../content/hardware';
 import { FEES, PLATFORM, PLATFORMS, type PlatformDef, type PlatformFee } from '../../content/platforms';
 import { platformFeeLock, setPlatformFee, shortEur, shortNum, type GameState, type Result } from '../../game/engine';
+import { Fold } from './Fold';
 import { catalogueTarget, platformBase, weeklyCommission } from '../../game/platforms';
 
 /** Estimation : deux chiffres significatifs suffisent (« 38 M€ »). */
@@ -21,7 +22,7 @@ export function Platforms({ world, readOnly, onRun }: { world: GameState; readOn
         D’autres studios vendent leurs jeux et applications à tes clients, et tu touches une commission. Basse, elle attire les studios : le catalogue grandit et tes appareils se vendent mieux. Haute, elle rapporte vite, mais le catalogue recule.
       </p>
       {open.map((d) => (
-        <PlatformCard key={d.id} def={d} world={world} readOnly={readOnly} onRun={onRun} />
+        <PlatformCard key={d.id} def={d} alone={open.length === 1} world={world} readOnly={readOnly} onRun={onRun} />
       ))}
       {closed.length > 0 && (
         <ul className="g-lines">
@@ -36,7 +37,7 @@ export function Platforms({ world, readOnly, onRun }: { world: GameState; readOn
   );
 }
 
-function PlatformCard({ def, world, readOnly, onRun }: { def: PlatformDef; world: GameState; readOnly: boolean; onRun: Run }) {
+function PlatformCard({ def, alone, world, readOnly, onRun }: { def: PlatformDef; alone: boolean; world: GameState; readOnly: boolean; onRun: Run }) {
   const p = world.platforms[def.id];
   const base = platformBase(world, def.id);
   const target = catalogueTarget(def, base, p.fee);
@@ -47,41 +48,58 @@ function PlatformCard({ def, world, readOnly, onRun }: { def: PlatformDef; world
   const yearly = (catalogue: number, fee: PlatformFee) => roughEur(weeklyCommission(base, catalogue, fee) * WEEKS_PER_YEAR);
   const sales = (PLATFORM.sales * p.catalogue).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
   return (
-    <section className="g-platform" aria-label={`Plateforme ${def.label}`}>
-      <div className="g-row">
-        <h4>{def.label}</h4>
-        <span className="g-sub">Clients sur 3 ans : {shortNum(base)}</span>
-      </div>
-      <div className="g-row">
-        <span>Catalogue</span>
-        <span>
-          <strong>{now}/100</strong> <span className="g-sub">· {trend}</span>
+    <Fold
+      className="g-platform"
+      open={alone}
+      title={
+        <span className="g-pf">
+          <h4>{def.label}</h4>{' '}
+          <span className="g-pf-facts">
+            <span>{p.fee} %</span>{' '}
+            <span>
+              catalogue {now} {now === goal ? '→' : goal > now ? '↗' : '↘'}
+            </span>{' '}
+            <strong>{yearly(p.catalogue, p.fee)}/an</strong>
+          </span>
         </span>
-      </div>
-      <span className="g-share-bar g-goal-bar" role="progressbar" aria-label={`Catalogue ${def.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={now}>
-        <span style={{ width: `${p.catalogue}%` }} />
-      </span>
-      <dl className="g-platform-facts">
-        <div>
-          <dt>Ventes de tes {def.helps}</dt>
-          <dd className="pos">+{sales} %</dd>
+      }
+    >
+      <div className="g-platform-body">
+        <div className="g-row">
+          <span>Clients sur 3 ans</span>
+          <strong>{shortNum(base)}</strong>
         </div>
-        <div>
-          <dt>Commissions au rythme actuel</dt>
-          <dd>{yearly(p.catalogue, p.fee)}/an</dd>
+        <div className="g-row">
+          <span>Catalogue</span>
+          <span>
+            <strong>{now}/100</strong> <span className="g-sub">· {trend}</span>
+          </span>
         </div>
-      </dl>
-      <div className="g-platform-fees" role="group" aria-label={`Commission de la plateforme ${def.label}`}>
-        {FEES.map((fee) => {
-          const t = catalogueTarget(def, base, fee);
-          return (
-            <button key={fee} type="button" className="g-platform-fee" aria-pressed={p.fee === fee} disabled={readOnly || lock !== null} onClick={() => p.fee !== fee && onRun((w) => setPlatformFee(w, def.id, fee))}>
-              <strong>{fee} %</strong> <span>catalogue {Math.round(t)}</span> <span>{yearly(p.catalogue, fee)} d’abord</span> <span>{yearly(t, fee)} ensuite</span>
-            </button>
-          );
-        })}
+        <span className="g-share-bar g-goal-bar" role="progressbar" aria-label={`Catalogue ${def.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={now}>
+          <span style={{ width: `${p.catalogue}%` }} />
+        </span>
+        <dl className="g-platform-facts">
+          <div>
+            <dt>Ventes de tes {def.helps}</dt>
+            <dd className="pos">+{sales} %</dd>
+          </div>
+          <div>
+            <dt>Commissions au rythme actuel</dt>
+            <dd>{yearly(p.catalogue, p.fee)}/an</dd>
+          </div>
+        </dl>
+        <div className="g-platform-fees" role="group" aria-label={`Commission de la plateforme ${def.label}`}>
+          {FEES.map((fee) => {
+            const t = catalogueTarget(def, base, fee);
+            return (
+              <button key={fee} type="button" className="g-platform-fee" aria-pressed={p.fee === fee} disabled={readOnly || lock !== null} onClick={() => p.fee !== fee && onRun((w) => setPlatformFee(w, def.id, fee))}>
+                <strong>{fee} %</strong> <span>catalogue {Math.round(t)}</span> <span>{yearly(p.catalogue, fee)} d’abord</span> <span>{yearly(t, fee)} ensuite</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="g-sub">{lock ?? 'Commissions par an, avec tes clients actuels : d’abord avec le catalogue du moment, ensuite avec le catalogue visé. Un an d’attente entre deux changements.'}</p>
       </div>
-      <p className="g-sub">{lock ?? 'Commissions par an, avec tes clients actuels : d’abord avec le catalogue du moment, ensuite avec le catalogue visé. Un an d’attente entre deux changements.'}</p>
-    </section>
+    </Fold>
   );
 }
