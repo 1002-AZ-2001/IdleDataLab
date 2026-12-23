@@ -78,18 +78,31 @@ Si un critère échoue, seul le facteur 25 peut être ajusté, entre 20 et 35. A
 **Files:** `src/content/hardware.ts`, `src/game/engine.ts`, `tests/dev-cost.test.ts`
 
 - Produces: `DEV_COST = { from: 1985, to: 2015, max: 25 }` dans `hardware.ts` ; `devCostAt(arch: ArchDef, year: number): number` et `launchCost(s: GameState, id: ArchId): number` dans `engine.ts`.
-- [ ] Tests d'abord : facteur 1 en 1970 et 1985, 5 en 2000, 25 en 2015 et en 2060 ; arrondi à deux chiffres ; jamais décroissant ; `startProduct` paie le coût de l'année, refuse avec le montant manquant, écrit une seule écriture `:dev` ; `bankrupt` suit le coût de l'année ; un produit lancé avant garde son coût.
-- [ ] Implémenter, `npx vitest run`, commit `feat(développement): le coût suit l'époque`.
+- [x] Tests d'abord : facteur 1 en 1970 et 1985, 5 en 2000, 25 en 2015 et en 2060 ; arrondi à deux chiffres ; jamais décroissant ; `startProduct` paie le coût de l'année, refuse avec le montant manquant, écrit une seule écriture `:dev` ; `bankrupt` suit le coût de l'année ; un produit lancé avant garde son coût.
+- [x] Implémenter, `npx vitest run`, commit `feat(développement): le coût suit l'époque`.
 
 ### Task 2: Interface
 
 **Files:** `src/ui/game/Dialogs.tsx`, `tests/product-dialog.test.ts`
 
-- [ ] Tests d'abord : en 2015, la liste et le résumé affichent 7,5 M€ pour un micro-ordinateur ; le bouton est bloqué et le manque affiché sous ce montant ; la phrase apparaît en 2000 et pas en 2016.
-- [ ] Implémenter, tests, `npm run lint`, commit `feat(développement): coût de l'année dans Nouveau produit`.
+- [x] Tests d'abord : en 2015, la liste et le résumé affichent 7,5 M€ pour un micro-ordinateur ; le bouton est bloqué et le manque affiché sous ce montant ; la phrase apparaît en 2000 et pas en 2016.
+- [x] Implémenter, tests, `npm run lint`, commit `feat(développement): coût de l'année dans Nouveau produit`.
 
 ### Task 3: Robot, navigateur, docs, version
 
-- [ ] Robot : critères 1 à 3, mesures notées ici.
-- [ ] Navigateur à 375 et 1280 px : « Nouveau produit » en 1970 et en 2011, sans débordement.
-- [ ] CHANGELOG `## [0.55.0]`, feuille de route, README, version 0.55.0 ; `npm test`, `npm run lint`, `npm run build`, `node scripts/check-version.mjs`.
+- [x] Robot : critères 1 à 3, mesures notées ici.
+- [x] Navigateur à 375 et 1280 px : « Nouveau produit » en 1970 et en 2011, sans débordement.
+- [x] CHANGELOG `## [0.55.0]`, feuille de route, README, version 0.55.0 ; `npm test`, `npm run lint`, `npm run build`, `node scripts/check-version.mjs`.
+
+## Mesures finales (robot, 10 départs × 2 stratégies, exclusivités signées)
+
+| | Gros produits | Petits produits |
+|---|---|---|
+| Trésorerie 2020, moyenne | 31,1 Md€ | 15,9 Md€ |
+| Plus basse / plus haute | 5,1 / 47,1 Md€ | 2,1 / 22,5 Md€ |
+| Parties au-dessus de 40 Md€ | 2 sur 10 | 0 sur 10 |
+| Trésorerie annuelle la plus basse après 2000 | 2,0 Md€ | 2,1 Md€ |
+| Campus | 2006 à 2016 | 2006 à 2014 |
+
+- 0 anomalie. Les trois critères sont tenus, le facteur reste à 25.
+- **Une entreprise en difficulté souffre davantage.** Le départ 21 est le plus faible des deux stratégies : avec les gros produits, il finit à 5,1 Md€ (17,6 avant ce lot, sans exclusivités) et le développement y pèse 39 % des ventes de 2015 à 2019, contre 9 à 13 % dans les neuf autres parties.
