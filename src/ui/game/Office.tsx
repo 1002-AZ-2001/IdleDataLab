@@ -3,11 +3,11 @@
  * Ouvrir le bureau met le temps en pause ; rien ici ne fait avancer le calendrier.
  */
 import { tabKeys } from './tabs';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BOURSE } from '../../content/finance';
 import { ACHIEVEMENTS } from '../../content/achievements';
 import { careerSummary, type EarnedAchievements } from '../../game/achievements';
-import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, MILESTONE_GROUPS, type MilestoneDef } from '../../content/career';
+import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, MILESTONE_GROUPS, type InvestmentDef, type MegaprojectDef, type MilestoneDef } from '../../content/career';
 import { ARCHS, AUDIENCES, WEEKS_PER_YEAR, CATEGORIES, PRICES, RESEARCH_FAMILIES, STAFF, UPGRADES, type Role } from '../../content/hardware';
 import { CANNIBAL, COMPANIES } from '../../content/rivals';
 import { FLAW } from '../../content/events';
@@ -915,11 +915,15 @@ function upFamily(itemId: string): string {
   return 'up';
 }
 
-/** « 15 autres : 12 acquises, 3 à venir », sans jamais écrire de zéro. */
+/** « 4 ouvertes, 1 à venir », sans jamais écrire de zéro. */
+function restLabel(done: number, word: string, locked: number): string {
+  return [done ? `${done} ${word}${done > 1 ? 's' : ''}` : '', locked ? `${locked} à venir` : ''].filter(Boolean).join(', ');
+}
+
+/** « 15 autres : 12 acquises, 3 à venir ». */
 function othersLabel(done: number, locked: number): string {
   const total = done + locked;
-  const parts = [done ? `${done} acquise${done > 1 ? 's' : ''}` : '', locked ? `${locked} à venir` : ''].filter(Boolean);
-  return `${total} autre${total > 1 ? 's' : ''} : ${parts.join(', ')}`;
+  return `${total} autre${total > 1 ? 's' : ''} : ${restLabel(done, 'acquise', locked)}`;
 }
 
 export function Research({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
@@ -1594,9 +1598,10 @@ function AudienceChallenge({ world }: { world: GameState }) {
   const reached = new Set(world.products.filter(p => p.releaseWeek !== null && (p.score ?? 0) >= 7).map(p => p.audience));
   const target = 3;
   const campus = locationDef('campus');
-  return (
-    <section className="g-chart">
-      <h3>Défi facultatif · Nouveaux publics {reached.size >= target && <span className="g-tag">Réussi</span>}</h3>
+  const done = reached.size >= target;
+  const title = <h3>Défi facultatif · Nouveaux publics {done && <span className="g-tag">Réussi</span>}</h3>;
+  const body = (
+    <>
       <p>Obtiens au moins 7/10 auprès de trois clientèles différentes. Essaie les salons pour attirer des fans et développe tes gammes les mieux notées.</p>
       <div className="g-chips">{AUDIENCES.map(a => <span className={`g-chip${reached.has(a.id) ? ' is-done' : ''}`} key={a.id}>
         {reached.has(a.id) && <><Icon name="check" size={14} /><span className="sr-only">Objectif atteint pour </span></>}{a.label}
@@ -1607,63 +1612,71 @@ function AudienceChallenge({ world }: { world: GameState }) {
         <Need label="Trésorerie" have={world.cash} need={campus.price} fmt={shortEur} />
         {world.location !== 'usine' && <p className="g-sub">Déménage d’abord à l’usine pour accéder au campus.</p>}
       </>}
-    </section>
+    </>
   );
+  return done ? <Fold className="g-chart" title={title}>{body}</Fold> : <section className="g-chart">{title}{body}</section>;
 }
 
 /** Grands chantiers (lot 36) : payés chaque semaine, effet à la fin. */
 export function Megaprojects({ world: s, readOnly, onRun }: { world: GameState; readOnly: boolean; onRun(cmd: (w: GameState) => Result): void }) {
   const active = s.megaprojects.filter((m) => m.status !== 'done').length;
+  const row = (d: MegaprojectDef) => {
+    const m = s.megaprojects.find((x) => x.id === d.id);
+    const lock = m ? null : megaprojectLock(s, d);
+    const step = megaprojectInstallment(d, m?.paid ?? 0);
+    return (
+      <li key={d.id} className={`g-row g-mrow g-invest${m?.status === 'done' ? ' is-on' : ''}`}>
+        <span className="g-res-text g-invest-text">
+          <strong className="g-goal-title">
+            {m?.status === 'done' && <Icon name="check" size={14} />}
+            {d.label}
+            {m?.status === 'paused' && <span className="g-sub"> · en pause</span>}
+          </strong>
+          <span className="g-sub">
+            {d.blurb} · {shortEur(d.cost)} sur {d.weeks} semaines ({shortEur(step)}/sem.)
+          </span>
+          {m && m.status !== 'done' && (
+            <>
+              <GoalBar value={m.paid} target={d.cost} />
+              <span className="g-sub">
+                {shortEur(m.paid)} / {shortEur(d.cost)}
+              </span>
+            </>
+          )}
+        </span>
+        {m?.status === 'building' ? (
+          <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => pauseMegaproject(w, d.id))}>
+            Mettre en pause
+          </button>
+        ) : m?.status === 'paused' ? (
+          <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => resumeMegaproject(w, d.id))}>
+            Reprendre
+          </button>
+        ) : m ? null : lock ? (
+          <span className="g-sub g-res-lock">{lock}</span>
+        ) : (
+          <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => startMegaproject(w, d.id))}>
+            Lancer le chantier
+          </button>
+        )}
+      </li>
+    );
+  };
+  const done = MEGAPROJECTS.filter((d) => s.megaprojects.some((m) => m.id === d.id && m.status === 'done'));
+  const locked = MEGAPROJECTS.filter((d) => !s.megaprojects.some((m) => m.id === d.id) && megaprojectLock(s, d));
+  const open = MEGAPROJECTS.filter((d) => !done.includes(d) && !locked.includes(d));
   return (
     <section className="g-chart">
       <h3>
         Grands chantiers <span className="g-sub">· {megaprojectsDone(s).length} sur {MEGAPROJECTS.length} terminés, {active} sur {MEGAPROJECT_SLOTS} en cours</span>
       </h3>
       <p className="g-sub">Payés chaque semaine pendant plusieurs années. S’il manque de l’argent, le chantier se met en pause, sans dette.</p>
-      <ul className="g-list">
-        {MEGAPROJECTS.map((d) => {
-          const m = s.megaprojects.find((x) => x.id === d.id);
-          const lock = m ? null : megaprojectLock(s, d);
-          const step = megaprojectInstallment(d, m?.paid ?? 0);
-          return (
-            <li key={d.id} className={`g-row g-mrow g-invest${m?.status === 'done' ? ' is-on' : ''}`}>
-              <span className="g-res-text g-invest-text">
-                <strong className="g-goal-title">
-                  {m?.status === 'done' && <Icon name="check" size={14} />}
-                  {d.label}
-                  {m?.status === 'paused' && <span className="g-sub"> · en pause</span>}
-                </strong>
-                <span className="g-sub">
-                  {d.blurb} · {shortEur(d.cost)} sur {d.weeks} semaines ({shortEur(step)}/sem.)
-                </span>
-                {m && m.status !== 'done' && (
-                  <>
-                    <GoalBar value={m.paid} target={d.cost} />
-                    <span className="g-sub">
-                      {shortEur(m.paid)} / {shortEur(d.cost)}
-                    </span>
-                  </>
-                )}
-              </span>
-              {m?.status === 'building' ? (
-                <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => pauseMegaproject(w, d.id))}>
-                  Mettre en pause
-                </button>
-              ) : m?.status === 'paused' ? (
-                <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => resumeMegaproject(w, d.id))}>
-                  Reprendre
-                </button>
-              ) : m ? null : lock ? (
-                <span className="g-sub g-res-lock">{lock}</span>
-              ) : (
-                <button type="button" className="btn" disabled={readOnly} onClick={() => onRun((w) => startMegaproject(w, d.id))}>
-                  Lancer le chantier
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {open.length > 0 && <ul className="g-list">{open.map(row)}</ul>}
+      {done.length + locked.length > 0 && (
+        <Fold className="g-others" title={restLabel(done.length, 'terminé', locked.length)}>
+          <ul className="g-list">{[...done, ...locked].map(row)}</ul>
+        </Fold>
+      )}
     </section>
   );
 }
@@ -1672,10 +1685,14 @@ export function Megaprojects({ world: s, readOnly, onRun }: { world: GameState; 
 export function AchievementsGrid({ earned }: { earned: EarnedAchievements }) {
   const count = ACHIEVEMENTS.filter((a) => earned[a.id]).length;
   return (
-    <section className="g-chart">
-      <h3>
-        Succès <span className="g-sub">· {count} sur {ACHIEVEMENTS.length}, gardés d’une partie à l’autre</span>
-      </h3>
+    <Fold
+      className="g-chart"
+      title={
+        <h3>
+          Succès <span className="g-sub">· {count} sur {ACHIEVEMENTS.length}, gardés d’une partie à l’autre</span>
+        </h3>
+      }
+    >
       <ul className="g-list g-achievements">
         {ACHIEVEMENTS.map((a) => {
           const got = earned[a.id];
@@ -1692,7 +1709,7 @@ export function AchievementsGrid({ earned }: { earned: EarnedAchievements }) {
           );
         })}
       </ul>
-    </section>
+    </Fold>
   );
 }
 
@@ -1701,8 +1718,7 @@ export function CareerSummaryCard({ world }: { world: GameState }) {
   const r = careerSummary(world);
   const LABEL: Record<string, string> = { atelier: 'atelier', usine: 'usine', campus: 'campus' };
   return (
-    <section className="g-chart">
-      <h3>Récapitulatif de la partie</h3>
+    <Fold className="g-chart" title={<h3>Récapitulatif de la partie</h3>}>
       {r.released === 0 ? (
         <p className="g-sub">Aucun produit sorti pour l’instant.</p>
       ) : (
@@ -1719,17 +1735,95 @@ export function CareerSummaryCard({ world }: { world: GameState }) {
           ))}
         </ul>
       )}
-    </section>
+    </Fold>
   );
 }
 
-function Career({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+export function Career({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const [stopping, setStopping] = useState<string | null>(null);
   const next = nextMilestone(s);
   const reached = new Map(s.milestones.map((m) => [m.id, m]));
   const upkeep = weeklyUpkeep(s);
   const stopDef = INVESTMENTS.find((i) => i.id === stopping);
+  const todo = MILESTONES.filter((m) => !reached.has(m.id) && m.id !== next?.def.id);
+  const active = INVESTMENTS.filter((i) => s.investments.includes(i.id));
+  const locked = INVESTMENTS.filter((i) => !active.includes(i) && investmentLock(s, i));
+  const buyable = INVESTMENTS.filter((i) => !active.includes(i) && !locked.includes(i));
+  /** Jalons d'un pli, groupés par thème ; un thème vide n'apparaît pas. */
+  const byGroup = (pick: (m: MilestoneDef) => boolean, list: (ms: MilestoneDef[]) => ReactNode) => (
+    <div className="g-goal-cols">
+      {MILESTONE_GROUPS.map((g) => ({ g, ms: MILESTONES.filter((m) => m.group === g.id && pick(m)) }))
+        .filter((x) => x.ms.length > 0)
+        .map(({ g, ms }) => (
+          <div key={g.id} className="g-goal-group">
+            <h4>{g.label}</h4>
+            {list(ms)}
+          </div>
+        ))}
+    </div>
+  );
+  const doneList = (ms: MilestoneDef[]) => (
+    <ul className="g-chips">
+      {ms.map((m) => {
+        const got = reached.get(m.id)!;
+        const when = `${dateLabel(got.week, s.startYear)}${got.retro ? ' (avant la 0.16)' : ''}`;
+        return (
+          <li key={m.id} className="g-chip is-done" title={`${m.blurb} Atteint : ${when}.`}>
+            <Icon name="check" size={13} />
+            {m.label}
+            <span className="sr-only">, atteint {when}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const todoList = (ms: MilestoneDef[]) => (
+    <ul className="g-list g-goal-todo">
+      {ms.map((m) => {
+        const p = milestoneProgress(s, m.id);
+        const tip = `${m.blurb}${rewardText(m) ? ` ${rewardText(m)}.` : ''}`;
+        return (
+          <li key={m.id} className="g-row g-goal" title={tip}>
+            <strong className="g-goal-title">{m.label}</strong>
+            <GoalBar value={p.value} target={p.target} />
+            <span className="g-sub g-goal-num">
+              {goalValue(m, p.value)} / {goalValue(m, p.target)}
+            </span>
+            <span className="sr-only">{tip}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const investRow = (i: InvestmentDef) => {
+    const on = s.investments.includes(i.id);
+    const lock = investmentLock(s, i);
+    return (
+      <li key={i.id} className={`g-row g-mrow g-invest${on ? ' is-on' : ''}`}>
+        <span className="g-res-text g-invest-text">
+          <strong className="g-goal-title">
+            {on && <Icon name="check" size={14} />}
+            {i.label}
+          </strong>
+          <span className="g-sub">
+            {i.blurb} · {eur(i.price)} · {eur(i.upkeep)}/sem.
+          </span>
+        </span>
+        {on ? (
+          <button type="button" className="btn" disabled={readOnly} onClick={() => setStopping(i.id)}>
+            Arrêter
+          </button>
+        ) : lock ? (
+          <span className="g-sub g-res-lock">{lock}</span>
+        ) : (
+          <button type="button" className="btn" disabled={readOnly || s.cash < i.price} onClick={() => session.run((w) => buyInvestment(w, i.id))}>
+            Investir
+          </button>
+        )}
+      </li>
+    );
+  };
   return (
     <div className="g-stack">
       <AudienceChallenge world={s} />
@@ -1751,86 +1845,31 @@ function Career({ session, readOnly }: { session: GameSession; readOnly: boolean
             </span>
           </div>
         )}
-        <div className="g-goal-cols">
-          {MILESTONE_GROUPS.map((g) => {
-            const list = MILESTONES.filter((m) => m.group === g.id);
-            const done = list.filter((m) => reached.has(m.id));
-            const todo = list.filter((m) => !reached.has(m.id));
-            return (
-              <div key={g.id} className="g-goal-group">
-                <h4>{g.label}</h4>
-                {done.length > 0 && (
-                  <ul className="g-chips">
-                    {done.map((m) => {
-                      const got = reached.get(m.id)!;
-                      const when = `${dateLabel(got.week, s.startYear)}${got.retro ? ' (avant la 0.16)' : ''}`;
-                      return (
-                        <li key={m.id} className="g-chip is-done" title={`${m.blurb} Atteint : ${when}.`}>
-                          <Icon name="check" size={13} />
-                          {m.label}
-                          <span className="sr-only">, atteint {when}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {todo.length > 0 && (
-                  <ul className="g-list g-goal-todo">
-                    {todo.map((m) => {
-                      const p = milestoneProgress(s, m.id);
-                      const tip = `${m.blurb}${rewardText(m) ? ` ${rewardText(m)}.` : ''}`;
-                      return (
-                        <li key={m.id} className="g-row g-goal" title={tip}>
-                          <strong className="g-goal-title">{m.label}</strong>
-                          <GoalBar value={p.value} target={p.target} />
-                          <span className="g-sub g-goal-num">
-                            {goalValue(m, p.value)} / {goalValue(m, p.target)}
-                          </span>
-                          <span className="sr-only">{tip}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {todo.length > 0 && (
+          <Fold className="g-others" title={`${todo.length} autre${todo.length > 1 ? 's' : ''} à atteindre`}>
+            {byGroup((m) => todo.includes(m), todoList)}
+          </Fold>
+        )}
+        {reached.size > 0 && (
+          <Fold className="g-others" title={`${reached.size} atteint${reached.size > 1 ? 's' : ''}`}>
+            {byGroup((m) => reached.has(m.id), doneList)}
+          </Fold>
+        )}
       </section>
 
       <section className="g-chart">
         <h3>Investissements</h3>
         <p className="g-sub">Un bonus permanent, contre un entretien chaque semaine.</p>
-        <ul className="g-list">
-          {INVESTMENTS.map((i) => {
-            const on = s.investments.includes(i.id);
-            const lock = investmentLock(s, i);
-            return (
-              <li key={i.id} className={`g-row g-mrow g-invest${on ? ' is-on' : ''}`}>
-                <span className="g-res-text g-invest-text">
-                  <strong className="g-goal-title">
-                    {on && <Icon name="check" size={14} />}
-                    {i.label}
-                  </strong>
-                  <span className="g-sub">
-                    {i.blurb} · {eur(i.price)} · {eur(i.upkeep)}/sem.
-                  </span>
-                </span>
-                {on ? (
-                  <button type="button" className="btn" disabled={readOnly} onClick={() => setStopping(i.id)}>
-                    Arrêter
-                  </button>
-                ) : lock ? (
-                  <span className="g-sub g-res-lock">{lock}</span>
-                ) : (
-                  <button type="button" className="btn" disabled={readOnly || s.cash < i.price} onClick={() => session.run((w) => buyInvestment(w, i.id))}>
-                    Investir
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {buyable.length ? (
+          <ShortList items={buyable} limit={3} more="investissements" render={investRow} />
+        ) : (
+          locked.length > 0 && <p className="g-sub">Rien à acheter pour l’instant.</p>
+        )}
+        {active.length + locked.length > 0 && (
+          <Fold className="g-others" title={restLabel(active.length, 'actif', locked.length)}>
+            <ul className="g-list">{[...active, ...locked].map(investRow)}</ul>
+          </Fold>
+        )}
         <p className="g-sub">{upkeep ? `Entretien total : ${eur(upkeep)} par semaine.` : 'Aucun investissement actif.'}</p>
       </section>
 
