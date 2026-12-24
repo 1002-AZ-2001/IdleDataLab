@@ -3137,6 +3137,30 @@
   content: '▾';
 }
 
+/* Un titre sur deux lignes ne touche pas le bord de sa carte (lot 48). */
+.g-fold.g-chart > summary {
+  padding-block: 0.4rem;
+}
+/* Une ligne par employé (lot 48). */
+.g-staff > summary {
+  padding-block: 0.25rem;
+}
+.g-staff-text {
+  display: grid;
+  min-width: 0;
+}
+.g-staff-pay {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.g-staff > summary::after {
+  margin-left: 0;
+}
+.g-staff > .btn {
+  min-height: 2.75rem;
+  margin-block: 0.25rem 0.5rem;
+}
+
 /* ------------------------------------------------------------------ Exclusivités (lot 46) */
 .g-exclu {
   display: grid;

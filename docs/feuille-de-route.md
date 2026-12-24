@@ -1,3 +1,9 @@
+## Lot 48 — Carrière, Entreprise et Journal plus courts (0.56)
+
+- Même approche que le lot 45, avec `Fold` et `ShortList` (option `ordered` pour la liste numérotée du journal). Moteur et sauvegarde inchangés.
+- Partie de robot de 2011 au téléphone, en écrans : Carrière 10,6 → 2,2, Entreprise 7 → 2,4, Journal 8 → 1,6. Partie neuve : Carrière 9,8 → 2,2, Entreprise 2,9 → 2,1.
+- Suite possible : découper `Office.tsx` par onglet.
+
 ## Lot 47 — Coût de développement selon l'époque (0.55)
 
 - Choix de l'utilisateur : ×25 en 2015, plutôt que ×40 ou des frais généraux de 10 %. `DEV_COST` dans `src/content/hardware.ts`, `devCostAt` et `launchCost` dans le moteur. Sauvegarde inchangée (v21), le coût se calcule.

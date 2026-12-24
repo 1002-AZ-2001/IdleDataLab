@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.56.0]
+
+- **Carrière, Entreprise et Journal plus courts, surtout au téléphone.** Ce qui demande une action d'abord, le reste se déplie d'un appui.
+- **Carrière** : ton prochain jalon, les investissements possibles et les chantiers en cours. Les jalons atteints, les achats déjà faits, les succès et le récapitulatif sont rangés dans des plis qui disent ce qu'ils contiennent.
+- **Entreprise** : une ligne par employé, avec ses points et son salaire. Ouvre la ligne pour licencier. Les routes d'export déjà ouvertes sont repliées.
+- **Journal** : les 10 dernières entrées et les 6 dernières écritures, puis « Voir tout ».
+
 ## [0.55.0]
 
 - **Développer un produit coûte plus cher avec les années.** Le prix monte peu à peu de 1985 à 2015, jusqu'à 25 fois celui d'origine : un micro-ordinateur passe de 0,3 à 7,5 M€, une console de 2 à 50 M€. Rien ne change avant 1985, ni après 2015.

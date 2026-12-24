@@ -40,3 +40,18 @@ it('montre l’avancement et la pause d’un chantier en cours', () => {
   expect(run).toHaveBeenCalledTimes(1);
   root.unmount();
 });
+
+it('range les chantiers terminés et à venir dans un pli, jamais une pause', () => {
+  const world: GameState = { ...at(1995), megaprojects: [{ id: 'fonderie', paid: 5, status: 'paused' }] };
+  const done: GameState = { ...at(1995), megaprojects: [{ id: 'fonderie', paid: 5, status: 'done' }] };
+  const folded = (e: Element) => e.closest('details:not([open])') !== null;
+  const a = show(world);
+  expect(folded(a.card('Fonderie de puces'))).toBe(false);
+  expect(a.card('Fonderie de puces').textContent).toContain('en pause');
+  expect(folded(a.card('Fondation'))).toBe(true);
+  a.root.unmount();
+  const b = show(done);
+  expect(folded(b.card('Fonderie de puces'))).toBe(true);
+  expect(b.host.querySelector('summary')!.textContent).toMatch(/^1 terminé, \d+ à venir$/);
+  b.root.unmount();
+});

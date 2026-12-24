@@ -86,24 +86,35 @@ Grands chantiers · 1 sur 2 en cours
 
 **Files:** `src/ui/game/Office.tsx`, `src/ui/game/game.css`, `tests/career-ui.test.ts`, `tests/megaprojects-ui.test.ts`, `tests/achievements-ui.test.ts`
 
-- [ ] Tests d'abord : prochain jalon hors de tout pli, les autres dans deux plis avec le bon nombre ; investissement actif dans le pli, achetable visible, 3 lignes puis toutes ; chantier en pause visible, terminé dans le pli ; défi réussi fermé, non réussi visible ; Succès fermé avec « 6 sur 12 » dans le titre.
-- [ ] Implémenter, tests, commit `feat(carrière): l'utile d'abord, le reste se déplie`.
+- [x] Tests d'abord : prochain jalon hors de tout pli, les autres dans deux plis avec le bon nombre ; investissement actif dans le pli, achetable visible, 3 lignes puis toutes ; chantier en pause visible, terminé dans le pli ; défi réussi fermé, non réussi visible ; Succès fermé avec « 6 sur 12 » dans le titre.
+- [x] Implémenter, tests, commit `feat(carrière): l'utile d'abord, le reste se déplie`.
 
 ### Task 2: Entreprise
 
 **Files:** `src/ui/game/Office.tsx`, `src/ui/game/game.css`, `tests/company-ui.test.ts`
 
-- [ ] Tests d'abord : 5 employés puis 16 ; « Licencier » dans la ligne ouverte, avec sa confirmation ; route à ouvrir visible, route ouverte dans le pli ; boutons du guide (`data-guide`) hors de tout pli ; équipe vide inchangée.
-- [ ] Implémenter, tests, commit `feat(entreprise): une ligne par employé`.
+- [x] Tests d'abord : 5 employés puis 16 ; « Licencier » dans la ligne ouverte, avec sa confirmation ; route à ouvrir visible, route ouverte dans le pli ; boutons du guide (`data-guide`) hors de tout pli ; équipe vide inchangée.
+- [x] Implémenter, tests, commit `feat(entreprise): une ligne par employé`.
 
 ### Task 3: Journal
 
 **Files:** `src/ui/game/Office.tsx`, `tests/journal-ui.test.ts`
 
-- [ ] Tests d'abord : 10 entrées puis 60, 6 écritures puis 16, 5 actualités puis toutes ; ordre du plus récent au plus ancien gardé ; pas de bouton quand la liste est courte.
-- [ ] Implémenter, tests, commit `feat(journal): les dernières entrées d'abord`.
+- [x] Tests d'abord : 10 entrées puis 60, 6 écritures puis 16, 5 actualités puis toutes ; ordre du plus récent au plus ancien gardé ; pas de bouton quand la liste est courte.
+- [x] Implémenter, tests, commit `feat(journal): les dernières entrées d'abord`.
 
 ### Task 4: Navigateur, docs, version
 
-- [ ] À 375 et 1280 px, partie de 2011 et partie neuve : longueurs mesurées contre les objectifs, zones à toucher, aucun débordement, aucune erreur. Mesures notées ici.
-- [ ] CHANGELOG `## [0.56.0]`, feuille de route (lot 48), README si une description d'écran change, version 0.56.0 ; `npm test`, `npm run lint`, `npm run build`, `node scripts/check-version.mjs`.
+- [x] À 375 et 1280 px, partie de 2011 et partie neuve : longueurs mesurées contre les objectifs, zones à toucher, aucun débordement, aucune erreur. Mesures notées ici.
+- [x] CHANGELOG `## [0.56.0]`, feuille de route (lot 48), README si une description d'écran change, version 0.56.0 ; `npm test`, `npm run lint`, `npm run build`, `node scripts/check-version.mjs`.
+
+## Mesures finales
+
+| Écrans | 2011, 375 px | Neuve, 375 px | 2011, 1280 px | Neuve, 1280 px |
+|---|---|---|---|---|
+| Carrière | 2,2 (10,6 avant) | 2,2 (9,8) | 1,5 (5,5) | 1,6 |
+| Entreprise | 2,4 (7) | 2,1 (2,9) | 1,7 (3,2) | 1,4 |
+| Journal | 1,6 (8) | 1 (1) | 1,1 (4,1) | 1 |
+
+- Aucun débordement, plis fermés ou tous ouverts. Aucune erreur. Zones ajoutées ou modifiées : 44 px au moins.
+- Écart avec la spec : la ligne ouverte d'un employé ne montre que « Licencier ». Ses points sont déjà écrits dans le titre, les répéter n'apportait rien.
