@@ -597,40 +597,47 @@ function Logistics({ session, readOnly }: { session: GameSession; readOnly: bool
   const [closing, setClosing] = useState<string | null>(null);
   const closeDef = ROUTES.find((r) => r.id === closing);
   const upkeep = routesUpkeep(s);
+  const on = ROUTES.filter((r) => s.routes.includes(r.id));
+  const locked = ROUTES.filter((r) => !on.includes(r) && routeLock(s, r.id));
+  const ready = ROUTES.filter((r) => !on.includes(r) && !locked.includes(r));
+  const row = (r: (typeof ROUTES)[number]) => {
+    const on = s.routes.includes(r.id);
+    const lock = routeLock(s, r.id);
+    return (
+      <li key={r.id} className={`g-row g-mrow g-invest${on ? ' is-on' : ''}`}>
+        <span className="g-res-text g-invest-text">
+          <strong className="g-goal-title">
+            {on && <Icon name="check" size={14} />}
+            {r.label}
+          </strong>
+          <span className="g-sub">
+            {r.blurb} Ventes +{Math.round(r.bonus * 100)} %{r.delay ? ` à partir de la ${r.delay}e semaine de vente` : ''} · {eur(r.setup)} · {eur(r.weekly)}/sem.
+          </span>
+        </span>
+        {on ? (
+          <button type="button" className="btn" disabled={readOnly} onClick={() => setClosing(r.id)}>
+            Fermer
+          </button>
+        ) : lock ? (
+          <span className="g-sub g-res-lock">{lock}</span>
+        ) : (
+          <button type="button" className="btn" disabled={readOnly || s.cash < r.setup} onClick={() => session.run((w) => openRoute(w, r.id))}>
+            Ouvrir
+          </button>
+        )}
+      </li>
+    );
+  };
   return (
     <section className="g-chart">
       <h3>Logistique et export</h3>
       <p className="g-sub">Exporte tes produits pour vendre plus. Les bonus des routes ouvertes s’additionnent.</p>
-      <ul className="g-list">
-        {ROUTES.map((r) => {
-          const on = s.routes.includes(r.id);
-          const lock = routeLock(s, r.id);
-          return (
-            <li key={r.id} className={`g-row g-mrow g-invest${on ? ' is-on' : ''}`}>
-              <span className="g-res-text g-invest-text">
-                <strong className="g-goal-title">
-                  {on && <Icon name="check" size={14} />}
-                  {r.label}
-                </strong>
-                <span className="g-sub">
-                  {r.blurb} Ventes +{Math.round(r.bonus * 100)} %{r.delay ? ` à partir de la ${r.delay}e semaine de vente` : ''} · {eur(r.setup)} · {eur(r.weekly)}/sem.
-                </span>
-              </span>
-              {on ? (
-                <button type="button" className="btn" disabled={readOnly} onClick={() => setClosing(r.id)}>
-                  Fermer
-                </button>
-              ) : lock ? (
-                <span className="g-sub g-res-lock">{lock}</span>
-              ) : (
-                <button type="button" className="btn" disabled={readOnly || s.cash < r.setup} onClick={() => session.run((w) => openRoute(w, r.id))}>
-                  Ouvrir
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {ready.length > 0 && <ul className="g-list">{ready.map(row)}</ul>}
+      {on.length + locked.length > 0 && (
+        <Fold className="g-others" title={restLabel(on.length, 'ouverte', locked.length)}>
+          <ul className="g-list">{[...on, ...locked].map(row)}</ul>
+        </Fold>
+      )}
       <p className="g-sub">{upkeep ? `Logistique : ${eur(upkeep)} par semaine.` : 'Aucune route ouverte : tu vends seulement dans ton pays.'}</p>
       <ConfirmDialog
         open={closeDef !== undefined}
@@ -711,7 +718,7 @@ export function Bourse({ world: s, readOnly, onRun }: { world: GameState; readOn
   );
 }
 
-function Company({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
+export function Company({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const loc = locationDef(s.location);
   const next = nextLocation(s);
@@ -781,31 +788,45 @@ function Company({ session, readOnly }: { session: GameSession; readOnly: boolea
 
       <section className="g-chart">
         <h3>
-          <Icon name="users" size={16} /> Équipe
+          <Icon name="users" size={16} /> Équipe{' '}
+          {s.staff.length > 0 && (
+            <span className="g-sub">
+              · {s.staff.length} sur {loc.seats} postes · {eur(costs.salaries)}/sem
+            </span>
+          )}
         </h3>
         {s.staff.length === 0 ? (
           <p className="g-sub">{loc.seats ? 'Personne pour l’instant : recrute un premier talent ci-dessous.' : 'Le garage n’a pas de place : déménage dans un atelier pour recruter.'}</p>
         ) : (
-          <ul className="g-list">
-            {s.staff.map((e) => (
-              <li key={e.id} className="g-row g-person">
-                <span>
-                  <strong>{e.name}</strong>
-                  <span className="g-sub">{e.role === 'chercheur' ? 'Chercheur' : 'Ingénieur'}</span>
-                  <Skill tech={e.tech} design={e.design} research={e.research} />
-                </span>
-                <span className="g-person-end">
-                  <span className="neg">{eur(e.salary)}/sem</span>
+          <ShortList
+            items={s.staff}
+            more="employés"
+            render={(e) => (
+              <li key={e.id}>
+                <Fold
+                  className="g-staff"
+                  title={
+                    <>
+                      <span className="g-staff-text">
+                        <strong>{e.name}</strong>
+                        <span className="g-sub">
+                          {e.role === 'chercheur' ? `Chercheur · Recherche ${e.research}` : `Ingénieur · Technique ${e.tech} · Design ${e.design}`}
+                        </span>
+                      </span>
+                      <span className="neg g-staff-pay">{eur(e.salary)}/sem</span>
+                    </>
+                  }
+                >
                   <button type="button" className="btn" disabled={readOnly} onClick={() => setLeaving(e)}>
                     Licencier
                   </button>
-                </span>
+                </Fold>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
         <p className="g-sub">
-          Chaque semaine de développement, les ingénieurs ajoutent leurs points à tes produits : plus de technique au prototype, plus de design aux finitions. Les chercheurs produisent des points de recherche chaque semaine.
+          Les ingénieurs renforcent tes produits, les chercheurs rapportent des points de recherche.
         </p>
       </section>
 
@@ -1211,48 +1232,59 @@ function Contracts({ session, readOnly }: { session: GameSession; readOnly: bool
   );
 }
 
-function Journal({ session }: { session: GameSession }) {
+export function Journal({ session }: { session: GameSession }) {
   const world = session.world;
   const news = world.inbox.filter(isNews).reverse();
+  const entries = world.journal.slice(-60).reverse();
   return (
     <div className="g-stack">
       {news.length > 0 && <section className="g-chart">
         <h3>Actualités · {news.length}</h3>
         <button type="button" className="btn" disabled={session.role !== 'writer'} onClick={() => session.run(readAllNews)}>Tout marquer comme lu</button>
-        {news.map(item => <details className="g-sales-history" key={item.id}>
-          <summary>{item.title}</summary>
-          {item.lines.map((line, i) => <p key={i}>{line}</p>)}
-        </details>)}
+        <ShortList
+          items={news}
+          more="actualités"
+          render={(item) => (
+            <li key={item.id}>
+              <details className="g-sales-history">
+                <summary>{item.title}</summary>
+                {item.lines.map((line, i) => <p key={i}>{line}</p>)}
+              </details>
+            </li>
+          )}
+        />
       </section>}
       <h3>Journal de l’entreprise</h3>
-      <ol className="g-journal" reversed>
-        {world.journal
-          .slice()
-          .reverse()
-          .slice(0, 60)
-          .map((j, i) => (
-            <li key={i}>
-              <span className="muted small">{dateLabel(j.week, world.startYear)}</span> {j.text}
-            </li>
-          ))}
-      </ol>
+      <ShortList
+        ordered
+        className="g-journal"
+        items={entries}
+        limit={10}
+        more="entrées"
+        render={(j, i) => (
+          <li key={entries.length - i}>
+            <span className="muted small">{dateLabel(j.week, world.startYear)}</span> {j.text}
+          </li>
+        )}
+      />
       <h3>Dernières écritures</h3>
-      <ul className="g-list is-dense">
-        {world.ledger
-          .slice(-16)
-          .reverse()
-          .map((e) => (
-            <li key={e.id} className="g-row">
-              <span>
-                <span className="muted small">S{e.week}</span> {e.label}
-              </span>
-              <span className={e.amount < 0 ? 'neg' : 'pos'}>
-                {e.amount < 0 ? '−' : '+'}
-                {eur(Math.abs(e.amount))}
-              </span>
-            </li>
-          ))}
-      </ul>
+      <ShortList
+        className="g-list is-dense"
+        items={world.ledger.slice(-16).reverse()}
+        limit={6}
+        more="écritures"
+        render={(e) => (
+          <li key={e.id} className="g-row">
+            <span>
+              <span className="muted small">S{e.week}</span> {e.label}
+            </span>
+            <span className={e.amount < 0 ? 'neg' : 'pos'}>
+              {e.amount < 0 ? '−' : '+'}
+              {eur(Math.abs(e.amount))}
+            </span>
+          </li>
+        )}
+      />
     </div>
   );
 }
