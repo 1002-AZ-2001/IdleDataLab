@@ -3202,3 +3202,50 @@
 .g-exclu .g-row > strong {
   flex: none;
 }
+
+/* ------------------------------------------------------------------ Argent à court (lot 50) */
+.g-cash .btn {
+  flex: none;
+  min-height: 44px;
+}
+.g-costs {
+  margin: 0;
+}
+.g-costs > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+}
+.g-costs > div:last-child {
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+.g-costs dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.g-advice {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+.g-advice li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.g-advice span {
+  flex: 1 1 14rem;
+}
+.g-terms {
+  display: grid;
+  gap: 1rem;
+}
+.g-terms p {
+  margin: 0;
+}
