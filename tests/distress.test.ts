@@ -23,6 +23,7 @@ import {
   restructureLock,
   startMegaproject,
   startProduct,
+  stopInvestment,
   tick,
   weeklyCosts,
   type GameState,
@@ -160,6 +161,16 @@ describe('redressement', () => {
     let g = r;
     for (let i = 0; i < WEEKS_PER_YEAR + 1; i++) g = ok(tick(g));
     expect(valid(g)).toMatchObject({ ok: true });
+  });
+
+  it('rend la remise de fabrication de l’usine automatisée, sans changer celle du lieu', () => {
+    const base = ok(startProduct(withCash(at(2006, 'campus', 20_000_000), 1e14), 'calc', 'bureau', 'Abaque'));
+    const s = { ...base, products: base.products.map((p) => ({ ...p, status: 'market' as const, unitCost: 22_600 })) };
+    const auto = ok(buyInvestment(s, 'usine-auto'));
+    expect(auto.products[0].unitCost).toBeLessThan(22_600);
+    // Même coût qu'en arrêtant l'investissement : un produit garde le prix du lieu où il a été lancé.
+    const r = ok(restructure(withCash(auto, -1e12)));
+    expect(r.products[0].unitCost).toBe(ok(stopInvestment(auto, 'usine-auto')).products[0].unitCost);
   });
 
   it('retire les messages des projets abandonnés', () => {

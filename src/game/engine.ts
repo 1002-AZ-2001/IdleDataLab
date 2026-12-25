@@ -3070,9 +3070,12 @@ export function restructure(s: GameState): Result {
   n.inbox = n.inbox.filter((i) => i.ref === null || !gone.has(i.ref));
   n.contracts = n.contracts.filter((c) => c.status !== 'active');
   n.megaprojects = n.megaprojects.map((m) => (m.status === 'building' ? { ...m, status: 'paused' } : m));
+  // Avant de quitter le lieu : seule la remise des investissements part, comme dans `stopInvestment`.
+  const fab = fabOf(n);
+  n.investments = [];
+  rescaleFab(n, fab);
   n.location = 'garage';
   n.staff = [];
-  n.investments = [];
   n.routes = [];
   n.fans = Math.round(n.fans * (1 - DISTRESS.fans));
   const k = n.ledger.filter((e) => e.id.startsWith('redressement:')).length + 1;
