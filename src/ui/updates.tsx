@@ -120,6 +120,7 @@ export function useUpdates(): Updates {
   useEffect(() => {
     if (platform !== 'desktop' || !autoInst || !support.available || install.step !== 'idle') return;
     if (result?.kind !== 'update' || dismissed === result.release.version) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- l'installation réagit à une réponse du réseau, pas à un clic
     void installNow();
   }, [platform, autoInst, support.available, install.step, result, dismissed, installNow]);
 
@@ -185,31 +186,30 @@ export function useUpdates(): Updates {
 }
 
 /** Compte à rebours avant redémarrage ou rechargement automatique ; « Plus tard » l'annule. */
-function useCountdown(active: boolean, onDone: () => void): { left: number | null; cancel(): void } {
-  const [left, setLeft] = useState<number | null>(null);
+export function useCountdown(active: boolean, onDone: () => void): { left: number | null; cancel(): void } {
+  const [passed, setPassed] = useState(0);
   const [cancelled, setCancelled] = useState(false);
+  const running = active && !cancelled;
   const done = useRef(onDone);
-  done.current = onDone;
   useEffect(() => {
-    if (!active || cancelled) {
-      setLeft(null);
-      return;
-    }
-    setLeft(AUTO_RESTART_SECONDS);
+    done.current = onDone;
+  }, [onDone]);
+  useEffect(() => {
+    if (!running) return;
+    let seconds = 0;
     const t = window.setInterval(() => {
-      setLeft((v) => {
-        if (v === null) return v;
-        if (v <= 1) {
-          window.clearInterval(t);
-          void done.current();
-          return 0;
-        }
-        return v - 1;
-      });
+      seconds += 1;
+      setPassed(seconds);
+      if (seconds < AUTO_RESTART_SECONDS) return;
+      window.clearInterval(t);
+      done.current();
     }, 1000);
-    return () => window.clearInterval(t);
-  }, [active, cancelled]);
-  return { left, cancel: () => setCancelled(true) };
+    return () => {
+      window.clearInterval(t);
+      setPassed(0);
+    };
+  }, [running]);
+  return { left: running ? AUTO_RESTART_SECONDS - passed : null, cancel: () => setCancelled(true) };
 }
 
 /** Bannière en haut de l'écran : nouveau déploiement (recharger) ou nouvelle release (installer). */
