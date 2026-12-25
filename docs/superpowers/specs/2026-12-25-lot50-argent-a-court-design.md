@@ -7,7 +7,7 @@ Demande : « Aider une partie en difficulté », puis « Alerte + redressement �
 Robots de 1970 à 1982, 16 à 30 parties par profil. « Hasard » choisit tout au hasard, « pressé » dépense tout ce qu'il a, « moyen » fait un bon choix sur 60 %, « sérieux » choisit toujours bien.
 
 - Moyen et sérieux ne passent jamais sous zéro.
-- Hasard : 15 parties sur 30 en dette, jusqu'à −52 M€. Pressé : 30 sur 30.
+- Hasard : 15 parties sur 30 en dette, jusqu'à −52 M€. Pressé : 16 sur 16, jusqu'à −10,9 M€.
 - La faillite n'arrive presque jamais : elle n'est pas déclarée tant qu'un contrat est proposé, même impossible à tenir. La dette grossit donc sans fin et sans issue.
 - Licencier et prendre des contrats tenables dès 0 € : 46 parties sur 48 remontent, en 6 mois environ. À −5 M€ : 6 sur 11 en cinq ans.
 
