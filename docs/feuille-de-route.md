@@ -1,8 +1,14 @@
+## Lot 49 — Nettoyage technique (sans version, publié avec le lot suivant)
+
+- `Office.tsx` (1 925 lignes) ne garde que la fenêtre et ses onglets. Chaque onglet a son fichier dans `src/ui/game/office/`, code déplacé tel quel : HTML des huit onglets identique avant et après, partie de 2011 et partie neuve.
+- Lint strict : `npm run lint` échoue au premier avertissement et sur toute exception inutile. Quatre avertissements corrigés dans le code, neuf cas voulus commentés sur place, une règle désactivée pour les tests.
+- Compte à rebours de mise à jour : en développement, l'action partait deux fois (mode strict de React). Une seule fois maintenant, avec un test.
+- Suite possible : découper `engine.ts` et `game.css`.
+
 ## Lot 48 — Carrière, Entreprise et Journal plus courts (0.56)
 
 - Même approche que le lot 45, avec `Fold` et `ShortList` (option `ordered` pour la liste numérotée du journal). Moteur et sauvegarde inchangés.
 - Partie de robot de 2011 au téléphone, en écrans : Carrière 10,6 → 2,2, Entreprise 7 → 2,4, Journal 8 → 1,6. Partie neuve : Carrière 9,8 → 2,2, Entreprise 2,9 → 2,1.
-- Suite possible : découper `Office.tsx` par onglet.
 
 ## Lot 47 — Coût de développement selon l'époque (0.55)
 
@@ -299,12 +305,6 @@ Limite connue : une Console très bien notée relève les attentes pour tous les
 | Retenu, courbe corrigée (année du calendrier) : ventes ×1,45 | 275,0 M€ (+9 %) | 266,1 M€ (+6 %) |
 
 Aucune faillite. Correctif relevé par la relecture Codex de la PR #46 : les ventes passaient l'année de jeu (1, 2, 3…) à la courbe au lieu de l'année du calendrier. La courbe restait donc à sa valeur de départ.
-
-## Lots 22 à 24 — à faire
-
-- 22 : logistique et export (camion, bateau, avion).
-- 23 : recherche (logistique, études de marché par public, technologies par catégorie, brevets et licences).
-- 24 : scène, avec l'usine séparée des bureaux, selon l'étape.
 
 ## Lot 20 — Campus et extérieur (fait, 0.29)
 

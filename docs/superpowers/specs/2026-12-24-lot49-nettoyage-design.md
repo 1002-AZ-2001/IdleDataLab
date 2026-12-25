@@ -78,26 +78,33 @@ Pas de nouvelle version. Le joueur ne verrait aucune différence, et une release
 
 ## Tâche 1 — Découpage
 
-- [ ] Enregistrer le HTML de référence des huit onglets pour les deux parties, avant tout changement.
-- [ ] Créer les 12 fichiers par déplacement, réduire `Office.tsx`, mettre à jour les imports de `GameApp.tsx` et des 9 fichiers de test.
-- [ ] Comparer les lignes, puis le HTML : aucune différence. Lancer tests, lint, construction. Commit.
+- [x] Enregistrer le HTML de référence des huit onglets pour les deux parties, avant tout changement.
+- [x] Créer les 12 fichiers par déplacement, réduire `Office.tsx`, mettre à jour les imports de `GameApp.tsx` et des 9 fichiers de test.
+- [x] Comparer les lignes, puis le HTML : aucune différence. Lancer tests, lint, construction. Commit.
 
 ## Tâche 2 — Lint
 
-- [ ] `tests/countdown.test.ts` (nouveau), écrit et vert sur le code actuel : départ à `AUTO_RESTART_SECONDS`, une seconde de moins par seconde, « Plus tard » arrête tout, l'action part une seule fois et avec la dernière fonction reçue, un arrêt puis une reprise repart du début sans montrer l'ancienne valeur.
-- [ ] Corriger `updates.tsx`, `Scene3D.tsx` et `Desk.tsx`. Le test reste vert.
-- [ ] Ajouter les exceptions commentées, la règle des tests et la commande stricte. `npm run lint` : 0 avertissement, code 0. Vérifier qu'un avertissement ajouté exprès donne un code différent de 0.
-- [ ] Navigateur : scène 3D avec affiches et employés, déplacement de la caméra gardé après une semaine de jeu, aucune erreur. Commit.
+- [x] `tests/countdown.test.ts` (nouveau), écrit et vert sur le code actuel : départ à `AUTO_RESTART_SECONDS`, une seconde de moins par seconde, « Plus tard » arrête tout, l'action part une seule fois et avec la dernière fonction reçue, un arrêt puis une reprise repart du début sans montrer l'ancienne valeur.
+- [x] Corriger `updates.tsx`, `Scene3D.tsx` et `Desk.tsx`. Le test reste vert.
+- [x] Ajouter les exceptions commentées, la règle des tests et la commande stricte. `npm run lint` : 0 avertissement, code 0. Vérifier qu'un avertissement ajouté exprès donne un code différent de 0.
+- [x] Navigateur : scène 3D avec affiches et employés, déplacement de la caméra gardé après une semaine de jeu, aucune erreur. Commit.
 
 ## Tâche 3 — Documentation et PR
 
-- [ ] Feuille de route : section périmée retirée, entrée « Lot 49 ». CHANGELOG inchangé (pas de version).
-- [ ] Vérifications complètes, relecture du diff, PR.
+- [x] Feuille de route : section périmée retirée, entrée « Lot 49 ». CHANGELOG inchangé (pas de version).
+- [x] Vérifications complètes, relecture du diff, PR.
 
 ## Points à surveiller
 
 - Un import de type transformé en import réel crée un cycle entre `Office.tsx` et un onglet.
 - `useCallback` avec une dépendance qui change chaque semaine relancerait les effets chaque semaine : `onArt` dépend des affiches visibles, `pose` des bureaux.
 - Le compte à rebours ne doit pas partir deux fois en mode strict de React.
+
+## Résultats
+
+- Lignes : 1 746 avant, 1 752 après. Seuls des commentaires diffèrent (4 titres de section retirés, 10 titres de fichier ajoutés).
+- HTML : 16 captures identiques à l'octet près, listes ouvertes comprises.
+- Écart avec le plan : le test du compte à rebours n'était pas vert sur l'ancien code. Il a montré que l'action partait deux fois en mode strict, donc en développement seulement. Corrigé.
+- `onArt` dépend des identifiants des affiches, pas de `m.posters`, recréé chaque semaine.
 
 Sources : [useRef, React](https://react.dev/reference/react/useRef), [set-state-in-effect, React](https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect), [ligne de commande d'oxlint](https://oxc.rs/docs/guide/usage/linter/cli).
