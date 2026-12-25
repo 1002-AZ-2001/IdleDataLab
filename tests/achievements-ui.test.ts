@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it } from 'vitest';
 import { createGame } from '../src/game/engine';
-import { AchievementsGrid, CareerSummaryCard } from '../src/ui/game/Office';
+import { AchievementsGrid, CareerSummaryCard } from '../src/ui/game/office/Career';
 
 afterEach(() => document.body.replaceChildren());
 

@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { START_CASH, WEEKS_PER_YEAR } from '../src/content/hardware';
 import { createGame, goPublic, type GameState } from '../src/game/engine';
-import { Bourse } from '../src/ui/game/Office';
+import { Bourse } from '../src/ui/game/office/Bourse';
 
 afterEach(() => document.body.replaceChildren());
 

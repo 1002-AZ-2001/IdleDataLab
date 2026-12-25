@@ -10,7 +10,7 @@ import {
 } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
-import { ProductCards } from '../src/ui/game/Office';
+import { ProductCards } from '../src/ui/game/office/ProductCards';
 
 function ok(r: Result) {
   if (!r.ok) throw new Error(r.error);

@@ -58,7 +58,8 @@ import { useLightweight3D, useMotionPreference, useSceneChoice } from './scene/u
 
 /** Scène 3D chargée à part : la 2D s'affiche pendant son chargement. */
 const Scene3D = lazy(() => import('./scene/Scene3D'));
-import { Office, ProductCards, type OfficeTab } from './Office';
+import { Office, type OfficeTab } from './Office';
+import { ProductCards } from './office/ProductCards';
 import type { GameSession } from './useGameSession';
 import { guidePulse } from '../../game/guide';
 
