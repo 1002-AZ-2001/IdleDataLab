@@ -65,22 +65,22 @@ Prêt bancaire, seuil de fans de l'usine, changement des charges ou des prix.
 - `src/game/distress.ts` (nouveau, lecture seule) : `fixedCosts(s)`, `cashAlert(s): { debt: number; weeks: number | null } | null`, `cashAdvice(s): { id: 'salaires' | 'contrat' | 'entretien' | 'logistique'; amount: number }[]`.
 - `src/game/engine.ts` : `restructureLock(s): string | null`, `restructure(s): Result`, identifiant unique dans `moveTo`.
 
-- [ ] `tests/distress.test.ts`, d'abord en échec : pas d'alerte dans une partie neuve ; alerte juste sous 8 semaines avec un solde négatif, pas avec un solde positif ; dette ; conseil de contrat seulement s'il est tenable et qu'une place est libre.
-- [ ] Redressement refusé juste avant 12 semaines de dette et accepté juste après ; accepté en faillite ; tout ce qui est perdu et gardé ; caisse égale au grand livre ; `validateSave` accepte la partie obtenue depuis l'atelier, l'usine et le campus, avec trois projets en cours, routes, investissements, chantier et bourse.
-- [ ] Le second achat de l'atelier est payé. Deux redressements dans la même partie fonctionnent.
-- [ ] Implémenter, suite complète verte, commit.
+- [x] `tests/distress.test.ts`, d'abord en échec : pas d'alerte dans une partie neuve ; alerte juste sous 8 semaines avec un solde négatif, pas avec un solde positif ; dette ; conseil de contrat seulement s'il est tenable et qu'une place est libre.
+- [x] Redressement refusé juste avant 12 semaines de dette et accepté juste après ; accepté en faillite ; tout ce qui est perdu et gardé ; caisse égale au grand livre ; `validateSave` accepte la partie obtenue depuis l'atelier, l'usine et le campus, avec trois projets en cours, routes, investissements, chantier et bourse.
+- [x] Le second achat de l'atelier est payé. Deux redressements dans la même partie fonctionnent.
+- [x] Implémenter, suite complète verte, commit.
 
 ## Tâche 2 — Interface
 
-- [ ] `tests/distress-ui.test.ts`, d'abord en échec : bandeau et son texte ; fenêtre avec charges et conseils ; boutons vers les bons onglets ; redressement absent sous le seuil, confirmation obligatoire ; ouverture automatique une seule fois par passage du seuil ; fenêtre « Faillite » avec les deux choix ; rien d'actif en lecture seule.
-- [ ] `src/ui/game/CashAlert.tsx` (nouveau : bandeau et fenêtre), branchement dans `GameApp.tsx`, `BankruptDialog` complété. Commit.
+- [x] `tests/distress-ui.test.ts`, d'abord en échec : bandeau et son texte ; fenêtre avec charges et conseils ; boutons vers les bons onglets ; redressement absent sous le seuil, confirmation obligatoire ; ouverture automatique une seule fois par passage du seuil ; fenêtre « Faillite » avec les deux choix ; rien d'actif en lecture seule.
+- [x] `src/ui/game/CashAlert.tsx` (nouveau : bandeau et fenêtre), branchement dans `GameApp.tsx`, `BankruptDialog` complété. Commit.
 
 ## Tâche 3 — Mesures, documentation, version
 
-- [ ] Relancer les quatre profils avec le vrai moteur. Cibles : aucune caisse sous −6 M€ avec redressement, alerte au plus 1 % du temps pour moyen et sérieux.
-- [ ] Vérifier que les robots du lot 47 (10 départs) donnent les mêmes résultats qu'avant.
-- [ ] Navigateur à 375 et 1280 px : bandeau, fenêtre, confirmation, retour au garage en 3D et en 2D. Zones tactiles de 44 px, aucun débordement.
-- [ ] CHANGELOG, feuille de route, README si besoin, version 0.57.0, vérifications complètes, relecture, PR.
+- [x] Relancer les quatre profils avec le vrai moteur. Cibles : aucune caisse sous −6 M€ avec redressement, alerte au plus 1 % du temps pour moyen et sérieux.
+- [x] Vérifier que les robots du lot 47 (10 départs) donnent les mêmes résultats qu'avant.
+- [x] Navigateur à 375 et 1280 px : bandeau, fenêtre, confirmation, retour au garage en 3D et en 2D. Zones tactiles de 44 px, aucun débordement.
+- [x] CHANGELOG, feuille de route, README si besoin, version 0.57.0, vérifications complètes, relecture, PR.
 
 ## Points à surveiller
 
@@ -88,3 +88,19 @@ Prêt bancaire, seuil de fans de l'usine, changement des charges ou des prix.
 - Une partie cotée en bourse redescend au garage : l'objectif annuel continue, sans erreur.
 - Le bandeau ne doit pas clignoter d'une semaine à l'autre au point de déplacer la scène sur téléphone.
 - L'alerte est calculée à chaque semaine : elle ne doit pas relire tout le grand livre d'une partie longue.
+
+# Résultats
+
+| Robot, 30 parties de 12 ans, moteur final | Pire caisse | Redressements |
+|---|---|---|
+| Hasard | −6,1 M€ | 17 |
+| Pressé | −3,4 M€ | 74, dont 7 au plus dans une partie |
+| Hasard, en suivant l'alerte | −0,1 M€ | 0 |
+| Pressé, en suivant l'alerte | −0,3 M€ | 0 |
+| Moyen | −1,0 M€ | 1 |
+| Sérieux | +0,8 M€ | 0 |
+
+- Cible de −6 M€ manquée de 0,1 M€ dans une partie au hasard sur 30. Seuil gardé : l'écart vient de la dernière semaine avant le redressement.
+- Alerte sous 1 % du temps pour moyen et sérieux. Robot de référence, 10 départs : résultats identiques.
+- Écart avec la spec : le bandeau compte en semaines de charges et non de pertes. Avec une perte minuscule, l'autre calcul annonçait des milliers de semaines.
+- Ajoutés à la relecture : le guide des premiers pas ne revient pas après un redressement, et le récapitulatif de carrière nomme correctement un lieu racheté.

@@ -188,8 +188,8 @@ export function CareerSummaryCard({ world }: { world: GameState }) {
           <li className="g-row"><span>Chiffre d’affaires des produits</span><span>{shortEur(r.revenue)}</span></li>
           <li className="g-row"><span>Fans</span><span>{shortNum(r.fans)}</span></li>
           <li className="g-row"><span>Jalons atteints</span><span>{r.milestones} sur {MILESTONES.length}</span></li>
-          {r.moves.map((m) => (
-            <li key={m.location} className="g-row"><span>Installation : {LABEL[m.location] ?? m.location}</span><span>{m.year}</span></li>
+          {r.moves.map((m, i) => (
+            <li key={i} className="g-row"><span>Installation : {LABEL[m.location] ?? m.location}</span><span>{m.year}</span></li>
           ))}
         </ul>
       )}

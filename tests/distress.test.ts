@@ -29,6 +29,8 @@ import {
   type LedgerEntry,
   type Result,
 } from '../src/game/engine';
+import { careerSummary } from '../src/game/achievements';
+import { guideDone, guideProgress } from '../src/game/guide';
 import { makeSave, validateSave } from '../src/game/save';
 
 const ok = (r: Result): GameState => {
@@ -183,5 +185,14 @@ describe('redressement', () => {
     }
     expect(s.ledger.filter((e) => e.id.startsWith('move:atelier')).map((e) => e.id)).toEqual(['move:atelier', 'move:atelier:2']);
     expect(valid(s)).toMatchObject({ ok: true });
+    // Le récapitulatif de carrière connaît toujours les lieux, même rachetés.
+    expect(careerSummary(s).moves.map((m) => m.location)).toEqual(['atelier', 'atelier']);
+    expect(guideDone(s).atelier).toBe(true);
+  });
+
+  it('ne ramène pas les premiers pas dans une partie avancée', () => {
+    const move = (id: string): LedgerEntry => ({ id, week: 1, amount: 0, kind: 'dev', label: 'test' });
+    const s = { ...withCash(at(1990, 'usine'), -1e12), ledger: [move('move:atelier'), move('move:usine')] };
+    expect(guideProgress(ok(restructure(s))).current).toBeNull();
   });
 });

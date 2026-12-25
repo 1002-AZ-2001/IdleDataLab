@@ -52,7 +52,7 @@ export function careerSummary(s: GameState) {
   const best = [...out].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || units(b) - units(a))[0];
   const moves = s.ledger
     .filter((e) => e.id.startsWith('move:'))
-    .map((e) => ({ location: e.id.slice(5) as LocationId, year: yearOf(s, e.week) }));
+    .map((e) => ({ location: e.id.split(':')[1] as LocationId, year: yearOf(s, e.week) }));
   return {
     firstRelease: out.length ? Math.min(...out.map((p) => yearOf(s, p.releaseWeek!))) : null,
     best: best ? { name: best.name, score: best.score ?? 0, year: yearOf(s, best.releaseWeek!) } : null,

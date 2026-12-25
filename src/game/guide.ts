@@ -9,6 +9,9 @@ import { locationDef, locIndex, moveLock, type GameState, type ProductStatus } f
 const BEFORE_HARDWARE: ProductStatus[] = ['conception', 'needHardware'];
 const BEFORE_STYLE: ProductStatus[] = [...BEFORE_HARDWARE, 'prototype', 'needStyle'];
 
+/** Lieu déjà acheté un jour, même perdu depuis dans un redressement (lot 50). */
+const bought = (s: GameState, loc: 'atelier' | 'usine') => s.ledger.some((e) => e.id === `move:${loc}`);
+
 export function guideDone(s: GameState): Record<GuideId, boolean> {
   const past = (before: ProductStatus[]) => s.products.some((p) => !before.includes(p.status));
   return {
@@ -18,7 +21,7 @@ export function guideDone(s: GameState): Record<GuideId, boolean> {
     sortie: s.products.some((p) => p.status === 'market' || p.status === 'retired'),
     contrat: s.contracts.some((c) => c.status !== 'offer'),
     recherche: s.researched.length > 0,
-    atelier: s.location !== 'garage',
+    atelier: s.location !== 'garage' || bought(s, 'atelier'),
     employe: s.staff.length > 0 || s.hires > 0,
   };
 }
@@ -26,7 +29,7 @@ export function guideDone(s: GameState): Record<GuideId, boolean> {
 export function guideProgress(s: GameState): { done: number; total: number; current: GuideStep | null; waiting: string | null } {
   const done = guideDone(s);
   // À l'usine et au-delà, la partie est avancée : plus rien à montrer, même si une étape a été sautée.
-  const advanced = locIndex(s.location) > locIndex('atelier');
+  const advanced = locIndex(s.location) > locIndex('atelier') || bought(s, 'usine');
   const current = advanced ? null : (GUIDE_STEPS.find((x) => !done[x.id]) ?? null);
   const waiting = current?.id === 'atelier' ? moveLock(s, locationDef('atelier')) : null;
   return { done: GUIDE_STEPS.filter((x) => done[x.id]).length, total: GUIDE_STEPS.length, current, waiting };
