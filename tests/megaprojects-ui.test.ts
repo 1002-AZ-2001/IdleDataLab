@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WEEKS_PER_YEAR } from '../src/content/hardware';
 import { createGame, startMegaproject, type GameState } from '../src/game/engine';
-import { Megaprojects } from '../src/ui/game/Office';
+import { Megaprojects } from '../src/ui/game/office/Career';
 
 afterEach(() => document.body.replaceChildren());
 

@@ -58,7 +58,8 @@ import { useLightweight3D, useMotionPreference, useSceneChoice } from './scene/u
 
 /** Scène 3D chargée à part : la 2D s'affiche pendant son chargement. */
 const Scene3D = lazy(() => import('./scene/Scene3D'));
-import { Office, ProductCards, type OfficeTab } from './Office';
+import { Office, type OfficeTab } from './Office';
+import { ProductCards } from './office/ProductCards';
 import type { GameSession } from './useGameSession';
 import { guidePulse } from '../../game/guide';
 
@@ -205,6 +206,7 @@ export function GameApp({ session, updates }: Props) {
   const [epoch, setEpoch] = useState(0);
   useEffect(() => {
     if (!running) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- le fil doit repartir en même temps que l'horloge
     setEpoch((e) => e + 1);
     const t = window.setInterval(() => run(tick, true), WEEK_MS / speed);
     return () => window.clearInterval(t);
@@ -213,6 +215,7 @@ export function GameApp({ session, updates }: Props) {
   // Les décisions s'ouvrent d'elles-mêmes, sauf si le joueur a choisi « Plus tard » pour celle-ci.
   useEffect(() => {
     if (readOnly || dialog !== 'none' || office || later === actionKey) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- la décision vient de l'horloge du jeu, pas d'un clic
     if (action.kind === 'hardware') setDialog('hardware');
     else if (action.kind === 'style') setDialog('style');
     else if (action.kind === 'release') setDialog('release');
@@ -300,6 +303,7 @@ export function GameApp({ session, updates }: Props) {
       ...make(0, 'research', rp, 3, 2),
       ...lab,
     ];
+    // oxlint-disable-next-line react/exhaustive-deps -- `fresh` est recréé à chaque rendu, `freshKey` le résume
   }, [freshKey, lastWeek, reduced, s.staff]);
 
   const onGarage = (t: GarageTarget) => {

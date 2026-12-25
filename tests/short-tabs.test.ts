@@ -5,7 +5,10 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WEEKS_PER_YEAR } from '../src/content/hardware';
 import { createGame, discountProduct, researchItems, retireProduct, startProduct, type GameState, type Product, type Result } from '../src/game/engine';
-import { Market, Office, Research, Stats } from '../src/ui/game/Office';
+import { Office } from '../src/ui/game/Office';
+import { Market } from '../src/ui/game/office/Market';
+import { Research } from '../src/ui/game/office/Research';
+import { Stats } from '../src/ui/game/office/Stats';
 import type { GameSession } from '../src/ui/game/useGameSession';
 
 afterEach(() => document.body.replaceChildren());

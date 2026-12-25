@@ -48,7 +48,7 @@ it('ne laisse que l’onglet actif dans l’ordre de tabulation', () => {
 });
 
 it('explique un marché sans ventes au lieu d’une liste vide', async () => {
-  const { MarketShares } = await import('../src/ui/game/Office');
+  const { MarketShares } = await import('../src/ui/game/office/Market');
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   flushSync(() => root.render(createElement(MarketShares, { shares: [] })));

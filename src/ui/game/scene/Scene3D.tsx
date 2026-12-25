@@ -3,7 +3,7 @@
  * L'affichage ne décide de rien : il montre l'état du moteur.
  * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement (lot 28 : plus de bouton « Recentrer »).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Vector3 } from 'three';
@@ -46,7 +46,7 @@ function PosterArtSource({ p, onArt }: { p: ScenePoster; onArt(id: string, art: 
   const key = JSON.stringify(p.style);
   useLayoutEffect(() => {
     if (ref.current) onArt(p.id, ref.current.innerHTML);
-  }, [p.id, key]);
+  }, [p.id, key, onArt]);
   return p.style ? (
     <g ref={ref}>
       <PreviewArt arch={p.arch} style={p.style} />
@@ -72,17 +72,20 @@ function Rig({ L, V, focus, controls }: { focus: CameraView; L: Layout; V: Scene
     const width = (frame.right - frame.left) / Math.SQRT2;
     const height = (frame.front - frame.back) * DIR.y / Math.SQRT2 + frame.h * PX * Math.sin(POLAR);
     const zoom = Math.min(size.width / (width + 1), size.height / (height + 1.2));
+    // oxlint-disable-next-line react/immutability -- la caméra de three.js se règle en la modifiant
     camera.zoom = zoom;
     camera.lookAt(center);
     camera.updateProjectionMatrix();
     const c = controls.current;
     if (c) {
+      // oxlint-disable-next-line react/immutability -- même raison pour les commandes de la caméra
       c.minZoom = zoom * 0.8;
       c.maxZoom = zoom * 1.6;
       c.target.copy(center);
       c.update();
       c.saveState();
     }
+    // oxlint-disable-next-line react/exhaustive-deps -- `V` change chaque semaine, `key` résume ses bornes
   }, [L, key, focus, size.width, size.height, camera, controls]);
   return (
     <OrbitControls
@@ -107,14 +110,16 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const [hover, setHover] = useState<GarageTarget | null>(null);
   const [arts, setArts] = useState<Record<string, string>>({});
   // Seules les trois affiches visibles ont besoin de conserver leur dessin SVG.
-  const onArt = (id: string, art: string) => setArts(previous => {
+  // Identifiants plutôt que `m.posters`, recréé chaque semaine : les dessins ne sont relus que si une affiche change.
+  const shown = m.posters.map((p) => p?.id ?? '').join('|');
+  const onArt = useCallback((id: string, art: string) => setArts(previous => {
     if (previous[id] === art) return previous;
     const visible: Record<string, string> = { [id]: art };
-    for (const p of m.posters) {
-      if (p && p.id !== id && previous[p.id]) visible[p.id] = previous[p.id];
+    for (const other of shown.split('|')) {
+      if (other && other !== id && previous[other]) visible[other] = previous[other];
     }
     return visible;
-  });
+  }), [shown]);
   const [bx, by] = L.bench;
   const width = benchWidth(L);
   const hit = (t: GarageTarget) => ({

@@ -1,5 +1,5 @@
 /** Postes de travail en 3D. Le fondateur reste dans son propre groupe cliquable. */
-import { memo, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, DynamicDrawUsage, Matrix4, type InstancedMesh } from 'three';
 import type { SceneDesk, SceneProps, ScreenEra } from '../sceneModel';
@@ -84,7 +84,7 @@ function People({ desks, working }: Pick<DeskProps, 'desks' | 'working'>) {
   const hair = useRef<InstancedMesh>(null);
   const matrix = useMemo(() => new Matrix4(), []);
 
-  function pose(seconds: number | null) {
+  const pose = useCallback((seconds: number | null) => {
     const a = arms.current!, h = heads.current!, locks = hair.current!;
     for (let i = 0; i < desks.length; i++) {
       const desk = desks[i];
@@ -104,7 +104,7 @@ function People({ desks, working }: Pick<DeskProps, 'desks' | 'working'>) {
     a.instanceMatrix.needsUpdate = true;
     h.instanceMatrix.needsUpdate = true;
     locks.instanceMatrix.needsUpdate = true;
-  }
+  }, [desks, matrix]);
 
   useLayoutEffect(() => {
     const a = arms.current!, h = heads.current!, locks = hair.current!;
@@ -122,7 +122,7 @@ function People({ desks, working }: Pick<DeskProps, 'desks' | 'working'>) {
       mesh.computeBoundingSphere();
       if (mesh.boundingSphere) mesh.boundingSphere.radius += 0.02; // déplacement maximal des bras
     }
-  }, [desks]);
+  }, [desks, pose]);
 
   useFrame(({ clock }) => {
     if (working) pose(clock.elapsedTime);

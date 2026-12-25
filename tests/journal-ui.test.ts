@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createGame, type GameState } from '../src/game/engine';
-import { Journal } from '../src/ui/game/Office';
+import { Journal } from '../src/ui/game/office/Journal';
 import type { GameSession } from '../src/ui/game/useGameSession';
 
 afterEach(() => document.body.replaceChildren());
