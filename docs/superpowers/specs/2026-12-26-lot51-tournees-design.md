@@ -56,7 +56,7 @@ En 1975, MITS faisait circuler un camping-car équipé d'un Altair 8800 pour des
 
 - Dépenser en tournées dès que possible, sans garder de quoi payer l'usine, ne fait pas arriver plus tôt : 1974,2 contre 1974,1.
 - Trois prix testés (5, 8 et 12 M€, gain proportionnel) donnent la même attente à 0,2 an près. 8 M€ est gardé : deux à quatre tournées, sans clics répétés.
-- **Effet sur 2020 incertain.** Robot de référence, 20 départs : 23,0 Md€ en moyenne contre 29,3 sans tournées. L'écart est de −6,3 Md€, à ± 4,7 près, et une partie sur deux finit plus riche. Ce n'est donc pas prouvé, mais les tournées n'enrichissent pas la fin de partie : 2 parties sur 20 dépassent 40 Md€, contre 3. Raison possible : le robot arrive à l'usine avec 42 M€ au lieu de 100.
+- **Effet sur 2020 incertain.** Robot de référence, 20 départs : 23,0 Md€ en moyenne contre 29,4 sans tournées. L'écart est de −6,4 Md€, avec une erreur type de 4,5, et une partie sur deux finit plus riche. Ce n'est donc pas prouvé, mais les tournées n'enrichissent pas la fin de partie : 2 parties sur 20 dépassent 40 Md€, contre 3. Raison possible : le robot arrive à l'usine avec 42 M€ au lieu de 100.
 
 ## Hors périmètre
 
