@@ -1,4 +1,4 @@
-"""Modèles 3D du jeu (lot 53), fabriqués avec Blender 5.3. Voir README.md.
+"""Modèles 3D du jeu (lots 53 et 55), fabriqués avec Blender 5.3. Voir README.md.
 
 Repère du jeu : x et y au sol, z en hauteur, en cases. Un poste part du coin arrière de son bureau et
 son occupant regarde vers -x. Blender a l'axe y inversé ; le fichier produit suit three.js (x, hauteur, y).
@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 OUT = Path(__file__).resolve().parents[2] / 'src/ui/game/scene/models'
 TOP = 34 / 60  # hauteur d'un bureau et de l'établi : 34 pixels du modèle
 WHITE = '#ffffff'  # parties teintées par le jeu
-DARK, CREAM, METAL, SLATE = '#2b2a33', '#e2d8c2', '#9aa1a9', '#4b5364'
+DARK, CREAM, METAL, SLATE, IVORY = '#2b2a33', '#e2d8c2', '#9aa1a9', '#4b5364', '#fdf6e3'
 OAK, WALNUT, PINE = '#c98a55', '#8c5a33', '#a56b3d'
 
 random.seed(4)
@@ -98,7 +98,16 @@ def limb(a, b, r, color, ends=(True, True), seg=10):
             ball(p.x, -p.y, p.z, r * k, color, seg=seg)
 
 
+def ring(x, y, z, r, thick, color, seg=20, flat=False, sides=6):
+    """Anneau face au joueur, ou posé à plat (`flat`)."""
+    p = [(x + r * math.cos(k * math.tau / seg), r * math.sin(k * math.tau / seg)) for k in range(seg)]
+    at = [(a, y + b, z) if flat else (a, y, z + b) for a, b in p]
+    for k in range(seg):
+        limb(at[k], at[(k + 1) % seg], thick, color, (False, True), sides)
+
+
 UP_X = Matrix.Rotation(math.pi / 2, 4, 'Y')  # cylindre couché, face vers +x
+UP_Y = Matrix.Rotation(math.pi / 2, 4, 'X')  # cylindre couché, face vers le joueur
 
 
 # --- Fabrication : ombre douce, puis écriture ----------------------------------------------------
@@ -443,7 +452,56 @@ def plante(x, y, big=1.0):
         add(bm, ('#3aa676', '#2f8f62', '#4fbf85')[k % 3], True, Matrix.Translation((x + r * math.cos(a) * 1.7, -(y + r * math.sin(a) * 1.7), z)) @ spin)
 
 
-def piece():
+def murs(w, d, h, right, left, top, joint):
+    """Deux murs, corniche d'un seul tenant, plinthes, et sous-sol sombre visible dans les joints du sol."""
+    box(-0.25, -0.25, -0.06, w + 0.25, 0.25, h, right, 0.02, 0.3)
+    box(-0.25, 0, -0.06, 0.25, d, h, left, 0.02, 0.3)
+    bm = bmesh.new()
+    corner = [(-0.27, -0.27), (w + 0.02, -0.27), (w + 0.02, 0.02), (0.02, 0.02), (0.02, d + 0.02), (-0.27, d + 0.02)]
+    base = bm.faces.new([bm.verts.new((x, -y, h - 0.06)) for x, y in corner])
+    raised = bmesh.ops.extrude_face_region(bm, geom=[base])['geom']
+    bmesh.ops.translate(bm, vec=(0, 0, 0.08), verts=[v for v in raised if isinstance(v, bmesh.types.BMVert)])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    rim = [e for e in bm.edges if all(v.co.z > h for v in e.verts)]
+    bmesh.ops.bevel(bm, geom=rim, offset=0.02, segments=1, affect='EDGES', clamp_overlap=True)
+    add(bm, top, False)
+    box(0, 0, 0, w, 0.05, 0.14, '#f3ead7', 0.01, 0.3)
+    box(0, 0, 0, 0.05, d, 0.14, '#f3ead7', 0.01, 0.3)
+    box(0, 0, -0.05, w, d, 0.046, joint, 0, 99)
+
+
+def fenetre(z):
+    box(0, 1.5, z, 0.07, 1.9, 1.1, IVORY)
+    box(0.05, 1.6, z + 0.09, 0.03, 1.7, 0.92, '#cfeaf6', 0)
+    for y in (2.15, 2.7):
+        box(0.06, y, z + 0.09, 0.03, 0.04, 0.92, IVORY, 0)
+    box(0.06, 1.6, z + 0.53, 0.03, 1.7, 0.035, IVORY, 0)
+    box(0, 1.42, z - 0.07, 0.16, 2.06, 0.06, IVORY)
+
+
+def porte(y, color, panel, h=1.9):
+    """`h` : le cadre ne doit pas s'arrêter juste au-dessus d'une ligne de sommets du mur, qui resterait noire."""
+    box(0, y, 0, 0.07, 1.06, h, IVORY)
+    box(0.04, y + 0.08, 0, 0.05, 0.9, h - 0.1, color)
+    for z in (0.2, 0.98):
+        box(0.085, y + 0.2, z, 0.02, 0.66, 0.65, panel, 0.01)
+    ball(0.13, y + 0.2, 0.92, 0.04, '#f2c230')
+
+
+def cartons(w, d):
+    box(w - 1.4, d - 1.5, 0, 0.8, 0.7, 0.45, '#d0a46a', 0.015)
+    box(w - 1.03, d - 1.51, 0, 0.08, 0.72, 0.455, '#e9d9b0', 0)
+    box(w - 1.25, d - 1.4, 0.45, 0.55, 0.5, 0.34, '#dcb680', 0.015)
+    box(w - 0.55, d - 1, 0, 0.45, 0.5, 0.3, '#c99a5e', 0.015)
+
+
+def tapis(x, y, w, d, color, band):
+    box(x, y, 0, w, d, 0.012, color, 0.004, 0.3)
+    box(x + 0.1, y + 0.1, 0.012, w - 0.2, d - 0.2, 0.004, band, 0, 0.3)
+    box(x + 0.18, y + 0.18, 0.016, w - 0.36, d - 0.36, 0.004, color, 0, 0.3)
+
+
+def atelier():
     w, d, h = 9, 7, 160 / 60
     for i in range(d):  # parquet
         x = -(i % 3) * 0.9
@@ -452,12 +510,8 @@ def piece():
             if b - a > 0.05:
                 box(a + 0.006, i + 0.006, -0.06, b - a - 0.012, 0.988, 0.06, ('#e3c597', '#dcbc8c', '#e8cda3', '#d8b684')[(i * 5 + int(x * 3)) % 4], 0.006, 0.35)
             x += 2.7
-    right, left, top = '#5c70a6', '#7488bd', '#3f5080'
-    box(-0.25, -0.25, -0.06, w + 0.25, 0.25, h, right, 0.02, 0.3)
-    box(-0.25, 0, -0.06, 0.25, d, h, left, 0.02, 0.3)
-    box(-0.27, -0.27, h - 0.06, w + 0.29, 0.29, 0.08, top, step=0.5)
-    box(-0.27, 0, h - 0.06, 0.29, d + 0.02, 0.08, top, step=0.5)
-    # lambris, cimaise, plinthe
+    murs(w, d, h, '#5c70a6', '#7488bd', '#3f5080', '#a98a5e')
+    # lambris, cimaise
     box(0, 0, 0.1, w, 0.02, 0.8, '#cf9f6b', 0, 0.3)
     box(0, 0, 0.1, 0.02, d, 0.8, '#d8ab78', 0, 0.3)
     for i in range(1, 15):
@@ -466,21 +520,8 @@ def piece():
         box(0.02, i * 0.6, 0.14, 0.004, 0.012, 0.75, '#b07d50', 0, 9)
     box(0, 0, 0.88, w, 0.05, 0.05, WALNUT, 0.01, 0.4)
     box(0, 0, 0.88, 0.05, d, 0.05, WALNUT, 0.01, 0.4)
-    box(0, 0, 0, w, 0.05, 0.14, '#f3ead7', 0.01, 0.3)
-    box(0, 0, 0, 0.05, d, 0.14, '#f3ead7', 0.01, 0.3)
-    # fenêtre
-    box(0, 1.5, 1.05, 0.07, 1.9, 1.1, '#fdf6e3')
-    box(0.05, 1.6, 1.14, 0.03, 1.7, 0.92, '#cfeaf6', 0)
-    for y in (2.15, 2.7):
-        box(0.06, y, 1.14, 0.03, 0.04, 0.92, '#fdf6e3', 0)
-    box(0.06, 1.6, 1.58, 0.03, 1.7, 0.035, '#fdf6e3', 0)
-    box(0, 1.42, 0.98, 0.16, 2.06, 0.06, '#fdf6e3')
-    # porte
-    box(0, 5.65, 0, 0.07, 1.06, 1.9, '#fdf6e3')
-    box(0.04, 5.73, 0, 0.05, 0.9, 1.8, OAK)
-    for z in (0.2, 0.98):
-        box(0.085, 5.85, z, 0.02, 0.66, 0.65, '#b87843', 0.01)
-    ball(0.13, 5.85, 0.92, 0.04, '#f2c230')
+    fenetre(1.05)
+    porte(5.65, OAK, '#b87843')
     # étagère garnie
     box(0, 0.15, 0, 0.5, 1.2, 0.06, WALNUT)
     for y in (0.15, 1.3):
@@ -520,15 +561,8 @@ def piece():
     cylinder(7.85, 0.28, 0.71, 0.08, 0.14, '#2f8fd0', 0.1)
     for k in range(7):
         ball(7.85 + 0.07 * math.cos(k * 2.4), 0.28 + 0.07 * math.sin(k * 2.4), 0.9 + 0.025 * k, 0.07, '#4fbf85', (0.6, 0.6, 1.2), 8)
-    # tapis sous l'établi
-    box(6.2, 1.2, 0, 2.4, 1.9, 0.012, '#b5483c', 0.004, 0.3)
-    box(6.3, 1.3, 0.012, 2.2, 1.7, 0.004, '#e6c78f', 0, 0.3)
-    box(6.38, 1.38, 0.016, 2.04, 1.54, 0.004, '#b5483c', 0, 0.3)
-    # cartons, plantes
-    box(7.6, 5.5, 0, 0.8, 0.7, 0.45, '#d0a46a', 0.015)
-    box(7.97, 5.49, 0, 0.08, 0.72, 0.455, '#e9d9b0', 0)
-    box(7.75, 5.6, 0.45, 0.55, 0.5, 0.34, '#dcb680', 0.015)
-    box(8.45, 6, 0, 0.45, 0.5, 0.3, '#c99a5e', 0.015)
+    tapis(6.2, 1.2, 2.4, 1.9, '#b5483c', '#e6c78f')
+    cartons(w, d)
     plante(1.38, 6.6)
     plante(8.55, 0.42, 1.15)
 
@@ -550,6 +584,174 @@ def outils():
     box(0.32, 0.34, TOP + 0.05, 0.06, 0.015, 0.05, '#f2c230', 0)
 
 
+# --- Garage --------------------------------------------------------------------------------------
+
+def velo(x, y, color):
+    r, z = 0.33, 0.35
+    rear, front = x + 0.35, x + 1.4
+    for cx in (rear, front):
+        ring(cx, y, z, r, 0.028, DARK)
+        ring(cx, y, z, r - 0.04, 0.01, METAL, 16)
+        for k in range(4):
+            c, s = math.cos(k * math.pi / 4 + 0.2) * (r - 0.05), math.sin(k * math.pi / 4 + 0.2) * (r - 0.05)
+            limb((cx - c, y, z - s), (cx + c, y, z + s), 0.005, METAL, (False, False), 4)
+        ball(cx, y, z, 0.035, METAL, seg=8)
+    crank, seat, head = (x + 0.8, y, 0.32), (x + 0.68, y, 0.82), (x + 1.25, y, 0.86)
+    for a, b in (((rear, y, z), crank), ((rear, y, z), seat), (crank, seat), (crank, head), (seat, head), (head, (front, y, z))):
+        limb(a, b, 0.024, color, seg=8)
+    limb(seat, (x + 0.66, y, 0.92), 0.018, METAL, seg=6)
+    box(x + 0.53, y - 0.05, 0.92, 0.26, 0.1, 0.05, DARK, 0.02)
+    limb(head, (x + 1.23, y, 0.98), 0.018, METAL, seg=6)
+    limb((x + 1.23, y - 0.18, 0.99), (x + 1.23, y + 0.2, 0.99), 0.018, DARK, seg=6)
+    cylinder(crank[0], y, 0.31, 0.09, 0.02, METAL, turn=UP_Y)
+
+
+def servante(x, y):
+    box(x, y, 0.12, 0.85, 0.5, 0.78, '#c8443a')
+    z = 0.16
+    for high in (0.3, 0.2, 0.18):
+        box(x + 0.04, y + 0.49, z, 0.77, 0.025, high - 0.03, '#e06a55', 0.008)
+        box(x + 0.2, y + 0.51, z + high - 0.09, 0.45, 0.03, 0.03, '#e8e4da', 0.008)
+        z += high
+    box(x + 0.02, y + 0.02, 0.9, 0.81, 0.46, 0.03, DARK, 0.01)
+    for a in (0.08, 0.77):
+        for b in (0.08, 0.42):
+            ball(x + a, y + b, 0.06, 0.06, DARK, seg=8)
+    box(x + 0.1, y + 0.12, 0.93, 0.3, 0.14, 0.05, METAL, 0.01)
+    cylinder(x + 0.62, y + 0.24, 0.93, 0.07, 0.16, '#f2c230')
+
+
+def panneau(x, z, w, h):
+    """Panneau perforé et ses outils."""
+    box(x, 0, z, w, 0.04, h, '#d9a86c', 0.01, 0.3)
+    for i in range(1, int(w / 0.12)):
+        for j in range(1, int(h / 0.12)):
+            box(x + i * 0.12 - 0.008, 0.04, z + j * 0.12 - 0.008, 0.016, 0.002, 0.016, '#7a5533', 0, 9)
+    y = 0.07
+    limb((x + 0.2, y, z + 0.5), (x + 0.2, y, z + 0.92), 0.025, METAL, seg=8)  # clé
+    ring(x + 0.2, y, z + 0.98, 0.055, 0.022, METAL, 10)
+    limb((x + 0.43, y, z + 0.45), (x + 0.43, y, z + 0.92), 0.022, OAK, seg=8)  # marteau
+    box(x + 0.32, 0.045, z + 0.88, 0.24, 0.06, 0.09, SLATE, 0.015)
+    box(x + 0.62, 0.05, z + 0.72, 0.5, 0.012, 0.15, '#d5d9de', 0, 9)  # scie
+    box(x + 1.1, 0.045, z + 0.68, 0.16, 0.04, 0.22, '#c8443a', 0.02)
+    for i, color in enumerate(('#f2c230', '#c8443a', '#2f6fb3', '#3aa676')):  # tournevis
+        limb((x + 0.66 + i * 0.13, y, z + 0.46), (x + 0.66 + i * 0.13, y, z + 0.58), 0.026, color, seg=8)
+        limb((x + 0.66 + i * 0.13, y, z + 0.3), (x + 0.66 + i * 0.13, y, z + 0.46), 0.01, METAL, (False, False), 6)
+    ring(x + 1.45, y, z + 0.42, 0.14, 0.03, '#e07b39', 16)  # rallonge
+    ring(x + 1.45, y, z + 0.42, 0.1, 0.025, '#c95f24', 16)
+    box(x + 0.15, 0.045, z + 0.1, 0.42, 0.04, 0.08, '#f2c230', 0.01)  # niveau
+
+
+def plan_travail(x, w):
+    top = TOP + 0.2
+    box(x, 0, top - 0.07, w, 0.55, 0.07, OAK, step=0.2)
+    for a in (x + 0.04, x + w - 0.12):
+        box(a, 0.42, 0, 0.08, 0.08, top - 0.07, WALNUT, 0.01)
+    box(x + 0.1, 0.05, 0.16, w - 0.2, 0.42, 0.04, PINE, 0.008)
+    box(x + 0.18, 0.1, 0.2, 0.4, 0.32, 0.26, '#7fb2e5', 0.02)
+    box(x + 0.68, 0.1, 0.2, 0.34, 0.3, 0.2, '#d0a46a', 0.015)
+    # radio
+    box(x + 0.12, 0.14, top, 0.42, 0.18, 0.26, '#c97a3a')
+    box(x + 0.16, 0.315, top + 0.04, 0.16, 0.012, 0.18, '#3a2f28', 0)
+    cylinder(x + 0.44, 0.31, top + 0.1, 0.05, 0.03, CREAM, turn=UP_Y)
+    limb((x + 0.5, 0.2, top + 0.26), (x + 0.68, 0.16, top + 0.55), 0.008, METAL, seg=5)
+    # bocaux, étau
+    for i, color in enumerate(('#cfe0dc', '#e8d3a0', '#cfe0dc')):
+        cylinder(x + 0.8 + i * 0.17, 0.2, top, 0.065, 0.14, color)
+        cylinder(x + 0.8 + i * 0.17, 0.2, top + 0.14, 0.068, 0.03, SLATE)
+    box(x + 1.38, 0.28, top, 0.2, 0.22, 0.09, '#2f6fb3', 0.015)
+    for a in (1.4, 1.51):
+        box(x + a, 0.3, top + 0.09, 0.05, 0.18, 0.1, '#3b7fc6', 0.01)
+
+
+def rayonnage():
+    for x in (0.02, 0.44):
+        for y in (0.25, 1.3):
+            box(x, y, 0, 0.05, 0.05, 1.75, PINE, 0.008)
+    rows = (
+        (('#d0a46a', 0.5, 0.36), ('#e6bc80', 0.4, 0.28)),
+        (('#2f6fb3', 0.18, 0.2), ('#c8443a', 0.18, 0.2), ('#f2c230', 0.18, 0.2), ('#3aa676', 0.18, 0.2), (CREAM, 0.18, 0.2)),
+        (('#c8443a', 0.42, 0.24), ('#7fb2e5', 0.45, 0.3)),
+        (('#dcb680', 0.55, 0.3), ('#7a5bd1', 0.3, 0.22)),
+    )
+    for k, row in enumerate(rows):
+        z = 0.14 + k * 0.43
+        box(0.02, 0.25, z - 0.04, 0.47, 1.1, 0.04, '#b87843', 0.008)
+        y = 0.32
+        for color, wide, high in row:
+            if k == 1:  # pots de peinture
+                cylinder(0.27, y + 0.09, z, 0.085, high, color)
+                cylinder(0.27, y + 0.09, z + high, 0.088, 0.015, METAL)
+            else:
+                box(0.07, y, z, 0.38, wide, high, color, 0.015, 1)
+            y += wide + 0.02
+
+
+def garage():
+    w, d, h = 7, 6, 150 / 60
+    for i in range(4):  # dalle de béton
+        for j in range(3):
+            box(i * 2 + 0.008, j * 2 + 0.008, -0.06, min(2, w - i * 2) - 0.016, 1.984, 0.06, ('#d6cbb9', '#d0c4b1', '#dbd0be')[(i * 2 + j) % 3], 0.006, 0.35)
+    murs(w, d, h, '#4f9393', '#65a9a8', '#35706f', '#8f8a80')
+    for k in range(1, 9):  # planches
+        box(0, 0, k * 0.27, w, 0.006, 0.014, '#3f7f7f', 0, 0.5)
+        box(0, 0, k * 0.27, 0.006, d, 0.014, '#539493', 0, 0.5)
+    for i in range(28):  # seuil
+        box(i * w / 28, d - 0.16, 0, w / 28, 0.16, 0.006, DARK if i % 2 else '#f2c230', 0, 9)
+    fenetre(1.0)
+    porte(4.65, '#d9634b', '#c4523c', 1.86)
+    rayonnage()
+    velo(1.0, 0.24, '#d9634b')
+    servante(2.95, 0.08)
+    for k in range(2):  # pneus
+        ring(4.4 + 0.03 * k, 0.45, 0.12 + k * 0.23, 0.27, 0.115, DARK, 20, True, 10)
+    panneau(5.05, 1.12, 1.7, 1.15)
+    plan_travail(5.0, 1.8)
+    tapis(0.15, 1.45, 2.3, 2.35, '#2f6fb3', '#f0d9a4')
+    cartons(w, d)
+    plante(6.62, 3.95, 0.9)
+
+
+# --- Voiture : sa place mesure 0,9 × 1,5 case, l'avant est vers le joueur ---------------------------
+
+def cabine(x, y, z, w, d, h, color, side, back, front, bevel):
+    """Pavé dont le dessus est plus petit : habitacle."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        up = v.co.z > 0
+        a = x + (w - side if v.co.x > 0 else side) if up else x + (w if v.co.x > 0 else 0)
+        b = y + ((back if v.co.y > 0 else d - front) if up else (0 if v.co.y > 0 else d))
+        v.co = (a, -b, z + (h if up else 0))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=2, affect='EDGES', profile=0.5, clamp_overlap=True)
+    add(bm, color, True)
+
+
+def voiture_caisse():
+    box(0.02, 0.02, 0.1, 0.86, 1.46, 0.2, WHITE, 0.07, 0.4)
+    box(0.08, 1.02, 0.27, 0.74, 0.42, 0.055, WHITE, 0.025, 0.4)  # capot
+    box(0.08, 0.06, 0.27, 0.74, 0.22, 0.055, WHITE, 0.025, 0.4)  # coffre
+    box(0.16, 0.38, 0.5, 0.58, 0.5, 0.05, WHITE, 0.022, 0.4)  # toit
+    for x, inside in ((0.1, 0.17), (0.8, 0.73)):  # montants
+        for y, up in ((0.26, 0.4), (1.04, 0.86)):
+            limb((x, y, 0.3), (inside, up, 0.52), 0.02, WHITE, (False, False), 6)
+        limb((x, 0.66, 0.3), (inside, 0.64, 0.52), 0.016, WHITE, (False, False), 6)
+
+
+def voiture_details():
+    cabine(0.09, 0.24, 0.27, 0.72, 0.82, 0.25, '#bfe3f2', 0.075, 0.15, 0.19, 0.02)
+    for x in (0.0, 0.8):
+        for y in (0.33, 1.17):
+            cylinder(x + 0.05, y, 0.09, 0.14, 0.1, DARK, seg=16, turn=UP_X)
+            cylinder(x + 0.05, y, 0.085, 0.075, 0.11, '#d5d9de', seg=10, turn=UP_X)
+    for x in (0.12, 0.65):
+        box(x, 1.455, 0.2, 0.13, 0.03, 0.07, '#fff3c4', 0.012)  # phares
+        box(x, 0.01, 0.2, 0.13, 0.03, 0.06, '#c8443a', 0.012)  # feux
+    box(0.3, 1.46, 0.2, 0.3, 0.02, 0.055, DARK, 0.008, 9)  # calandre
+    for y in (0.0, 1.47):
+        box(0.07, y, 0.12, 0.76, 0.03, 0.045, '#d5d9de', 0.012, 9)  # pare-chocs
+
+
 POSTES = [
     asset('plateau', plateau, None), asset('pieds', pieds), asset('caisson', caisson),
     asset('dessin', dessin, TOP), asset('labo', labo, TOP), asset('soudure', soudure, TOP),
@@ -560,8 +762,10 @@ POSTES = [
     asset('dossier', dossier, TOP),
     asset('assise', assise), asset('buste', buste, None), asset('bras', bras, None), asset('mains', mains, None, 0.3), asset('tete', tete, None, 0.4),
     asset('coiffure-0', coiffure_courte, None), asset('coiffure-1', coiffure_longue, None), asset('coiffure-2', coiffure_chignon, None),
+    asset('etabli', etabli), asset('outils', outils, TOP), asset('voiture-caisse', voiture_caisse), asset('voiture-details', voiture_details),
 ]
 OUT.mkdir(parents=True, exist_ok=True)
 write(OUT / 'postes.glb', POSTES)
-write(OUT / 'atelier.glb', [asset('piece', piece, None), asset('etabli', etabli), asset('outils', outils, TOP)])
+write(OUT / 'atelier.glb', [asset('piece', atelier, None)])
+write(OUT / 'garage.glb', [asset('piece', garage, None)])
 sys.stdout.flush()

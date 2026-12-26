@@ -26,7 +26,7 @@ import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
 import { Sign } from './parts/Sign';
-import { WorkshopBench, WorkshopRoom, useWorkshop } from './parts/Workshop';
+import { ModeledBench, ModeledRoom, useRoom } from './parts/ModeledRoom';
 import { LIGHTS, benchWidth, frameScene, prototypeX, sceneOf, viewKey, type CameraView, type Layout, type ScenePoster, type SceneView } from './sceneModel';
 
 export interface Scene3DProps {
@@ -136,7 +136,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
   const light = LIGHTS[world.location];
-  const workshop = useWorkshop(!!L.modeled);
+  const room = useRoom(L.modeled);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [hover, setHover] = useState<GarageTarget | null>(null);
   const [arts, setArts] = useState<Record<string, string>>({});
@@ -205,7 +205,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <Rig L={L} V={m.view} focus={focus} controls={controls} />
         <Outside L={L} o={m.outside} logo={companyLogoSvg(m.sign.logo, m.sign.name)} />
         <Sign L={L} sign={m.sign} />
-        {workshop ? <WorkshopRoom parts={workshop} /> : <Room L={L} />}
+        {room ? <ModeledRoom room={room} /> : <Room L={L} />}
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
           <group position={[m.factory.x, 0, m.factory.y]}>
@@ -220,8 +220,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           <Desks desks={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
         </group>
         <group {...hit('bench')}>
-          {workshop ? (
-            <WorkshopBench parts={workshop} x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
+          {L.modeled ? (
+            <ModeledBench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
           ) : (
             <Bench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
           )}

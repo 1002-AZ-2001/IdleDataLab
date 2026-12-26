@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { Color, DynamicDrawUsage, Matrix4, type InstancedMesh } from 'three';
 import type { SceneDesk, SceneProps, ScreenEra } from '../sceneModel';
 import { ContactShadows, HoverRing } from './Block';
-import type { StationPart } from './modelNames';
+import type { ModelPart } from './modelNames';
 import { glow, solid, stationModels } from './models';
 import { workstations, type Batch } from './workstations';
 
@@ -41,14 +41,14 @@ export const Desks = memo(function Desks({ desks, working, screens, phone = 'tou
   });
 });
 
-const isHead = (part: StationPart) => part === 'tete' || part.startsWith('coiffure-');
-const isArm = (part: StationPart) => part === 'bras' || part === 'mains';
+const isHead = (part: ModelPart) => part === 'tete' || part.startsWith('coiffure-');
+const isArm = (part: ModelPart) => part === 'bras' || part === 'mains';
 /** Centres de rotation, depuis le coin du bureau : épaules (hauteur, y) et cou (x, hauteur). */
 const SHOULDERS = [0.78, 0.8] as const;
 const NECK = [1.31, 0.95] as const;
 
-/** Une partie du modèle pour tous les postes. Bras et têtes bougent, chaque siège à son rythme. */
-function PartBatch({ part, spots, working }: Batch & { working: boolean }) {
+/** Une partie du modèle, répétée à toutes ses places. Bras et têtes bougent, chaque siège à son rythme. */
+export function PartBatch({ part, spots, working = false }: Batch & { working?: boolean }) {
   const ref = useRef<InstancedMesh>(null);
   const [step, back] = useMemo(() => [new Matrix4(), new Matrix4()], []);
   const moves = isHead(part) || isArm(part);

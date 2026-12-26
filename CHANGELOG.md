@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.62.0]
+
+- **Le garage est entièrement redessiné** avec Blender : murs en planches, sol en béton avec sa bande jaune et noire, étagère garnie, vélo, servante à outils, pneus, plan de travail avec radio et étau, panneau d'outils, tapis et plante.
+- **Nouvelles voitures dans tous les lieux** : carrosserie arrondie, vitres, roues, phares et pare-chocs. Chacun garde sa place et sa couleur.
+- L'usine, le campus et le reste de l'extérieur seront refaits dans les prochaines versions.
+
 ## [0.61.0]
 
 - **Icônes en couleur** dans tout le jeu : onglets, types de produit, composants, recherche, statistiques. Chaque type de produit a maintenant son propre dessin ; la console et la carte graphique, par exemple, partageaient la même icône.

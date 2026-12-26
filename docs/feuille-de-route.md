@@ -1,3 +1,10 @@
+## Lot 55 — Garage et voitures refaits avec Blender (0.62)
+
+- `garage.glb` contient seulement la pièce. L'établi, ses outils et la voiture sont dans `postes.glb`, commun à tous les lieux. Total des modèles : 2,0 Mo sur 3 Mo permis.
+- La pièce du lieu est attendue avant l'affichage, l'autre arrive en arrière-plan : ni déménagement ni nouvelle partie n'affichent l'écran de chargement.
+- Appels de dessin par image à 1 280 px : garage 59 au lieu de 105 ; atelier, usine et campus 2 de plus. Triangles : garage 105 000, campus complet 299 000 au lieu de 248 000, ombres comprises.
+- Suite : usine et campus avec Blender, dans moins de 1 Mo ; puis route, camions, avion et annexes.
+
 ## Lot 54 — Icônes en couleur et logos (0.61)
 
 - `iconArt.tsx` : 43 dessins en couleur ; `iconLines.ts` : 7 signes au trait qui suivent la couleur du texte. Contraste de 3:1 au moins, testé.

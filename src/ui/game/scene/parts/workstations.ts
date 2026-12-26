@@ -1,6 +1,6 @@
-/** Postes de travail : quelle partie de modèle va où, et de quelle couleur. Pur, sans three.js. */
-import type { SceneDesk, SceneProps, ScreenEra, Station } from '../sceneModel';
-import type { StationPart } from './modelNames';
+/** Postes de travail et voitures : quelle partie de modèle va où, et de quelle couleur. Pur, sans three.js. */
+import type { SceneCar, SceneDesk, SceneProps, ScreenEra, Station } from '../sceneModel';
+import type { ModelPart } from './modelNames';
 
 export interface Spot {
   seat: number;
@@ -10,7 +10,7 @@ export interface Spot {
 }
 /** Une partie répétée à plusieurs endroits, en un seul appel de dessin. */
 export interface Batch {
-  part: StationPart;
+  part: ModelPart;
   spots: Spot[];
 }
 export interface StationOptions {
@@ -35,8 +35,8 @@ const HOVER_TOP = '#ffd9a0';
 const SCREEN_Y: Record<Station, number | null> = { bureau: 0.8, dessin: 0.48, soudure: 0.48, labo: null };
 
 export function workstations(desks: SceneDesk[], { screens, working, hover, phone, folder }: StationOptions): Batch[] {
-  const batches = new Map<StationPart, Spot[]>();
-  const put = (part: StationPart, { seat, x, y }: SceneDesk, color = WHITE, dy = 0) => {
+  const batches = new Map<ModelPart, Spot[]>();
+  const put = (part: ModelPart, { seat, x, y }: SceneDesk, color = WHITE, dy = 0) => {
     const spots = batches.get(part) ?? [];
     spots.push({ seat, x, y: y + dy, color });
     batches.set(part, spots);
@@ -65,4 +65,13 @@ export function workstations(desks: SceneDesk[], { screens, working, hover, phon
     put(`coiffure-${look.cut}`, desk, look.hair);
   }
   return [...batches].map(([part, spots]) => ({ part, spots }));
+}
+
+/** Voitures garées : la carrosserie prend la couleur de chacune. */
+export function parked(cars: SceneCar[]): Batch[] {
+  const spots = (tint: (c: SceneCar) => string) => cars.map((c, seat) => ({ seat, x: c.x, y: c.y, color: tint(c) }));
+  return [
+    { part: 'voiture-caisse', spots: spots((c) => c.color) },
+    { part: 'voiture-details', spots: spots(() => WHITE) },
+  ];
 }

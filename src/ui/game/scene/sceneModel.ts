@@ -21,6 +21,9 @@ export function plantSpots(L: Layout, n: number): [number, number][] {
   return Array.from({ length: n }, (_, i) => [1.2 + i * 0.8, L.d - 0.55]);
 }
 
+/** Lieux dont la pièce est un modèle. */
+export type RoomId = Extract<LocationId, 'garage' | 'atelier'>;
+
 export interface Layout {
   w: number;
   d: number;
@@ -28,8 +31,8 @@ export interface Layout {
   /** Bureaux des employés (coin arrière du bureau). */
   seats: [number, number][];
   bench: [number, number];
-  /** Pièce modelée avec Blender (lot 53) ; sinon, murs et meubles en pavés. */
-  modeled?: boolean;
+  /** Pièce modelée avec Blender (lots 53 et 55) ; sinon, murs et meubles en pavés. */
+  modeled?: RoomId;
   line: boolean;
   floor: string;
   floorLine: string;
@@ -72,9 +75,9 @@ export interface FlowLayout {
 
 /** Disposition de chaque lieu ; le bureau du fondateur reste sous la fenêtre. */
 export const LAYOUT: Record<LocationId, Layout> = {
-  garage: { w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false, floor: '#f4b98a', floorLine: '#e9a777', wallL: '#5f9ea0', wallR: '#4f8b8e', wallTop: '#3f7275', plinthL: '#4c8487', plinthR: '#3f7679' },
+  garage: { modeled: 'garage', w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false, floor: '#f4b98a', floorLine: '#e9a777', wallL: '#5f9ea0', wallR: '#4f8b8e', wallTop: '#3f7275', plinthL: '#4c8487', plinthR: '#3f7679' },
   atelier: {
-    modeled: true,
+    modeled: 'atelier',
     w: 9,
     d: 7,
     h: 160,
@@ -173,9 +176,10 @@ export const LAYOUT: Record<LocationId, Layout> = {
 
 /** Lumière de chaque lieu : ciel, soleil, puis ombres (demi-largeur couverte, finesse, décalage contre les rayures). */
 const PLAIN = { sky: 0.45, sun: 1.15, sunColor: '#ffffff', span: 24, map: 1024, bias: 0 };
+const WARM = { sky: 0.8, sun: 2, sunColor: '#fff1d6', map: 2048, bias: 0.03 };
 export const LIGHTS: Record<LocationId, typeof PLAIN> = {
-  garage: PLAIN,
-  atelier: { sky: 0.8, sun: 2, sunColor: '#fff1d6', span: 12, map: 2048, bias: 0.03 },
+  garage: { ...WARM, span: 11 },
+  atelier: { ...WARM, span: 12 },
   usine: PLAIN,
   campus: PLAIN,
 };
