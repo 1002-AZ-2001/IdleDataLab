@@ -83,7 +83,6 @@ import { HISTORIC_EVENTS } from '../src/content/events';
 import { INVESTMENTS } from '../src/content/career';
 import { COMPANIES, SUB } from '../src/content/rivals';
 import { cartonsFor, LAYOUT, sceneOf, screenEra, viewKey } from '../src/ui/game/scene/sceneModel';
-import { createScenePref, pickScene, sceneMode, setSceneMode } from '../src/ui/game/scene/prefs';
 import { shouldAnimate } from '../src/ui/game/scene/animate';
 import { webgl2Supported, webglAvailable } from '../src/ui/game/scene/webgl';
 import { posterDataUrl } from '../src/ui/game/scene/posterTexture';
@@ -2012,7 +2011,7 @@ describe('lot 15 : modèle de scène', () => {
     expect(sceneOf(withPub).promo).toBe(true);
   });
 
-  it('libellés des cibles identiques à la scène 2D', () => {
+  it('libellés des cibles', () => {
     const g = sceneOf(newGame());
     expect(g.labels).toEqual({ desk: 'Bureau : statistiques, journal et partie', bench: 'Établi vide.', wall: 'Mur des produits : aucun produit. Ouvrir les statistiques.' });
     const b = buildPc(newGame(), 'Atlas');
@@ -2020,35 +2019,14 @@ describe('lot 15 : modèle de scène', () => {
     expect(sceneOf(released()).labels.wall).toBe('Mur des produits : « Atlas ». Ouvrir les statistiques.');
   });
 
-  it('description identique au texte de la scène 2D', () => {
+  it('description de la scène', () => {
     expect(sceneOf(newGame()).desc).toBe('Garage. Aucun produit en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
     const b = buildPc(newGame(), 'Atlas');
     expect(sceneOf(b).desc).toBe('Garage. « Atlas » en développement. 0 employé(s). 0 produit(s) affiché(s) au mur.');
   });
 });
 
-describe('lot 15 : choix de la scène', () => {
-  const mem = () => {
-    const m = new Map<string, string>();
-    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
-  };
-
-  it('préférence de scène : 3D par défaut, mémorisée, robuste', () => {
-    const store = mem();
-    expect(sceneMode(store)).toBe('3d');
-    setSceneMode(store, '2d');
-    expect(sceneMode(store)).toBe('2d');
-    expect(sceneMode({ getItem: () => { throw new Error('x'); }, setItem: () => {} })).toBe('3d');
-    expect(sceneMode(null)).toBe('3d');
-  });
-
-  it('repli 2D sans WebGL ou après perte du contexte', () => {
-    expect(pickScene('3d', true, false)).toBe('3d');
-    expect(pickScene('3d', false, false)).toBe('2d');
-    expect(pickScene('3d', true, true)).toBe('2d');
-    expect(pickScene('2d', true, false)).toBe('2d');
-  });
-
+describe('lot 15 : détection de la 3D', () => {
   it('sans WebGL (jsdom), webglAvailable rend false sans lever', () => {
     expect(webglAvailable()).toBe(false);
   });
@@ -2073,6 +2051,10 @@ describe('lot 15 : corrections après relecture', () => {
     expect(webgl2Supported(canvas(true, true))).toBe(true);
     expect(webgl2Supported(canvas(false, true))).toBe(false);
     expect(webgl2Supported({ getContext: () => { throw new Error('x'); } })).toBe(false);
+    // Le contexte d'essai est rendu aussitôt : les navigateurs en limitent le nombre.
+    let freed = 0;
+    expect(webgl2Supported({ getContext: () => ({ getExtension: () => ({ loseContext: () => { freed++; } }) }) })).toBe(true);
+    expect(freed).toBe(1);
   });
 
   it('la scène s’anime pendant les bulles des chercheurs, même sans produit', () => {
@@ -2083,15 +2065,6 @@ describe('lot 15 : corrections après relecture', () => {
     expect(shouldAnimate({ ...base, lively: true })).toBe(true);
     expect(shouldAnimate({ ...base, lively: true, calm: true })).toBe(false);
     expect(shouldAnimate({ ...base, working: true, running: false })).toBe(true);
-  });
-
-  it('le choix 2D/3D s’applique même si le stockage local échoue', () => {
-    const broken = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
-    const pref = createScenePref(broken);
-    expect(pref.get()).toBe('3d');
-    pref.set('2d');
-    expect(pref.get()).toBe('2d');
-    expect(createScenePref(null).get()).toBe('3d');
   });
 });
 

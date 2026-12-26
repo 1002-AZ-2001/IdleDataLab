@@ -4,7 +4,7 @@
  * Le temps avance seul (une semaine toutes les 4 s à ×1) et s'arrête à chaque décision, fenêtre ouverte,
  * onglet masqué ou pause. Rien n'avance hors ligne : le jeu fermé, le calendrier est figé.
  */
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_PARTS, ARCHS, PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
 import {
   activeContracts,
@@ -53,14 +53,11 @@ import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
 import { CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { BankruptDialog, CashBanner, CashDialog, useCashOffer } from './CashAlert';
-import { Garage, type Bubble, type GarageTarget } from './Garage';
 import { GuideCard } from './Guide';
-import { SceneBoundary } from './scene/SceneBoundary';
 import type { CameraView } from './scene/sceneModel';
-import { useLightweight3D, useMotionPreference, useSceneChoice } from './scene/useSceneChoice';
-
-/** Scène 3D chargée à part : la 2D s'affiche pendant son chargement. */
-const Scene3D = lazy(() => import('./scene/Scene3D'));
+import { SceneView } from './scene/SceneView';
+import { useLightweight3D, useMotionPreference } from './scene/scenePrefs';
+import type { Bubble, GarageTarget } from './scene/types';
 import { Office, type OfficeTab } from './Office';
 import { ProductCards } from './office/ProductCards';
 import type { GameSession } from './useGameSession';
@@ -141,7 +138,6 @@ export function GameApp({ session, updates }: Props) {
   const focus = separate ? view : 'all';
   const newsCount = s.inbox.filter(isNews).length;
   const hidden = useHidden();
-  const scene = useSceneChoice();
   const [dialog, setDialog] = useState<Dialog>('none');
   const [preset, setPreset] = useState<ProductPreset | null>(null);
   const [office, setOffice] = useState<OfficeTab | null>(null);
@@ -455,15 +451,7 @@ export function GameApp({ session, updates }: Props) {
 
       <main className="g-stage">
         {!session.guideHidden && <GuideCard world={s} onHide={() => session.setGuideHidden(true)} />}
-        {scene.scene === '3d' ? (
-          <SceneBoundary onError={scene.markLost} fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
-            <Suspense fallback={<Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />}>
-              <Scene3D world={s} lightweight={lightweight} focus={focus} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} onLost={scene.markLost} />
-            </Suspense>
-          </SceneBoundary>
-        ) : (
-          <Garage world={s} focus={focus} bubbles={running ? bubbles : []} working={working && running && !reduced} speed={speed} onOpen={onGarage} />
-        )}
+        <SceneView world={s} lightweight={lightweight} focus={focus} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} />
         {era !== null && !reduced && (
           <div className="g-era" key={era} aria-hidden="true" onAnimationEnd={() => setEra(null)}>
             <strong>{era}</strong>

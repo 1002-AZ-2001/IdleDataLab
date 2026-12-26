@@ -1,5 +1,5 @@
 /**
- * Scène 3D low-poly du bureau (lot 15), chargée en différé : elle dessine le même modèle que la scène 2D.
+ * Scène 3D low-poly du bureau (lot 15), chargée en différé : elle dessine le modèle de `sceneModel.ts`.
  * L'affichage ne décide de rien : il montre l'état du moteur.
  * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement (lot 28 : plus de bouton « Recentrer »).
  */
@@ -10,9 +10,9 @@ import { Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { GameState } from '../../../game/engine';
 import { PreviewArt } from '../Preview';
-import type { Bubble, GarageTarget } from '../Garage';
 import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
+import type { Bubble, GarageTarget } from './types';
 import { Outside } from './parts/Outside';
 import { Flow } from './parts/Flow';
 import { Props } from './parts/Props';
@@ -37,7 +37,9 @@ export interface Scene3DProps {
   running?: boolean;
   speed: number;
   onOpen(t: GarageTarget): void;
+  /** Contexte 3D perdu, puis rendu par le navigateur. Fermer la scène ne compte pas. */
   onLost(): void;
+  onRestored(): void;
 }
 
 /** Dessin d'une affiche rendu par React dans un SVG caché, puis relu en texte pour la texture 3D. */
@@ -54,7 +56,7 @@ function PosterArtSource({ p, onArt }: { p: ScenePoster; onArt(id: string, art: 
   ) : null;
 }
 
-/** Direction de la caméra : vue isométrique du coin avant (+x, +y), comme la 2D. */
+/** Direction de la caméra : vue isométrique du coin avant (+x, +y). */
 const DIR = new Vector3(1, 0.82, 1).normalize();
 const BASE_AZIMUTH = Math.atan2(DIR.x, DIR.z);
 const POLAR = Math.acos(DIR.y);
@@ -102,7 +104,31 @@ function Rig({ L, V, focus, controls }: { focus: CameraView; L: Layout; V: Scene
   );
 }
 
-export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, focus, calm, lightweight }: Scene3DProps) {
+/**
+ * Surveille le contexte 3D. En se fermant, la scène rend elle-même son contexte : l'écoute s'arrête avant
+ * (`useLayoutEffect`), sinon cette fermeture passerait pour une panne.
+ */
+function ContextWatch({ onLost, onRestored }: { onLost(): void; onRestored(): void }) {
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
+  useLayoutEffect(() => {
+    const canvas = gl.domElement;
+    const back = () => {
+      onRestored();
+      // three.js a tout remis en place, mais rien ne redessine en rendu à la demande.
+      invalidate();
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', back);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', back);
+    };
+  }, [gl, invalidate, onLost, onRestored]);
+  return null;
+}
+
+export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, calm, lightweight }: Scene3DProps) {
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
@@ -151,13 +177,13 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         dpr={lightweight ? 1 : [1, 2]}
         frameloop={animate ? 'always' : 'demand'}
         camera={{ position: [20, 20, 20], zoom: 40, near: -100, far: 200 }}
-        onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost)}
       >
         <color attach="background" args={['#f5efe3']} />
         <ambientLight intensity={0.75} />
         <hemisphereLight args={['#fff6e6', '#c9b79c', 0.45]} />
         <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow={!lightweight} shadow-mapSize={[1024, 1024]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
+        <ContextWatch onLost={onLost} onRestored={onRestored} />
         <Rig L={L} V={m.view} focus={focus} controls={controls} />
         <Outside L={L} o={m.outside} />
         <Room L={L} />

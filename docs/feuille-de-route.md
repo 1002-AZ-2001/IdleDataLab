@@ -1,3 +1,11 @@
+## Lot 52 — Tout en 3D, et une 3D qui se relance (0.59)
+
+- La scène 2D est retirée (`Garage.tsx`, `iso.ts`, réglage « Scène en 3D », 300 lignes de styles). Un panneau la remplace quand la 3D est impossible.
+- Cause des arrêts reproduits : fermer la scène rend volontairement le contexte 3D, ce que le jeu prenait pour une panne ; et aucune reprise n'existait après une coupure passagère.
+- `recovery.ts` (pur) : 3 secondes d'attente, onglet visible, puis nouvelle scène ; arrêt après 3 essais ratés en une minute.
+- Images 3D des quatre lieux identiques à la 0.58, à 375 et 1280 px.
+- Suite choisie : lot 53, atelier refait avec Blender ; lot 54, icônes et logos ; puis garage, usine et campus.
+
 ## Lot 51 — Tournées de présentation avant l'usine (0.58)
 
 - À l'atelier, une tournée payante transforme l'argent en fans : note² × 2 000, 8 M€ de 1970, une par produit, 8 semaines entre deux départs. Aucun champ de sauvegarde nouveau : tout se lit dans le grand livre.

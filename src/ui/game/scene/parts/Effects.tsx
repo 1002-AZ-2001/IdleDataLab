@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group, Mesh, Sprite } from 'three';
 import { WEEK_MS } from '../../../../content/hardware';
-import type { Bubble } from '../../Garage';
+import type { Bubble } from '../types';
 import { Block } from './Block';
 import { PX } from '../iso3d';
 import { badgeTexture } from './labelTexture';
