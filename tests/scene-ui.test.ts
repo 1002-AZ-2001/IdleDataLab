@@ -122,7 +122,7 @@ it('modèle absent : la scène s’arrête seulement si la partie en a besoin, e
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const draw = (needed: boolean) => flushSync(() => root.render(createElement(SceneBoundary, { onError, children: createElement(Trees, { needed }) })));
+  const draw = (needed: boolean) => flushSync(() => root.render(createElement(SceneBoundary, { onError }, createElement(Trees, { needed }))));
   const settle = () => new Promise((done) => setTimeout(done, 20));
   draw(false);
   await settle();
