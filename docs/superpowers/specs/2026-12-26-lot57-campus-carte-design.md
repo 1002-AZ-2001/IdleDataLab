@@ -91,9 +91,9 @@ Taille des véhicules, nouvelles machines de l'usine automatisée, grands chanti
 
 ### Tâche 1 : campus
 
-- [ ] `tests/models.test.ts`, en échec d'abord : `campus.glb`, ses trois parties, dimensions, plafonds, aucun décor dans la place des 16 postes, du fondateur, de l'établi ou des affiches.
-- [ ] `campus()`, `production_campus()` et l'établi long dans `modeles.py` ; images relues.
-- [ ] Campus modelé dans `sceneModel.ts` et `models.ts`, lumière chaude ; retrait de `Room.tsx`, `Bench.tsx` et des couleurs inutiles ; tests, commit.
+- [x] `tests/models.test.ts`, en échec d'abord : `campus.glb`, ses trois parties, dimensions, plafonds, aucun décor dans la place des 16 postes, du fondateur, de l'établi ou des affiches.
+- [x] `campus()`, `production_campus()` et l'établi long dans `modeles.py` ; images relues.
+- [x] Campus modelé dans `sceneModel.ts` et `models.ts`, lumière chaude ; retrait de `Room.tsx`, `Bench.tsx` et des couleurs inutiles ; tests, commit.
 
 ### Tâche 2 : grande carte
 

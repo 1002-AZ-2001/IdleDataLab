@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS } from '../src/ui/game/scene/parts/modelNames';
+import { CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS } from '../src/ui/game/scene/parts/modelNames';
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
 import { BELT, TABLE } from '../src/ui/game/scene/parts/production';
 import { LAYOUT, benchWidth } from '../src/ui/game/scene/sceneModel';
@@ -38,7 +38,7 @@ function points(file: string, name: string): [number, number, number][] {
 
 describe('modèles 3D', () => {
   it('pèsent 20 Mo au plus, ensemble', () => {
-    const files = ['postes.glb', 'atelier.glb', 'garage.glb', 'usine.glb', 'machines.glb'];
+    const files = ['postes.glb', 'atelier.glb', 'garage.glb', 'usine.glb', 'campus.glb', 'machines.glb'];
     for (const f of files) expect(existsSync(new URL(f, DIR)), f).toBe(true);
     expect(files.reduce((n, f) => n + statSync(new URL(f, DIR)).size, 0)).toBeLessThanOrEqual(20_000_000);
   });
@@ -48,6 +48,7 @@ describe('modèles 3D', () => {
     ['atelier.glb', ROOM_PARTS],
     ['garage.glb', ROOM_PARTS],
     ['usine.glb', FACTORY_PARTS],
+    ['campus.glb', CAMPUS_PARTS],
     ['machines.glb', MACHINE_PARTS],
   ] as const)('%s : parties attendues, colorées, sans texture ni décodeur', (file, names) => {
     const g = read(file);
@@ -99,7 +100,12 @@ describe('modèles 3D', () => {
   });
 
   it('l’établi garde la hauteur où se posent les prototypes (34 pixels)', () => {
-    expect(part(read('postes.glb'), 'etabli').box.max![1]).toBeCloseTo(34 / 60, 2);
+    for (const [file, id] of [['postes.glb', 'atelier'], ['campus.glb', 'campus']] as const) {
+      const { box } = part(read(file), 'etabli');
+      expect(box.max![1], file).toBeCloseTo(34 / 60, 2);
+      expect(box.max![0], file).toBeCloseTo(benchWidth(LAYOUT[id]), 1);
+      expect(box.max![2], file).toBeCloseTo(1.1, 1);
+    }
   });
 
   it('la voiture tient dans sa place (0,9 × 1,5 case), posée au sol, en 2 500 triangles au plus', () => {
@@ -120,7 +126,9 @@ describe('modèles 3D', () => {
     ['garage.glb', 'piece', 7, 6, 45_000],
     ['atelier.glb', 'piece', 9, 7, 45_000],
     ['usine.glb', 'piece', 12, 9, 45_000],
-    ['usine.glb', 'production', 8, 6, 45_000],
+    ['usine.glb', 'production', 8, 6, 20_000],
+    ['campus.glb', 'piece', 14, 11, 45_000],
+    ['campus.glb', 'production', 9, 7, 20_000],
   ])('%s, %s : %i × %i cases', (file, name, w, d, triangles) => {
     const { box, triangles: n } = part(read(file), name);
     expect(n).toBeLessThanOrEqual(triangles);
@@ -131,7 +139,7 @@ describe('modèles 3D', () => {
     expect(box.max![2]).toBeCloseTo(d, 1);
   });
 
-  it.each(['garage', 'atelier', 'usine'] as const)('%s : le décor laisse libres les postes, l’établi et les affiches', (id) => {
+  it.each(['garage', 'atelier', 'usine', 'campus'] as const)('%s : le décor laisse libres les postes, l’établi et les affiches', (id) => {
     const L = LAYOUT[id];
     const all = points(`${id}.glb`, 'piece');
     const inside = (x: number, y: number, w: number, d: number, low: number, high: number) =>

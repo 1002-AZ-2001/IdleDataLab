@@ -15,15 +15,13 @@ import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
 import type { Bubble, GarageTarget } from './types';
 import { Outside } from './parts/Outside';
-import { Props } from './parts/Props';
+import { DecadePoster } from './parts/DecadePoster';
 import { Machines } from './parts/Machines';
-import { Bench } from './parts/Bench';
 import { Desks } from './parts/Desk';
 import { Bubbles, Coin, Confetti, Megaphone, Shipment } from './parts/Effects';
 import { PosterFace } from './parts/PosterFace';
 import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
-import { Room } from './parts/Room';
 import { Sign } from './parts/Sign';
 import { ModeledBench, ModeledRoom } from './parts/ModeledRoom';
 import { roomModels } from './parts/models';
@@ -138,7 +136,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const L = m.layout;
   const light = LIGHTS[world.location];
   const logo = companyLogoSvg(m.sign.logo, m.sign.name);
-  const room = useParts(L.modeled ? roomModels[L.modeled] : null);
+  const room = useParts(roomModels[world.location]);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [hover, setHover] = useState<GarageTarget | null>(null);
   const [arts, setArts] = useState<Record<string, string>>({});
@@ -207,25 +205,21 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <Rig L={L} V={m.view} focus={focus} controls={controls} />
         <Outside L={L} o={m.outside} logo={logo} />
         <Sign L={L} sign={m.sign} />
-        {room ? <ModeledRoom room={room.piece} /> : <Room L={L} />}
+        {room && <ModeledRoom room={room.piece} />}
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
           <group position={[m.factory.x, 0, m.factory.y]}>
-            {room ? <ModeledRoom room={room.production} /> : <Room L={{ ...L, w: m.factory.w, d: m.factory.d, h: m.factory.h, factory: undefined }} />}
+            {room && <ModeledRoom room={room.production} />}
             <Machines layout={L.flow!} cartons={m.flow.cartons} shipping={m.flow.shipping} robots={m.outside.robots} logo={logo} working={working} running={animate} />
           </group>
         )}
-        <Props L={L} props={m.props} />
+        <DecadePoster poster={m.props.poster} />
         {employees.length > 0 && <Desks desks={employees} working={working} screens={m.screens} />}
         <group {...hit('desk')}>
           <Desks desks={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
         </group>
         <group {...hit('bench')}>
-          {L.modeled ? (
-            <ModeledBench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
-          ) : (
-            <Bench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
-          )}
+          <ModeledBench own={room?.etabli} x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
           {m.protos.map((p, i) => (
             <Prototype key={p.id} p={p} bx={bx + prototypeX(width, m.protos.length, i)} by={by + 0.55} />
           ))}

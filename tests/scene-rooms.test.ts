@@ -23,19 +23,19 @@ describe('chargement des pièces', () => {
   });
   const load = () => import('../src/ui/game/scene/parts/models');
 
-  const ALL = ['atelier', 'garage', 'machines', 'postes', 'usine'];
+  const ALL = ['atelier', 'campus', 'garage', 'machines', 'postes', 'usine'];
 
   it.each([
     ['garage', ['postes', 'garage']],
     ['atelier', ['postes', 'atelier']],
     ['usine', ['postes', 'usine', 'machines']],
-    ['campus', ['postes', 'machines']],
+    ['campus', ['postes', 'campus', 'machines']],
   ] as const)('%s : attend %j, demande le reste sans l’attendre', async (here, needed) => {
     for (const file of ALL) if (!(needed as readonly string[]).includes(file)) slow.add(file);
     const { prepareScene, roomModels, machineModels } = await load();
     await prepareScene(here);
     expect([...asked].sort()).toEqual(ALL);
-    if (here !== 'campus') expect(roomModels[here].peek()?.piece).toBe(here);
+    expect(roomModels[here].peek()?.piece).toBe(here);
     expect(machineModels.peek() !== null).toBe((needed as readonly string[]).includes('machines'));
   });
 

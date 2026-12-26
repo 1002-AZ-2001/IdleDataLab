@@ -21,4 +21,6 @@ export type MachinePart = (typeof MACHINE_PARTS)[number];
 /** Contenu d'un fichier de pièce ; celui de l'usine a aussi son bâtiment de production. */
 export const ROOM_PARTS = ['piece'] as const;
 export const FACTORY_PARTS = ['piece', 'production'] as const;
-export type RoomPart = (typeof FACTORY_PARTS)[number];
+/** Le campus a en plus son propre établi, plus long. */
+export const CAMPUS_PARTS = [...FACTORY_PARTS, 'etabli'] as const;
+export type RoomPart = (typeof CAMPUS_PARTS)[number];

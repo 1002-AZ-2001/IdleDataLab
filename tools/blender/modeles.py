@@ -1,4 +1,4 @@
-"""Modèles 3D du jeu (lots 53, 55 et 56), fabriqués avec Blender 5.3. Voir README.md.
+"""Modèles 3D du jeu (lots 53 et 55 à 57), fabriqués avec Blender 5.3. Voir README.md.
 
 Repère du jeu : x et y au sol, z en hauteur, en cases. Un poste part du coin arrière de son bureau et
 son occupant regarde vers -x. Blender a l'axe y inversé ; le fichier produit suit three.js (x, hauteur, y).
@@ -567,10 +567,10 @@ def atelier():
     plante(8.55, 0.42, 1.15)
 
 
-def etabli():
-    box(0, 0, TOP - 0.07, 1.6, 1.1, 0.07, OAK, step=0.16)
-    box(0.1, 0.1, 0.14, 1.4, 0.9, 0.04, PINE, 0.01)
-    for x in (0.05, 1.45):
+def etabli(w=1.6):
+    box(0, 0, TOP - 0.07, w, 1.1, 0.07, OAK, step=0.16)
+    box(0.1, 0.1, 0.14, w - 0.2, 0.9, 0.04, PINE, 0.01)
+    for x in (0.05, w - 0.15):
         for y in (0.05, 0.95):
             box(x, y, 0, 0.1, 0.1, TOP - 0.07, WALNUT)
     box(0.25, 0.25, 0.18, 0.5, 0.4, 0.18, '#dcb680', 0.015)
@@ -979,6 +979,167 @@ def production():
         box(4.88 + i * 0.55, 5.33, 0.5, 0.49, 0.46, 0.06, SLATE, 0.02, 9)
 
 
+# --- Campus : bureaux de 14 × 11 cases et bâtiment de production de 9 × 7 cases ------------------------
+
+FRENE, NUIT, ORANGE, BLEU = '#dcb98a', '#35566e', '#e08a4a', '#2f6fb3'
+CLAIR = ('#d3d8da', '#cdd3d6', '#d9dddf')
+CAMPUS_H = 185 / 60
+
+
+def moquette(x, y, w, d):
+    for i in range(round(w)):
+        for j in range(round(d)):
+            a, b = w / round(w), d / round(d)
+            box(x + i * a + 0.004, y + j * b + 0.004, 0, a - 0.008, b - 0.008, 0.012, ('#7f9bb0', '#7893a8', '#86a2b7')[(i * 2 + j) % 3], 0, 0.5)
+
+
+def baie(x, z, w, h, n):
+    """Baie vitrée du mur du fond, en `n` vantaux."""
+    box(x, 0, z, w, 0.07, h, NUIT, 0.015, 0.4)
+    k = (w - 0.06) / n
+    for i in range(n):
+        box(x + 0.06 + i * k, 0.05, z + 0.06, k - 0.06, 0.03, h - 0.12, '#cfeaf6', 0, 0.4)
+        box(x + 0.06 + i * k, 0.05, z + h * 0.62, k - 0.06, 0.035, 0.03, NUIT, 0, 9)
+
+
+def baie_gauche(y, z, d, h, n):
+    box(0, y, z, 0.07, d, h, NUIT, 0.015, 0.4)
+    k = (d - 0.06) / n
+    for i in range(n):
+        box(0.05, y + 0.06 + i * k, z + 0.06, 0.03, k - 0.06, h - 0.12, '#cfeaf6', 0, 0.4)
+        box(0.05, y + 0.06 + i * k, z + h * 0.62, 0.035, k - 0.06, 0.03, NUIT, 0, 9)
+
+
+def lattes(x0, x1, z0, z1):
+    """Lattes de bois sur le mur du fond, moins épaisses que les cadres des affiches."""
+    for i in range(round((x1 - x0) / 0.14)):
+        box(x0 + i * 0.14, 0, z0, 0.095, 0.012, z1 - z0, (FRENE, '#d3ae7d', '#e3c296')[i * 2 % 3], 0, 0.6)
+
+
+def credence(x, w):
+    box(x, 0.08, 0.08, w, 0.5, 0.62, '#f4f2ec', 0.012, 0.35)
+    box(x - 0.02, 0.06, 0.7, w + 0.04, 0.54, 0.05, FRENE, 0.012, 0.35)
+    n = round(w / 0.75)
+    for i in range(n):
+        box(x + i * w / n + 0.015, 0.575, 0.12, w / n - 0.03, 0.015, 0.54, '#7f9bb0' if i % 3 == 1 else '#fbfaf6', 0.006, 9)
+        box(x + (i + 0.5) * w / n - 0.08, 0.59, 0.56, 0.16, 0.015, 0.025, SLATE, 0, 9)
+
+
+def ecran_mural(x, z, w, h):
+    box(x, 0, z, w, 0.07, h, '#20242c', 0.02, 0.5)
+    box(x + 0.05, 0.065, z + 0.05, w - 0.1, 0.008, h - 0.1, '#17344f', 0, 9)
+    for i, p in enumerate((0.2, 0.34, 0.3, 0.5, 0.46, 0.68, 0.8)):
+        box(x + 0.15 + i * w / 14, 0.073, z + 0.15, w / 23, 0.006, p * (h - 0.4), '#4fb4ff', 0, 9)
+    for i, (c, long) in enumerate((('#3adf8a', 0.8), ('#ffb347', 0.55), ('#ff7a6b', 0.66), ('#9bd0ff', 0.4))):
+        box(x + w * 0.6, 0.073, z + h - 0.32 - i * 0.2, long * w * 0.33, 0.006, 0.08, c, 0, 9)
+
+
+def mur_vegetal(x, z, w, h):
+    box(x, 0, z, w, 0.08, h, '#5b4632', 0.01, 9)
+    nx, nz = round(w / 0.2), round(h / 0.2)
+    for i in range(nx):
+        for j in range(nz):
+            a, b = i + 0.5 + random.uniform(-0.2, 0.2), j + 0.5 + random.uniform(-0.2, 0.2)
+            ball(x + a * w / nx, 0.1, z + b * h / nz, random.uniform(0.11, 0.15), random.choice(('#3aa676', '#2f8f62', '#4fbf85', '#6fcf7f')), (1, 0.6, 0.9), 6)
+
+
+def tabouret(x, y, color, r=0.21):
+    cylinder(x, y, 0, r * 0.75, 0.02, SLATE, seg=12)
+    cylinder(x, y, 0.02, 0.025, 0.3, ACIER, seg=8)
+    cylinder(x, y, 0.32, r, 0.07, color, seg=16)
+
+
+def table_ronde(x, y, r, color, seats, seat_color):
+    cylinder(x, y, 0, r * 0.55, 0.03, SLATE, seg=18)
+    cylinder(x, y, 0.03, 0.05, 0.5, ACIER, seg=10)
+    cylinder(x, y, 0.53, r, 0.045, color, seg=26)
+    for k in range(seats):
+        a = k * 2 * math.pi / seats + 0.78 + x
+        tabouret(x + (r + 0.3) * math.cos(a), y + (r + 0.3) * math.sin(a), seat_color, 0.21 if r > 0.5 else 0.16)
+
+
+def murs_campus(w, d):
+    """Murs clairs, bas de mur en bois à gauche."""
+    murs(w, d, CAMPUS_H, '#e9ebe9', '#f6f6f2', NUIT, '#a9b0b4')
+    box(0, 0, 0.14, 0.03, d, 0.8, FRENE, 0.006, 0.4)
+
+
+def campus():
+    w, d = 14, 11
+    dalles(w, d, 2, CLAIR)
+    murs_campus(w, d)
+    box(0, 0, 0.94, 0.05, d, 0.04, NUIT, 0, 0.6)
+    moquette(2.2, 2, 9.6, 1.9)
+    for y in (4.7, 7.4):
+        moquette(0.1, y, 13.4, 1.9)
+    lattes(0.55, 7.35, 0.14, CAMPUS_H - 0.2)
+    fenetre(1.18)
+    baie_gauche(4.9, 1.1, 4.2, 1.5, 4)
+    porte(9.6, NUIT, '#2b475c', 1.86)
+    etagere(0.2, 1.13)
+    credence(2.3, 4.6)
+    for i, c in enumerate(('#e85d4a', '#2f8fd0', JAUNE, '#3aa676', IVORY)):  # classeurs
+        box(2.5 + i * 0.09, 0.15, 0.75, 0.07, 0.26, 0.3 - (i % 2) * 0.05, c, 0.006, 9)
+    box(3.5, 0.14, 0.75, 0.34, 0.34, 0.4, SLATE, 0.03, 9)  # café
+    box(3.56, 0.48, 0.8, 0.22, 0.03, 0.12, '#c8443a', 0, 9)
+    for k in range(3):
+        cylinder(4.05 + k * 0.13, 0.3, 0.75, 0.045, 0.09, '#ffffff', seg=10)
+    cylinder(5, 0.3, 0.75, 0.09, 0.05, SLATE, seg=12)  # trophée
+    cylinder(5, 0.3, 0.8, 0.04, 0.12, JAUNE, seg=10)
+    ball(5, 0.3, 0.98, 0.09, JAUNE)
+    cylinder(6.4, 0.3, 0.75, 0.09, 0.14, '#ffffff', 0.11)
+    for k in range(9):
+        ball(6.4 + 0.09 * math.cos(k * 2.4), 0.3 + 0.09 * math.sin(k * 2.4), 0.95 + 0.02 * k, 0.08, '#4fbf85', (0.6, 0.6, 1.2), 8)
+    copieur(7.2, 0.08)
+    ecran_mural(8.15, 1.2, 2.5, 1.4)
+    mur_vegetal(11, 0.95, 2.7, 1.8)
+    box(11, 0.05, 0.1, 2.7, 0.5, 0.42, FRENE, 0.02, 0.4)  # banquette
+    box(11.05, 0.08, 0.52, 2.6, 0.46, 0.1, ORANGE, 0.03, 0.4)
+    tapis(11.95, 2.05, 1.95, 1.95, '#e7dcc8', '#c9a77c')
+    table_ronde(12.9, 3, 0.55, FRENE, 4, ORANGE)
+    box(12.7, 2.85, 0.575, 0.3, 0.22, 0.012, '#ffffff', 0, 9)
+    tapis(5.4, 9.42, 2.9, 1.5, '#e7dcc8', '#c9a77c')
+    canape(5.8, 9.45, 2, ORANGE)
+    table_basse(6.3, 10.3)
+    fontaine(3.9, 10.35)
+    for x, big in ((1.4, 1), (2.2, 1.15), (3.05, 0.95), (8.6, 1)):
+        plante(x, 10.45, big)
+    cartons(w, d)
+
+
+def chariot_autonome(x, y):
+    box(x, y, 0.06, 1, 0.7, 0.16, '#f4f6f8', 0.05, 9)
+    box(x - 0.01, y - 0.01, 0.12, 1.02, 0.72, 0.03, '#4fb4ff', 0, 9)
+    for a in (0.2, 0.8):
+        for b in (0.08, 0.62):
+            roue(x + a, y + b, 0.08, 0.06)
+    box(x + 0.1, y + 0.08, 0.22, 0.45, 0.5, 0.36, CARTON, 0.012, 9)
+    box(x + 0.58, y + 0.12, 0.22, 0.32, 0.42, 0.28, '#7fb2e5', 0.012, 9)
+
+
+def production_campus():
+    w, d = 9, 7
+    dalles(w, d, 1.5, ('#dfe4e7', '#d8dee2', '#e4e8eb'))
+    murs_campus(w, d)
+    lattes(0, w, 0.14, 0.95)
+    box(0, 0, 0.95, w, 0.05, 0.05, BLEU, 0, 0.6)
+    box(0, 0, 0.95, 0.05, d, 0.05, BLEU, 0, 0.6)
+    baie(0.6, 1.5, 7.8, 1.15, 7)
+    for x, y, a, b in ((1.95, 1.45, 5.2, 0.06), (1.95, 6.1, 6, 0.06), (1.95, 1.51, 0.06, 4.59)):  # allées
+        box(x, y, 0, a, b, 0.006, BLEU, 0, 0.5)
+    box(0, 5.7, 0, 0.07, 1.02, 1.86, SLATE)
+    box(0.04, 5.78, 0, 0.05, 0.88, 1.77, NUIT)
+    ball(0.13, 5.9, 0.92, 0.04, JAUNE)
+    rayonnages(1.9, 3.4)
+    chariot_autonome(3, 2.7)
+    chariot_autonome(5.2, 4.4)
+    palette(3.1, 4.6, True)
+    palette(4.6, 2.75, False)
+    for i, color in enumerate((BLEU, VERT, JAUNE)):  # bacs de tri
+        box(5 + i * 0.55, 6.35, 0, 0.45, 0.42, 0.5, color, 0.03, 9)
+        box(4.98 + i * 0.55, 6.33, 0.5, 0.49, 0.46, 0.06, SLATE, 0.02, 9)
+
+
 # --- Machines : usine et campus. Chaque partie part du coin de sa place dans `sceneModel.ts` -----------
 
 BLEU_MACHINE = '#4f7f9f'
@@ -1111,6 +1272,7 @@ FICHIERS = {
     'atelier': lambda: [asset('piece', atelier, None)],
     'garage': lambda: [asset('piece', garage, None)],
     'usine': lambda: [asset('piece', usine, None), asset('production', production, None)],
+    'campus': lambda: [asset('piece', campus, None), asset('production', production_campus, None), asset('etabli', lambda: etabli(2.4))],
     'machines': lambda: [
         asset('tapis', tapis_roulant), asset('tapis-bout', tapis_bout, None), asset('robot-socle', robot_socle), asset('robot-bras', robot_bras, None),
         asset('carton', carton), asset('palettes', palettes), asset('banc-test', banc_test), asset('voyant', voyant, None, 0),

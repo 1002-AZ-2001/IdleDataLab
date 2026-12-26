@@ -16,14 +16,6 @@ export const DECADE: Record<SceneProps['poster'], [string, string]> = {
   d10: ['#fdf6e3', '#3aa676'],
 };
 
-/** Places des plantes : le long du bord avant, à gauche (loin du quai et de l'établi). */
-export function plantSpots(L: Layout, n: number): [number, number][] {
-  return Array.from({ length: n }, (_, i) => [1.2 + i * 0.8, L.d - 0.55]);
-}
-
-/** Lieux dont la pièce est un modèle. */
-export type RoomId = Extract<LocationId, 'garage' | 'atelier' | 'usine'>;
-
 export interface Layout {
   w: number;
   d: number;
@@ -31,16 +23,7 @@ export interface Layout {
   /** Bureaux des employés (coin arrière du bureau). */
   seats: [number, number][];
   bench: [number, number];
-  /** Pièce modelée avec Blender (lots 53 et 55) ; sinon, murs et meubles en pavés. */
-  modeled?: RoomId;
   line: boolean;
-  floor: string;
-  floorLine: string;
-  wallL: string;
-  wallR: string;
-  wallTop: string;
-  plinthL: string;
-  plinthR: string;
   /** Flux de fabrication (lot 19) : usine et campus, en coordonnées locales au bâtiment d'usine (lot 24). */
   flow?: FlowLayout;
   /** Bâtiment d'usine séparé des bureaux (lot 24), en coordonnées du monde. */
@@ -75,9 +58,8 @@ export interface FlowLayout {
 
 /** Disposition de chaque lieu ; le bureau du fondateur reste sous la fenêtre. */
 export const LAYOUT: Record<LocationId, Layout> = {
-  garage: { modeled: 'garage', w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false, floor: '#f4b98a', floorLine: '#e9a777', wallL: '#5f9ea0', wallR: '#4f8b8e', wallTop: '#3f7275', plinthL: '#4c8487', plinthR: '#3f7679' },
+  garage: { w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false },
   atelier: {
-    modeled: 'atelier',
     w: 9,
     d: 7,
     h: 160,
@@ -89,16 +71,8 @@ export const LAYOUT: Record<LocationId, Layout> = {
     ],
     bench: [6.6, 1.6],
     line: false,
-    floor: '#e7c99c',
-    floorLine: '#d6b583',
-    wallL: '#7d8fb8',
-    wallR: '#6c7ea6',
-    wallTop: '#55658a',
-    plinthL: '#66779e',
-    plinthR: '#5a6a90',
   },
   usine: {
-    modeled: 'usine',
     w: 12,
     d: 9,
     h: 175,
@@ -123,13 +97,6 @@ export const LAYOUT: Record<LocationId, Layout> = {
       truck: { x: 8.3, y: 2.6, w: 2.2, d: 2.4 },
     },
     factory: { x: 13.2, y: -7.2, w: 8, d: 6, h: 175 },
-    floor: '#cfd2c9',
-    floorLine: '#bcc0b6',
-    wallL: '#8d979c',
-    wallR: '#7c868b',
-    wallTop: '#636c71',
-    plinthL: '#f2c230',
-    plinthR: '#e0b020',
   },
   campus: {
     w: 14,
@@ -165,44 +132,16 @@ export const LAYOUT: Record<LocationId, Layout> = {
       truck: { x: 9.3, y: 2.6, w: 2.2, d: 2.4 },
     },
     factory: { x: 15.2, y: -8.2, w: 9, d: 7, h: 185 },
-    floor: '#dfe3e6',
-    floorLine: '#cdd2d6',
-    wallL: '#6f8fa8',
-    wallR: '#5f7e96',
-    wallTop: '#4b677d',
-    plinthL: '#2f8fd0',
-    plinthR: '#2276ad',
   },
 };
 
 /** Lumière de chaque lieu : ciel, soleil, puis ombres (demi-largeur couverte, finesse, décalage contre les rayures). */
-const PLAIN = { sky: 0.45, sun: 1.15, sunColor: '#ffffff', span: 24, map: 1024, bias: 0 };
 const WARM = { sky: 0.8, sun: 2, sunColor: '#fff1d6', map: 2048, bias: 0.03 };
-export const LIGHTS: Record<LocationId, typeof PLAIN> = {
+export const LIGHTS: Record<LocationId, typeof WARM & { span: number }> = {
   garage: { ...WARM, span: 11 },
   atelier: { ...WARM, span: 12 },
   usine: { ...WARM, span: 18 },
-  campus: PLAIN,
-};
-
-/** Palette commune des meubles et du fondateur. */
-export const C = {
-  floor: '#f4b98a',
-  floorLine: '#e9a777',
-  wallL: '#5f9ea0',
-  wallR: '#4f8b8e',
-  wallTop: '#3f7275',
-  wood: '#c98a52',
-  woodSide: '#a96f3d',
-  woodTop: '#dca06a',
-  carton: '#d7a565',
-  cartonSide: '#b8864a',
-  cartonTop: '#e6bc80',
-  hoodie: '#f5c518',
-  hoodieShade: '#d9a90b',
-  jeans: '#35507a',
-  skin: '#f0c19b',
-  hair: '#4a3020',
+  campus: { ...WARM, span: 22 },
 };
 
 export interface Look {
@@ -213,7 +152,7 @@ export interface Look {
   /** Coiffure : courte, longue ou chignon. */
   cut: 0 | 1 | 2;
 }
-export const FOUNDER: Look = { hoodie: C.hoodie, shade: C.hoodieShade, hair: C.hair, skin: C.skin, cut: 0 };
+export const FOUNDER: Look = { hoodie: '#f5c518', shade: '#d9a90b', hair: '#4a3020', skin: '#f0c19b', cut: 0 };
 const HOODIES = [
   ['#e85d4a', '#c94a39'],
   ['#4f9d69', '#3d8155'],
@@ -237,8 +176,6 @@ export type ScreenEra = 'vert' | 'couleur' | 'plat';
 export interface SceneProps {
   phone: 'cadran' | 'touches' | 'smartphone';
   poster: 'd70' | 'd80' | 'd90' | 'd00' | 'd10';
-  plants: number;
-  water: boolean;
 }
 export interface SceneFlow extends FlowLayout {
   /** Cartons prêts, selon les ventes de la semaine précédente. */
@@ -538,8 +475,6 @@ export function sceneOf(world: GameState): SceneModel {
   const props: SceneProps = {
     phone: year < 1980 ? 'cadran' : year < 2010 ? 'touches' : 'smartphone',
     poster: year < 1980 ? 'd70' : year < 1990 ? 'd80' : year < 2000 ? 'd90' : year < 2010 ? 'd00' : 'd10',
-    plants: ({ garage: 0, atelier: 1, usine: 2, campus: 3 } as const)[world.location],
-    water: world.location === 'usine' || world.location === 'campus',
   };
   const units = world.products.reduce((t, p) => t + (p.history.find((h) => h.week === world.week - 1)?.units ?? 0), 0);
   const flow: SceneFlow | null = layout.flow ? { ...layout.flow, cartons: cartonsFor(units), shipping: units > 0 } : null;

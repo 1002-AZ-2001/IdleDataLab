@@ -2409,13 +2409,11 @@ describe('lot 19 : scène intérieure', () => {
     }
   });
 
-  it('accessoires par décennie et par lieu', () => {
+  it('accessoires par décennie', () => {
     const at = (y: number) => sceneOf(inYear(newGame(), y)).props;
     expect([at(1975).phone, at(1975).poster]).toEqual(['cadran', 'd70']);
     expect([at(1985).phone, at(1985).poster]).toEqual(['touches', 'd80']);
     expect([at(2015).phone, at(2015).poster]).toEqual(['smartphone', 'd10']);
-    expect((['garage', 'atelier', 'usine', 'campus'] as const).map((l) => sceneOf(base(l)).props.plants)).toEqual([0, 1, 2, 3]);
-    expect((['garage', 'atelier', 'usine', 'campus'] as const).map((l) => sceneOf(base(l)).props.water)).toEqual([false, false, true, true]);
   });
 
   it('flux seulement à l’usine et au campus', () => {
