@@ -4,6 +4,7 @@
  * Un seul onglet rédacteur : deux onglets ne peuvent pas faire avancer le temps ni encaisser deux fois.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Logo } from '../../content/logos';
 import { calYear, createGame, type GameState, type Result } from '../../game/engine';
 import { newAchievements, type EarnedAchievements } from '../../game/achievements';
 import { ACHIEVEMENTS } from '../../content/achievements';
@@ -34,7 +35,7 @@ export interface GameSession {
   run(cmd: (s: GameState) => Result, quiet?: boolean): boolean;
   notify(kind: 'error' | 'info', text: string): void;
   dismissNotice(): void;
-  newGame(name?: string): void;
+  newGame(name?: string, logo?: Logo | null): void;
   exportSave(): void;
   importSave(file: File): Promise<void>;
   flush(): Promise<boolean>;
@@ -276,10 +277,10 @@ export function useGameSession(): GameSession {
     run,
     notify: (kind, text) => setNotice({ kind, text }),
     dismissNotice: () => setNotice(null),
-    newGame: (name?: string) => {
+    newGame: (name, logo) => {
       if (!guard()) return;
       const previous = worldRef.current;
-      setBoth(createGame(name));
+      setBoth(createGame(name, logo));
       setNotice({ kind: 'info', text: 'Nouvelle partie : retour au garage, semaine 1.' });
       void persist(previous);
     },

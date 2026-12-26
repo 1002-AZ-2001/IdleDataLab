@@ -1,6 +1,7 @@
 /** Onglet Marché : parts, concurrents et rachats (lot 6). */
 import { useState } from 'react';
 import { ARCHS, CATEGORIES } from '../../../content/hardware';
+import type { Logo } from '../../../content/logos';
 import { COMPANIES } from '../../../content/rivals';
 import {
   announcedRivals,
@@ -16,11 +17,13 @@ import {
   dateLabel,
   eur,
   linesFor,
+  logoOf,
   releasedRivals,
   activeEvents,
   eventEffect,
 } from '../../../game/engine';
 import { ConfirmDialog } from '../../common/ConfirmDialog';
+import { CompanyLogo, RivalLogo } from '../../common/Logo';
 import { ShortList } from '../Fold';
 import { Platforms } from '../Platforms';
 import type { GameSession } from '../useGameSession';
@@ -45,7 +48,8 @@ function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: b
             return (
               <li key={c.id} className="g-row">
                 <span>
-                  <strong>{c.label}</strong>
+                  <RivalLogo company={c.id} />
+                <strong>{c.label}</strong>
                   <span className="g-sub"> · Ta filiale depuis {since}</span>
                 </span>
               </li>
@@ -56,6 +60,7 @@ function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: b
           return (
             <li key={c.id} className="g-row g-acq">
               <span>
+                <RivalLogo company={c.id} />
                 <strong>{c.label}</strong>
                 {lock && <span className="g-sub"> · {lock}</span>}
               </span>
@@ -68,6 +73,7 @@ function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: b
       </ul>
       <ConfirmDialog
         open={t !== null}
+        logo={t && <RivalLogo company={t.id} size={32} />}
         title={`Racheter ${t?.label ?? ''} ?`}
         text={t ? `Racheter ${t.label} pour ${eur(acquirePrice(s, t.id))} ? Elle te reversera environ ${eur(weeklyAverage(s, t.id))} par semaine.` : ''}
         confirmLabel={`Racheter ${t?.label ?? ''}`}
@@ -79,14 +85,17 @@ function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: b
 }
 
 /** Parts de marché des 12 dernières semaines ; un message quand personne n'a encore vendu (lot 34). */
-export function MarketShares({ shares }: { shares: { id: string; label: string; share: number }[] }) {
+export function MarketShares({ shares, logo }: { shares: { id: string; label: string; share: number }[]; logo: Logo }) {
   if (shares.every((x) => x.share === 0)) return <p className="g-sub">Aucune vente connue sur les 12 dernières semaines.</p>;
   const top = Math.max(0.0001, ...shares.map((x) => x.share));
   return (
     <ul className="g-shares">
       {shares.map((x) => (
         <li key={x.id} className={`g-share${x.id === 'toi' ? ' is-me' : ''}`}>
-          <span className="g-share-name">{x.label}</span>
+          <span className="g-share-name">
+            {x.id === 'toi' ? <CompanyLogo logo={logo} name={x.label} size={20} /> : <RivalLogo company={x.id} />}
+            {x.label}
+          </span>
           <span className="g-share-bar" aria-hidden="true">
             <span style={{ width: `${(x.share / top) * 100}%` }} />
           </span>
@@ -165,7 +174,7 @@ export function Market({ session, readOnly }: { session: GameSession; readOnly: 
       <section className="g-chart">
         <h3>Parts du marché</h3>
         <p className="g-sub">Ventes entre les marques connues, toutes architectures, sur les 12 dernières semaines.</p>
-        <MarketShares shares={shares} />
+        <MarketShares shares={shares} logo={logoOf(s)} />
       </section>
 
       <Acquisitions session={session} readOnly={readOnly} />
@@ -178,6 +187,7 @@ export function Market({ session, readOnly }: { session: GameSession; readOnly: 
           <ul className="g-list">
             {soon.map((r) => (
               <li key={r.id} className="g-row g-mrow">
+                <RivalLogo company={r.company} size={28} />
                 <span className="g-res-text">
                   <strong>{r.name}</strong>
                   <span className="g-sub">
@@ -201,6 +211,7 @@ export function Market({ session, readOnly }: { session: GameSession; readOnly: 
             more="sorties"
             render={(r) => (
               <li key={r.id} className="g-row g-mrow">
+                <RivalLogo company={r.company} size={28} />
                 <span className="g-res-text">
                   <strong>{r.name}</strong>
                   <span className="g-sub">

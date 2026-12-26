@@ -62,6 +62,8 @@ import {
 } from '../../game/engine';
 import { HYPE, type StandId } from '../../content/business';
 import { useModal } from '../common/ConfirmDialog';
+import { LOGO_COLORS, LOGO_SHAPES, autoLogo, type Logo } from '../../content/logos';
+import { CompanyLogo, RivalLogo } from '../common/Logo';
 import { Icon, famStyle, type IconName } from '../common/Icon';
 import { Preview } from './Preview';
 import { SalesReview } from './SalesReview';
@@ -125,12 +127,13 @@ export function Modal({
   );
 }
 
-/** Nom de l'entreprise : renommer (gratuit) ou choisir à la création d'une partie. */
+/** Nom et logo de l'entreprise : les changer (gratuit) ou les choisir à la création d'une partie. */
 export function CompanyNameDialog({
   title,
   kicker,
   text,
   initial,
+  initialLogo,
   confirmLabel,
   destructive = false,
   onClose,
@@ -140,16 +143,20 @@ export function CompanyNameDialog({
   kicker?: string;
   text?: string;
   initial: string;
+  /** `null` : logo tiré du nom. */
+  initialLogo: Logo | null;
   confirmLabel: string;
   destructive?: boolean;
   onClose(): void;
-  onConfirm(name: string): void;
+  onConfirm(name: string, logo: Logo | null): void;
 }) {
   const [name, setName] = useState(initial);
+  const [logo, setLogo] = useState(initialLogo);
   const [touched, setTouched] = useState(false);
   const id = useId();
   const v = name.trim();
   const valid = v.length >= 1 && v.length <= 30;
+  const shown = logo ?? autoLogo(v);
   const error = touched && !valid ? 'Le nom doit faire 1 à 30 caractères.' : null;
   return (
     <Modal
@@ -159,7 +166,7 @@ export function CompanyNameDialog({
       onClose={onClose}
       onSubmit={() => {
         setTouched(true);
-        if (valid) onConfirm(v);
+        if (valid) onConfirm(v, logo);
       }}
       footer={
         <>
@@ -197,6 +204,30 @@ export function CompanyNameDialog({
           {error}
         </p>
       )}
+      <div className="g-logo-pick">
+        <span className="g-logo-preview">
+          <CompanyLogo logo={shown} name={v} size={72} />
+        </span>
+        <button type="button" className="btn btn-row" aria-pressed={logo === null} onClick={() => setLogo(null)}>
+          Automatique
+        </button>
+        <fieldset className="g-opts">
+          <legend>Forme du logo</legend>
+          {LOGO_SHAPES.map((x) => (
+            <button key={x.id} type="button" className="g-logo-shape" aria-pressed={logo?.shape === x.id} aria-label={x.label} title={x.label} onClick={() => setLogo({ ...shown, shape: x.id })}>
+              <CompanyLogo logo={{ ...shown, shape: x.id }} name={v} size={34} />
+            </button>
+          ))}
+        </fieldset>
+        <fieldset className="g-opts g-colors">
+          <legend>Couleur du logo</legend>
+          {LOGO_COLORS.map((x) => (
+            <button key={x.id} type="button" className="g-swatch" aria-pressed={logo?.color === x.id} aria-label={x.label} title={x.label} onClick={() => setLogo({ ...shown, color: x.id })}>
+              <i style={{ background: x.hex }} />
+            </button>
+          ))}
+        </fieldset>
+      </div>
     </Modal>
   );
 }
@@ -354,6 +385,7 @@ export function NewProductDialog({
       {soon.map((r) => (
         <p key={r.id} className="g-sub g-rival-warn">
           <Icon name="alert" size={14} />
+          <RivalLogo company={r.company} size={16} />
           {companyDef(r.company).label} annonce {r.name} : sortie prévue {dateLabel(r.week, world.startYear)}.
         </p>
       ))}

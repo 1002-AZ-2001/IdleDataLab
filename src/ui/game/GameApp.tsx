@@ -47,9 +47,11 @@ import {
   recallProduct,
   type Contract,
   type Product,
+  logoOf,
   setIdentity,
 } from '../../game/engine';
 import { Icon } from '../common/Icon';
+import { CompanyLogo } from '../common/Logo';
 import type { Updates } from '../updates';
 import { CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { BankruptDialog, CashBanner, CashDialog, useCashOffer } from './CashAlert';
@@ -344,11 +346,9 @@ export function GameApp({ session, updates }: Props) {
     >
       <header className="g-top">
         <div className="g-brand">
-          <span className="logo" aria-hidden="true">
-            <Icon name="cube" size={20} />
-          </span>
+          <CompanyLogo logo={logoOf(s)} name={s.companyName} size={36} />
           <h1 className="g-company-h">
-            <button type="button" className="g-company tip-below" aria-label={`${s.companyName} : renommer l’entreprise`} data-tip="Renommer" disabled={readOnly} onClick={() => setDialog('rename')}>
+            <button type="button" className="g-company tip-below" aria-label={`${s.companyName} : changer le nom ou le logo`} data-tip="Nom et logo" disabled={readOnly} onClick={() => setDialog('rename')}>
               <span>{s.companyName}</span>
               <Icon name="pencil" size={14} />
             </button>
@@ -554,13 +554,14 @@ export function GameApp({ session, updates }: Props) {
       {dialog === 'rename' && (
         <CompanyNameDialog
           kicker="IdleDataLab"
-          title="Renommer l’entreprise"
-          text="Le nouveau nom s’affiche partout : en-tête, parts de marché, journal. C’est gratuit."
+          title="Nom et logo de l’entreprise"
+          text="Ils s’affichent partout : en-tête, parts de marché, enseigne. C’est gratuit."
           initial={s.companyName}
-          confirmLabel="Renommer"
+          initialLogo={s.logo}
+          confirmLabel="Enregistrer"
           onClose={() => setDialog('none')}
-          onConfirm={(name) => {
-            session.run((w) => setIdentity(w, name, w.logo));
+          onConfirm={(name, logo) => {
+            session.run((w) => setIdentity(w, name, logo));
             setDialog('none');
           }}
         />
@@ -631,7 +632,7 @@ export function GameApp({ session, updates }: Props) {
           }}
         />
       )}
-      {broke && dialog === 'none' && !office && session.role === 'writer' && <BankruptDialog world={s} readOnly={readOnly} onRestructure={() => session.run(restructure)} onRestart={() => session.newGame(s.companyName)} onExport={session.exportSave} />}
+      {broke && dialog === 'none' && !office && session.role === 'writer' && <BankruptDialog world={s} readOnly={readOnly} onRestructure={() => session.run(restructure)} onRestart={() => session.newGame(s.companyName, s.logo)} onExport={session.exportSave} />}
       <Office
         session={session}
         updates={updates}

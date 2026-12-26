@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Ouvre ou ferme une boîte <dialog> modale native (focus piégé, Échap, retour du focus). */
 export function useModal(open: boolean) {
@@ -17,8 +17,10 @@ export function useModal(open: boolean) {
 }
 
 /** Confirmation d'une action ; `destructive` met le bouton en couleur de danger. */
-export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onClose, destructive = false }: {
+export function ConfirmDialog({ open, logo, title, text, confirmLabel, onConfirm, onClose, destructive = false }: {
   open: boolean;
+  /** Dessin décoratif devant le titre. */
+  logo?: ReactNode;
   title: string;
   text: string;
   confirmLabel: string;
@@ -30,7 +32,10 @@ export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onCl
   const ref = useModal(open);
   return (
     <dialog ref={ref} className="dialog" onClose={onClose} aria-labelledby="confirm-title">
-      <h2 id="confirm-title">{title}</h2>
+      <h2 id="confirm-title">
+        {logo}
+        {title}
+      </h2>
       <p>{text}</p>
       <div className="actions">
         <button

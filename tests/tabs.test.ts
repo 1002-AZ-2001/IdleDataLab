@@ -51,12 +51,12 @@ it('explique un marché sans ventes au lieu d’une liste vide', async () => {
   const { MarketShares } = await import('../src/ui/game/office/Market');
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
-  flushSync(() => root.render(createElement(MarketShares, { shares: [] })));
+  flushSync(() => root.render(createElement(MarketShares, { logo: { shape: 'rond', color: 'bleu' }, shares: [] })));
   expect(host.textContent).toContain('Aucune vente connue sur les 12 dernières semaines.');
   expect(host.querySelectorAll('li.g-share').length).toBe(0);
-  flushSync(() => root.render(createElement(MarketShares, { shares: [{ id: 'toi', label: 'Moi', share: 0 }] })));
+  flushSync(() => root.render(createElement(MarketShares, { logo: { shape: 'rond', color: 'bleu' }, shares: [{ id: 'toi', label: 'Moi', share: 0 }] })));
   expect(host.textContent).toContain('Aucune vente connue');
-  flushSync(() => root.render(createElement(MarketShares, { shares: [{ id: 'toi', label: 'Moi', share: 0.4 }, { id: 'ibn', label: 'IBN', share: 0.6 }] })));
+  flushSync(() => root.render(createElement(MarketShares, { logo: { shape: 'rond', color: 'bleu' }, shares: [{ id: 'toi', label: 'Moi', share: 0.4 }, { id: 'ibn', label: 'IBN', share: 0.6 }] })));
   expect(host.querySelectorAll('li.g-share').length).toBe(2);
   root.unmount();
 });
