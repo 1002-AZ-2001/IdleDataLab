@@ -15,7 +15,7 @@ Robots, 23 ou 24 parties de 11 ans par profil, de 1970 à 1980.
 
 - L'estimation donnée au lot 50 (2,5 à 3 ans) ne valait que pour un joueur qui ne crée pas de gammes.
 - Pendant l'attente, le robot ressort 10 à 20 fois le même type de produit. Une sortie notée 8 rapporte environ 19 000 fans.
-- Il quitte l'atelier avec 80 à 110 M€, pour une usine à 30 M€ : l'argent ne sert à rien.
+- Il quitte l'atelier avec 80 à 110 M€, pour une usine à 30 M€. Correction faite pendant le lot : l'argent a déjà un usage à l'atelier, le bureau d'études à 50 M€, qui donne aussi 500 000 fans par son jalon. Mesuré sur les quatre profils, cet achat ne règle pas l'attente : 1,7 et 1,9 an avec des gammes, 2,3 et 1,7 ans sans.
 - Plus de la moitié des fans viennent des jalons. Sans gammes, on rate trois jalons qui valent 1,1 million de fans.
 
 ## Approches
@@ -42,7 +42,8 @@ En 1975, MITS faisait circuler un camping-car équipé d'un Altair 8800 pour des
 
 - Sous les barres Fans et Trésorerie, s'il manque des fans : « Jalons proches qui rapportent des fans », trois lignes au plus.
 - Chaque ligne donne le nom, ce qu'il faut faire, l'avancement et le gain : « Une dynastie · Sortir 5 produits dans une même gamme · 3 / 5 · +500 000 fans ».
-- Triés du plus avancé au moins avancé. Les jalons impossibles dans le lieu actuel (l'usine elle-même, 8 employés avec 4 postes, investissements, chantiers) n'apparaissent pas.
+- Triés du plus avancé au moins avancé. Les jalons impossibles dans le lieu actuel (l'usine elle-même, 8 employés avec 4 postes, chantiers) n'apparaissent pas. Le premier investissement apparaît dès l'atelier, classé selon la caisse.
+- Une ligne est réservée à « Une dynastie » tant qu'elle n'est pas atteinte. Sans cela, le robot qui ne crée pas de gammes ne la voyait jamais, alors que c'est le conseil qui lui manque.
 - Visible aussi au garage et à l'usine, avec la même règle.
 
 ## Mesures du prototype
@@ -58,6 +59,18 @@ En 1975, MITS faisait circuler un camping-car équipé d'un Altair 8800 pour des
 - Trois prix testés (5, 8 et 12 M€, gain proportionnel) donnent la même attente à 0,2 an près. 8 M€ est gardé : deux à quatre tournées, sans clics répétés.
 - **Effet sur 2020 incertain.** Robot de référence, 20 départs : 23,0 Md€ en moyenne contre 29,4 sans tournées. L'écart est de −6,4 Md€, avec une erreur type de 4,5, et une partie sur deux finit plus riche. Ce n'est donc pas prouvé, mais les tournées n'enrichissent pas la fin de partie : 2 parties sur 20 dépassent 40 Md€, contre 3. Raison possible : le robot arrive à l'usine avec 42 M€ au lieu de 100.
 
+## Mesures finales, avec le vrai moteur
+
+| Joueur, 24 parties | Attente médiane | La plus longue | Tournées par partie |
+|---|---|---|---|
+| Moyen, avec des gammes | 0,8 an | 1,5 an | 2,2 |
+| Sérieux, avec des gammes | 0,8 an | 3,4 ans | 1,7 |
+| Moyen, sans gammes | 2,0 ans | 4,0 ans | 3,5 |
+| Sérieux, sans gammes | 1,2 an | 2,8 ans | 2,9 |
+
+- 2020, 20 départs avec tournées : 26,4 Md€ en moyenne contre 29,4 sans, 3 parties au-dessus de 40, aucune anomalie. La partie la plus pauvre finit à 2,3 Md€, contre 5,1 sans tournées.
+- Sans tournées, les 10 parties de référence sont identiques à la 0.57.
+
 ## Hors périmètre
 
 Seuil de l'usine, gains des jalons, tournées à l'usine ou au campus, animation du camion dans la scène.
@@ -69,20 +82,20 @@ Seuil de l'usine, gains des jalons, tournées à l'usine ou au campus, animation
 - `src/content/business.ts` : `TOUR = { location: 'atelier', cost: 8_000_000 * SCALE, perScore2: 2_000, minScore: 6, every: 8 }`.
 - `src/game/engine.ts` : `tourOffer(s): { product: Product; cost: number; fans: number } | null`, `tourLock(s): string | null`, `startTour(s): Result`, `fanMilestones(s): { def: MilestoneDef; value: number; target: number }[]`.
 
-- [ ] `tests/tour.test.ts`, d'abord en échec : produit le mieux noté choisi ; gain et prix exacts ; refus au garage, à l'usine, fans suffisants, sans produit noté 6, produit déjà parti, moins de 8 semaines, caisse trop basse ; caisse égale au grand livre ; `validateSave` accepte la partie, y compris après l'archivage du grand livre et un redressement.
-- [ ] `fanMilestones` : ordre, trois au plus, aucun jalon atteint, impossible ou sans fans.
-- [ ] Implémenter, suite complète verte, commit.
+- [x] `tests/tour.test.ts`, d'abord en échec : produit le mieux noté choisi ; gain et prix exacts ; refus au garage, à l'usine, fans suffisants, sans produit noté 6, produit déjà parti, moins de 8 semaines, caisse trop basse ; caisse égale au grand livre ; `validateSave` accepte la partie, y compris après l'archivage du grand livre et un redressement.
+- [x] `fanMilestones` : ordre, trois au plus, aucun jalon atteint, impossible ou sans fans.
+- [x] Implémenter, suite complète verte, commit.
 
 ## Tâche 2 — Interface
 
-- [ ] `tests/tour-ui.test.ts`, d'abord en échec : bouton et texte exacts, raison du refus, conseils, rien au campus, rien d'actif en lecture seule.
-- [ ] `src/ui/game/office/NextPlace.tsx` (nouveau) : la carte « Prochain lieu » sort de `Company.tsx`, avec la tournée et les conseils. Commit.
+- [x] `tests/tour-ui.test.ts`, d'abord en échec : bouton et texte exacts, raison du refus, conseils, rien au campus, rien d'actif en lecture seule.
+- [x] `src/ui/game/office/NextPlace.tsx` (nouveau) : la carte « Prochain lieu » sort de `Company.tsx`, avec la tournée et les conseils. Commit.
 
 ## Tâche 3 — Mesures, documentation, version
 
-- [ ] Quatre profils avec le vrai moteur. Cibles : attente médiane d'un an au plus avec des gammes, de deux ans au plus sans.
-- [ ] Robot de référence avec tournées, 20 départs : moyenne 2020 entre 18 et 35 Md€, 3 parties au plus au-dessus de 40, aucune anomalie. Sans tournées : résultats identiques à la 0.57.
-- [ ] Navigateur à 375 et 1280 px. CHANGELOG, feuille de route, README, version 0.58.0, vérifications complètes, relecture, PR.
+- [x] Quatre profils avec le vrai moteur. Cibles : attente médiane d'un an au plus avec des gammes, de deux ans au plus sans.
+- [x] Robot de référence avec tournées, 20 départs : moyenne 2020 entre 18 et 35 Md€, 3 parties au plus au-dessus de 40, aucune anomalie. Sans tournées : résultats identiques à la 0.57.
+- [x] Navigateur à 375 et 1280 px. CHANGELOG, feuille de route, README, version 0.58.0, vérifications complètes, relecture, PR.
 
 ## Points à surveiller
 

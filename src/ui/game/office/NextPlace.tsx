@@ -1,7 +1,7 @@
 /** Carte « Prochain lieu » : conditions, déménagement, tournée et jalons proches (lot 51). */
 import { useState } from 'react';
 import { TOUR } from '../../../content/business';
-import { eur, fanMilestones, locationDef, moveLock, moveTo, nextLocation, num, startTour, tourLock, tourOffer } from '../../../game/engine';
+import { eur, fanMilestones, locationDef, moveLock, moveTo, nextLocation, num, shortEur, startTour, tourLock, tourOffer } from '../../../game/engine';
 import { ConfirmDialog } from '../../common/ConfirmDialog';
 import type { GameSession } from '../useGameSession';
 import { goalValue } from './format';
@@ -19,7 +19,7 @@ function Tour({ session, readOnly }: { session: GameSession; readOnly: boolean }
       <div className="actions">
         {offer && (
           <button type="button" className="btn" disabled={readOnly || !!lock} onClick={() => session.run((w) => startTour(w))}>
-            Envoyer « {offer.product.name} » en tournée · {eur(offer.cost)} · +{num(offer.fans)} fans
+            Envoyer « {offer.product.name} » en tournée · {shortEur(offer.cost)} · +{num(offer.fans)} fans
           </button>
         )}
         {lock && <span className="g-sub">{lock}</span>}
@@ -72,7 +72,7 @@ export function NextPlace({ session, readOnly }: { session: GameSession; readOnl
       )}
       <ConfirmDialog
         open={confirm}
-        title={`Déménager dans un ${next.label.toLowerCase()} ?`}
+        title={`Déménager ${next.id === 'campus' ? 'au ' : 'à l’'}${next.label.toLowerCase()} ?`}
         text={`Tu paies ${eur(next.price)} maintenant, puis un loyer de ${eur(next.rent)} chaque semaine (au lieu de ${eur(locationDef(s.location).rent)}). On ne revient pas en arrière.`}
         confirmLabel={`Déménager pour ${eur(next.price)}`}
         onConfirm={() => {

@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.58.0]
+
+- **Tournées de présentation**, à l'atelier. Paie un camion qui présente ton produit en vente le mieux noté : tu gagnes des fans tout de suite, 128 000 pour une note de 8, 200 000 pour un 10. Il faut une note d'au moins 6. Une seule tournée par produit, et 8 semaines entre deux départs.
+- Ton argent sert enfin à **atteindre l'usine plus tôt**, au lieu de dormir en attendant les 2,5 millions de fans.
+- **Jalons proches qui rapportent des fans** : la carte « Prochain lieu » (onglet Entreprise) en montre trois, avec ton avancement et le gain. Les gammes y ont leur place : sortir 5 produits dans une même gamme rapporte 500 000 fans.
+
 ## [0.57.0]
 
 - **Argent à court : le jeu te prévient.** Un bandeau s'affiche quand ta caisse couvre moins de 8 semaines de charges et que tu perds de l'argent. Il ouvre une fenêtre avec tes charges de la semaine et les actions les plus utiles : équipe, contrat que tu peux livrer à temps, investissements, routes.
