@@ -1,7 +1,7 @@
 /** Pavés low-poly. La palette du jeu est finie. Un même cube et les mêmes
  * matériaux peuvent servir à tous les objets sans recréer de tampons WebGL. */
 import { useLayoutEffect, useRef } from 'react';
-import { BoxGeometry, Color, Matrix4, MeshStandardMaterial, type InstancedMesh } from 'three';
+import { BoxGeometry, Color, DataTexture, Matrix4, MeshStandardMaterial, PlaneGeometry, type InstancedMesh } from 'three';
 import { PX } from '../iso3d';
 
 export type Box = { x: number; y: number; z?: number; w: number; d: number; h: number; color: string };
@@ -50,17 +50,58 @@ export function BlockBatch({ boxes, emissive, intensity = 0, receiveShadow = tru
   );
 }
 
+/** Ombre douce au sol : opaque au centre, transparente au bord. */
+function softShadow(): DataTexture {
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) {
+    const u = Math.abs((i % n) / (n - 1) - 0.5) * 2;
+    const v = Math.abs(Math.floor(i / n) / (n - 1) - 0.5) * 2;
+    const edge = Math.max(0, 1 - Math.hypot(Math.max(0, u - 0.3), Math.max(0, v - 0.3)) / 0.7);
+    data.set([255, 255, 255, 255 * edge * edge * (3 - 2 * edge)], i * 4);
+  }
+  const texture = new DataTexture(data, n, n);
+  texture.needsUpdate = true;
+  return texture;
+}
+const shadowMap = softShadow();
+const ground = new PlaneGeometry().rotateX(-Math.PI / 2);
+
+export function ContactShadows({ boxes }: { boxes: Pick<Box, 'x' | 'y' | 'w' | 'd'>[] }) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const matrix = new Matrix4();
+    boxes.forEach(({ x, y, w, d }, i) => mesh.setMatrixAt(i, matrix.makeScale(w, 1, d).setPosition(x + w / 2, 0.009, y + d / 2)));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [boxes]);
+  if (!boxes.length) return null;
+  return (
+    <instancedMesh key={boxes.length} ref={ref} args={[ground, undefined, boxes.length]}>
+      <meshBasicMaterial color="#34291b" map={shadowMap} transparent opacity={0.3} depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
+export function HoverRing({ x, y, w, d }: { x: number; y: number; w: number; d: number }) {
+  return (
+    <mesh position={[x + w / 2, 0.019, y + d / 2]} rotation-x={-Math.PI / 2} scale={[w * 0.68, d * 0.68, 1]}>
+      <ringGeometry args={[0.93, 1, 24]} />
+      <meshBasicMaterial color="#ffdf72" />
+    </mesh>
+  );
+}
+
 export function Footprint({ x, y, w, d, hover }: { x: number; y: number; w: number; d: number; hover: boolean }) {
   return (
-    <group position={[x + w / 2, .009, y + d / 2]} rotation-x={-Math.PI / 2} scale={[w * .68, d * .68, 1]}>
-      <mesh>
+    <>
+      <mesh position={[x + w / 2, 0.009, y + d / 2]} rotation-x={-Math.PI / 2} scale={[w * 0.68, d * 0.68, 1]}>
         <circleGeometry args={[1, 24]} />
-        <meshBasicMaterial color="#34291b" transparent opacity={.15} depthWrite={false} />
+        <meshBasicMaterial color="#34291b" transparent opacity={0.15} depthWrite={false} />
       </mesh>
-      {hover && <mesh>
-        <ringGeometry args={[.93, 1, 24]} />
-        <meshBasicMaterial color="#ffdf72" />
-      </mesh>}
-    </group>
+      {hover && <HoverRing x={x} y={y} w={w} d={d} />}
+    </>
   );
 }

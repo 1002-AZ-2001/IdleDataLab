@@ -1,0 +1,567 @@
+"""Modèles 3D du jeu (lot 53), fabriqués avec Blender 5.3. Voir README.md.
+
+Repère du jeu : x et y au sol, z en hauteur, en cases. Un poste part du coin arrière de son bureau et
+son occupant regarde vers -x. Blender a l'axe y inversé ; le fichier produit suit three.js (x, hauteur, y).
+"""
+import json
+import math
+import random
+import struct
+import sys
+from pathlib import Path
+
+import bpy  # avant bmesh et mathutils, qu'il fournit
+import bmesh
+import numpy as np
+from mathutils import Matrix, Vector
+
+OUT = Path(__file__).resolve().parents[2] / 'src/ui/game/scene/models'
+TOP = 34 / 60  # hauteur d'un bureau et de l'établi : 34 pixels du modèle
+WHITE = '#ffffff'  # parties teintées par le jeu
+DARK, CREAM, METAL, SLATE = '#2b2a33', '#e2d8c2', '#9aa1a9', '#4b5364'
+OAK, WALNUT, PINE = '#c98a55', '#8c5a33', '#a56b3d'
+
+random.seed(4)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = 'CYCLES'
+scene.cycles.samples = 128
+scene.cycles.seed = 1
+scene.world = bpy.data.worlds.new('monde')
+scene.world.light_settings.distance = 0.7
+scene.render.bake.target = 'VERTEX_COLORS'
+
+pieces = []
+
+
+def linear(hexa):
+    def one(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return tuple(one(int(hexa[i:i + 2], 16) / 255) for i in (1, 3, 5))
+
+
+# --- Formes de base -----------------------------------------------------------------------------
+
+def add(bm, color, smooth, place=Matrix()):
+    mesh = bpy.data.meshes.new('piece')
+    bm.transform(place)
+    bm.to_mesh(mesh)
+    bm.free()
+    mat = bpy.data.materials.get(color) or bpy.data.materials.new(color)
+    mat.use_nodes = True
+    mesh.materials.append(mat)
+    mesh.polygons.foreach_set('use_smooth', [smooth] * len(mesh.polygons))
+    obj = bpy.data.objects.new('piece', mesh)
+    bpy.context.collection.objects.link(obj)
+    pieces.append(obj)
+
+
+def box(x, y, z, w, d, h, color, bevel=0.03, step=0.2, turn=None):
+    """Pavé aux arêtes arrondies ; `step` découpe les grandes faces pour que l'ombre douce s'y inscrive."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
+    for axis, length in enumerate((w, d, h)):
+        cuts = min(30, int(length / step))
+        if cuts:
+            along = [e for e in bm.edges if abs(abs((e.verts[0].co - e.verts[1].co)[axis]) - length) < 1e-5]
+            bmesh.ops.subdivide_edges(bm, edges=along, cuts=cuts, use_grid_fill=True)
+    bevel = min(bevel, min(w, d, h) * 0.45)
+    if bevel > 0.004:
+        sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 1]
+        bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=2, affect='EDGES', profile=0.5, clamp_overlap=True)
+    place = Matrix.Translation((x + w / 2, -(y + d / 2), z + h / 2))
+    add(bm, color, bevel > 0.004, place @ turn if turn else place)
+
+
+def ball(x, y, z, r, color, scale=(1, 1, 1), seg=12):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2 + 1, radius=r)
+    add(bm, color, True, Matrix.Translation((x, -y, z)) @ Matrix.Diagonal((*scale, 1)))
+
+
+def cylinder(x, y, z, r, h, color, r2=None, seg=16, turn=Matrix()):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h)
+    bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 1])
+    add(bm, color, True, Matrix.Translation((x, -y, z + h / 2)) @ turn)
+
+
+def limb(a, b, r, color, ends=(True, True), seg=10):
+    a, b = Vector((a[0], -a[1], a[2])), Vector((b[0], -b[1], b[2]))
+    v = b - a
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=seg, radius1=r, radius2=r * 0.88, depth=v.length)
+    add(bm, color, True, Matrix.Translation((a + b) / 2) @ v.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+    for p, on, k in ((a, ends[0], 1), (b, ends[1], 0.88)):
+        if on:
+            ball(p.x, -p.y, p.z, r * k, color, seg=seg)
+
+
+UP_X = Matrix.Rotation(math.pi / 2, 4, 'Y')  # cylindre couché, face vers +x
+
+
+# --- Fabrication : ombre douce, puis écriture ----------------------------------------------------
+
+def asset(name, build, ground=0.0, shade=0.62):
+    """Construit une partie et inscrit dans ses couleurs l'ombre douce qu'elle reçoit. `ground` : hauteur du support."""
+    pieces.clear()
+    build()
+    bpy.ops.object.select_all(action='DESELECT')
+    for p in pieces:
+        p.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    if len(pieces) > 1:
+        bpy.ops.object.join()
+    obj = bpy.context.object
+    mesh = obj.data
+    colors = mesh.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+    mesh.color_attributes.active_color = colors
+    support = None
+    if ground is not None:
+        plane = bpy.data.meshes.new('support')
+        plane.from_pydata([(-20, -20, ground - 0.002), (20, -20, ground - 0.002), (20, 20, ground - 0.002), (-20, 20, ground - 0.002)], [], [(0, 1, 2, 3)])
+        support = bpy.data.objects.new('support', plane)
+        bpy.context.collection.objects.link(support)
+    bpy.ops.object.bake(type='AO')
+    if support:
+        bpy.data.objects.remove(support)
+
+    mesh.calc_loop_triangles()
+    n = len(mesh.loops)
+    ao = np.empty(n * 4, np.float32)
+    colors.data.foreach_get('color', ao)
+    ao = np.clip(ao.reshape(-1, 4)[:, 0] / 0.95, 0, 1)
+    vertex = np.empty(n, np.int64)
+    mesh.loops.foreach_get('vertex_index', vertex)
+    # Sommet partagé entre facettes lisses : même ombre partout, sinon le calcul laisse des traces.
+    total, count = np.zeros(len(mesh.vertices)), np.zeros(len(mesh.vertices))
+    np.add.at(total, vertex, ao)
+    np.add.at(count, vertex, 1)
+    ao = (total / np.maximum(count, 1))[vertex]
+    palette = np.array([linear(m.name) for m in mesh.materials], np.float32)
+    which = np.empty(n, np.int64)
+    for poly in mesh.polygons:
+        which[poly.loop_start:poly.loop_start + poly.loop_total] = poly.material_index
+    k = (1 - shade + shade * ao)[:, None]
+    color = palette[which] * k ** np.array([[0.85, 1.0, 1.12]])  # ombres un peu chaudes
+    co = np.empty(len(mesh.vertices) * 3, np.float32)
+    mesh.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)[vertex]
+    normal = np.empty(n * 3, np.float32)
+    mesh.corner_normals.foreach_get('vector', normal)
+    normal = normal.reshape(-1, 3)
+    tri = np.empty(len(mesh.loop_triangles) * 3, np.int64)
+    mesh.loop_triangles.foreach_get('loops', tri)
+    # Blender (x, -y, hauteur) vers three.js (x, hauteur, y).
+    swap = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1)
+    row = np.concatenate([np.round(swap(co), 4), np.round(swap(normal) * 127), np.round(np.clip(color, 0, 1) * 65535 / 64) * 64], 1)
+    unique, inverse = np.unique(row, axis=0, return_inverse=True)
+    index = inverse.reshape(-1)[tri]
+    bpy.data.objects.remove(obj)
+    print(f'{name:16} {len(tri) // 3:6} triangles {len(unique):6} sommets')
+    return name, unique, index
+
+
+def write(path, assets):
+    """Fichier .glb minimal : positions, directions et couleurs compactes, lues par three.js sans décodeur."""
+    blob = bytearray()
+    views, accessors, meshes, nodes = [], [], [], []
+
+    def store(array, kind, component, target, stride=None, normalized=False, bounds=False):
+        view = {'buffer': 0, 'byteOffset': len(blob), 'byteLength': array.nbytes, 'target': target}
+        if stride:
+            view['byteStride'] = stride
+        views.append(view)
+        acc = {'bufferView': len(views) - 1, 'componentType': component, 'count': len(array), 'type': kind}
+        if normalized:
+            acc['normalized'] = True
+        if bounds:
+            acc['min'], acc['max'] = array.min(0).tolist(), array.max(0).tolist()
+        accessors.append(acc)
+        blob.extend(array.tobytes())
+        blob.extend(b'\0' * (-len(blob) % 4))
+        return len(accessors) - 1
+
+    for name, rows, index in assets:
+        n = len(rows)
+        normal = np.zeros((n, 4), np.int8)
+        normal[:, :3] = rows[:, 3:6]
+        color = np.full((n, 4), 65535, np.uint16)
+        color[:, :3] = np.minimum(rows[:, 6:9], 65535)
+        attributes = {
+            'POSITION': store(rows[:, :3].astype(np.float32), 'VEC3', 5126, 34962, bounds=True),
+            'NORMAL': store(normal, 'VEC3', 5120, 34962, stride=4, normalized=True),
+            'COLOR_0': store(color, 'VEC4', 5123, 34962, stride=8, normalized=True),
+        }
+        small = n <= 65535
+        indices = store(index.astype(np.uint16 if small else np.uint32), 'SCALAR', 5123 if small else 5125, 34963)
+        meshes.append({'primitives': [{'attributes': attributes, 'indices': indices, 'material': 0}]})
+        nodes.append({'name': name, 'mesh': len(meshes) - 1})
+    doc = {
+        'asset': {'version': '2.0', 'generator': 'tools/blender/modeles.py'},
+        'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'],
+        'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes,
+        'materials': [{'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.75}}],
+        'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}],
+    }
+    head = json.dumps(doc, separators=(',', ':')).encode()
+    head += b' ' * (-len(head) % 4)
+    path.write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(head) + len(blob)) + struct.pack('<I4s', len(head), b'JSON') + head
+                     + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
+    print(path.name, path.stat().st_size, 'octets')
+
+
+# --- Postes de travail ---------------------------------------------------------------------------
+
+def plateau():
+    box(0, 0, TOP - 0.05, 0.95, 1.6, 0.05, WHITE, step=0.16)
+
+
+def pieds():
+    for y in (0.04, 1.49):
+        box(0.06, y, 0, 0.8, 0.07, TOP - 0.05, WHITE, 0.02)
+    box(0.06, 0.1, 0.18, 0.05, 1.4, 0.3, WHITE, 0.015)
+
+
+def caisson():
+    box(0.13, 1.05, 0.07, 0.6, 0.43, TOP - 0.13, WHITE)
+    for i in range(3):
+        z = 0.095 + i * 0.13
+        box(0.72, 1.08, z, 0.025, 0.37, 0.115, WHITE, 0.008)
+        box(0.745, 1.2, z + 0.05, 0.02, 0.13, 0.02, SLATE, 0)
+
+
+def dessin():
+    tilt = Matrix.Rotation(0.42, 4, 'Y')
+    box(0.2, 1.08, TOP, 0.05, 0.36, 0.2, WALNUT, 0.01)
+    box(0.12, 0.98, TOP + 0.09, 0.62, 0.56, 0.03, '#f7f3ea', 0.008, turn=tilt)
+
+    def trait(u, v, w, d, color, h=0.004):
+        """Posé sur la planche inclinée : u et v partent de son centre."""
+        p = Vector((0.43, 1.26, TOP + 0.105)) + (tilt @ Vector((u, 0, 0.015 + h / 2)))
+        box(p.x - w / 2, p.y + v - d / 2, p.z - h / 2, w, d, h, color, 0, 9, tilt)
+    for v in (-0.17, 0.02):
+        trait(0, v, 0.34, 0.012, '#2f6fb3')
+    for u in (-0.17, 0.17):
+        trait(u, -0.075, 0.012, 0.19, '#2f6fb3')
+    trait(0, 0.12, 0.26, 0.012, '#2f6fb3')
+    trait(0.05, 0.18, 0.16, 0.012, '#2f6fb3')
+    trait(-0.25, 0, 0.03, 0.5, '#e85d4a', 0.015)
+
+
+def labo():
+    cylinder(0.35, 0.8, TOP, 0.13, 0.04, DARK)
+    box(0.2, 0.76, TOP + 0.03, 0.06, 0.08, 0.38, '#e6e9ee')
+    lean = Matrix.Rotation(-0.35, 4, 'Y')
+    cylinder(0.38, 0.8, TOP + 0.17, 0.05, 0.24, '#e6e9ee', turn=lean)
+    cylinder(0.43, 0.8, TOP + 0.38, 0.035, 0.08, DARK, turn=lean)
+    box(0.28, 0.71, TOP + 0.11, 0.2, 0.18, 0.02, DARK, 0)
+    for i, (c, h, r) in enumerate((('#7fb2e5', 0.13, 0.03), ('#3ddc84', 0.1, 0.065), ('#f2c230', 0.15, 0.03))):
+        x, y = 0.22 + 0.11 * i, 1.2 + 0.12 * i
+        cylinder(x, y, TOP, 0.065, h, c, r)
+        cylinder(x, y, TOP + h, 0.022, 0.07, '#dfe9f2', seg=10)
+    box(0.55, 0.2, TOP, 0.24, 0.32, 0.02, '#fdf6e3', 0)
+    for i in range(3):
+        box(0.1, 0.12 + i * 0.12, TOP, 0.16, 0.1, 0.16, ('#e85d4a', '#2f8fd0', '#f2c230')[i], 0.008)
+
+
+def soudure():
+    box(0.12, 1.02, TOP, 0.4, 0.5, 0.3, '#5a6474')
+    cylinder(0.525, 1.19, TOP + 0.05, 0.1, 0.02, DARK, turn=UP_X)
+    for i in range(3):
+        cylinder(0.525, 1.41, TOP + 0.05 + i * 0.08, 0.025, 0.03, '#e9e4d8', seg=10, turn=UP_X)
+    box(0.6, 0.98, TOP, 0.24, 0.2, 0.02, '#3aa676', 0)
+    for i in range(4):
+        box(0.63 + (i % 2) * 0.1, 1.01 + (i // 2) * 0.09, TOP + 0.02, 0.06, 0.05, 0.025, DARK, 0)
+    limb((0.74, 1.24, TOP + 0.03), (0.68, 1.48, TOP + 0.1), 0.018, '#e85d4a')
+
+
+def scope():
+    cylinder(0.538, 1.19, TOP + 0.13, 0.075, 0.012, '#0f5a36', turn=UP_X)
+    for i in range(8):
+        box(0.544, 1.13 + i * 0.015, TOP + 0.135 + 0.03 * math.sin(i * 0.8), 0.004, 0.014, 0.012, '#7dff9a', 0, 9)
+
+
+# Écrans : centrés sur y = 0, le jeu les place selon le métier.
+def clavier(color, keys):
+    box(0.55, -0.28, TOP, 0.2, 0.56, 0.035, color, 0.012)
+    for r in range(4):
+        for k in range(11):
+            box(0.572 + r * 0.042, -0.255 + k * 0.047, TOP + 0.032, 0.032, 0.037, 0.018, keys[1] if r == 3 else keys[0], 0, 9)
+
+
+def ecran_vert():
+    box(0.08, -0.31, TOP, 0.42, 0.62, 0.1, CREAM)
+    box(0.1, -0.27, TOP + 0.1, 0.36, 0.54, 0.42, CREAM, 0.05)
+    clavier(CREAM, ('#3b3f4a', '#8a5a3b'))
+
+
+def dalle_vert():
+    box(0.452, -0.21, TOP + 0.17, 0.015, 0.42, 0.29, '#0f4a30', 0, 9)
+    for i, w in enumerate((0.3, 0.2, 0.26, 0.12, 0.28, 0.16)):
+        box(0.468, -0.17, TOP + 0.4 - i * 0.037, 0.004, w, 0.014, '#7dff9a', 0, 9)
+
+
+def ecran_couleur():
+    c = '#d5d3cb'
+    box(0.06, -0.34, TOP, 0.46, 0.68, 0.12, c, 0.02)
+    box(0.5, -0.05, TOP + 0.04, 0.03, 0.3, 0.03, SLATE, 0)
+    cylinder(0.28, 0, TOP + 0.12, 0.14, 0.04, c)
+    box(0.08, -0.29, TOP + 0.16, 0.38, 0.58, 0.46, c, 0.04)
+    clavier(c, ('#f4f2ec', '#b9b6ac'))
+
+
+def dalle_couleur():
+    x, z = 0.452, TOP + 0.22
+    box(x, -0.23, z, 0.015, 0.46, 0.34, '#2f7fb8', 0, 9)
+    box(x + 0.016, -0.23, z, 0.003, 0.46, 0.03, '#c9ccd0', 0, 9)
+    box(x + 0.016, -0.17, z + 0.08, 0.003, 0.28, 0.2, '#f7f5ee', 0, 9)
+    box(x + 0.02, -0.17, z + 0.255, 0.003, 0.28, 0.025, '#1f3f86', 0, 9)
+    for i, w in enumerate((0.2, 0.14, 0.18)):
+        box(x + 0.02, -0.15, z + 0.2 - i * 0.04, 0.003, w, 0.012, '#6b7280', 0, 9)
+
+
+def ecran_plat():
+    box(0.12, -0.16, TOP, 0.24, 0.32, 0.02, DARK, 0.008)
+    box(0.18, -0.04, TOP + 0.02, 0.05, 0.08, 0.2, DARK, 0.01)
+    box(0.22, -0.46, TOP + 0.14, 0.05, 0.92, 0.52, DARK, 0.015)
+    clavier('#d9dbe0', ('#fafafa', '#c3c7ce'))
+
+
+def dalle_plat():
+    x, z = 0.271, TOP + 0.165
+    box(x, -0.435, z, 0.004, 0.87, 0.47, '#24445f', 0, 9)
+    box(x + 0.004, -0.4, z + 0.03, 0.003, 0.42, 0.4, '#eef4fa', 0, 9)
+    box(x + 0.004, 0.05, z + 0.24, 0.003, 0.35, 0.19, '#7fc4f0', 0, 9)
+    for i, h in enumerate((0.06, 0.11, 0.08, 0.15)):
+        box(x + 0.004, 0.06 + i * 0.09, z + 0.03, 0.003, 0.06, h, ('#3ddc84', '#f2c230', '#e85d4a', '#3ddc84')[i], 0, 9)
+    for i, w in enumerate((0.3, 0.22, 0.34, 0.26, 0.18)):
+        box(x + 0.008, -0.37, z + 0.36 - i * 0.06, 0.003, w, 0.018, '#8a97a8', 0, 9)
+
+
+def tel_cadran():
+    box(0.5, 1.22, TOP, 0.26, 0.26, 0.08, '#e85d4a')
+    box(0.55, 1.19, TOP + 0.1, 0.09, 0.32, 0.05, '#c94a39')
+    for y in (1.25, 1.4):
+        box(0.565, y, TOP + 0.07, 0.06, 0.04, 0.05, '#c94a39', 0.01)
+    cylinder(0.7, 1.35, TOP + 0.08, 0.05, 0.015, '#fdf6e3')
+
+
+def tel_touches():
+    box(0.5, 1.22, TOP, 0.24, 0.28, 0.06, '#e9e4d8', 0.02)
+    box(0.52, 1.23, TOP + 0.06, 0.2, 0.08, 0.05, '#d3ccbc', 0.025)
+    for i in range(9):
+        box(0.55 + (i // 3) * 0.05, 1.34 + (i % 3) * 0.045, TOP + 0.06, 0.035, 0.032, 0.012, '#6f7680', 0, 9)
+
+
+def tel_smartphone():
+    box(0.55, 1.26, TOP, 0.24, 0.13, 0.018, DARK, 0.008)
+    box(0.562, 1.27, TOP + 0.017, 0.215, 0.11, 0.003, '#7fc4f0', 0, 9)
+
+
+def dossier():
+    box(0.52, 0.06, TOP, 0.34, 0.26, 0.012, '#f7f3ea', 0)
+    box(0.5, 0.05, TOP + 0.012, 0.38, 0.28, 0.03, '#e9c46a', 0.008)
+    box(0.62, 0.32, TOP + 0.015, 0.14, 0.04, 0.02, '#f2dba0', 0)
+
+
+# --- Personnages (assis en x = 1,28 ; y = 0,8) -----------------------------------------------------
+PX_, PY_, HEAD, HZ = 1.28, 0.8, 0.185, 1.12
+JEANS = '#3c5a86'
+
+
+def assise():
+    box(PX_ - 0.2, PY_ - 0.22, 0.36, 0.44, 0.44, 0.07, SLATE, step=0.25)
+    box(PX_ + 0.22, PY_ - 0.2, 0.46, 0.06, 0.4, 0.42, SLATE, step=0.25)
+    cylinder(PX_ + 0.02, PY_, 0.08, 0.03, 0.3, DARK, seg=8)
+    for k in range(5):
+        a = k * math.tau / 5
+        limb((PX_ + 0.02, PY_, 0.08), (PX_ + 0.02 + 0.22 * math.cos(a), PY_ + 0.22 * math.sin(a), 0.045), 0.022, DARK, (False, True), 6)
+    for s in (-1, 1):
+        y = PY_ + s * 0.1
+        limb((PX_ + 0.04, y, 0.49), (PX_ - 0.28, y, 0.47), 0.075, JEANS, (False, True))
+        limb((PX_ - 0.28, y, 0.47), (PX_ - 0.31, y, 0.1), 0.062, JEANS, (False, False))
+        box(PX_ - 0.45, y - 0.05, 0, 0.2, 0.1, 0.08, DARK, step=1)
+
+
+def buste():
+    ball(PX_ + 0.05, PY_, 0.7, 0.2, WHITE, (0.8, 1, 1.35), 16)
+
+
+def bras():
+    for s in (-1, 1):
+        limb((PX_ + 0.02, PY_ + s * 0.2, 0.86), (PX_ - 0.16, PY_ + s * 0.24, 0.69), 0.055, WHITE)
+        limb((PX_ - 0.16, PY_ + s * 0.24, 0.69), (PX_ - 0.45, PY_ + s * 0.14, 0.645), 0.046, WHITE, (False, False))
+
+
+def mains():
+    for s in (-1, 1):
+        ball(PX_ - 0.49, PY_ + s * 0.13, 0.64, 0.048, WHITE, (1.25, 1, 0.8), 10)
+
+
+def tete():
+    cylinder(PX_ + 0.03, PY_, 0.9, 0.055, 0.12, WHITE, seg=10)
+    ball(PX_, PY_, HZ, HEAD, WHITE, (1, 0.95, 1.05), 18)
+    ball(PX_ - HEAD, PY_, HZ - 0.04, 0.024, WHITE, seg=6)
+    for s in (-1, 1):
+        ball(PX_ - HEAD * 0.93, PY_ + s * HEAD * 0.38, HZ, 0.02, DARK, seg=8)
+        ball(PX_, PY_ + s * HEAD * 0.95, HZ - 0.02, 0.035, WHITE, seg=6)
+
+
+def calotte():
+    ball(PX_ + 0.035, PY_, HZ + 0.035, HEAD * 1.07, WHITE, seg=18)
+
+
+def coiffure_courte():
+    calotte()
+    ball(PX_ - 0.1, PY_ + 0.03, HZ + 0.15, 0.075, WHITE, (1, 1.3, 0.7), 10)
+
+
+def coiffure_longue():
+    calotte()
+    ball(PX_ + 0.09, PY_, HZ - 0.11, HEAD * 0.95, WHITE, (0.6, 1.02, 1.15), 14)
+
+
+def coiffure_chignon():
+    calotte()
+    ball(PX_ + 0.14, PY_, HZ + 0.19, 0.085, WHITE, seg=12)
+
+
+# --- Atelier : pièce de 9 × 7 cases ---------------------------------------------------------------
+
+def plante(x, y, big=1.0):
+    cylinder(x, y, 0, 0.14 * big, 0.3 * big, '#c8643c', 0.2 * big)
+    cylinder(x, y, 0.27 * big, 0.175 * big, 0.035 * big, '#4a2d1c', seg=14)
+    for k in range(13):
+        a = k * 2.4
+        r = (0.05 + 0.008 * k) * big
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=0.16 * big)
+        spin = Matrix.Rotation(-a, 4, 'Z') @ Matrix.Rotation(-0.35 - 0.05 * k, 4, 'Y') @ Matrix.Diagonal((1.15, 0.5, 0.2, 1))
+        z = (0.4 + 0.035 * k) * big
+        add(bm, ('#3aa676', '#2f8f62', '#4fbf85')[k % 3], True, Matrix.Translation((x + r * math.cos(a) * 1.7, -(y + r * math.sin(a) * 1.7), z)) @ spin)
+
+
+def piece():
+    w, d, h = 9, 7, 160 / 60
+    for i in range(d):  # parquet
+        x = -(i % 3) * 0.9
+        while x < w:
+            a, b = max(0, x), min(w, x + 2.7)
+            if b - a > 0.05:
+                box(a + 0.006, i + 0.006, -0.06, b - a - 0.012, 0.988, 0.06, ('#e3c597', '#dcbc8c', '#e8cda3', '#d8b684')[(i * 5 + int(x * 3)) % 4], 0.006, 0.35)
+            x += 2.7
+    right, left, top = '#5c70a6', '#7488bd', '#3f5080'
+    box(-0.25, -0.25, -0.06, w + 0.25, 0.25, h, right, 0.02, 0.3)
+    box(-0.25, 0, -0.06, 0.25, d, h, left, 0.02, 0.3)
+    box(-0.27, -0.27, h - 0.06, w + 0.29, 0.29, 0.08, top, step=0.5)
+    box(-0.27, 0, h - 0.06, 0.29, d + 0.02, 0.08, top, step=0.5)
+    # lambris, cimaise, plinthe
+    box(0, 0, 0.1, w, 0.02, 0.8, '#cf9f6b', 0, 0.3)
+    box(0, 0, 0.1, 0.02, d, 0.8, '#d8ab78', 0, 0.3)
+    for i in range(1, 15):
+        box(i * 0.6, 0.02, 0.14, 0.012, 0.004, 0.75, '#a9764a', 0, 9)
+    for i in range(1, 12):
+        box(0.02, i * 0.6, 0.14, 0.004, 0.012, 0.75, '#b07d50', 0, 9)
+    box(0, 0, 0.88, w, 0.05, 0.05, WALNUT, 0.01, 0.4)
+    box(0, 0, 0.88, 0.05, d, 0.05, WALNUT, 0.01, 0.4)
+    box(0, 0, 0, w, 0.05, 0.14, '#f3ead7', 0.01, 0.3)
+    box(0, 0, 0, 0.05, d, 0.14, '#f3ead7', 0.01, 0.3)
+    # fenêtre
+    box(0, 1.5, 1.05, 0.07, 1.9, 1.1, '#fdf6e3')
+    box(0.05, 1.6, 1.14, 0.03, 1.7, 0.92, '#cfeaf6', 0)
+    for y in (2.15, 2.7):
+        box(0.06, y, 1.14, 0.03, 0.04, 0.92, '#fdf6e3', 0)
+    box(0.06, 1.6, 1.58, 0.03, 1.7, 0.035, '#fdf6e3', 0)
+    box(0, 1.42, 0.98, 0.16, 2.06, 0.06, '#fdf6e3')
+    # porte
+    box(0, 5.65, 0, 0.07, 1.06, 1.9, '#fdf6e3')
+    box(0.04, 5.73, 0, 0.05, 0.9, 1.8, OAK)
+    for z in (0.2, 0.98):
+        box(0.085, 5.85, z, 0.02, 0.66, 0.65, '#b87843', 0.01)
+    ball(0.13, 5.85, 0.92, 0.04, '#f2c230')
+    # étagère garnie
+    box(0, 0.15, 0, 0.5, 1.2, 0.06, WALNUT)
+    for y in (0.15, 1.3):
+        box(0, y, 0, 0.5, 0.05, 1.78, PINE)
+    for k in range(5):
+        z = 0.06 + k * 0.42
+        box(0, 0.18, z, 0.48, 1.14, 0.04, '#b87843', 0.008)
+        y = 0.24
+        while k < 4 and y < 1.2:
+            wide = random.uniform(0.05, 0.09) if k % 2 else random.uniform(0.2, 0.3)
+            if y + wide > 1.28:
+                break
+            if k % 2:
+                box(0.1, y, z + 0.04, 0.33, wide - 0.01, random.uniform(0.24, 0.33), random.choice(['#e85d4a', '#2f8fd0', '#f2c230', '#3aa676', '#7a5bd1', '#fdf6e3']), 0.008, 1)
+            else:
+                box(0.08, y, z + 0.04, 0.36, wide - 0.03, random.uniform(0.16, 0.28), random.choice(['#d0a46a', '#7fb2e5', '#e6bc80', METAL]), 0.02, 1)
+            y += wide
+    # tableau blanc : schéma d'un circuit
+    box(5.5, 0, 1.15, 2.3, 0.05, 1.15, METAL, 0.015, 0.4)
+    box(5.56, 0.045, 1.21, 2.18, 0.01, 1.03, '#fdfdfb', 0, 0.4)
+    box(5.9, 0.03, 1.12, 1.4, 0.1, 0.03, METAL, 0.008)
+    for x, z, a, b, c in ((5.75, 1.85, 0.4, 0.22, '#2f6fb3'), (6.45, 1.85, 0.4, 0.22, '#2f6fb3'), (6.1, 1.4, 0.45, 0.24, '#e85d4a')):
+        for part in ((x, z, a, 0.018), (x, z + b, a, 0.018), (x, z, 0.018, b), (x + a, z, 0.018, b + 0.018)):
+            box(part[0], 0.055, part[1], part[2], 0.004, part[3], c, 0, 9)
+    for part in ((6.15, 1.95, 0.3, 0.014), (6.32, 1.65, 0.014, 0.3), (7.05, 2.0, 0.5, 0.02), (7.05, 1.9, 0.38, 0.02), (7.05, 1.8, 0.45, 0.02), (7.05, 1.7, 0.3, 0.02)):
+        box(part[0], 0.055, part[1], part[2], 0.004, part[3], SLATE, 0, 9)
+    for i, c in enumerate(('#e85d4a', '#2f6fb3', '#3aa676')):
+        box(6.2 + i * 0.16, 0.06, 1.15, 0.12, 0.025, 0.025, c, 0, 9)
+    # meuble bas, imprimante, plante
+    box(6.9, 0.06, 0.05, 1.2, 0.46, 0.66, OAK)
+    for i in range(2):
+        box(6.96 + i * 0.56, 0.51, 0.12, 0.52, 0.02, 0.54, '#dca06a', 0.008)
+        box(7.38 + i * 0.2, 0.53, 0.38, 0.04, 0.02, 0.1, WALNUT, 0)
+    box(7.02, 0.12, 0.71, 0.56, 0.36, 0.2, CREAM, 0.03)
+    box(7.08, 0.3, 0.91, 0.44, 0.03, 0.12, '#fffaf0', 0)
+    box(7.08, 0.47, 0.76, 0.44, 0.02, 0.04, DARK, 0)
+    cylinder(7.85, 0.28, 0.71, 0.08, 0.14, '#2f8fd0', 0.1)
+    for k in range(7):
+        ball(7.85 + 0.07 * math.cos(k * 2.4), 0.28 + 0.07 * math.sin(k * 2.4), 0.9 + 0.025 * k, 0.07, '#4fbf85', (0.6, 0.6, 1.2), 8)
+    # tapis sous l'établi
+    box(6.2, 1.2, 0, 2.4, 1.9, 0.012, '#b5483c', 0.004, 0.3)
+    box(6.3, 1.3, 0.012, 2.2, 1.7, 0.004, '#e6c78f', 0, 0.3)
+    box(6.38, 1.38, 0.016, 2.04, 1.54, 0.004, '#b5483c', 0, 0.3)
+    # cartons, plantes
+    box(7.6, 5.5, 0, 0.8, 0.7, 0.45, '#d0a46a', 0.015)
+    box(7.97, 5.49, 0, 0.08, 0.72, 0.455, '#e9d9b0', 0)
+    box(7.75, 5.6, 0.45, 0.55, 0.5, 0.34, '#dcb680', 0.015)
+    box(8.45, 6, 0, 0.45, 0.5, 0.3, '#c99a5e', 0.015)
+    plante(1.38, 6.6)
+    plante(8.55, 0.42, 1.15)
+
+
+def etabli():
+    box(0, 0, TOP - 0.07, 1.6, 1.1, 0.07, OAK, step=0.16)
+    box(0.1, 0.1, 0.14, 1.4, 0.9, 0.04, PINE, 0.01)
+    for x in (0.05, 1.45):
+        for y in (0.05, 0.95):
+            box(x, y, 0, 0.1, 0.1, TOP - 0.07, WALNUT)
+    box(0.25, 0.25, 0.18, 0.5, 0.4, 0.18, '#dcb680', 0.015)
+    box(0.95, 0.3, 0.18, 0.35, 0.45, 0.12, '#7fb2e5', 0.02)
+
+
+def outils():
+    box(0.08, 0.1, TOP, 0.34, 0.24, 0.14, '#c8443a')
+    box(0.13, 0.2, TOP + 0.14, 0.24, 0.04, 0.04, SLATE, 0.01)
+    box(0.12, 0.34, TOP + 0.05, 0.06, 0.015, 0.05, '#f2c230', 0)
+    box(0.32, 0.34, TOP + 0.05, 0.06, 0.015, 0.05, '#f2c230', 0)
+
+
+POSTES = [
+    asset('plateau', plateau, None), asset('pieds', pieds), asset('caisson', caisson),
+    asset('dessin', dessin, TOP), asset('labo', labo, TOP), asset('soudure', soudure, TOP),
+    asset('dalle-scope', scope, None, 0),
+    asset('ecran-vert', ecran_vert, TOP), asset('ecran-couleur', ecran_couleur, TOP), asset('ecran-plat', ecran_plat, TOP),
+    asset('dalle-vert', dalle_vert, None, 0), asset('dalle-couleur', dalle_couleur, None, 0), asset('dalle-plat', dalle_plat, None, 0),
+    asset('tel-cadran', tel_cadran, TOP), asset('tel-touches', tel_touches, TOP), asset('tel-smartphone', tel_smartphone, TOP),
+    asset('dossier', dossier, TOP),
+    asset('assise', assise), asset('buste', buste, None), asset('bras', bras, None), asset('mains', mains, None, 0.3), asset('tete', tete, None, 0.4),
+    asset('coiffure-0', coiffure_courte, None), asset('coiffure-1', coiffure_longue, None), asset('coiffure-2', coiffure_chignon, None),
+]
+OUT.mkdir(parents=True, exist_ok=True)
+write(OUT / 'postes.glb', POSTES)
+write(OUT / 'atelier.glb', [asset('piece', piece, None), asset('etabli', etabli), asset('outils', outils, TOP)])
+sys.stdout.flush()

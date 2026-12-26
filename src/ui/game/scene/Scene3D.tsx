@@ -24,7 +24,8 @@ import { PosterFace } from './parts/PosterFace';
 import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
-import { benchWidth, frameScene, prototypeX, sceneOf, viewKey, type CameraView, type Layout, type ScenePoster, type SceneView } from './sceneModel';
+import { WorkshopBench, WorkshopRoom, useWorkshop } from './parts/Workshop';
+import { LIGHTS, benchWidth, frameScene, prototypeX, sceneOf, viewKey, type CameraView, type Layout, type ScenePoster, type SceneView } from './sceneModel';
 
 export interface Scene3DProps {
   world: GameState;
@@ -132,6 +133,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
+  const light = LIGHTS[world.location];
+  const workshop = useWorkshop(!!L.modeled);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [hover, setHover] = useState<GarageTarget | null>(null);
   const [arts, setArts] = useState<Record<string, string>>({});
@@ -180,13 +183,26 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
       >
         <color attach="background" args={['#f5efe3']} />
         <ambientLight intensity={0.75} />
-        <hemisphereLight args={['#fff6e6', '#c9b79c', 0.45]} />
-        <directionalLight position={[L.w + 6, 14, L.d + 4]} intensity={1.15} castShadow={!lightweight} shadow-mapSize={[1024, 1024]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} />
+        <hemisphereLight args={['#fff6e6', '#c9b79c', light.sky]} />
+        {/* La clé recrée la lumière au déménagement : three.js ne relit le cadre des ombres qu'à leur création. */}
+        <directionalLight
+          key={light.span}
+          position={[L.w + 6, 14, L.d + 4]}
+          intensity={light.sun}
+          color={light.sunColor}
+          castShadow={!lightweight}
+          shadow-mapSize={[light.map, light.map]}
+          shadow-normalBias={light.bias}
+          shadow-camera-left={-light.span}
+          shadow-camera-right={light.span}
+          shadow-camera-top={light.span}
+          shadow-camera-bottom={-light.span}
+        />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <ContextWatch onLost={onLost} onRestored={onRestored} />
         <Rig L={L} V={m.view} focus={focus} controls={controls} />
         <Outside L={L} o={m.outside} />
-        <Room L={L} />
+        {workshop ? <WorkshopRoom parts={workshop} /> : <Room L={L} />}
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
           <group position={[m.factory.x, 0, m.factory.y]}>
@@ -201,7 +217,11 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           <Desks desks={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
         </group>
         <group {...hit('bench')}>
-          <Bench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
+          {workshop ? (
+            <WorkshopBench parts={workshop} x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
+          ) : (
+            <Bench x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
+          )}
           {m.protos.map((p, i) => (
             <Prototype key={p.id} p={p} bx={bx + prototypeX(width, m.protos.length, i)} by={by + 0.55} />
           ))}

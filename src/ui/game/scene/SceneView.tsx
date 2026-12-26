@@ -22,7 +22,13 @@ type Props = Omit<Scene3DProps, 'onLost' | 'onRestored'>;
 
 /** Une scène : si son code n'a pas pu se charger, la suivante le redemande au lieu de garder l'échec. */
 function OneScene({ onError, ...props }: Scene3DProps & { onError(): void }) {
-  const [Scene3D] = useState(() => lazy(() => import('./Scene3D')));
+  const [Scene3D] = useState(() =>
+    lazy(async () => {
+      const [scene, { prepareScene }] = await Promise.all([import('./Scene3D'), import('./parts/models')]);
+      await prepareScene(props.world.location);
+      return scene;
+    }),
+  );
   const loading = <ScenePanel world={props.world} kind="chargement" onOpen={props.onOpen} />;
   return (
     <SceneBoundary onError={onError}>
