@@ -89,15 +89,24 @@ describe('jalons proches qui rapportent des fans', () => {
     expect(fanMilestones(withCash(s, 100_000)).map((x) => x.def.id)).not.toContain('invest-1');
   });
 
-  it('donne trois jalons au plus, du plus avancé au moins avancé', () => {
+  it('donne trois jalons au plus, les premiers du plus avancé au moins avancé', () => {
     const list = fanMilestones(world([6.5, 7, 7]));
     expect(list).toHaveLength(3);
-    const share = list.filter((x) => x.def.id !== 'invest-1').map((x) => x.value / x.target);
+    const share = list.filter((x) => x.def.id !== 'invest-1' && x.def.id !== 'gamme-5').map((x) => x.value / x.target);
     expect(share.every((x, i) => i === 0 || share[i - 1] >= x)).toBe(true);
     for (const x of list) {
       expect(x.def.reward.fans).toBeGreaterThan(0);
       expect(x.value).toBeLessThan(x.target);
     }
+  });
+
+  it('garde une ligne pour la gamme de 5 produits, même quand aucune gamme n’a deux produits', () => {
+    const s = world([6.5, 7, 7]);
+    const list = fanMilestones(s);
+    expect(list.at(-1)).toMatchObject({ def: { id: 'gamme-5' }, value: 1, target: 5 });
+    const done = fanMilestones({ ...s, milestones: [...s.milestones, { id: 'gamme-5', week: 1 }] });
+    expect(done).toHaveLength(3);
+    expect(done.map((x) => x.def.id)).not.toContain('gamme-5');
   });
 
   it('écarte les jalons atteints ou impossibles dans ce lieu', () => {

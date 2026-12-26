@@ -1,5 +1,6 @@
 /** Textes et calculs partagés par les onglets du bureau. */
-import { calYear, subsidiaryIncome, type GameState } from '../../../game/engine';
+import type { MilestoneDef } from '../../../content/career';
+import { calYear, shortEur, shortNum, subsidiaryIncome, type GameState } from '../../../game/engine';
 
 export const score1 = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
@@ -22,4 +23,13 @@ export function restLabel(done: number, word: string, locked: number): string {
 export function othersLabel(done: number, locked: number): string {
   const total = done + locked;
   return `${total} autre${total > 1 ? 's' : ''} : ${restLabel(done, 'acquise', locked)}`;
+}
+
+/** Valeur d'un jalon dans son unité : euros, note, pourcentage ou nombre. */
+export function goalValue(def: MilestoneDef, v: number): string {
+  if (def.group === 'argent') return shortEur(v);
+  if (def.id === 'gamme-rep-8') return score1(v / 10);
+  if (def.id === 'note-8' || def.id === 'note-9') return score1(v);
+  if (def.id.startsWith('part-')) return `${v} %`;
+  return shortNum(v);
 }

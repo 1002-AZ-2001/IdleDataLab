@@ -2975,16 +2975,19 @@ function milestoneOpen(s: GameState, id: string): boolean {
   }
 }
 
-/** Jalons proches qui rapportent des fans (lot 51) : trois au plus, le plus avancé d'abord. */
+/** Jalons proches qui rapportent des fans (lot 51) : trois au plus, le plus avancé d'abord, une ligne gardée pour les gammes. */
 export function fanMilestones(s: GameState): { def: MilestoneDef; value: number; target: number }[] {
   // Le premier investissement avance avec la caisse, pas avec un compteur qui reste à 0.
   const cheapest = Math.min(...INVESTMENTS.filter((d) => !investmentLock(s, d)).map((d) => d.price));
   const share = (x: { def: MilestoneDef; value: number; target: number }) => (x.def.id === 'invest-1' ? Math.min(1, s.cash / cheapest) : x.value / x.target);
-  return MILESTONES.filter((def) => def.reward.fans && !s.milestones.some((x) => x.id === def.id) && milestoneOpen(s, def.id))
+  const all = MILESTONES.filter((def) => def.reward.fans && !s.milestones.some((x) => x.id === def.id) && milestoneOpen(s, def.id))
     .map((def) => ({ def, ...milestoneProgress(s, def.id) }))
     .filter((x) => x.value < x.target)
-    .sort((a, b) => share(b) - share(a))
-    .slice(0, 3);
+    .sort((a, b) => share(b) - share(a));
+  // Une gamme à peine commencée resterait en bas de la liste, alors qu'elle change le plus l'attente.
+  const top = all.slice(0, 3);
+  const line = all.find((x) => x.def.id === 'gamme-5');
+  return line && !top.includes(line) ? [...top.slice(0, 2), line] : top;
 }
 
 // ------------------------------------------------------------------ Statistiques
