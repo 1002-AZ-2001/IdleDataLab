@@ -49,7 +49,7 @@ function Acquisitions({ session, readOnly }: { session: GameSession; readOnly: b
               <li key={c.id} className="g-row">
                 <span>
                   <RivalLogo company={c.id} />
-                <strong>{c.label}</strong>
+                  <strong>{c.label}</strong>
                   <span className="g-sub"> · Ta filiale depuis {since}</span>
                 </span>
               </li>

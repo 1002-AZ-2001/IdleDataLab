@@ -1,3 +1,11 @@
+## Lot 54 — Icônes en couleur et logos (0.61)
+
+- `iconArt.tsx` : 43 dessins en couleur ; `iconLines.ts` : 7 signes au trait qui suivent la couleur du texte. Contraste de 3:1 au moins, testé.
+- `logoArt.ts` : 11 logos originaux de concurrents et 8 formes pour le joueur, en texte SVG. Le même dessin sert aux menus et aux textures 3D (`data:`, à cause de la règle de sécurité).
+- Sauvegarde v22 : `logo` vaut `null` tant que le joueur n'a rien choisi. `setIdentity` remplace `renameCompany`.
+- 3D : enseigne, tour du siège et drapeaux. Appels de dessin par image : 4 de plus au garage, à l'atelier et à l'usine ; 15 de moins au campus avec 7 filiales, car mâts et toiles sont regroupés.
+- Suite : garage, usine, campus et chantiers avec Blender. Hors du lot : l'icône de l'application elle-même.
+
 ## Lot 53 — Atelier refait avec Blender (0.60)
 
 - `tools/blender/modeles.py` fabrique `postes.glb` (tous les lieux) et `atelier.glb` : 1,1 Mo en tout, sans texture. L'ombre douce est dans les couleurs des sommets.

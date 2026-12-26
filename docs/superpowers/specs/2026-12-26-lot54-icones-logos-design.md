@@ -80,26 +80,32 @@ L'interface est propre mais terne à côté du nouvel atelier. Toutes les icône
 
 ### Tâche 1 : icônes
 
-- [ ] `tests/icons.test.tsx`, en échec d'abord : 47 icônes exactement, 40 en couleur et 7 au trait, chaque nom cité dans le contenu existe, contraste de la forme principale d'au moins 3:1.
-- [ ] `iconArt.tsx`, `Icon.tsx`, ajustements de `game.css` ; planche relue à 14, 18 et 48 px ; commit.
+- [x] `tests/icons.test.tsx`, en échec d'abord : 47 icônes exactement, 40 en couleur et 7 au trait, chaque nom cité dans le contenu existe, contraste de la forme principale d'au moins 3:1.
+- [x] `iconArt.tsx`, `Icon.tsx`, ajustements de `game.css` ; planche relue à 14, 18 et 48 px ; commit.
 
 ### Tâche 2 : logos et sauvegarde
 
-- [ ] Tests en échec d'abord : un logo par concurrent, logo automatique stable, `setIdentity` (nom seul, logo seul, valeurs refusées), migration v21 vers v22, import refusé si la forme est inconnue.
-- [ ] `logos.tsx`, moteur, sauvegarde ; commit.
+- [x] Tests en échec d'abord : un logo par concurrent, logo automatique stable, `setIdentity` (nom seul, logo seul, valeurs refusées), migration v21 vers v22, import refusé si la forme est inconnue.
+- [x] `logos.tsx`, moteur, sauvegarde ; commit.
 
 ### Tâche 3 : menus
 
-- [ ] Tests d'interface en échec d'abord : choix à la souris et au clavier, retour à « Automatique », annulation sans effet, nouvelle partie avec logo, logos présents dans le marché.
-- [ ] Fenêtre du nom et du logo, en-tête, Partie, Marché, Statistiques, avertissements ; commit.
+- [x] Tests d'interface en échec d'abord : choix à la souris et au clavier, retour à « Automatique », annulation sans effet, nouvelle partie avec logo, logos présents dans le marché.
+- [x] Fenêtre du nom et du logo, en-tête, Partie, Marché, Statistiques, avertissements ; commit.
 
 ### Tâche 4 : scène 3D
 
-- [ ] Tests en échec d'abord : enseigne dans le cadre des quatre lieux et sans recouvrement des affiches, un drapeau à logo par filiale.
-- [ ] Enseigne, tour du siège, drapeaux ; commit.
+- [x] Tests en échec d'abord : enseigne dans le cadre des quatre lieux et sans recouvrement des affiches, un drapeau à logo par filiale.
+- [x] Enseigne, tour du siège, drapeaux ; commit.
 
 ### Tâche 5 : contrôles et livraison
 
-- [ ] Navigateur à 375 et 1280 px : menus, quatre lieux, changement de logo en jeu, 3D allégée, coupure et reprise de la 3D, règle de sécurité de l'application, aucune erreur.
-- [ ] Appels de dessin comparés à la 0.60.
-- [ ] README, journal, feuille de route, version 0.61.0, relecture, PR.
+- [x] Navigateur à 375 et 1280 px : menus, quatre lieux, changement de logo en jeu, 3D allégée, coupure et reprise de la 3D, règle de sécurité de l'application, aucune erreur.
+- [x] Appels de dessin comparés à la 0.60.
+- [x] README, journal, feuille de route, version 0.61.0, relecture, PR.
+
+## Écarts à l'exécution
+
+- 50 icônes au lieu de 47 : 43 en couleur et 7 au trait. Console et carte graphique, micro-ordinateur et noyau partageaient une icône ; en couleur, c'était trompeur. La console, le micro-ordinateur, le noyau et le système ont leur dessin.
+- Les logos sont dans `src/content/logos.ts` (choix), `src/ui/common/logoArt.ts` (dessins) et `src/ui/common/Logo.tsx` (menus), au lieu d'un seul `logos.tsx`. Les tests sont en `.ts`, seul format lu par Vitest ici.
+- L'enseigne est 1,6 fois plus grande à l'usine et au campus, vus de plus loin.
