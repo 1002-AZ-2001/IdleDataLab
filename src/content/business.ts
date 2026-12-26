@@ -68,6 +68,20 @@ export const CONTRACT = {
   keep: 20,
 };
 
+/** Argent à court (lot 50) : seuils mesurés avec quatre profils de robots. */
+export const DISTRESS = {
+  /** Alerte : semaines de charges fixes que la caisse ne couvre plus. */
+  warnWeeks: 8,
+  /** Semaines du solde moyen qui dit si la partie perd de l'argent. */
+  netWeeks: 4,
+  /** Redressement : dette en semaines de charges fixes. */
+  offerWeeks: 12,
+  /** Part des fans perdue au redressement. */
+  fans: 0.25,
+  /** Caisse de départ : au moins ce nombre de lancements du produit le moins cher. */
+  launches: 3,
+};
+
 export interface CampaignDef {
   id: string;
   label: string;

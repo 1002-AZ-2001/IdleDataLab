@@ -896,36 +896,6 @@ export function InboxDialog({
   );
 }
 
-export function BankruptDialog({ world, readOnly, onRestart, onExport }: { world: GameState; readOnly: boolean; onRestart(): void; onExport(): void }) {
-  return (
-    <Modal
-      kicker="Fin de partie"
-      title="Faillite"
-      className="g-inbox"
-      onClose={() => undefined}
-      onSubmit={() => !readOnly && onRestart()}
-      footer={
-        <>
-          <button type="submit" className="btn btn-primary" data-autofocus disabled={readOnly}>
-            Recommencer au garage
-          </button>
-          <button type="button" className="btn" onClick={onExport}>
-            Exporter la partie
-          </button>
-        </>
-      }
-    >
-      <p>
-        Trésorerie : <strong className="neg">{eur(world.cash)}</strong>. Plus aucun produit en vente ni en développement : impossible de payer le loyer.
-      </p>
-      <p className="g-sub">
-        {num(world.products.length)} produit(s) conçu(s), {num(world.fans)} fans.
-      </p>
-    </Modal>
-  );
-}
-
-
 // ------------------------------------------------------------------ Marketing et salons
 
 /** Jauge de hype (0 à 100). */

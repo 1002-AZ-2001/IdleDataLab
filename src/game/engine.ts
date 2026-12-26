@@ -68,7 +68,7 @@ import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type Even
 import { EXCLUSIVE, STUDIOS, TITLES } from '../content/exclusives';
 import { currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, noOffers, scoreBoost, studioDef, yearlyMargin } from './exclusives';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
-import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
+import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, DISTRESS, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
 
@@ -1806,7 +1806,9 @@ export function moveTo(s: GameState, loc: LocationId): Result {
   if (lock) return fail(lock);
   const n = clone(s);
   n.location = loc;
-  post(n, `move:${loc}`, -next.price, 'dev', `Achat · ${next.label}`);
+  // Après un redressement (lot 50), le même lieu peut être racheté : identifiant unique, sinon l'achat serait gratuit.
+  const k = n.ledger.filter((e) => e.id === `move:${loc}` || e.id.startsWith(`move:${loc}:`)).length + 1;
+  post(n, k === 1 ? `move:${loc}` : `move:${loc}:${k}`, -next.price, 'dev', `Achat · ${next.label}`);
   log(n, `Déménagement : bienvenue dans ton ${next.label.toLowerCase()} !`);
   unlockArchs(n);
   checkMilestones(n);
@@ -3029,10 +3031,62 @@ export function nextAction(s: GameState): NextAction {
   return { kind: 'new' };
 }
 
+/** Charges fixes d'une semaine : loyer, salaires, entretien et logistique. */
+export function fixedCosts(s: GameState): number {
+  const c = weeklyCosts(s);
+  return c.rent + c.salaries + weeklyUpkeep(s) + routesUpkeep(s);
+}
+
+/** Lancement le moins cher parmi les produits débloqués. */
+const cheapestLaunch = (s: GameState) => Math.min(...ARCHS.filter((a) => s.archs.includes(a.id)).map((a) => launchCost(s, a.id)));
+
+/** Raison pour laquelle le redressement (lot 50) n'est pas possible. */
+export function restructureLock(s: GameState): string | null {
+  if (bankrupt(s)) return null;
+  const limit = DISTRESS.offerWeeks * fixedCosts(s);
+  return s.cash < 0 && -s.cash >= limit ? null : `Possible à partir de ${shortEur(limit)} de dette.`;
+}
+
+/** Caisse après un redressement : de quoi relancer quelques produits. */
+export const restructureCash = (s: GameState) => Math.max(START_CASH, DISTRESS.launches * cheapestLaunch(s));
+
+/** Projet gardé par un redressement : le plus avancé. */
+export function restructureKeeps(s: GameState): Product | null {
+  const order: ProductStatus[] = ['conception', 'needHardware', 'prototype', 'needStyle', 'finitions', 'review'];
+  return devProducts(s).reduce<Product | null>((best, p) => {
+    const d = best ? order.indexOf(p.status) - order.indexOf(best.status) || p.phaseWeek - best.phaseWeek : 1;
+    return d > 0 ? p : best;
+  }, null);
+}
+
+/** Redressement (lot 50) : dette effacée contre un retour au garage ; ce qui coûte chaque semaine s'arrête. */
+export function restructure(s: GameState): Result {
+  const lock = restructureLock(s);
+  if (lock) return fail(lock);
+  const n = clone(s);
+  const kept = restructureKeeps(s)?.id;
+  const gone = new Set(devProducts(s).filter((p) => p.id !== kept).map((p) => p.id));
+  n.products = n.products.filter((p) => !gone.has(p.id));
+  n.inbox = n.inbox.filter((i) => i.ref === null || !gone.has(i.ref));
+  n.contracts = n.contracts.filter((c) => c.status !== 'active');
+  n.megaprojects = n.megaprojects.map((m) => (m.status === 'building' ? { ...m, status: 'paused' } : m));
+  // Avant de quitter le lieu : seule la remise des investissements part, comme dans `stopInvestment`.
+  const fab = fabOf(n);
+  n.investments = [];
+  rescaleFab(n, fab);
+  n.location = 'garage';
+  n.staff = [];
+  n.routes = [];
+  n.fans = Math.round(n.fans * (1 - DISTRESS.fans));
+  const k = n.ledger.filter((e) => e.id.startsWith('redressement:')).length + 1;
+  post(n, `redressement:${k}`, restructureCash(s) - s.cash, 'investissement', 'Redressement · dette effacée');
+  log(n, `Redressement : retour au garage, dette effacée. ${num(s.fans - n.fans)} fans sont partis.`);
+  return done(n, `Dette effacée. Tu repars du garage avec ${shortEur(n.cash)}.`);
+}
+
 /** Faillite : rien en vente ni en développement, aucun contrat possible, et plus de quoi lancer le moins cher des produits. */
 export function bankrupt(s: GameState): boolean {
   if (devProduct(s) || activeContracts(s).length || s.products.some((p) => p.status === 'market')) return false;
   if (contractOffers(s).some((c) => !contractLock(s, c))) return false;
-  const cheapest = Math.min(...ARCHS.filter((a) => s.archs.includes(a.id)).map((a) => launchCost(s, a.id)));
-  return s.cash < cheapest;
+  return s.cash < cheapestLaunch(s);
 }

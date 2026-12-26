@@ -1,3 +1,11 @@
+## Lot 50 — Argent à court : alerte et redressement (0.57)
+
+- Choix de l'utilisateur : une alerte puis un redressement, la partie continue toujours. Seuils dans `DISTRESS` (`src/content/business.ts`), lectures dans `src/game/distress.ts`, `restructure` dans le moteur, écrans dans `src/ui/game/CashAlert.tsx`. Sauvegarde inchangée (v21).
+- Robots, 30 parties de 12 ans par profil. Pire caisse avec redressement : −6,1 M€ au hasard (−52 M€ avant) et −3,4 M€ en dépensant tout. En suivant l'alerte : −0,1 et −0,3 M€, aucun redressement. Profil sérieux : aucun redressement, alerte presque jamais. Profil moyen : un redressement en 30 parties.
+- Robot de référence, 10 départs jusqu'en 2020 : résultats identiques au lot 47.
+- Corrigé avant publication : un lieu racheté après un redressement aurait été gratuit, et le guide des premiers pas serait revenu.
+- Suite possible : l'attente des 2,5 M de fans avant l'usine, 2,5 à 3 ans avec l'argent déjà en main.
+
 ## Lot 49 — Nettoyage technique (sans version, publié avec le lot suivant)
 
 - `Office.tsx` (1 925 lignes) ne garde que la fenêtre et ses onglets. Chaque onglet a son fichier dans `src/ui/game/office/`, code déplacé tel quel : HTML des huit onglets identique avant et après, partie de 2011 et partie neuve.

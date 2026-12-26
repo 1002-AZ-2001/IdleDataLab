@@ -32,6 +32,8 @@ import {
   phaseWeeks,
   releaseProduct,
   research,
+  restructure,
+  restructureLock,
   seeded,
   startProduct,
   successorName,
@@ -49,7 +51,8 @@ import {
 } from '../../game/engine';
 import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
-import { BankruptDialog, CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
+import { CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
+import { BankruptDialog, CashBanner, CashDialog, useCashOffer } from './CashAlert';
 import { Garage, type Bubble, type GarageTarget } from './Garage';
 import { GuideCard } from './Guide';
 import { SceneBoundary } from './scene/SceneBoundary';
@@ -68,7 +71,7 @@ interface Props {
   updates: Updates;
 }
 
-type Dialog = 'none' | 'new' | 'hardware' | 'style' | 'release' | 'inbox' | 'marketing' | 'rename';
+type Dialog = 'none' | 'new' | 'hardware' | 'style' | 'release' | 'inbox' | 'marketing' | 'rename' | 'cash';
 
 const SPEED_KEY = 'idledatalab-speed';
 
@@ -221,6 +224,10 @@ export function GameApp({ session, updates }: Props) {
     else if (action.kind === 'release') setDialog('release');
     else if (action.kind === 'inbox') setDialog('inbox');
   }, [actionKey, action.kind, dialog, office, later, readOnly]);
+
+  // Dette trop lourde (lot 50) : la fenêtre s'ouvre une fois, après les décisions en attente.
+  const openCash = useCallback(() => setDialog('cash'), []);
+  useCashOffer(!broke && restructureLock(s) === null, !readOnly && dialog === 'none' && !office && (!decision || later === actionKey), openCash);
 
   const close = useCallback(() => {
     setLater(actionKey);
@@ -444,6 +451,8 @@ export function GameApp({ session, updates }: Props) {
         </div>
       )}
 
+      {!broke && <CashBanner world={s} onOpen={openCash} />}
+
       <main className="g-stage">
         {!session.guideHidden && <GuideCard world={s} onHide={() => session.setGuideHidden(true)} />}
         {scene.scene === '3d' ? (
@@ -620,7 +629,21 @@ export function GameApp({ session, updates }: Props) {
           }}
         />
       )}
-      {broke && dialog === 'none' && !office && session.role === 'writer' && <BankruptDialog world={s} readOnly={readOnly} onRestart={() => session.newGame(s.companyName)} onExport={session.exportSave} />}
+      {dialog === 'cash' && (
+        <CashDialog
+          world={s}
+          readOnly={readOnly}
+          onClose={close}
+          onTab={(t) => {
+            setDialog('none');
+            setOffice(t);
+          }}
+          onRestructure={() => {
+            if (session.run(restructure)) setDialog('none');
+          }}
+        />
+      )}
+      {broke && dialog === 'none' && !office && session.role === 'writer' && <BankruptDialog world={s} readOnly={readOnly} onRestructure={() => session.run(restructure)} onRestart={() => session.newGame(s.companyName)} onExport={session.exportSave} />}
       <Office
         session={session}
         updates={updates}

@@ -2,6 +2,12 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.57.0]
+
+- **Argent à court : le jeu te prévient.** Un bandeau s'affiche quand ta caisse couvre moins de 8 semaines de charges et que tu perds de l'argent. Il ouvre une fenêtre avec tes charges de la semaine et les actions les plus utiles : équipe, contrat que tu peux livrer à temps, investissements, routes.
+- **Redressement.** Si ta dette dépasse 12 semaines de charges, ou si tu fais faillite, tu peux l'effacer et continuer ta partie. Tu repars du garage sans équipe, sans investissements ni routes, et avec un quart de fans en moins. Tu gardes tes produits en vente, ta recherche, tes jalons, tes filiales et ta place en bourse. Rien n'est imposé.
+- La fenêtre « Faillite » propose le redressement avant une nouvelle partie.
+
 ## [0.56.0]
 
 - **Carrière, Entreprise et Journal plus courts, surtout au téléphone.** Ce qui demande une action d'abord, le reste se déplie d'un appui.
