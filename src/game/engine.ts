@@ -60,6 +60,7 @@ import {
   type UpgradeEffect,
   MARKET,
 } from '../content/hardware';
+import { autoLogo, isLogo, type Logo } from '../content/logos';
 import { BOURSE } from '../content/finance';
 import { FEES, PLATFORM, PLATFORMS, type PlatformFee, type PlatformId } from '../content/platforms';
 import { CAREER, INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES, type InvestmentDef, type MegaprojectDef, type MilestoneDef } from '../content/career';
@@ -296,6 +297,8 @@ export interface GameState {
   version: number;
   /** Nom de l’entreprise du joueur (lot 8), modifiable à tout moment. */
   companyName: string;
+  /** Logo choisi (lot 54) ; `null` : tiré du nom. */
+  logo: Logo | null;
   week: number;
   cash: number;
   fans: number;
@@ -547,10 +550,11 @@ function getP(n: GameState, id: string): Product {
 
 export const OPENING_MESSAGE = `En ${START_YEAR}, tu ouvres ton atelier dans un garage avec ${eur(START_CASH)}. Ton premier objectif est de concevoir une calculatrice.`;
 
-export function createGame(name = 'Mon entreprise'): GameState {
+export function createGame(name = 'Mon entreprise', logo: Logo | null = null): GameState {
   const n: GameState = {
     version: GAME_VERSION,
     companyName: name,
+    logo,
     week: 1,
     cash: START_CASH,
     fans: 0,
@@ -1128,14 +1132,24 @@ export function research(s: GameState, id: string): Result {
   return done(n, `Recherche terminée : ${it.label}.`);
 }
 
-/** Nouveau nom de l'entreprise : gratuit, à tout moment. */
-export function renameCompany(s: GameState, name: string): Result {
+/** Logo affiché : celui choisi, sinon celui tiré du nom. */
+export const logoOf = (s: Pick<GameState, 'logo' | 'companyName'>): Logo => s.logo ?? autoLogo(s.companyName);
+
+/** Nom et logo de l'entreprise : gratuits, à tout moment. `logo` nul : tiré du nom. */
+export function setIdentity(s: GameState, name: string, logo: Logo | null): Result {
   const v = name.trim();
   if (!v || v.length > 30 || /[\r\n]/.test(v)) return fail('Le nom doit faire 1 à 30 caractères.');
+  if (logo && !isLogo(logo)) return fail('Ce logo n’existe pas.');
   const n = clone(s);
   n.companyName = v;
-  log(n, `L’entreprise s’appelle désormais ${v}.`);
-  return done(n, `L’entreprise s’appelle désormais ${v}.`);
+  n.logo = logo && { shape: logo.shape, color: logo.color };
+  const renamed = v !== s.companyName;
+  const redrawn = s.logo?.shape !== logo?.shape || s.logo?.color !== logo?.color;
+  if (!renamed && !redrawn) return done(n);
+  // Revenir au logo automatique en changeant de nom n'annonce que le nom.
+  const text = !renamed ? `${v} a un nouveau logo.` : `L’entreprise s’appelle désormais ${v}${redrawn && logo ? ', avec un nouveau logo' : ''}.`;
+  log(n, text);
+  return done(n, text);
 }
 
 export type TrainStat = 'tech' | 'design' | 'research';

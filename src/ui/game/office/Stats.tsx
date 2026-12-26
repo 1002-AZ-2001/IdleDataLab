@@ -30,6 +30,7 @@ import {
 } from '../../../game/engine';
 import { ConfirmDialog } from '../../common/ConfirmDialog';
 import { Icon, type IconName } from '../../common/Icon';
+import { RivalLogo } from '../../common/Logo';
 import { Modal } from '../Dialogs';
 import { Fold } from '../Fold';
 import { SalesReview } from '../SalesReview';
@@ -190,6 +191,7 @@ export function Stats({ session, onNew, onSuccessor, readOnly }: { session: Game
               return (
                 <li key={x.company} className="g-row">
                   <span>
+                    <RivalLogo company={x.company} />
                     <strong>{co.label}</strong>
                     <span className="g-sub"> · rachetée en {yearAt(world, x.week)} pour {eur(x.price)}</span>
                   </span>

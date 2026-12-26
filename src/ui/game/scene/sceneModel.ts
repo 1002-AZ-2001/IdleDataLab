@@ -3,8 +3,8 @@
  * Pur et testé ; la scène 3D (Scene3D.tsx) dessine ce modèle.
  */
 import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/hardware';
-import { activeContracts, calYear, companyDef, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
-import { COMPANIES } from '../../../content/rivals';
+import { activeContracts, calYear, companyDef, devProducts, locationDef, logoOf, seeded, type GameState, type Product } from '../../../game/engine';
+import type { Logo } from '../../../content/logos';
 import { MEGAPROJECTS } from '../../../content/career';
 
 /** Couleurs de l'affiche murale par décennie (fond, motif). */
@@ -275,9 +275,15 @@ export interface SceneCar extends FlowBox {
 export interface SceneFlag {
   company: string;
   label: string;
-  color: string;
   x: number;
   y: number;
+}
+/** Drapeau d'une filiale : largeur en cases, hauteurs en pixels du modèle. */
+export const FLAG = { w: 0.72, h: 40, mast: 130 };
+/** Enseigne au-dessus du mur du fond (lot 54). */
+export interface SceneSign {
+  name: string;
+  logo: Logo;
 }
 export interface SceneOutside {
   /** Terrain (herbe) autour de la pièce. */
@@ -319,7 +325,7 @@ export function frameScene(layout: Layout, view: SceneView, focus: CameraView) {
     return { left: x - y - d - 1, right: view.x1 - y, back: x + y - 1, front: view.x1 + y + d + 1, h };
   }
   if (factory && focus === 'office') {
-    return { left: -layout.d - 1, right: layout.w + 1, back: -1, front: layout.w + layout.d + 1, h: layout.h };
+    return { left: -layout.d - 1, right: layout.w + 1, back: -1.5, front: layout.w + layout.d + 1, h: layout.h };
   }
   return {
     left: view.x0 - view.y1, right: view.x1 - view.y0,
@@ -377,7 +383,6 @@ function sitesOf(world: GameState): SceneSite[] {
 }
 
 const CAR_COLORS = ['#c8443a', '#2f6fb3', '#f2c230', '#3aa676', '#e9e4d8', '#2b2a33', '#7a5bd1', '#e07b39'];
-const FLAG_COLORS = ['#2f6fb3', '#c8443a', '#3aa676', '#f2c230', '#7a5bd1', '#e07b39', '#d45a91', '#2f8fd0', '#4f9d69', '#5f45a3', '#b0412d', '#2b2a33'];
 
 function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { outside: SceneOutside; view: SceneView } {
   const { w, d } = layout;
@@ -399,8 +404,7 @@ function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { 
   const flags: SceneFlag[] = world.subsidiaries.map((s, i) => ({
     company: s.company,
     label: companyDef(s.company).label,
-    color: FLAG_COLORS[Math.max(0, COMPANIES.findIndex((c) => c.id === s.company)) % FLAG_COLORS.length],
-    x: 0.4 + i * 0.6,
+    x: 0.4 + i * 0.85,
     y: d + 0.3,
   }));
   const kinds: BuildingKind[] = (['bureau-etudes', 'labo-rd', 'centre-design', 'siege', 'musee'] as const).filter((k) => world.investments.includes(k));
@@ -477,6 +481,7 @@ export interface SceneModel {
   outside: SceneOutside;
   /** Bâtiment d'usine séparé (lot 24) : null au garage et à l'atelier. */
   factory: FactoryBox | null;
+  sign: SceneSign;
   /** Bornes de cadrage (pièce et extérieur). */
   view: SceneView;
   /** Un contrat est en cours : dossier sur le bureau du fondateur. */
@@ -569,5 +574,6 @@ export function sceneOf(world: GameState): SceneModel {
     wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
   };
   const { outside, view } = outsideOf(world, layout, flow);
-  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, factory: layout.factory ?? null, folder: !!deal, protos, shipment, posters, promo, desc, labels };
+  const sign: SceneSign = { name: world.companyName, logo: logoOf(world) };
+  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, factory: layout.factory ?? null, sign, folder: !!deal, protos, shipment, posters, promo, desc, labels };
 }

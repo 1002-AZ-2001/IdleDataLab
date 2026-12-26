@@ -93,14 +93,9 @@
   margin: 0 0.25rem 0 0;
   font-size: 1.05rem;
 }
-.g-brand .logo {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
+.g-brand > .g-logo {
+  flex: none;
+  margin: 0;
 }
 .g-icon {
   display: inline-grid;
@@ -1722,9 +1717,6 @@
   font-size: 0.8rem;
   cursor: pointer;
 }
-.g-chip .icon {
-  color: var(--fam, var(--accent));
-}
 .g-chip b {
   min-width: 1.2rem;
   padding: 0 0.3rem;
@@ -1843,10 +1835,6 @@
   border-color: var(--danger);
 }
 
-/* Lot 8 : icônes d'onglets teintées. */
-.g-tab .icon {
-  color: var(--fam, currentColor);
-}
 @media (max-width: 620px) {
   /* Une seule ligne de filtres qui défile dans son cadre (la page ne défile pas). */
   .g-chips {
@@ -3008,5 +2996,61 @@
   .g-stage:has(.g-products):has(.g-scene-panel:not(.is-loading)) > .g-guide {
     margin-inline: 0;
     max-width: min(28rem, calc(100% - 15.5rem));
+  }
+}
+
+/* Lot 54 : logos des entreprises, choix du nom et du logo. */
+.g-logo {
+  flex: none;
+  margin-right: 0.4rem;
+  vertical-align: -0.3em;
+}
+.g-row.g-mrow:has(> .g-logo) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.g-mrow > .g-logo,
+.g-logo-pick .g-logo,
+.g-company-id .g-logo {
+  display: block;
+  margin: 0;
+}
+.g-company-id {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.g-logo-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.g-logo-pick > .btn {
+  justify-self: start;
+}
+.g-logo-pick fieldset {
+  grid-column: 1 / -1;
+}
+.g-logo-shape {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.g-logo-shape[aria-pressed='true'],
+.g-logo-pick > .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+/* Le logo prend de la place : sur téléphone, la barre en cède au nom de la marque. */
+@media (max-width: 480px) {
+  .g-share {
+    grid-template-columns: minmax(0, 11rem) minmax(2rem, 1fr) 3.5rem;
   }
 }

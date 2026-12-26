@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.61.0]
+
+- **Icônes en couleur** dans tout le jeu : onglets, types de produit, composants, recherche, statistiques. Chaque type de produit a maintenant son propre dessin ; la console et la carte graphique, par exemple, partageaient la même icône.
+- **Un logo pour chaque concurrent**, dans l'onglet Marché, les annonces de sortie et tes filiales.
+- **Le logo de ton entreprise** : 8 formes et 8 couleurs au choix, gratuitement et quand tu veux. Clique sur le nom en haut de l'écran, ou va dans l'onglet Partie. Sans choix, le jeu en crée un à partir du nom.
+- **Dans la scène 3D** : une enseigne avec ton logo et ton nom sur le mur du fond, ton logo sur la tour du siège, et les drapeaux de tes filiales portent leur logo.
+- Tes parties en cours sont reprises telles quelles, avec un logo automatique.
+
 ## [0.60.0]
 
 - **L'atelier est entièrement redessiné** avec Blender : parquet, lambris, étagère garnie, tableau blanc, établi, tapis, plantes et lumière plus chaude.

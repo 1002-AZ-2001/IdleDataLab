@@ -1,7 +1,8 @@
 /** Onglet Partie : nom, sauvegardes, mises à jour et réglages. */
 import { useRef, useState } from 'react';
-import { renameCompany, dateLabel } from '../../../game/engine';
+import { dateLabel, logoOf, setIdentity } from '../../../game/engine';
 import { Icon } from '../../common/Icon';
+import { CompanyLogo } from '../../common/Logo';
 import { UpdateSettings, type Updates } from '../../updates';
 import { CompanyNameDialog } from '../Dialogs';
 import type { GameSession } from '../useGameSession';
@@ -15,23 +16,27 @@ export function Game({ session, updates, readOnly }: { session: GameSession; upd
   return (
     <div className="g-stack">
       <div className="g-row">
-        <span>
-          <span className="g-sub">Entreprise</span>
-          <strong className="g-company-name">{s.companyName}</strong>
+        <span className="g-company-id">
+          <CompanyLogo logo={logoOf(s)} name={s.companyName} size={44} />
+          <span>
+            <span className="g-sub">Entreprise</span>
+            <strong className="g-company-name">{s.companyName}</strong>
+          </span>
         </span>
         <button type="button" className="btn btn-row" disabled={readOnly} onClick={() => setRenaming(true)}>
-          <Icon name="pencil" size={16} /> Renommer
+          <Icon name="pencil" size={16} /> Changer le nom ou le logo
         </button>
       </div>
       {renaming && (
         <CompanyNameDialog
-          title="Renommer l’entreprise"
-          text="Le nouveau nom s’affiche partout : en-tête, parts de marché, journal. C’est gratuit."
+          title="Nom et logo de l’entreprise"
+          text="Ils s’affichent partout : en-tête, parts de marché, enseigne. C’est gratuit."
           initial={s.companyName}
-          confirmLabel="Renommer"
+          initialLogo={s.logo}
+          confirmLabel="Enregistrer"
           onClose={() => setRenaming(false)}
-          onConfirm={(name) => {
-            session.run((w) => renameCompany(w, name));
+          onConfirm={(name, logo) => {
+            session.run((w) => setIdentity(w, name, logo));
             setRenaming(false);
           }}
         />
@@ -80,11 +85,12 @@ export function Game({ session, updates, readOnly }: { session: GameSession; upd
         <CompanyNameDialog
           title="Recommencer la partie ?"
           text="La partie en cours est remplacée par une nouvelle, au garage, semaine 1. Exporte-la d’abord si tu veux la garder."
-          initial={session.world.companyName}
+          initial={s.companyName}
+          initialLogo={s.logo}
           confirmLabel="Recommencer"
           destructive
-          onConfirm={(name) => {
-            session.newGame(name);
+          onConfirm={(name, logo) => {
+            session.newGame(name, logo);
             setConfirmNew(false);
           }}
           onClose={() => setConfirmNew(false)}

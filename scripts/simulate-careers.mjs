@@ -111,7 +111,7 @@ for (const strategy of ['calc', 'diversification', 'salons']) {
   if (benchmark) {
     console.log('Médianes du moteur sur 31 essais en ms', {
       semaine: medianMs(() => apply(game.tick(s))),
-      renommage: medianMs(() => apply(game.renameCompany(s, 'Pixel'))),
+      renommage: medianMs(() => apply(game.setIdentity(s, 'Pixel', null))),
       gammes: medianMs(() => game.linesFor(s)),
       prochainJalon: medianMs(() => game.nextMilestone(s)),
     });

@@ -3,7 +3,7 @@
  * Montants en centimes d'euro, durées en semaines de jeu. Valeurs fictives : les modifier ici ne touche pas au moteur.
  */
 
-export const GAME_VERSION = 21;
+export const GAME_VERSION = 22;
 /** Année de départ d'une nouvelle partie. */
 export const START_YEAR = 1970;
 /** Échelle du jeu (lot 29) : volumes, argent fixe et fans ×100 ; prix et coûts par unité inchangés. */
@@ -306,7 +306,7 @@ export const ARCHS: ArchDef[] = [
     category: 'jeu',
     life: { rise: 10, fall: 0, floor: 1 },
     label: 'Console',
-    icon: 'gpu',
+    icon: 'console',
     blurb: 'Grand projet : une console de jeu de salon (la première sort en 1972), vendue en masse aux joueurs.',
     devCost: 2_000_000 * SCALE,
     marketShare: 0.25,
@@ -326,7 +326,7 @@ export const ARCHS: ArchDef[] = [
     category: 'ordinateurs',
     life: { rise: 8, peak: 2011, fall: 0.03, floor: 0.6 },
     label: 'OS',
-    icon: 'globe',
+    icon: 'os',
     blurb: 'Un système d’exploitation (les premiers pour micro-ordinateurs datent de 1974) : peu coûteux à produire, vendu en masse.',
     devCost: 400_000 * SCALE,
     marketShare: 0.2,
@@ -346,7 +346,7 @@ export const ARCHS: ArchDef[] = [
     category: 'ordinateurs',
     life: { rise: 8, peak: 2011, fall: 0.05, floor: 0.5 },
     label: 'Micro-ordinateur',
-    icon: 'cube',
+    icon: 'desktop',
     blurb: 'Un ordinateur personnel : en kit en 1975, puis le cœur du marché.',
     devCost: 300_000 * SCALE,
     marketShare: 0.45,
@@ -822,7 +822,7 @@ const OS_SLOTS: SlotDef[] = [
   {
     id: 'kernel',
     label: 'Noyau',
-    icon: 'cube',
+    icon: 'kernel',
     parts: [
       ker('k1', 'Moniteur résident', 1970, 20, true),
       ker('k2', 'Traitement par lots', 1970, 35),
