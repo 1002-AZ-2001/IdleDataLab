@@ -1,3 +1,11 @@
+## Lot 57 — Campus avec Blender et grande carte à pièces ouvertes (0.64)
+
+- `campus.glb` : bureaux, production et long établi. `annexes.glb` : sept pièces ouvertes, la tour du siège, allées, arbres, bancs et lampadaires. Total des modèles : 6,7 Mo sur 20 Mo permis.
+- `map.ts` (pur) porte la carte : places fixes des pièces, terrain et cadrage qui grandissent avec les achats, limites du zoom et du déplacement, cadre des ombres. L'ancien décor en blocs des pièces est retiré.
+- Sans pièce achetée, un fichier d'annexes absent retire seulement les arbres. Dès qu'une pièce est à montrer, la scène s'arrête et propose de se relancer.
+- Appels de dessin par image à 1 280 px : campus 189 au lieu de 298, usine complète 197 au lieu de 229. Triangles, ombres comprises : campus 491 000 au lieu de 321 000, 615 000 avec toutes les pièces.
+- Suite : lot 58, véhicules à l'échelle et usine qui gagne des éléments à chaque amélioration ; lot 59, les six grands chantiers en pièces ouvertes.
+
 ## Lot 56 — Usine et machines refaites avec Blender (0.63)
 
 - `usine.glb` contient les bureaux et le bâtiment de production. `machines.glb` contient les machines, communes à l'usine et au campus : le tapis se répète case par case, donc il suit les deux longueurs de chaîne.

@@ -106,7 +106,8 @@ function Vehicle({ v }: { v: SceneVehicle }) {
 export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: string }) {
   const g = o.ground;
   const cars = useMemo(() => parked(o.cars), [o.cars]);
-  const annexes = useParts(annexModels);
+  // Sans pièce achetée, il ne manquerait que des arbres.
+  const annexes = useParts(annexModels, o.rooms.length > 0);
   const decor = useMemo(() => MAP_PARTS.map((part) => [part, o.decor.filter((p) => p.part === part)] as const).filter(([, spots]) => spots.length), [o.decor]);
   return (
     <group>

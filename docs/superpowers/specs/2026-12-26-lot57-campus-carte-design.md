@@ -113,6 +113,6 @@ Taille des véhicules, nouvelles machines de l'usine automatisée, grands chanti
 
 ### Tâche 5 : vérifications et livraison
 
-- [ ] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, campus et usine avec tout débloqué et les six chantiers, achat d'une annexe en jeu, clics, 3D allégée, animation et pause, déménagements, nouvelle partie, modèle absent puis relance.
-- [ ] Relevé des appels de dessin et des triangles, comparé à la 0.63.
-- [ ] Version 0.64.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, campus et usine avec tout débloqué et les six chantiers, achat d'une annexe en jeu, clics, 3D allégée, animation et pause, déménagements, nouvelle partie, modèle absent puis relance.
+- [x] Relevé des appels de dessin et des triangles, comparé à la 0.63.
+- [x] Version 0.64.0, CHANGELOG, feuille de route, README, relecture complète, PR.
