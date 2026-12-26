@@ -2,6 +2,15 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.64.0]
+
+- **Le campus est entièrement redessiné** avec Blender, en verre et bois clair : baies vitrées, claustra en bois, mur végétal, écran de suivi et coin salon. Tous les lieux du jeu sont maintenant modelés.
+- **Les petits bâtiments gris deviennent de vraies pièces ouvertes** : bureau d'études, laboratoire, centre de design, musée, boutique, salle de réunion et cafétéria, chacune avec ses meubles. Le siège reste une tour, avec ton logo sur deux faces.
+- **La carte est plus grande** et s'étend à chaque achat, avec des allées, des arbres, des bancs et des lampadaires.
+- **Zoom et déplacement** : la molette ou le pincement zoome vers l'endroit visé, beaucoup plus près qu'avant. Le clic droit, ou deux doigts, déplace la vue. Les boutons de vue remettent tout en place, avec un bouton « Recadrer » au garage et à l'atelier.
+- Faire tourner la vue en partant du bureau, de l'établi ou d'une affiche n'ouvre plus de fenêtre au relâchement.
+- Les véhicules d'export et les grands chantiers seront refaits dans les prochaines versions.
+
 ## [0.63.0]
 
 - **L'usine est entièrement redessinée** avec Blender. Les bureaux ont des murs de brique, une étagère garnie, des classeurs, un copieur, un planning mural, une horloge et un coin pause. Le bâtiment de production a des verrières, des rayonnages, un chariot élévateur et des palettes.

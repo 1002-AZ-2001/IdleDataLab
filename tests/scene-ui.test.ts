@@ -7,6 +7,8 @@ import { createGame } from '../src/game/engine';
 import { ScenePanel } from '../src/ui/game/scene/ScenePanel';
 import { SceneSettings } from '../src/ui/game/scene/SceneSettings';
 import { SceneView } from '../src/ui/game/scene/SceneView';
+import { useParts } from '../src/ui/game/scene/parts/useParts';
+import { SceneBoundary } from '../src/ui/game/scene/SceneBoundary';
 import { waitVisible } from '../src/ui/game/scene/waitVisible';
 
 afterEach(() => {
@@ -63,7 +65,7 @@ it('le bureau, l’établi et le mur restent accessibles, même pendant le charg
 it('la scène oublie l’ancien choix « 2D » et prévient si WebGL manque', () => {
   const box = new Map([['idledatalab-scene', '2d'], ['autre', 'x']]);
   vi.stubGlobal('localStorage', { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, x: string) => void box.set(k, x), removeItem: (k: string) => void box.delete(k) });
-  const v = show(createElement(SceneView, { world, focus: 'all', calm: true, lightweight: false, bubbles: [], working: false, running: false, speed: 1, onOpen: vi.fn() }));
+  const v = show(createElement(SceneView, { world, focus: 'all', shot: 0, calm: true, lightweight: false, bubbles: [], working: false, running: false, speed: 1, onOpen: vi.fn() }));
   expect(v.text()).toContain('Ton système n’affiche pas la 3D');
   expect([...box.keys()]).toEqual(['autre']);
   flushSync(() => v.button('Relancer la 3D')!.click());
@@ -108,5 +110,28 @@ it('l’attente du contexte ne court que si l’onglet est visible', () => {
   waitVisible(3_000, other)();
   vi.advanceTimersByTime(60_000);
   expect(other).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
+});
+
+it('modèle absent : la scène s’arrête seulement si la partie en a besoin, et le redemande quand elle en a besoin', async () => {
+  const load = vi.fn(() => Promise.reject(new Error('annexes')));
+  const onError = vi.fn();
+  function Trees({ needed }: { needed: boolean }) {
+    return createElement('p', null, useParts({ peek: () => null, load }, needed) ? 'arbres' : 'sans arbres');
+  }
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const draw = (needed: boolean) => flushSync(() => root.render(createElement(SceneBoundary, { onError }, createElement(Trees, { needed }))));
+  const settle = () => new Promise((done) => setTimeout(done, 20));
+  draw(false);
+  await settle();
+  expect(host.textContent).toBe('sans arbres');
+  expect(onError).not.toHaveBeenCalled();
+  draw(true);
+  await settle();
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(onError).toHaveBeenCalledTimes(1);
+  flushSync(() => root.unmount());
   vi.restoreAllMocks();
 });

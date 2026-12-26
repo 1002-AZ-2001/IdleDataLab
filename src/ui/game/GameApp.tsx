@@ -56,7 +56,7 @@ import type { Updates } from '../updates';
 import { CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { BankruptDialog, CashBanner, CashDialog, useCashOffer } from './CashAlert';
 import { GuideCard } from './Guide';
-import type { CameraView } from './scene/sceneModel';
+import type { CameraView } from './scene/map';
 import { SceneView } from './scene/SceneView';
 import { useLightweight3D, useMotionPreference } from './scene/scenePrefs';
 import type { Bubble, GarageTarget } from './scene/types';
@@ -135,7 +135,7 @@ export function GameApp({ session, updates }: Props) {
   const motion = useMotionPreference();
   const [lightweight] = useLightweight3D();
   const reduced = useReducedMotion() || motion.calm;
-  const [view, setView] = useState<CameraView>('all');
+  const [{ view, shot }, setView] = useState<{ view: CameraView; shot: number }>({ view: 'all', shot: 0 });
   const separate = s.location === 'campus' || s.location === 'usine';
   const focus = separate ? view : 'all';
   const newsCount = s.inbox.filter(isNews).length;
@@ -451,7 +451,7 @@ export function GameApp({ session, updates }: Props) {
 
       <main className="g-stage">
         {!session.guideHidden && <GuideCard world={s} onHide={() => session.setGuideHidden(true)} />}
-        <SceneView world={s} lightweight={lightweight} focus={focus} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} />
+        <SceneView world={s} lightweight={lightweight} focus={focus} shot={shot} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} />
         {era !== null && !reduced && (
           <div className="g-era" key={era} aria-hidden="true" onAnimationEnd={() => setEra(null)}>
             <strong>{era}</strong>
@@ -484,11 +484,15 @@ export function GameApp({ session, updates }: Props) {
           {mainLabel}
           {action.kind !== 'dev' && action.kind !== 'contract' && <kbd aria-hidden="true">Entrée</kbd>}
         </button>
-        {separate && <div className="g-side-actions g-views" role="group" aria-label="Cadrage">
-          {([['all', 'Ensemble'], ['office', 'Bureaux'], ['factory', 'Usine']] as const).map(([id, label]) => (
-            <button type="button" className="g-pill" aria-pressed={focus === id} onClick={() => setView(id)} key={id}>{label}</button>
-          ))}
-        </div>}
+        <div className="g-side-actions g-views" role="group" aria-label="Cadrage">
+          {separate ? (
+            ([['all', 'Ensemble'], ['office', 'Bureaux'], ['factory', 'Usine']] as const).map(([id, label]) => (
+              <button type="button" className="g-pill" aria-pressed={focus === id} onClick={() => setView((v) => ({ view: id, shot: v.shot + 1 }))} key={id}>{label}</button>
+            ))
+          ) : (
+            <button type="button" className="g-pill" onClick={() => setView((v) => ({ ...v, shot: v.shot + 1 }))}>Recadrer</button>
+          )}
+        </div>
       </footer>
 
       {dialog === 'new' && room && (

@@ -1,4 +1,4 @@
-/** Parties des modèles Blender (lots 53, 55 et 56). Les noms viennent de `tools/blender/modeles.py`. */
+/** Parties des modèles Blender (lots 53 et 55 à 57). Les noms viennent de `tools/blender/modeles.py`. */
 export const STATION_PARTS = [
   'plateau', 'pieds', 'caisson', 'dessin', 'labo', 'soudure', 'dalle-scope',
   'ecran-vert', 'ecran-couleur', 'ecran-plat', 'dalle-vert', 'dalle-couleur', 'dalle-plat',
@@ -21,4 +21,12 @@ export type MachinePart = (typeof MACHINE_PARTS)[number];
 /** Contenu d'un fichier de pièce ; celui de l'usine a aussi son bâtiment de production. */
 export const ROOM_PARTS = ['piece'] as const;
 export const FACTORY_PARTS = ['piece', 'production'] as const;
-export type RoomPart = (typeof FACTORY_PARTS)[number];
+/** Le campus a en plus son propre établi, plus long. */
+export const CAMPUS_PARTS = [...FACTORY_PARTS, 'etabli'] as const;
+export type RoomPart = (typeof CAMPUS_PARTS)[number];
+
+/** Extérieur (lot 57) : une partie par pièce annexe, puis les objets répétés. */
+export const MAP_PARTS = ['allee', 'arbre', 'lampadaire', 'banc'] as const;
+export type MapPart = (typeof MAP_PARTS)[number];
+export const ANNEX_PARTS = ['bureau-etudes', 'labo-rd', 'centre-design', 'musee', 'boutiques', 'bureaux', 'cafeteria', 'siege', ...MAP_PARTS] as const;
+export type AnnexPart = (typeof ANNEX_PARTS)[number];

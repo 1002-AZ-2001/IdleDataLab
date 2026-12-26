@@ -1,31 +1,21 @@
-/** Extérieur (lot 20) : terrain, parking, drapeaux des filiales, bâtiments et kiosque. */
-import { useMemo } from 'react';
+/** Extérieur (lots 20 et 57) : terrain, parking, drapeaux des filiales, pièces annexes, chantiers, allées et arbres. */
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Matrix4, type BufferGeometry, type InstancedMesh } from 'three';
 import { PX } from '../iso3d';
-import { FLAG, type Layout, type SceneBuilding, type SceneOutside, type SceneSite, type SceneVehicle } from '../sceneModel';
+import { FLAG, type SceneDecor, type SceneOutside, type SceneRoom, type SceneSite, type SceneVehicle } from '../map';
+import type { Layout } from '../sceneModel';
 import { rivalLogoSvg } from '../../../common/logoArt';
-import { Block, BlockBatch, type Box } from './Block';
+import { Block, BlockBatch } from './Block';
 import { PartBatch } from './Desk';
 import { LogoFace } from './LogoFace';
+import { ModeledRoom } from './ModeledRoom';
+import { MAP_PARTS } from './modelNames';
+import { annexModels, solid } from './models';
+import { useParts } from './useParts';
 import { parked } from './workstations';
 import { GLOWING, siteBoxes } from '../siteBoxes';
 
 const GLASS = '#bfe3f2';
-
-function Windows({ b, rows, cols, color = GLASS }: { b: SceneBuilding; rows: number; cols: number; color?: string }) {
-  // Fenêtres sur les deux faces visibles (avant +y et droite +x).
-  const panes: Box[] = [];
-  const stepX = (b.w - 0.4) / cols;
-  const stepY = (b.d - 0.4) / cols;
-  const stepZ = (b.h - 50) / rows;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const z = 30 + r * stepZ;
-      panes.push({ x: b.x + 0.2 + c * stepX, y: b.y + b.d, z, w: stepX - 0.12, d: 0.02, h: stepZ - 10, color });
-      panes.push({ x: b.x + b.w, y: b.y + 0.2 + c * stepY, z, w: 0.02, d: stepY - 0.12, h: stepZ - 10, color });
-    }
-  }
-  return <BlockBatch boxes={panes} emissive={color} intensity={0.15} />;
-}
 
 /** Grand chantier (lot 39) : structure qui monte, puis bâtiment fini. */
 function Site({ s }: { s: SceneSite }) {
@@ -40,51 +30,40 @@ function Site({ s }: { s: SceneSite }) {
   );
 }
 
-function Building({ b, logo }: { b: SceneBuilding; logo: string }) {
-  switch (b.kind) {
-    case 'siege':
-      return (
-        <group>
-          <Block x={b.x} y={b.y} w={b.w} d={b.d} h={b.h} color="#4f7fae" />
-          <Windows b={b} rows={8} cols={3} color="#d6eefa" />
-          <Block x={b.x + 0.3} y={b.y + 0.3} z={b.h} w={b.w - 0.6} d={b.d - 0.6} h={14} color="#2b2a33" />
-          {/* logo du joueur en haut des deux faces visibles */}
-          <LogoFace svg={logo} size={1.3} position={[b.x + b.w / 2, (b.h - 52) * PX, b.y + b.d + 0.04]} />
-          <LogoFace svg={logo} size={1.3} position={[b.x + b.w + 0.04, (b.h - 52) * PX, b.y + b.d / 2]} turned />
-        </group>
-      );
-    case 'musee':
-      return (
-        <group>
-          <Block x={b.x} y={b.y} w={b.w} d={b.d} h={12} color="#e6dccb" />
-          <Block x={b.x + 0.2} y={b.y + 0.2} z={12} w={b.w - 0.4} d={b.d - 0.6} h={b.h - 50} color="#f1ead9" />
-          {[0, 1, 2, 3].map((i) => (
-            <Block key={i} x={b.x + 0.25 + i * ((b.w - 0.6) / 3)} y={b.y + b.d - 0.45} z={12} w={0.16} d={0.16} h={b.h - 50} color="#fdf8ec" />
-          ))}
-          <Block x={b.x} y={b.y} z={b.h - 38} w={b.w} d={b.d} h={14} color="#e6dccb" />
-          <Block x={b.x + 0.2} y={b.y + 0.2} z={b.h - 24} w={b.w - 0.4} d={b.d - 0.4} h={24} color="#d8ccb2" />
-        </group>
-      );
-    case 'cafeteria':
-      return (
-        <group>
-          <Block x={b.x} y={b.y} w={b.w} d={b.d} h={b.h} color="#e9b47c" />
-          <Windows b={b} rows={1} cols={3} />
-          <Block x={b.x - 0.1} y={b.y + b.d - 0.1} z={b.h - 40} w={b.w + 0.2} d={0.5} h={6} color="#c8443a" />
-        </group>
-      );
-    default: {
-      // Annexes : bureau d'études, labo R&D, centre de design, bureaux du campus.
-      const color = { 'bureau-etudes': '#9aa7b8', 'labo-rd': '#f1efe9', 'centre-design': '#e8a0b4', bureaux: '#8fa7bd' }[b.kind] ?? '#9aa7b8';
-      return (
-        <group>
-          <Block x={b.x} y={b.y} w={b.w} d={b.d} h={b.h} color={color} />
-          <Windows b={b} rows={Math.max(2, Math.round(b.h / 70))} cols={3} />
-          <Block x={b.x} y={b.y} z={b.h} w={b.w} d={b.d} h={6} color="#5b6270" />
-        </group>
-      );
-    }
-  }
+/** Pièce ouverte, ou tour du siège avec le logo du joueur en haut des deux faces visibles. */
+function Annex({ r, shape, logo }: { r: SceneRoom; shape: BufferGeometry; logo: string }) {
+  const top = r.h * PX - 1.3;
+  return (
+    <group position={[r.x, 0, r.y]}>
+      <ModeledRoom room={shape} />
+      {r.kind === 'siege' && (
+        <>
+          <LogoFace svg={logo} size={1.7} position={[r.w / 2, top, r.d - 0.14]} />
+          <LogoFace svg={logo} size={1.7} position={[r.w - 0.14, top, r.d / 2]} turned />
+        </>
+      )}
+    </group>
+  );
+}
+
+/** Allées, arbres, lampadaires ou bancs : une forme répétée, en un seul appel de dessin. */
+function Decor({ shape, spots }: { shape: BufferGeometry; spots: SceneDecor[] }) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current!;
+    const matrix = new Matrix4();
+    spots.forEach(({ x, y }, i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, y)));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [spots]);
+  // Forme et matière servent ailleurs : seules les places sont libérées.
+  useEffect(() => {
+    const mesh = ref.current!;
+    return () => {
+      mesh.dispose();
+    };
+  }, []);
+  return <instancedMesh ref={ref} args={[shape, solid, spots.length]} castShadow receiveShadow dispose={null} />;
 }
 
 /** Véhicules des routes d'export (lot 24) : semi-remorque, pile de conteneurs, avion-cargo. */
@@ -127,6 +106,9 @@ function Vehicle({ v }: { v: SceneVehicle }) {
 export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: string }) {
   const g = o.ground;
   const cars = useMemo(() => parked(o.cars), [o.cars]);
+  // Sans pièce achetée, il ne manquerait que des arbres.
+  const annexes = useParts(annexModels, o.rooms.length > 0);
+  const decor = useMemo(() => MAP_PARTS.map((part) => [part, o.decor.filter((p) => p.part === part)] as const).filter(([, spots]) => spots.length), [o.decor]);
   return (
     <group>
       {/* herbe sous tout le terrain, goudron devant et à droite */}
@@ -138,8 +120,9 @@ export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: stri
         <planeGeometry args={[g.x + g.w, g.y + g.d - L.d]} />
         <meshStandardMaterial color="#6f747c" roughness={1} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[L.w + (g.x + g.w - L.w) / 2, -0.005, L.d / 2]} receiveShadow>
-        <planeGeometry args={[g.x + g.w - L.w, L.d]} />
+      <mesh rotation-x={-Math.PI / 2} position={[L.w + (g.x + g.w - L.w) / 2, -0.005, L.d / 2 + 0.1]} receiveShadow>
+        {/* chevauche un peu le goudron de devant : sans cela, un trait d'herbe apparaît au joint */}
+        <planeGeometry args={[g.x + g.w - L.w, L.d + 0.2]} />
         <meshStandardMaterial color="#6f747c" roughness={1} />
       </mesh>
       {/* places de parking et voitures */}
@@ -162,19 +145,8 @@ export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: stri
       {o.flags.map((f) => (
         <LogoFace key={f.company} svg={rivalLogoSvg(f.company)} size={0.54} position={[f.x + 0.05 + (FLAG.w - 0.05) / 2, (FLAG.mast - 4 - FLAG.h / 2) * PX, f.y + 0.045]} />
       ))}
-      {/* kiosque du réseau de boutiques */}
-      {o.kiosk && (
-        <group>
-          <Block x={o.kiosk.x} y={o.kiosk.y} w={o.kiosk.w} d={o.kiosk.d} h={50} color="#f5f1e8" />
-          <Block x={o.kiosk.x + 0.1} y={o.kiosk.y + o.kiosk.d} z={10} w={o.kiosk.w - 0.2} d={0.02} h={30} color={GLASS} emissive={GLASS} intensity={0.2} />
-          {[0, 1, 2, 3].map((i) => (
-            <Block key={i} x={o.kiosk!.x - 0.1 + i * ((o.kiosk!.w + 0.2) / 4)} y={o.kiosk!.y - 0.1} z={50} w={(o.kiosk!.w + 0.2) / 4} d={o.kiosk!.d + 0.5} h={8} color={i % 2 ? '#fdf6e3' : '#c8443a'} />
-          ))}
-        </group>
-      )}
-      {o.buildings.map((b) => (
-        <Building key={b.kind} b={b} logo={logo} />
-      ))}
+      {annexes && o.rooms.map((r) => <Annex key={r.kind} r={r} shape={annexes[r.kind]} logo={logo} />)}
+      {annexes && decor.map(([part, spots]) => <Decor key={`${part}:${spots.length}`} shape={annexes[part]} spots={spots} />)}
       {o.sites.map((x) => (
         <Site key={x.kind} s={x} />
       ))}
