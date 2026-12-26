@@ -68,7 +68,7 @@ import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type Even
 import { EXCLUSIVE, STUDIOS, TITLES } from '../content/exclusives';
 import { currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, noOffers, scoreBoost, studioDef, yearlyMargin } from './exclusives';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
-import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, DISTRESS, HYPE, ROUTES, SHOWS, STANDS, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
+import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, DISTRESS, HYPE, ROUTES, SHOWS, STANDS, TOUR, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
 // ------------------------------------------------------------------ État
 
@@ -2311,6 +2311,46 @@ export function bookShow(s: GameState, iid: string, standId: StandId): Result {
   return done(n, `${def.label} réservé : rendez-vous au salon ${sh.label}.`);
 }
 
+/** Tournées déjà parties (lot 51) : le grand livre suffit, rien d'autre n'est sauvegardé. */
+const tours = (s: GameState) => s.ledger.filter((e) => e.id.startsWith('tournee:'));
+
+/** Prochaine tournée : le produit en vente le mieux noté qui n'est pas encore parti. */
+export function tourOffer(s: GameState): { product: Product; cost: number; fans: number } | null {
+  const gone = new Set(tours(s).map((e) => e.id));
+  const product = s.products
+    .filter((p) => p.status === 'market' && (p.score ?? 0) >= TOUR.minScore && !gone.has(`tournee:${p.id}`))
+    .reduce<Product | null>((best, p) => (!best || p.score! > best.score! ? p : best), null);
+  return product && { product, cost: money(s, TOUR.cost), fans: Math.round(product.score! ** 2 * TOUR.perScore2) };
+}
+
+/** Pourquoi aucune tournée ne peut partir (null : possible). */
+export function tourLock(s: GameState): string | null {
+  const next = nextLocation(s);
+  if (s.location !== TOUR.location || !next) return `Les tournées partent de l’${locationDef(TOUR.location).label.toLowerCase()}.`;
+  if (s.fans >= next.fans) return 'Tu as déjà assez de fans pour l’usine.';
+  const wait = Math.max(0, ...tours(s).map((e) => e.week + TOUR.every - s.week));
+  if (wait) return `Prochain départ dans ${wait} semaine${wait > 1 ? 's' : ''}.`;
+  const offer = tourOffer(s);
+  if (!offer) {
+    const good = s.products.some((p) => p.status === 'market' && (p.score ?? 0) >= TOUR.minScore);
+    return good ? 'Tes produits en vente ont déjà tourné : sors-en un nouveau.' : `Il faut un produit en vente noté au moins ${TOUR.minScore}.`;
+  }
+  return s.cash < offer.cost ? `Il manque ${eur(offer.cost - s.cash)}.` : null;
+}
+
+export function startTour(s: GameState): Result {
+  const lock = tourLock(s);
+  const offer = tourOffer(s);
+  if (lock || !offer) return fail(lock ?? 'Aucun produit à présenter.');
+  const n = clone(s);
+  const { product, cost, fans } = offer;
+  post(n, `tournee:${product.id}`, -cost, 'dev', `Tournée · ${product.name}`);
+  n.fans += fans;
+  log(n, `« ${product.name} » part en tournée : +${num(fans)} fans.`);
+  checkMilestones(n);
+  return done(n, `« ${product.name} » en tournée : +${num(fans)} fans.`);
+}
+
 /** Les salons de la semaine : hype pour les produits en cours, fans pour l'entreprise. */
 function holdShows(n: GameState): void {
   for (const b of n.shows.filter((x) => x.week === n.week && !x.done)) {
@@ -2912,6 +2952,39 @@ export function nextMilestone(s: GameState): { def: MilestoneDef; value: number;
     if (!best || p.value / p.target > best.value / best.target) best = { def, ...p };
   }
   return best;
+}
+
+/** Jalon atteignable sans changer de lieu. */
+function milestoneOpen(s: GameState, id: string): boolean {
+  const invest = INVESTMENTS.filter((d) => !investmentLock(s, d)).length;
+  switch (id) {
+    case 'atelier':
+    case 'usine':
+      return false;
+    case 'equipe-8':
+      return locationDef(s.location).seats >= milestoneDef(id).target;
+    case 'invest-1':
+    case 'invest-tous':
+      return invest >= milestoneDef(id).target;
+    case 'chantier-1':
+    case 'chantiers-3':
+    case 'chantiers-6':
+      return MEGAPROJECTS.filter((d) => calYear(s) >= d.year && locIndex(s.location) >= locIndex(d.location)).length >= milestoneDef(id).target;
+    default:
+      return true;
+  }
+}
+
+/** Jalons proches qui rapportent des fans (lot 51) : trois au plus, le plus avancé d'abord. */
+export function fanMilestones(s: GameState): { def: MilestoneDef; value: number; target: number }[] {
+  // Le premier investissement avance avec la caisse, pas avec un compteur qui reste à 0.
+  const cheapest = Math.min(...INVESTMENTS.filter((d) => !investmentLock(s, d)).map((d) => d.price));
+  const share = (x: { def: MilestoneDef; value: number; target: number }) => (x.def.id === 'invest-1' ? Math.min(1, s.cash / cheapest) : x.value / x.target);
+  return MILESTONES.filter((def) => def.reward.fans && !s.milestones.some((x) => x.id === def.id) && milestoneOpen(s, def.id))
+    .map((def) => ({ def, ...milestoneProgress(s, def.id) }))
+    .filter((x) => x.value < x.target)
+    .sort((a, b) => share(b) - share(a))
+    .slice(0, 3);
 }
 
 // ------------------------------------------------------------------ Statistiques
