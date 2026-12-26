@@ -4,7 +4,7 @@
 - `map.ts` (pur) porte la carte : places fixes des pièces, terrain et cadrage qui grandissent avec les achats, limites du zoom et du déplacement, cadre des ombres. L'ancien décor en blocs des pièces est retiré.
 - Sans pièce achetée, un fichier d'annexes absent retire seulement les arbres. Dès qu'une pièce est à montrer, la scène s'arrête et propose de se relancer.
 - Appels de dessin par image à 1 280 px : campus 189 au lieu de 298, usine complète 197 au lieu de 229. Triangles, ombres comprises : campus 491 000 au lieu de 321 000, 615 000 avec toutes les pièces.
-- Suite : lot 58, véhicules à l'échelle et usine qui gagne des éléments à chaque amélioration ; lot 59, les six grands chantiers en pièces ouvertes.
+- Suite : lot 58, carte à l’échelle 1:1 reliée par des couloirs ; lot 59, un élément d’usine par achat ; lot 60, les six grands chantiers en pièces ouvertes.
 
 ## Lot 56 — Usine et machines refaites avec Blender (0.63)
 
