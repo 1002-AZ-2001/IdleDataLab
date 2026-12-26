@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.60.0]
+
+- **L'atelier est entièrement redessiné** avec Blender : parquet, lambris, étagère garnie, tableau blanc, établi, tapis, plantes et lumière plus chaude.
+- **Nouveaux postes de travail et personnages dans tous les lieux** : bureaux à tiroirs, planche à dessin, microscope, oscilloscope, écrans et téléphones de chaque époque, chaises à roulettes et trois coiffures. Tes employés gardent leurs couleurs.
+- Les autres pièces, les voitures et la rue seront refaites dans les prochaines versions.
+- Corrigé : sur téléphone, la carte « Premiers pas » cachait le bouton « Relancer la 3D ».
+
 ## [0.59.0]
 
 - **La 3D se relance toute seule.** Si ta carte graphique décroche un instant, la scène reprend là où elle était, avec le même angle de vue. Avant, elle restait arrêtée jusqu'au prochain lancement.

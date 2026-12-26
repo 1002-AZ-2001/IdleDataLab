@@ -1,3 +1,10 @@
+## Lot 53 — Atelier refait avec Blender (0.60)
+
+- `tools/blender/modeles.py` fabrique `postes.glb` (tous les lieux) et `atelier.glb` : 1,1 Mo en tout, sans texture. L'ombre douce est dans les couleurs des sommets.
+- Pas de compression meshopt : son décodeur WebAssembly est bloqué par la règle de sécurité de l'application.
+- Campus complet : 399 appels de dessin au lieu de 426, 248 000 triangles au lieu de 18 000, ombres comprises.
+- Suite : lot 54, icônes et logos ; puis garage, usine et campus avec Blender.
+
 ## Lot 52 — Tout en 3D, et une 3D qui se relance (0.59)
 
 - La scène 2D est retirée (`Garage.tsx`, `iso.ts`, réglage « Scène en 3D », 300 lignes de styles). Un panneau la remplace quand la 3D est impossible.

@@ -63,24 +63,41 @@ Pièces du garage, de l'usine et du campus, voitures, camion, chaîne de product
 
 ### Tâche 1 : modèles
 
-- [ ] `tests/models.test.ts`, en échec d'abord : les deux fichiers existent, pèsent 3 Mo au plus ensemble, contiennent les noms attendus, ont des couleurs, ne demandent aucun décodeur ; chaque poste tient dans 0,95 × 1,6 case ; personnage de 6 000 triangles au plus.
-- [ ] `tools/blender/modeles.py` et son README ; fabriquer et relire les images des modèles.
-- [ ] Tests verts, commit.
+- [x] `tests/models.test.ts`, en échec d'abord : les deux fichiers existent, pèsent 3 Mo au plus ensemble, contiennent les noms attendus, ont des couleurs, ne demandent aucun décodeur ; chaque poste tient dans 0,95 × 1,6 case ; personnage de 6 000 triangles au plus.
+- [x] `tools/blender/modeles.py` et son README ; fabriquer et relire les images des modèles.
+- [x] Tests verts, commit.
 
 ### Tâche 2 : postes et personnages partout
 
-- [ ] Adapter `tests/garage.test.ts`, en échec d'abord : pour les trois époques, bonnes pièces au bon endroit, tenues et coiffures stables, survol limité au fondateur, écrans allumés seulement au travail.
-- [ ] `parts/models.ts` (chargement, effacement après échec), `parts/workstations.ts` (placement pur), `parts/Desk.tsx` (affichage et animation).
-- [ ] Contrôle au navigateur dans les quatre lieux, commit.
+- [x] Adapter `tests/garage.test.ts`, en échec d'abord : pour les trois époques, bonnes pièces au bon endroit, tenues et coiffures stables, survol limité au fondateur, écrans allumés seulement au travail.
+- [x] `parts/models.ts` (chargement, effacement après échec), `parts/workstations.ts` (placement pur), `parts/Desk.tsx` (affichage et animation).
+- [x] Contrôle au navigateur dans les quatre lieux, commit.
 
 ### Tâche 3 : pièce de l'atelier
 
-- [ ] Test en échec d'abord : l'atelier utilise son modèle et sa lumière, les trois autres lieux gardent les leurs.
-- [ ] `parts/Workshop.tsx`, lumière par lieu, établi, chargement en arrière-plan, commit.
+- [x] Test en échec d'abord : l'atelier utilise son modèle et sa lumière, les trois autres lieux gardent les leurs.
+- [x] `parts/Workshop.tsx`, lumière par lieu, établi, chargement en arrière-plan, commit.
 
 ### Tâche 4 : contrôles et livraison
 
-- [ ] Navigateur à 375 et 1280 px, quatre lieux, trois époques : images relues, zones cliquables, coupure et reprise de la 3D, échec de chargement d'un modèle puis relance, 3D allégée, aucune erreur.
-- [ ] Appels de dessin et triangles comparés à la 0.59, à l'atelier et au campus complet.
-- [ ] Essai du site construit avec la règle de sécurité de l'application.
-- [ ] README, journal, feuille de route, version 0.60.0, relecture, PR.
+- [x] Navigateur à 375 et 1280 px, quatre lieux, trois époques : images relues, zones cliquables, coupure et reprise de la 3D, échec de chargement d'un modèle puis relance, 3D allégée, aucune erreur.
+- [x] Appels de dessin et triangles comparés à la 0.59, à l'atelier et au campus complet.
+- [x] Essai du site construit avec la règle de sécurité de l'application.
+- [x] README, journal, feuille de route, version 0.60.0, relecture, PR.
+
+## Écarts et résultats
+
+- Poids final : 1,1 Mo pour les deux fichiers.
+- Deux exécutions du script ne donnent pas des fichiers identiques à l'octet : le calcul de l'ombre douce contient du hasard. C'est écrit dans le README de l'outil.
+- Si le joueur déménage avant la fin du chargement de l'atelier, l'ancienne pièce s'affiche en attendant.
+- Un tableau blanc et un meuble bas ont été ajoutés à l'atelier.
+- Trouvé pendant les contrôles et corrigé : jusqu'à 1080 px de large, la carte « Premiers pas » pouvait couvrir le bouton « Relancer la 3D ».
+
+| Lieu (1280 px) | Appels de dessin 0.59 | 0.60 | Triangles 0.59 | 0.60 |
+| --- | --- | --- | --- | --- |
+| Garage | 96 | 101 | 1 646 | 15 308 |
+| Atelier | 136 | 90 | 4 798 | 144 586 |
+| Usine | 290 | 298 | 6 720 | 73 822 |
+| Campus | 426 | 399 | 17 744 | 248 370 |
+
+Ces valeurs comptent aussi le rendu des ombres. La fluidité sur une vraie carte graphique n'a pas été mesurée.
