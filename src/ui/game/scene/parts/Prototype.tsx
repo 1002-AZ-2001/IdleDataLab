@@ -1,4 +1,4 @@
-/** Prototype posé sur l'établi : mêmes volumes et couleurs que la scène 2D (protoVolumes, faceColors). */
+/** Prototype posé sur l'établi : volumes et couleurs de protoVolumes et faceColors. */
 import { faceColors, protoVolumes } from '../../protoVolumes';
 import { PX } from '../iso3d';
 import type { SceneProto } from '../sceneModel';

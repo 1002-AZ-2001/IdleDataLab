@@ -194,34 +194,6 @@
   position: relative;
   margin: 0 1rem;
 }
-.garage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transition: filter 300ms ease-out;
-}
-.g-hit {
-  cursor: pointer;
-  outline: none;
-}
-.g-hit:is(:hover, :focus-visible) {
-  filter: drop-shadow(0 0 2px #fbed84) drop-shadow(0 0 4px #2a7478);
-}
-@keyframes g-blink {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.45;
-  }
-}
-.is-reduced .garage {
-  transition: none;
-}
-.is-reduced .g-screen {
-  animation: none;
-}
 
 /* ------------------------------------------------------------------ Bas de l'écran */
 .g-bottom {
@@ -963,8 +935,7 @@
   transform-origin: left;
   animation: g-week var(--g-week, 4s) linear forwards;
 }
-.is-paused .g-weekbar i,
-.is-paused .g-ship {
+.is-paused .g-weekbar i {
   animation-play-state: paused;
 }
 @keyframes g-week {
@@ -977,96 +948,7 @@
 }
 
 /* Bulles Technique (bleues) et Design (orange) qui sortent de l'écran. */
-.g-bubble {
-  opacity: 0;
-  animation: g-rise var(--g-week, 4s) ease-out both;
-}
-.g-bubble circle {
-  stroke: #fffaf1;
-  stroke-width: 1.5;
-}
-.g-bubble text {
-  fill: #fff;
-  font-weight: 600;
-}
-.g-bubble-tech circle {
-  fill: var(--tech);
-}
-.g-bubble-design circle {
-  fill: var(--design);
-}
-@keyframes g-rise {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.4);
-  }
-  15% {
-    opacity: 1;
-    transform: translate(calc(var(--dx) * 0.3), -14px) scale(1);
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), -70px) scale(0.9);
-  }
-}
-.garage.is-working .g-screen {
-  animation: g-blink 1.2s steps(2, jump-none) infinite;
-}
-.garage.is-working .g-typing {
-  animation: g-type 0.35s ease-in-out infinite alternate;
-}
-@keyframes g-type {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-1.5px);
-  }
-}
 /* Chaîne de montage (usine) : les cartons avancent sur le tapis, les bras s'activent. */
-.g-belt-box {
-  opacity: 0;
-}
-.garage.is-working .g-belt-box {
-  animation: g-belt 6s linear infinite;
-}
-@keyframes g-belt {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  8%,
-  92% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--bx), var(--by));
-  }
-}
-.g-arm {
-  transform-box: fill-box;
-  transform-origin: 0 0;
-}
-.garage.is-working .g-arm {
-  animation: g-arm 1.5s ease-in-out infinite alternate;
-}
-@keyframes g-arm {
-  from {
-    transform: rotate(-8deg);
-  }
-  to {
-    transform: rotate(10deg);
-  }
-}
-.is-reduced .g-belt-box,
-.is-reduced .g-ship,
-.is-reduced .g-arm,
-.is-reduced .g-bubble,
-.is-reduced .g-typing,
 .is-reduced .g-weekbar i,
 .is-reduced .g-devbar i {
   animation: none;
@@ -1437,9 +1319,6 @@
 }
 
 /* ------------------------------------------------------------------ Recherche (lot 3) */
-.g-bubble-research circle {
-  fill: var(--research);
-}
 .g-rp {
   font: inherit;
   font-size: 1.15rem;
@@ -1510,49 +1389,7 @@
 
 /* ------------------------------------------------------------------ Animations (lot 4) */
 /* Bulles : petit « pop » à la sortie de l'écran, puis montée en arc. */
-@keyframes g-rise {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.3);
-  }
-  12% {
-    opacity: 1;
-    transform: translate(calc(var(--dx) * 0.15), -10px) scale(1.18);
-  }
-  22% {
-    transform: translate(calc(var(--dx) * 0.3), -18px) scale(1);
-  }
-  60% {
-    opacity: 1;
-    transform: translate(calc(var(--dx) * 0.8), -48px) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), -76px) scale(0.6);
-  }
-}
-.g-bubble {
-  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-.g-bubble-research circle {
-  filter: drop-shadow(0 0 2px #b79cf0);
-}
 /* Têtes qui bougent un peu pendant le travail ; clavier décalé pour chacun. */
-.garage.is-working .g-head {
-  animation: g-nod 2.6s ease-in-out infinite alternate;
-  animation-delay: var(--g-delay, 0s);
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-.garage.is-working .g-typing {
-  animation-delay: var(--g-delay, 0s);
-}
-.g-eye {
-  animation: g-wink 5s steps(1, end) infinite;
-  animation-delay: var(--g-delay, 0s);
-  transform-box: fill-box;
-  transform-origin: center;
-}
 @keyframes g-nod {
   from {
     transform: translateY(0) rotate(-2deg);
@@ -1561,105 +1398,9 @@
     transform: translateY(-1px) rotate(2deg);
   }
 }
-@keyframes g-wink {
-  0%,
-  96% {
-    transform: scaleY(1);
-  }
-  97% {
-    transform: scaleY(0.1);
-  }
-}
 /* Prototype qui se monte sur l'établi. */
-.g-proto {
-  animation: g-build 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-@keyframes g-build {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.6);
-  }
-}
 /* Sortie d'un produit : l'affiche arrive, confettis et fans gagnés. */
-.g-poster.is-new {
-  animation: g-poster 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-}
-@keyframes g-poster {
-  from {
-    opacity: 0;
-    transform: rotate(-8deg) scale(0.5);
-  }
-}
-.g-confetti {
-  opacity: 0;
-  animation: g-confetti 1.8s cubic-bezier(0.15, 0.7, 0.4, 1) both;
-}
-@keyframes g-confetti {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0);
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--cx), calc(var(--cy) + 40px)) rotate(var(--rot));
-  }
-}
-.g-fans {
-  fill: var(--ok);
-  font-weight: 600;
-  paint-order: stroke;
-  stroke: #fffaf1;
-  stroke-width: 3px;
-  animation: g-float 2.4s ease-out both;
-}
-@keyframes g-float {
-  0% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  15%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-22px);
-  }
-}
 /* Ventes de la semaine : une pièce monte de l'affiche. */
-.g-coin circle {
-  fill: #f2c230;
-  stroke: #b8901a;
-  stroke-width: 1;
-}
-.g-coin text {
-  fill: #7a5c00;
-  font-weight: 700;
-}
-.g-coin > * {
-  animation: g-coin var(--g-week, 4s) ease-out both;
-}
-@keyframes g-coin {
-  0% {
-    opacity: 0;
-    transform: translateY(0) scale(0.5);
-  }
-  20% {
-    opacity: 1;
-    transform: translateY(-8px) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-34px) scale(0.9);
-  }
-}
 /* Nouvelle année : grand bandeau sur la scène. */
 .g-era {
   position: absolute;
@@ -1702,17 +1443,9 @@
     transform: translate(-50%, -10px) scale(1);
   }
 }
-.is-reduced .g-head,
-.is-reduced .g-eye,
-.is-reduced .g-proto,
-.is-reduced .g-poster,
-.is-reduced .g-confetti,
-.is-reduced .g-coin,
 .is-reduced .g-era {
   animation: none;
 }
-.is-reduced .g-confetti,
-.is-reduced .g-coin,
 .is-reduced .g-era {
   display: none;
 }
@@ -1820,48 +1553,6 @@
   margin-right: 0.15rem;
 }
 /* Dossier du contrat sur le bureau du fondateur et mégaphone d'une campagne. */
-.g-folder {
-  animation: g-folder 2.4s ease-in-out infinite;
-}
-@keyframes g-folder {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.5px);
-  }
-}
-.g-mega {
-  animation: g-mega-in 0.5s ease-out both;
-}
-.g-mega-wave {
-  animation: g-mega-wave 0.9s ease-out infinite;
-}
-@keyframes g-mega-in {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-@keyframes g-mega-wave {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    translate: 6px 0;
-  }
-}
-.is-reduced .g-folder,
-.is-reduced .g-mega,
-.is-reduced .g-mega-wave {
-  animation: none;
-}
 
 /* ---------------------------------------------------------------- Marché (lot 6) */
 .g-shares {
@@ -2267,7 +1958,7 @@
   gap: 0.5rem;
 }
 
-/* Lot 15 : scène 3D (canvas plein cadre derrière les panneaux, comme la scène 2D). */
+/* Lot 15 : scène 3D (canvas plein cadre derrière les panneaux). */
 .g-scene3d {
   position: absolute;
   inset: 0;
@@ -2495,14 +2186,6 @@
 }
 
 /* Lot 19 : carton qui part vers le camion. */
-.g-ship {
-  animation: g-belt 4s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .g-ship {
-    animation: none;
-  }
-}
 
 /* Lot 21 : produits rangés par catégorie. */
 .g-cat + .g-cat {
@@ -2773,17 +2456,7 @@
 .g-views { display: flex; gap: .2rem; }
 .g-views .g-pill { padding-inline: .75rem; }
 .g-views .g-pill[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: white; }
-.g-stage:has(.g-products) > :is(.garage,.g-scene3d) { width: calc(100% - 15.5rem); }
-.g-shipment { animation: g-shipment var(--g-week,4s) ease-in-out both; }
-@keyframes g-shipment {
-  0% { opacity: 0; transform: translateY(3px); }
-  15% { opacity: 1; }
-  55% { transform: translate(-31px, 6px); }
-  85% { opacity: 1; }
-  100% { transform: translate(-58px, 29px); opacity: 0; }
-}
-.is-paused .g-shipment { animation-play-state: paused; }
-.is-reduced .g-shipment { animation: none; display: none; }
+.g-stage:has(.g-products) > :is(.g-scene3d,.g-scene-panel) { width: calc(100% - 15.5rem); }
 @media (max-width: 1480px) {
   .g-clock { display: grid; grid-template-columns: repeat(2, auto); gap: .3rem 1rem; }
 }
@@ -2823,7 +2496,7 @@
   .g-top, .g-clock { column-gap: .5rem; }
   .g-brand { gap: .3rem; }
   .g-stage { margin: 0 .5rem; min-height: min(58vw, 260px); }
-  .g-stage:has(.g-products) > :is(.garage,.g-scene3d) { width: calc(100% - 12.25rem); }
+  .g-stage:has(.g-products) > :is(.g-scene3d,.g-scene-panel) { width: calc(100% - 12.25rem); }
   .g-projects .g-stat-label { position: absolute; clip-path: inset(100%); }
   .g-projects .g-stat-tech::before { content: 'T'; }
   .g-projects .g-stat-design::before { content: 'D'; }
@@ -2836,7 +2509,7 @@
   .g-clock dt { font-size: .7rem; }
   .g-clock strong { font-size: .9rem; }
   .g-products { display: none; }
-  .g-stage:has(.g-products) > :is(.garage,.g-scene3d) { width: 100%; }
+  .g-stage:has(.g-products) > :is(.g-scene3d,.g-scene-panel) { width: 100%; }
   .g-bottom { grid-template-columns: 1fr; grid-template-areas: 'side' 'main' 'speed'; row-gap: .45rem; }
   .g-bottom:not(:has(.g-views)) { grid-template-areas: 'main' 'speed'; }
   .g-side-actions { justify-self: center; }
@@ -3257,4 +2930,58 @@
 }
 .g-near .g-row > .g-sub {
   flex-shrink: 0;
+}
+
+/* Lot 52 : panneau à la place de la scène (chargement, 3D arrêtée, système sans 3D). */
+.g-scene-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow: auto;
+}
+/* Chargement rapide : rien ne clignote à l'écran. */
+.g-scene-panel.is-loading {
+  animation: g-late 0.2s 0.4s both;
+}
+@keyframes g-late {
+  from {
+    opacity: 0;
+  }
+}
+.g-scene-panel > .g-card {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+  padding: 1rem;
+}
+.g-scene-panel h2,
+.g-scene-panel p {
+  margin: 0;
+}
+.g-scene-panel .btn-primary {
+  justify-self: start;
+}
+.g-scene-panel-targets {
+  display: grid;
+  gap: 0.5rem;
+}
+.g-scene-panel-targets .btn {
+  text-align: left;
+}
+.g-scene-wait {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+/* Bouton avec une icône devant son texte. */
+.btn.btn-row {
+  flex-direction: row;
+  align-items: center;
 }

@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.59.0]
+
+- **La 3D se relance toute seule.** Si ta carte graphique décroche un instant, la scène reprend là où elle était, avec le même angle de vue. Avant, elle restait arrêtée jusqu'au prochain lancement.
+- Si la 3D échoue plusieurs fois de suite, un panneau l'explique et propose **Relancer la 3D**. Ta partie continue, et le bureau, l'établi et le mur des produits restent accessibles.
+- **La scène 2D est retirée** : le jeu est maintenant tout en 3D. Si tu avais choisi la 2D, tu retrouves la 3D. Sur un appareil peu puissant, active **3D allégée** dans l'onglet Partie.
+- Corrigé : décocher « Scène en 3D » bloquait la 3D jusqu'au prochain lancement.
+- Corrigé : le bouton « Renommer » affichait son crayon au-dessus du texte.
+
 ## [0.58.0]
 
 - **Tournées de présentation**, à l'atelier. Paie un camion qui présente ton produit en vente le mieux noté : tu gagnes des fans tout de suite, 128 000 pour une note de 8, 200 000 pour un 10. Il faut une note d'au moins 6. Une seule tournée par produit, et 8 semaines entre deux départs.

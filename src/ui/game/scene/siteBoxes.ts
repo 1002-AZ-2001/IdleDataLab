@@ -1,5 +1,5 @@
 /**
- * Grands chantiers (lot 39) : volumes en pavés, partagés par la 3D et le plan 2D.
+ * Grands chantiers (lot 39) : volumes en pavés.
  * En construction, la structure monte avec l'avancement, entourée d'échafaudages et d'une grue ;
  * fini, chaque chantier a sa silhouette. Tout tient dans l'emprise du chantier.
  */

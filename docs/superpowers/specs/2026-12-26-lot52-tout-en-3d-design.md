@@ -44,7 +44,7 @@ Laquelle s'est produite chez l'utilisateur n'est pas connu. Une troisième cause
 - Titre : « La 3D s'est arrêtée » ou « Ton système n'affiche pas la 3D ».
 - Texte : « Ta partie continue normalement. » et, après un arrêt, le conseil d'activer « 3D allégée ».
 - Bouton « Relancer la 3D », et les trois boutons de la scène (bureau, établi, mur) pour que tout reste accessible.
-- Pendant le chargement : « Chargement de la 3D… », avec les mêmes trois boutons.
+- Pendant le chargement : « Chargement de la 3D… », avec les mêmes trois boutons. Le panneau n'apparaît qu'après 0,4 seconde, pour ne pas clignoter à chaque lancement.
 
 ## 3. Retrait de la 2D
 
@@ -61,19 +61,19 @@ Le bouton « Renommer » de l'onglet Partie affiche son crayon au-dessus du text
 
 ## Tâche 1 — Reprise de la 3D
 
-- [ ] `tests/scene-recovery.test.ts`, d'abord en échec : perte puis retour avant 3 s, pas de nouvelle scène ; perte sans retour, nouvelle scène ; 3 échecs en une minute, arrêt ; échecs espacés, le compteur repart ; « Relancer » remet à zéro ; fermeture normale ignorée.
-- [ ] `src/ui/game/scene/recovery.ts` (pur) : `createRecovery({ now, wait }): { lost(); restored(); failed(); retry(); close(); state }`, avec `state: 'ok' | 'attente' | 'arret'` et un numéro de scène. Commit.
+- [x] `tests/scene-recovery.test.ts`, d'abord en échec : perte puis retour avant 3 s, pas de nouvelle scène ; perte sans retour, nouvelle scène ; 3 échecs en une minute, arrêt ; échecs espacés, le compteur repart ; « Relancer » remet à zéro ; fermeture normale ignorée.
+- [x] `src/ui/game/scene/recovery.ts` (pur) : `createRecovery({ now, wait }): { lost(); restored(); failed(); retry(); close(); state }`, avec `state: 'ok' | 'attente' | 'arret'` et un numéro de scène. Commit.
 
 ## Tâche 2 — Panneau et retrait de la 2D
 
-- [ ] `tests/scene-ui.test.ts`, d'abord en échec : textes et boutons du panneau, ancien choix « 2D » ignoré, réglages de Partie.
-- [ ] `SceneView.tsx` (chargement, scène, secours) remplace le montage dans `GameApp.tsx`. Types `Bubble` et `GarageTarget` déplacés dans `scene/types.ts`. Suppressions du point 3. Commit.
+- [x] `tests/scene-ui.test.ts`, d'abord en échec : textes et boutons du panneau, ancien choix « 2D » ignoré, réglages de Partie.
+- [x] `SceneView.tsx` (chargement, scène, secours) remplace le montage dans `GameApp.tsx`. Types `Bubble` et `GarageTarget` déplacés dans `scene/types.ts`. Suppressions du point 3. Commit.
 
 ## Tâche 3 — Vérifications, documentation, version
 
-- [ ] Navigateur à 375 et 1280 px, sur les quatre lieux : perte passagère, perte définitive, trois pertes, relance, navigateur sans WebGL. Aucune erreur, angle de vue gardé après une reprise.
-- [ ] Comparer l'image 3D des quatre lieux avant et après : identique.
-- [ ] CHANGELOG, feuille de route, README, version 0.59.0, vérifications complètes, relecture, PR.
+- [x] Navigateur à 375 et 1280 px, sur les quatre lieux : perte passagère, perte définitive, trois pertes, relance, navigateur sans WebGL. Aucune erreur, angle de vue gardé après une reprise.
+- [x] Comparer l'image 3D des quatre lieux avant et après : identique.
+- [x] CHANGELOG, feuille de route, README, version 0.59.0, vérifications complètes, relecture, PR.
 
 ## Points à surveiller
 

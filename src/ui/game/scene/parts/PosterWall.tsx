@@ -5,7 +5,7 @@ import type { ScenePoster } from '../sceneModel';
 
 export const POSTER_COLORS = ['#b0412d', '#2f5e9e', '#5f45a3'];
 
-/** Position du cadre i : coin gauche x, bas z (pixels 2D), comme la scène 2D. */
+/** Position du cadre i : coin gauche x, bas z (en pixels du modèle). */
 export function posterSpot(i: number, line: boolean): { x: number; z: number } {
   return { x: (line ? 2.6 : 0.6) + i * 1.45, z: line ? 92 : 72 };
 }

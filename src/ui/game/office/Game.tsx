@@ -19,7 +19,7 @@ export function Game({ session, updates, readOnly }: { session: GameSession; upd
           <span className="g-sub">Entreprise</span>
           <strong className="g-company-name">{s.companyName}</strong>
         </span>
-        <button type="button" className="btn" disabled={readOnly} onClick={() => setRenaming(true)}>
+        <button type="button" className="btn btn-row" disabled={readOnly} onClick={() => setRenaming(true)}>
           <Icon name="pencil" size={16} /> Renommer
         </button>
       </div>

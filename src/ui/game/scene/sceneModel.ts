@@ -1,6 +1,6 @@
 /**
  * Modèle de la scène du bureau (lot 15) : ce qu'il faut dessiner, calculé depuis l'état du jeu.
- * Pur et testé ; la scène 2D (Garage.tsx) et la scène 3D (Scene3D.tsx) dessinent ce même modèle.
+ * Pur et testé ; la scène 3D (Scene3D.tsx) dessine ce modèle.
  */
 import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/hardware';
 import { activeContracts, calYear, companyDef, devProducts, locationDef, seeded, type GameState, type Product } from '../../../game/engine';
@@ -358,7 +358,7 @@ function sitesOf(world: GameState): SceneSite[] {
     const y = -3.6 - (row + 1) * SITE_SLOT + (SITE_SLOT - 0.2 - box.d) / 2;
     return [{ kind: def.id, label: def.label, x, y, w: box.w, d: box.d, h: box.h, progress: Math.min(1, m.paid / def.cost), status: m.status }];
   });
-  // De l'arrière vers l'avant : le plan 2D les dessine dans cet ordre.
+  // De l'arrière vers l'avant.
   return sites.sort((a, b) => a.x + a.y - (b.x + b.y));
 }
 

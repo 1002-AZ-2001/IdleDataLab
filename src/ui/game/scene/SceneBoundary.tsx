@@ -1,7 +1,7 @@
-/** Si la scène 3D échoue (contexte impossible à créer, erreur de rendu), on repasse en 2D au lieu de casser le jeu. */
+/** Si la scène 3D échoue (contexte impossible à créer, erreur de rendu), le jeu continue : `onError` la relance ou l'arrête. */
 import { Component, type ReactNode } from 'react';
 
-export class SceneBoundary extends Component<{ fallback: ReactNode; onError(): void; children: ReactNode }, { failed: boolean }> {
+export class SceneBoundary extends Component<{ onError(): void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -10,6 +10,6 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; onError(): v
     this.props.onError();
   }
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    return this.state.failed ? null : this.props.children;
   }
 }

@@ -1,4 +1,4 @@
-/** Pièce : sol, deux murs, fenêtre, porte, étagère et cartons (mêmes places que la scène 2D). */
+/** Pièce : sol, deux murs, fenêtre, porte, étagère et cartons. */
 import type { Layout } from '../sceneModel';
 import { C } from '../sceneModel';
 import { PX } from '../iso3d';
