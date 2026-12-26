@@ -1722,9 +1722,6 @@
   font-size: 0.8rem;
   cursor: pointer;
 }
-.g-chip .icon {
-  color: var(--fam, var(--accent));
-}
 .g-chip b {
   min-width: 1.2rem;
   padding: 0 0.3rem;
@@ -1843,10 +1840,6 @@
   border-color: var(--danger);
 }
 
-/* Lot 8 : icônes d'onglets teintées. */
-.g-tab .icon {
-  color: var(--fam, currentColor);
-}
 @media (max-width: 620px) {
   /* Une seule ligne de filtres qui défile dans son cadre (la page ne défile pas). */
   .g-chips {
