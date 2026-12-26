@@ -20,7 +20,7 @@ export function Props({ L, props }: { L: Layout; props: SceneProps }) {
           </mesh>
         </group>
       ))}
-      {props.water &&
+      {!L.modeled && props.water &&
         (() => {
           // Après les plantes, le long du bord avant.
           const [x, y] = plantSpots(L, props.plants + 1)[props.plants];

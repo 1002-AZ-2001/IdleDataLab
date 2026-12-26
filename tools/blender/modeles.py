@@ -1,4 +1,4 @@
-"""Modèles 3D du jeu (lots 53 et 55), fabriqués avec Blender 5.3. Voir README.md.
+"""Modèles 3D du jeu (lots 53, 55 et 56), fabriqués avec Blender 5.3. Voir README.md.
 
 Repère du jeu : x et y au sol, z en hauteur, en cases. Un poste part du coin arrière de son bureau et
 son occupant regarde vers -x. Blender a l'axe y inversé ; le fichier produit suit three.js (x, hauteur, y).
@@ -17,11 +17,11 @@ from mathutils import Matrix, Vector
 
 OUT = Path(__file__).resolve().parents[2] / 'src/ui/game/scene/models'
 TOP = 34 / 60  # hauteur d'un bureau et de l'établi : 34 pixels du modèle
+TABLE = 0.55  # table d'emballage et banc de test, comme dans `production.ts`
 WHITE = '#ffffff'  # parties teintées par le jeu
 DARK, CREAM, METAL, SLATE, IVORY = '#2b2a33', '#e2d8c2', '#9aa1a9', '#4b5364', '#fdf6e3'
 OAK, WALNUT, PINE = '#c98a55', '#8c5a33', '#a56b3d'
 
-random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
@@ -752,20 +752,373 @@ def voiture_details():
         box(0.07, y, 0.12, 0.76, 0.03, 0.045, '#d5d9de', 0.012, 9)  # pare-chocs
 
 
-POSTES = [
-    asset('plateau', plateau, None), asset('pieds', pieds), asset('caisson', caisson),
-    asset('dessin', dessin, TOP), asset('labo', labo, TOP), asset('soudure', soudure, TOP),
-    asset('dalle-scope', scope, None, 0),
-    asset('ecran-vert', ecran_vert, TOP), asset('ecran-couleur', ecran_couleur, TOP), asset('ecran-plat', ecran_plat, TOP),
-    asset('dalle-vert', dalle_vert, None, 0), asset('dalle-couleur', dalle_couleur, None, 0), asset('dalle-plat', dalle_plat, None, 0),
-    asset('tel-cadran', tel_cadran, TOP), asset('tel-touches', tel_touches, TOP), asset('tel-smartphone', tel_smartphone, TOP),
-    asset('dossier', dossier, TOP),
-    asset('assise', assise), asset('buste', buste, None), asset('bras', bras, None), asset('mains', mains, None, 0.3), asset('tete', tete, None, 0.4),
-    asset('coiffure-0', coiffure_courte, None), asset('coiffure-1', coiffure_longue, None), asset('coiffure-2', coiffure_chignon, None),
-    asset('etabli', etabli), asset('outils', outils, TOP), asset('voiture-caisse', voiture_caisse), asset('voiture-details', voiture_details),
-]
+# --- Usine : bureaux de 12 × 9 cases et bâtiment de production de 8 × 6 cases ------------------------
+
+BRIQUES = ('#b8654a', '#c0704f', '#ad5b43', '#c67a58')
+VERT, ACIER, JAUNE, CARTON = '#5b7f6a', '#6d7683', '#f2c230', '#d0a46a'
+
+
+def briques(w, d, z0, z1):
+    """Rangs de briques en quinconce devant les deux murs ; le mur derrière fait le joint."""
+    high, long = 0.2, 0.55
+    for k in range(int((z1 - z0) / high + 0.01)):
+        z = z0 + k * high
+        for side, length in ((0, w), (1, d)):
+            x = -long / 2 if k % 2 else 0
+            while x < length:
+                a, b = max(0, x) + 0.012, min(length, x + long) - 0.012
+                if b - a > 0.03:
+                    color = random.choice(BRIQUES)
+                    if side:
+                        box(-0.02, a, z + 0.012, 0.026, b - a, high - 0.024, color, 0, 9)
+                    else:
+                        box(a, -0.02, z + 0.012, b - a, 0.026, high - 0.024, color, 0, 9)
+                x += long
+
+
+def dalles(w, d, cell, tones):
+    for i in range(math.ceil(w / cell)):
+        for j in range(math.ceil(d / cell)):
+            a, b = min(cell, w - i * cell), min(cell, d - j * cell)
+            box(i * cell + 0.006, j * cell + 0.006, -0.06, a - 0.012, b - 0.012, 0.06, tones[(i * 2 + j) % len(tones)], 0, 0.5)
+
+
+def classeur(x, y, color, drawers=3, w=0.5):
+    box(x, y, 0, w, 0.5, drawers * 0.33 + 0.06, color, 0.02, 0.4)
+    for i in range(drawers):
+        z = 0.05 + i * 0.33
+        box(x + 0.03, y + 0.49, z, w - 0.06, 0.02, 0.3, color, 0.008, 9)
+        box(x + w / 2 - 0.08, y + 0.51, z + 0.19, 0.16, 0.02, 0.03, METAL, 0, 9)
+
+
+def copieur(x, y):
+    box(x, y, 0, 0.75, 0.55, 0.75, '#e9e6dd', 0.03, 0.4)
+    box(x + 0.05, y + 0.04, 0.75, 0.65, 0.45, 0.07, SLATE, 0.02, 9)
+    box(x + 0.75, y + 0.1, 0.45, 0.2, 0.35, 0.03, '#fffaf0', 0, 9)
+    for z in (0.08, 0.3):
+        box(x + 0.08, y + 0.54, z, 0.59, 0.02, 0.18, '#d3cfc4', 0.008, 9)
+    box(x + 0.5, y + 0.44, 0.82, 0.15, 0.06, 0.01, '#3aa676', 0, 9)
+
+
+def fontaine(x, y):
+    box(x, y, 0, 0.36, 0.36, 0.85, '#f1efe9', 0.03, 0.4)
+    cylinder(x + 0.18, y + 0.18, 0.85, 0.12, 0.08, '#cfe6f5', 0.15)
+    cylinder(x + 0.18, y + 0.18, 0.93, 0.15, 0.3, '#8fc4ea')
+    box(x + 0.1, y + 0.35, 0.6, 0.16, 0.04, 0.05, '#2f6fb3', 0.01, 9)
+
+
+def canape(x, y, w, color):
+    box(x + 0.04, y + 0.04, 0, w - 0.08, 0.5, 0.12, WALNUT, 0, 9)
+    box(x, y, 0.3, w, 0.18, 0.36, color, 0.06, 0.4)
+    for a in (x, x + w - 0.16):
+        box(a, y, 0.1, 0.16, 0.62, 0.4, color, 0.06, 0.4)
+    seat = (w - 0.32) / 2
+    for i in (0, 1):
+        box(x + 0.16 + i * seat, y + 0.12, 0.12, seat - 0.01, 0.52, 0.24, color, 0.05, 0.4)
+
+
+def table_basse(x, y):
+    box(x, y, 0.24, 1, 0.5, 0.05, OAK, 0.02, 0.3)
+    for a in (x + 0.05, x + 0.9):
+        for b in (y + 0.05, y + 0.4):
+            box(a, b, 0, 0.05, 0.05, 0.24, WALNUT, 0, 9)
+    cylinder(x + 0.3, y + 0.2, 0.29, 0.05, 0.09, '#c8443a', seg=12)
+    box(x + 0.55, y + 0.1, 0.29, 0.26, 0.19, 0.02, IVORY, 0, 9)
+    box(x + 0.6, y + 0.13, 0.31, 0.16, 0.05, 0.003, '#2f6fb3', 0, 9)
+
+
+def etagere(y, d):
+    for a in (y, y + d - 0.05):
+        box(0, a, 0, 0.48, 0.05, 1.7, WALNUT, 0.01, 0.6)
+    for k in range(4):
+        z = 0.06 + k * 0.42
+        box(0, y + 0.03, z, 0.46, d - 0.06, 0.04, PINE, 0.008, 0.6)
+        if k == 3:
+            break
+        for i in range(4 if k % 2 else 9):  # boîtes, ou classeurs debout
+            if k % 2:
+                box(0.07, y + 0.1 + i * 0.24, z + 0.04, 0.34, 0.2, 0.2 + 0.04 * (i % 3), (CARTON, '#7fb2e5', '#dcb680', VERT)[i], 0.012, 9)
+            else:
+                box(0.1, y + 0.1 + i * 0.1, z + 0.04, 0.32, 0.085, 0.28 + 0.02 * (i % 2), ('#c8443a', '#2f6fb3', '#e9d9b0', '#3aa676', JAUNE)[(i + k) % 5], 0.008, 9)
+    box(0.08, y + 0.15, 1.36, 0.34, 0.4, 0.22, CARTON, 0.015, 9)
+    box(0.08, y + 0.65, 1.36, 0.34, 0.3, 0.16, '#7fb2e5', 0.015, 9)
+
+
+def planning(x, z, w, h):
+    box(x, 0, z, w, 0.05, h, METAL, 0.015, 0.4)
+    box(x + 0.06, 0.045, z + 0.06, w - 0.12, 0.01, h - 0.12, '#fdfdfb', 0, 9)  # sans découpe : l'ombre des fiches la tacherait
+    for i in range(5):
+        for j in range(4):
+            if (i * 3 + j * 5) % 4:
+                box(x + 0.16 + i * 0.48, 0.055, z + 0.14 + j * 0.25, 0.4 - 0.12 * ((i + j) % 2), 0.004, 0.16, (JAUNE, '#7fb2e5', '#e98a7a', '#8fd0a8')[(i + j * 2) % 4], 0, 9)
+
+
+def horloge(x, z):
+    cylinder(x, 0.03, z - 0.03, 0.27, 0.06, SLATE, turn=UP_Y, seg=24)
+    cylinder(x, 0.05, z - 0.025, 0.23, 0.05, '#fdfdfb', turn=UP_Y, seg=24)
+    box(x - 0.01, 0.075, z, 0.02, 0.01, 0.17, DARK, 0, 9)
+    box(x - 0.01, 0.075, z - 0.01, 0.13, 0.01, 0.02, DARK, 0, 9)
+
+
+def usine():
+    w, d = 12, 9
+    dalles(w, d, 1.5, ('#cfa878', '#c79f6e', '#d6b083'))
+    murs(w, d, 175 / 60, '#e6dcc8', '#f1e8d6', SLATE, '#8c6a48')
+    briques(w, d, 0.14, 0.94)
+    box(0, 0, 0.94, w, 0.05, 0.05, SLATE, 0.01, 0.6)
+    box(0, 0, 0.94, 0.05, d, 0.05, SLATE, 0.01, 0.6)
+    fenetre(1.18)
+    porte(7.65, '#3d5a6c', '#324b5b', 1.86)
+    etagere(0.2, 1.13)
+    for i, color in enumerate((VERT, VERT, OAK, VERT)):
+        classeur(2.1 + i * 0.54, 0.06, color)
+    copieur(4.65, 0.08)
+    plante(6.05, 0.4, 0.9)
+    planning(7.4, 1.3, 2.6, 1.25)
+    horloge(10.9, 1.95)
+    for x in (10.4, 11.05):
+        classeur(x, 0.06, VERT, 2, 0.6)
+    tapis(4.3, 6.95, 2.6, 1.75, '#b5483c', '#e6d9b8')
+    canape(4.7, 7, 1.8, '#3f6f5c')
+    table_basse(5.1, 7.95)
+    fontaine(2.9, 8.3)
+    plante(1.3, 8.45)
+    plante(2.15, 8.45, 0.9)
+    cartons(w, d)
+
+
+def palette(x, y, high):
+    for i in range(4):
+        box(x + i * 0.22, y, 0.06, 0.18, 0.62, 0.035, '#b98a52', 0, 9)
+    for a in (0, 0.28, 0.56):
+        box(x, y + a, 0, 0.84, 0.06, 0.06, '#a37742', 0, 9)
+    box(x + 0.05, y + 0.05, 0.1, 0.42, 0.5, 0.36, CARTON, 0.012, 9)
+    box(x + 0.5, y + 0.1, 0.1, 0.3, 0.4, 0.26, '#dcb680', 0.012, 9)
+    if high:
+        box(x + 0.1, y + 0.08, 0.46, 0.34, 0.4, 0.26, '#c99a5e', 0.012, 9)
+
+
+def verriere(x, z, w, h):
+    box(x, 0, z, w, 0.07, h, SLATE, 0.015, 0.4)
+    box(x + 0.06, 0.05, z + 0.06, w - 0.12, 0.03, h - 0.12, '#cfeaf6', 0, 0.4)
+    for k in (1, 2, 3):
+        box(x + k * w / 4 - 0.015, 0.07, z + 0.06, 0.03, 0.02, h - 0.12, SLATE, 0, 9)
+
+
+def rayonnages(y, d):
+    """Grand rayonnage à palettes contre le mur gauche."""
+    for a in (0.06, 0.6):
+        for b in (y, y + d / 2 - 0.03, y + d - 0.06):
+            box(a, b, 0, 0.06, 0.06, 1.95, '#c8443a', 0.008, 9)
+    for k in range(3):
+        z = 0.1 + k * 0.62
+        for a in (0.06, 0.6):
+            box(a, y, z, 0.05, d, 0.08, SLATE, 0, 0.5)
+        box(0.08, y + 0.02, z + 0.08, 0.56, d - 0.04, 0.02, '#b98a52', 0, 0.4)
+        at, i = y + 0.1, 0
+        while True:
+            wide = (0.42, 0.34, 0.5)[(i + k) % 3]
+            if at + wide > y + d - 0.06:
+                break
+            box(0.12, at, z + 0.1, 0.46, wide, (0.3, 0.4, 0.24)[(i * 2 + k) % 3], (CARTON, '#dcb680', '#7fb2e5', '#c99a5e')[(i + k * 2) % 4], 0.012, 9)
+            at += wide + 0.06
+            i += 1
+
+
+def chariot(x, y):
+    """Chariot élévateur, fourches vers +x."""
+    box(x, y, 0.14, 0.95, 0.6, 0.3, '#e8a51e', 0.06, 0.4)
+    box(x - 0.04, y + 0.03, 0.2, 0.22, 0.54, 0.36, SLATE, 0.05, 9)
+    box(x + 0.32, y + 0.14, 0.44, 0.28, 0.32, 0.08, DARK, 0.02, 9)
+    box(x + 0.26, y + 0.14, 0.44, 0.07, 0.32, 0.34, DARK, 0.02, 9)
+    for a, lean in ((0.12, 0.06), (0.82, -0.06)):
+        for b in (0.05, 0.55):
+            limb((x + a, y + b, 0.42), (x + a + lean, y + b, 1.15), 0.02, DARK, (False, False), 6)
+    box(x + 0.12, y + 0.02, 1.14, 0.72, 0.56, 0.04, '#e8a51e', 0.015, 9)
+    limb((x + 0.78, y + 0.3, 0.44), (x + 0.68, y + 0.3, 0.66), 0.015, DARK, seg=6)
+    ring(x + 0.67, y + 0.3, 0.67, 0.08, 0.014, DARK, 12, True, 5)
+    for b in (0.1, 0.44):
+        box(x + 0.97, y + b, 0.05, 0.05, 0.06, 1.35, ACIER, 0.008, 9)
+    for z in (0.35, 0.8, 1.34):
+        box(x + 0.97, y + 0.1, z, 0.04, 0.4, 0.05, ACIER, 0, 9)
+    for b in (0.12, 0.4):
+        box(x + 1.02, y + b, 0.07, 0.55, 0.08, 0.025, METAL, 0, 9)
+    for a in (0.2, 0.78):
+        for b in (0.04, 0.56):
+            roue(x + a, y + b, 0.13, 0.09)
+
+
+def roue(x, y, r, wide):
+    cylinder(x, y, r - wide / 2, r, wide, DARK, seg=16, turn=UP_Y)
+    cylinder(x, y, r - wide / 2 - 0.005, r * 0.5, wide + 0.01, '#d5d9de', seg=12, turn=UP_Y)
+
+
+def production():
+    """Décor fixe du bâtiment ; les machines sont dans leur propre fichier."""
+    w, d, h = 8, 6, 175 / 60
+    dalles(w, d, 2, ('#c3c0b8', '#bdbab2', '#c8c5bd'))
+    murs(w, d, h, '#cbb7a4', '#d6c4b2', SLATE, '#8f8a80')
+    briques(w, d, 0.14, h - 0.17)
+    for i in range(3):
+        verriere(0.7 + i * 2.3, 1.75, 1.9, 0.85)
+    for x, y, a, b in ((1.95, 1.45, 4.2, 0.06), (1.95, 5.1, 5, 0.06), (1.95, 1.51, 0.06, 3.59)):  # allées
+        box(x, y, 0, a, b, 0.006, JAUNE, 0, 0.5)
+    box(0, 4.75, 0, 0.07, 1.02, 1.86, SLATE)
+    box(0.04, 4.82, 0, 0.05, 0.88, 1.77, '#3d5a6c')
+    for z in (0.2, 0.98):
+        box(0.085, 4.93, z, 0.02, 0.66, 0.62, '#324b5b', 0.01)
+    ball(0.13, 4.94, 0.92, 0.04, JAUNE)
+    rayonnages(1.9, 2.4)
+    chariot(3, 3)
+    palette(4.15, 2.98, True)
+    palette(2.5, 4.3, False)
+    cylinder(1.75, 0.12, 0.5, 0.075, 0.34, '#c8443a', seg=12)  # extincteur
+    cylinder(1.75, 0.12, 0.84, 0.03, 0.07, DARK, seg=8)
+    for i, color in enumerate(('#2f6fb3', VERT)):  # bacs de tri
+        box(4.9 + i * 0.55, 5.35, 0, 0.45, 0.42, 0.5, color, 0.03, 9)
+        box(4.88 + i * 0.55, 5.33, 0.5, 0.49, 0.46, 0.06, SLATE, 0.02, 9)
+
+
+# --- Machines : usine et campus. Chaque partie part du coin de sa place dans `sceneModel.ts` -----------
+
+BLEU_MACHINE = '#4f7f9f'
+
+
+def tapis_roulant():
+    """Une case de chaîne : le jeu la répète sur toute la longueur."""
+    box(0, 0.08, 0.3, 1, 0.64, 0.08, '#3a3d42', 0, 0.25)
+    for y in (0, 0.72):
+        box(0, y, 0.27, 1, 0.08, 0.15, BLEU_MACHINE, 0, 0.25)
+        box(0.46, y + 0.01, 0, 0.08, 0.06, 0.28, ACIER, 0, 9)
+        box(0.42, y - 0.01 if y else 0, 0, 0.16, 0.09, 0.02, ACIER, 0, 9)
+    box(0.48, 0.07, 0.1, 0.04, 0.66, 0.04, ACIER, 0, 9)
+    for i in range(6):
+        box(0.07 + i / 6, 0.09, 0.38, 0.015, 0.62, 0.004, '#5d626b', 0, 9)
+
+
+def tapis_bout():
+    cylinder(0, 0.4, 0.27, 0.075, 0.66, METAL, turn=UP_Y, seg=14)
+    for y in (0.03, 0.77):
+        cylinder(0, y, 0.25, 0.095, 0.06, BLEU_MACHINE, turn=UP_Y, seg=14)
+
+
+def robot_socle():
+    cylinder(0, 0, 0, 0.14, 0.08, SLATE, seg=18)
+    cylinder(0, 0, 0.08, 0.12, 0.24, JAUNE, 0.1, seg=16)
+    cylinder(0, 0, 0.32, 0.11, 0.03, SLATE, seg=16)
+
+
+def robot_bras():
+    """Pivote autour de l'axe du socle."""
+    shoulder, elbow, wrist = (0, 0, 0.42), (-0.12, 0.04, 1.02), (0.06, 0.52, 1)
+    ball(*shoulder, 0.12, JAUNE)
+    limb(shoulder, elbow, 0.08, JAUNE)
+    ball(*elbow, 0.1, SLATE)
+    limb(elbow, wrist, 0.062, JAUNE)
+    limb(wrist, (wrist[0], wrist[1], 0.82), 0.04, METAL)
+    box(wrist[0] - 0.1, wrist[1] - 0.05, 0.77, 0.2, 0.1, 0.05, SLATE, 0.01, 9)
+    for a in (-0.09, 0.065):
+        box(wrist[0] + a, wrist[1] - 0.03, 0.68, 0.025, 0.06, 0.1, SLATE, 0, 9)
+
+
+def carton():
+    """Posé autour de son centre."""
+    box(-0.19, -0.19, 0, 0.38, 0.38, 0.24, CARTON, 0.012, 9)
+    box(-0.03, -0.195, 0.002, 0.06, 0.39, 0.243, '#ecd9b0', 0, 9)
+
+
+def palettes():
+    palette(0.03, 0.05, True)
+    palette(0.75, 0.56, False)
+
+
+def table(w, d, color):
+    box(0, 0, TABLE - 0.05, w, d, 0.05, color, 0.012, 0.25)
+    for x in (0.02, w - 0.09):
+        for y in (0.02, d - 0.09):
+            box(x, y, 0, 0.07, 0.07, TABLE - 0.05, ACIER, 0.01, 9)
+    box(0.06, 0.06, 0.15, w - 0.12, d - 0.12, 0.03, ACIER, 0, 0.3)
+
+
+def banc_test():
+    table(1.4, 0.9, SLATE)
+    box(0.12, 0.1, TABLE, 0.46, 0.3, 0.36, CREAM, 0.03, 9)
+    box(0.17, 0.39, TABLE + 0.05, 0.36, 0.015, 0.26, '#9bd0ff', 0, 9)
+    box(0.75, 0.15, TABLE, 0.45, 0.4, 0.14, '#5b6270', 0.02, 9)
+    for i, color in enumerate(('#c8443a', JAUNE, '#3aa676')):
+        box(0.17 + i * 0.13, 0.55, TABLE, 0.08, 0.08, 0.03, color, 0.01, 9)
+    limb((0.62, 0.62, TABLE + 0.02), (0.95, 0.5, TABLE + 0.03), 0.015, DARK, seg=5)
+    cylinder(0.98, 0.35, TABLE + 0.14, 0.07, 0.03, DARK, seg=12)
+    box(0.2, 0.2, 0.18, 0.4, 0.4, 0.2, '#7fb2e5', 0.015, 9)
+
+
+def voyant():
+    cylinder(0.98, 0.35, TABLE + 0.17, 0.05, 0.09, WHITE, 0.045, seg=12)
+
+
+def emballage():
+    table(1.4, 1, OAK)
+    ring(1.2, 0.8, TABLE + 0.035, 0.07, 0.03, '#c99a5e', 12, True)
+    box(0.2, 0.2, 0.18, 0.6, 0.5, 0.14, CARTON, 0.01, 9)
+
+
+def quai():
+    w, d = 0.9, 2
+    box(0, 0, 0, w, d, 0.012, JAUNE, 0, 9)
+    box(0.08, 0.08, 0.012, w - 0.16, d - 0.16, 0.004, '#4a4d55', 0, 0.4)
+    for y in (-0.12, d):
+        box(w - 0.12, y, 0, 0.14, 0.12, 2, SLATE, 0.015, 0.5)
+        for k in range(4):
+            box(w - 0.125, y - 0.004, 0.1 + k * 0.24, 0.15, 0.128, 0.12, JAUNE, 0, 9)
+    box(w - 0.2, -0.14, 1.9, 0.3, d + 0.28, 0.3, METAL, 0.05, 0.4)
+
+
+def camion():
+    """Arrière contre le quai, avant vers +x. Le jeu pose le logo de l'entreprise sur le flanc."""
+    w, d = 2.2, 2.4
+    box(0, 0.2, 0.32, w * 0.68, d - 0.4, 1.4, '#f5f1e8', 0.05, 0.5)
+    box(0.04, 0.4, 0.22, w * 0.72, d - 0.8, 0.12, SLATE, 0, 9)
+    box(0.05, d - 0.21, 0.4, w * 0.68 - 0.1, 0.02, 0.1, '#c8443a', 0, 9)
+    blue = '#2f6fb3'
+    box(w * 0.7, 0.3, 0.26, w * 0.3, d - 0.6, 0.5, blue, 0.08, 0.5)
+    cabine(w * 0.7, 0.32, 0.74, w * 0.27, d - 0.64, 0.5, '#bfe3f2', 0.04, 0.06, 0.06, 0.02)
+    box(w * 0.72, 0.38, 1.22, w * 0.23, d - 0.76, 0.06, blue, 0.025, 9)
+    for y in (0.42, d - 0.62):
+        box(w - 0.01, y, 0.42, 0.03, 0.2, 0.1, '#fff3c4', 0.01, 9)
+    box(w - 0.03, 0.3, 0.2, 0.06, d - 0.6, 0.1, METAL, 0.02, 9)
+    for x in (0.35, w * 0.52, w * 0.84):
+        for y in (0.24, d - 0.24):
+            roue(x, y, 0.2, 0.18)
+
+
+def postes():
+    return [
+        asset('plateau', plateau, None), asset('pieds', pieds), asset('caisson', caisson),
+        asset('dessin', dessin, TOP), asset('labo', labo, TOP), asset('soudure', soudure, TOP),
+        asset('dalle-scope', scope, None, 0),
+        asset('ecran-vert', ecran_vert, TOP), asset('ecran-couleur', ecran_couleur, TOP), asset('ecran-plat', ecran_plat, TOP),
+        asset('dalle-vert', dalle_vert, None, 0), asset('dalle-couleur', dalle_couleur, None, 0), asset('dalle-plat', dalle_plat, None, 0),
+        asset('tel-cadran', tel_cadran, TOP), asset('tel-touches', tel_touches, TOP), asset('tel-smartphone', tel_smartphone, TOP),
+        asset('dossier', dossier, TOP),
+        asset('assise', assise), asset('buste', buste, None), asset('bras', bras, None), asset('mains', mains, None, 0.3), asset('tete', tete, None, 0.4),
+        asset('coiffure-0', coiffure_courte, None), asset('coiffure-1', coiffure_longue, None), asset('coiffure-2', coiffure_chignon, None),
+        asset('etabli', etabli), asset('outils', outils, TOP), asset('voiture-caisse', voiture_caisse), asset('voiture-details', voiture_details),
+    ]
+
+
+FICHIERS = {
+    'postes': postes,
+    'atelier': lambda: [asset('piece', atelier, None)],
+    'garage': lambda: [asset('piece', garage, None)],
+    'usine': lambda: [asset('piece', usine, None), asset('production', production, None)],
+    'machines': lambda: [
+        asset('tapis', tapis_roulant), asset('tapis-bout', tapis_bout, None), asset('robot-socle', robot_socle), asset('robot-bras', robot_bras, None),
+        asset('carton', carton), asset('palettes', palettes), asset('banc-test', banc_test), asset('voyant', voyant, None, 0),
+        asset('emballage', emballage), asset('quai', quai), asset('camion', camion),
+    ],
+}
 OUT.mkdir(parents=True, exist_ok=True)
-write(OUT / 'postes.glb', POSTES)
-write(OUT / 'atelier.glb', [asset('piece', atelier, None)])
-write(OUT / 'garage.glb', [asset('piece', garage, None)])
+for nom in sys.argv[1:] or FICHIERS:  # tout, ou seulement les fichiers nommés
+    random.seed(4)
+    write(OUT / f'{nom}.glb', FICHIERS[nom]())
 sys.stdout.flush()

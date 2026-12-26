@@ -15,9 +15,8 @@ import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
 import type { Bubble, GarageTarget } from './types';
 import { Outside } from './parts/Outside';
-import { Flow } from './parts/Flow';
 import { Props } from './parts/Props';
-import { AssemblyLine } from './parts/AssemblyLine';
+import { Machines } from './parts/Machines';
 import { Bench } from './parts/Bench';
 import { Desks } from './parts/Desk';
 import { Bubbles, Coin, Confetti, Megaphone, Shipment } from './parts/Effects';
@@ -26,7 +25,9 @@ import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
 import { Sign } from './parts/Sign';
-import { ModeledBench, ModeledRoom, useRoom } from './parts/ModeledRoom';
+import { ModeledBench, ModeledRoom } from './parts/ModeledRoom';
+import { roomModels } from './parts/models';
+import { useParts } from './parts/useParts';
 import { LIGHTS, benchWidth, frameScene, prototypeX, sceneOf, viewKey, type CameraView, type Layout, type ScenePoster, type SceneView } from './sceneModel';
 
 export interface Scene3DProps {
@@ -136,7 +137,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
   const light = LIGHTS[world.location];
-  const room = useRoom(L.modeled);
+  const logo = companyLogoSvg(m.sign.logo, m.sign.name);
+  const room = useParts(L.modeled ? roomModels[L.modeled] : null);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [hover, setHover] = useState<GarageTarget | null>(null);
   const [arts, setArts] = useState<Record<string, string>>({});
@@ -203,15 +205,14 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <ContextWatch onLost={onLost} onRestored={onRestored} />
         <Rig L={L} V={m.view} focus={focus} controls={controls} />
-        <Outside L={L} o={m.outside} logo={companyLogoSvg(m.sign.logo, m.sign.name)} />
+        <Outside L={L} o={m.outside} logo={logo} />
         <Sign L={L} sign={m.sign} />
-        {room ? <ModeledRoom room={room} /> : <Room L={L} />}
+        {room ? <ModeledRoom room={room.piece} /> : <Room L={L} />}
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
           <group position={[m.factory.x, 0, m.factory.y]}>
-            <Room L={{ ...L, w: m.factory.w, d: m.factory.d, h: m.factory.h, factory: undefined }} />
-            <AssemblyLine x0={m.flow.line[0]} x1={m.flow.line[1]} working={working} robots={m.outside.robots} />
-            <Flow f={m.flow} animate={animate && !calm} />
+            {room ? <ModeledRoom room={room.production} /> : <Room L={{ ...L, w: m.factory.w, d: m.factory.d, h: m.factory.h, factory: undefined }} />}
+            <Machines layout={L.flow!} cartons={m.flow.cartons} shipping={m.flow.shipping} robots={m.outside.robots} logo={logo} working={working} running={animate} />
           </group>
         )}
         <Props L={L} props={m.props} />

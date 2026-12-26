@@ -22,7 +22,7 @@ export function plantSpots(L: Layout, n: number): [number, number][] {
 }
 
 /** Lieux dont la pièce est un modèle. */
-export type RoomId = Extract<LocationId, 'garage' | 'atelier'>;
+export type RoomId = Extract<LocationId, 'garage' | 'atelier' | 'usine'>;
 
 export interface Layout {
   w: number;
@@ -98,6 +98,7 @@ export const LAYOUT: Record<LocationId, Layout> = {
     plinthR: '#5a6a90',
   },
   usine: {
+    modeled: 'usine',
     w: 12,
     d: 9,
     h: 175,
@@ -180,7 +181,7 @@ const WARM = { sky: 0.8, sun: 2, sunColor: '#fff1d6', map: 2048, bias: 0.03 };
 export const LIGHTS: Record<LocationId, typeof PLAIN> = {
   garage: { ...WARM, span: 11 },
   atelier: { ...WARM, span: 12 },
-  usine: PLAIN,
+  usine: { ...WARM, span: 18 },
   campus: PLAIN,
 };
 

@@ -23,20 +23,27 @@ describe('chargement des pièces', () => {
   });
   const load = () => import('../src/ui/game/scene/parts/models');
 
-  it.each([['garage', 'atelier'], ['atelier', 'garage']] as const)('%s : attend sa pièce, demande l’autre sans l’attendre', async (here, other) => {
-    slow.add(other);
-    const { prepareScene, roomModels } = await load();
+  const ALL = ['atelier', 'garage', 'machines', 'postes', 'usine'];
+
+  it.each([
+    ['garage', ['postes', 'garage']],
+    ['atelier', ['postes', 'atelier']],
+    ['usine', ['postes', 'usine', 'machines']],
+    ['campus', ['postes', 'machines']],
+  ] as const)('%s : attend %j, demande le reste sans l’attendre', async (here, needed) => {
+    for (const file of ALL) if (!(needed as readonly string[]).includes(file)) slow.add(file);
+    const { prepareScene, roomModels, machineModels } = await load();
     await prepareScene(here);
-    expect([...asked].sort()).toEqual(['atelier', 'garage', 'postes']);
-    expect(roomModels[here].peek()?.piece).toBe(here);
-    expect(roomModels[other].peek()).toBeNull();
+    expect([...asked].sort()).toEqual(ALL);
+    if (here !== 'campus') expect(roomModels[here].peek()?.piece).toBe(here);
+    expect(machineModels.peek() !== null).toBe((needed as readonly string[]).includes('machines'));
   });
 
-  it.each(['usine', 'campus'] as const)('%s : n’attend aucune pièce modelée', async (here) => {
-    slow.add('garage').add('atelier');
+  it.each(['usine', 'campus'] as const)('%s : sans les machines, la scène s’arrête au lieu d’afficher un bâtiment vide', async (here) => {
+    broken.add('machines');
     const { prepareScene } = await load();
-    await prepareScene(here);
-    expect([...asked].sort()).toEqual(['atelier', 'garage', 'postes']);
+    await expect(prepareScene(here)).rejects.toThrow('machines');
+    await prepareScene('garage');
   });
 
   it('un échec de la pièce affichée arrête la scène, celui d’une autre non ; il est redemandé ensuite', async () => {

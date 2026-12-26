@@ -1,22 +1,28 @@
-/** Chargement des modèles Blender (lots 53 et 55), une seule fois par fichier. */
+/** Chargement des modèles Blender (lots 53, 55 et 56), une seule fois par fichier. */
 import { MeshBasicMaterial, MeshStandardMaterial, type BufferGeometry, type Mesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { LocationId } from '../../../../content/hardware';
 import atelierUrl from '../models/atelier.glb?url';
 import garageUrl from '../models/garage.glb?url';
+import machinesUrl from '../models/machines.glb?url';
 import postesUrl from '../models/postes.glb?url';
+import usineUrl from '../models/usine.glb?url';
 import { LAYOUT, type RoomId } from '../sceneModel';
-import type { ModelPart, RoomPart } from './modelNames';
+import type { MachinePart, ModelPart, RoomPart } from './modelNames';
 
 type Parts<K extends string> = Record<K, BufferGeometry>;
+export interface ModelFile<K extends string> {
+  /** Déjà chargé, sinon `null`. */
+  peek(): Parts<K> | null;
+  load(): Promise<Parts<K>>;
+}
 
-function modelFile<K extends string>(url: string) {
+function modelFile<K extends string>(url: string): ModelFile<K> {
   let ready: Parts<K> | null = null;
   let pending: Promise<Parts<K>> | null = null;
   return {
-    /** Déjà chargé, sinon `null`. */
     peek: () => ready,
-    load(): Promise<Parts<K>> {
+    load() {
       pending ??= new GLTFLoader().loadAsync(url).then(
         ({ scene }) => (ready = Object.fromEntries(scene.children.map((o) => [o.name, (o as Mesh).geometry])) as Parts<K>),
         (error: unknown) => {
@@ -31,21 +37,26 @@ function modelFile<K extends string>(url: string) {
 }
 
 export const stationModels = modelFile<ModelPart>(postesUrl);
-export const roomModels: Record<RoomId, ReturnType<typeof modelFile<RoomPart>>> = {
+/** Machines de l'usine et du campus. */
+export const machineModels = modelFile<MachinePart>(machinesUrl);
+export const roomModels: Record<RoomId, ModelFile<RoomPart>> = {
   garage: modelFile(garageUrl),
   atelier: modelFile(atelierUrl),
+  usine: modelFile(usineUrl),
 };
 
-/** À attendre avant d'afficher la scène. Les pièces des autres lieux se chargent en arrière-plan. */
+/** À attendre avant d'afficher la scène. Les modèles des autres lieux se chargent en arrière-plan. */
 export async function prepareScene(location: LocationId): Promise<void> {
-  const here = LAYOUT[location].modeled;
-  const rooms = Object.entries(roomModels).map(([id, file]) => {
-    const room = file.load();
-    if (id === here) return room;
-    room.catch(() => {}); // redemandée au déménagement ou à la prochaine partie
-    return null;
-  });
-  await Promise.all([stationModels.load(), ...rooms]);
+  const { modeled, flow } = LAYOUT[location];
+  const needed: Promise<unknown>[] = [stationModels.load()];
+  const want = (file: ModelFile<string>, here: boolean) => {
+    const loading = file.load();
+    if (here) needed.push(loading);
+    else loading.catch(() => {}); // redemandé au déménagement ou à la prochaine partie
+  };
+  for (const [id, file] of Object.entries(roomModels)) want(file, id === modeled);
+  want(machineModels, !!flow);
+  await Promise.all(needed);
 }
 
 /** Matières communes : les couleurs et les ombres douces sont dans les modèles. */

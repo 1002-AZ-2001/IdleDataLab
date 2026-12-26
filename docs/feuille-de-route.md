@@ -1,3 +1,11 @@
+## Lot 56 — Usine et machines refaites avec Blender (0.63)
+
+- `usine.glb` contient les bureaux et le bâtiment de production. `machines.glb` contient les machines, communes à l'usine et au campus : le tapis se répète case par case, donc il suit les deux longueurs de chaîne.
+- `production.ts` place les machines selon la partie (ventes, usine automatisée) ; une partie de modèle = un appel de dessin.
+- Plafond des modèles : 20 Mo (choix du joueur), pour 3,4 Mo utilisés. Les limites utiles sont les triangles : 45 000 par pièce, 15 000 pour toutes les machines.
+- Appels de dessin par image à 1 280 px : usine 120 au lieu de 304, campus 298 au lieu de 386. Triangles : usine 214 000 au lieu de 93 000, campus complet 321 000 au lieu de 299 000, ombres comprises.
+- Suite : pièces du campus avec Blender ; puis route, camions d'export, avion et annexes.
+
 ## Lot 55 — Garage et voitures refaits avec Blender (0.62)
 
 - `garage.glb` contient seulement la pièce. L'établi, ses outils et la voiture sont dans `postes.glb`, commun à tous les lieux. Total des modèles : 2,0 Mo sur 3 Mo permis.
