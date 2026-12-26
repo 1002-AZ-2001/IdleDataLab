@@ -11,7 +11,7 @@ export function Props({ L, props }: { L: Layout; props: SceneProps }) {
       {/* affiche de la décennie, sur le mur gauche entre la fenêtre et la porte */}
       <Block x={0.01} y={py} z={70} w={0.03} d={0.9} h={60} color={bg} />
       <Block x={0.04} y={py + 0.2} z={90} w={0.01} d={0.5} h={24} color={fg} />
-      {plantSpots(L, props.plants).map(([x, y]) => (
+      {!L.modeled && plantSpots(L, props.plants).map(([x, y]) => (
         <group key={x}>
           <Block x={x} y={y} w={0.36} d={0.36} h={16} color="#b8864a" />
           <mesh position={[x + 0.18, 34 * PX, y + 0.18]} castShadow>

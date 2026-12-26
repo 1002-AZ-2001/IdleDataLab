@@ -28,6 +28,8 @@ export interface Layout {
   /** Bureaux des employés (coin arrière du bureau). */
   seats: [number, number][];
   bench: [number, number];
+  /** Pièce modelée avec Blender (lot 53) ; sinon, murs et meubles en pavés. */
+  modeled?: boolean;
   line: boolean;
   floor: string;
   floorLine: string;
@@ -72,6 +74,7 @@ export interface FlowLayout {
 export const LAYOUT: Record<LocationId, Layout> = {
   garage: { w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false, floor: '#f4b98a', floorLine: '#e9a777', wallL: '#5f9ea0', wallR: '#4f8b8e', wallTop: '#3f7275', plinthL: '#4c8487', plinthR: '#3f7679' },
   atelier: {
+    modeled: true,
     w: 9,
     d: 7,
     h: 160,
@@ -168,6 +171,15 @@ export const LAYOUT: Record<LocationId, Layout> = {
   },
 };
 
+/** Lumière de chaque lieu : ciel, soleil, puis ombres (demi-largeur couverte, finesse, décalage contre les rayures). */
+const PLAIN = { sky: 0.45, sun: 1.15, sunColor: '#ffffff', span: 24, map: 1024, bias: 0 };
+export const LIGHTS: Record<LocationId, typeof PLAIN> = {
+  garage: PLAIN,
+  atelier: { sky: 0.8, sun: 2, sunColor: '#fff1d6', span: 12, map: 2048, bias: 0.03 },
+  usine: PLAIN,
+  campus: PLAIN,
+};
+
 /** Palette commune des meubles et du fondateur. */
 export const C = {
   floor: '#f4b98a',
@@ -193,8 +205,10 @@ export interface Look {
   shade: string;
   hair: string;
   skin: string;
+  /** Coiffure : courte, longue ou chignon. */
+  cut: 0 | 1 | 2;
 }
-export const FOUNDER: Look = { hoodie: C.hoodie, shade: C.hoodieShade, hair: C.hair, skin: C.skin };
+export const FOUNDER: Look = { hoodie: C.hoodie, shade: C.hoodieShade, hair: C.hair, skin: C.skin, cut: 0 };
 const HOODIES = [
   ['#e85d4a', '#c94a39'],
   ['#4f9d69', '#3d8155'],
@@ -208,7 +222,7 @@ const SKINS = ['#f0c19b', '#d9a07a', '#a8714f', '#7a4e34', '#f5d0b0'];
 export function lookOf(name: string): Look {
   const r = (k: string) => seeded(`look:${name}:${k}`);
   const h = HOODIES[Math.floor(r('h') * HOODIES.length)];
-  return { hoodie: h[0], shade: h[1], hair: HAIRS[Math.floor(r('c') * HAIRS.length)], skin: SKINS[Math.floor(r('s') * SKINS.length)] };
+  return { hoodie: h[0], shade: h[1], hair: HAIRS[Math.floor(r('c') * HAIRS.length)], skin: SKINS[Math.floor(r('s') * SKINS.length)], cut: Math.floor(r('cut') * 3) as Look['cut'] };
 }
 
 /** Poste de travail selon le métier (lot 19). */

@@ -1,0 +1,32 @@
+# Modèles 3D
+
+`modeles.py` fabrique les modèles du jeu avec Blender et les écrit dans `src/ui/game/scene/models/` :
+
+- `postes.glb` : bureaux, écrans, téléphones et personnages, utilisés dans tous les lieux ;
+- `atelier.glb` : la pièce de l'atelier et son établi.
+
+Les fichiers `.glb` sont enregistrés dans le dépôt. Relance le script seulement après l'avoir modifié : le calcul des ombres varie un peu, donc les fichiers changent à chaque fois. La CI n'a pas besoin de Blender ; `tests/models.test.ts` contrôle les fichiers.
+
+## Relancer
+
+Il faut Python 3.13 et le module `bpy` 5.3 (Blender sans fenêtre, environ 1 Go) :
+
+```bash
+python3.13 -m venv .venv-blender
+```
+
+```bash
+.venv-blender/bin/pip install bpy==5.3.1 numpy
+```
+
+```bash
+.venv-blender/bin/python tools/blender/modeles.py
+```
+
+## Règles à garder
+
+- Pas de texture : la couleur et l'ombre douce sont dans les sommets.
+- Une partie blanche est teintée par le jeu (vêtements, peau, cheveux, bois du bureau).
+- Un poste part du coin arrière de son bureau. Les écrans sont centrés sur leur largeur, le jeu les place selon le métier.
+- 3 Mo au plus pour l'ensemble, sans compression qui demande un décodeur : la règle de sécurité de l'application bloque WebAssembly.
+- Une nouvelle partie s'ajoute aussi dans `src/ui/game/scene/parts/modelNames.ts`.

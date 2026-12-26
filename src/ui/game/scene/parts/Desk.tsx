@@ -3,9 +3,10 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, DynamicDrawUsage, Matrix4, type InstancedMesh } from 'three';
 import type { SceneDesk, SceneProps, ScreenEra } from '../sceneModel';
-import { PX } from '../iso3d';
-import { Block, BlockBatch, Footprint } from './Block';
-import { workstations } from './workstations';
+import { ContactShadows, HoverRing } from './Block';
+import type { StationPart } from './modelNames';
+import { glow, solid, stationModels } from './models';
+import { workstations, type Batch } from './workstations';
 
 interface DeskProps {
   desks: SceneDesk[];
@@ -16,40 +17,16 @@ interface DeskProps {
   hover?: boolean;
 }
 
-export const Desks = memo(function Desks({ desks, working, screens, phone = 'touches', folder, hover = false }: DeskProps) {
-  const parts = useMemo(() => workstations(desks, screens, working, hover), [desks, screens, working, hover]);
+export const Desks = memo(function Desks({ desks, working, screens, phone = 'touches', folder = false, hover = false }: DeskProps) {
+  const batches = useMemo(() => workstations(desks, { screens, working, hover, phone, folder }), [desks, screens, working, hover, phone, folder]);
+  const shadows = useMemo(() => desks.map(({ x, y }) => ({ x: x - 0.25, y: y - 0.25, w: 2.1, d: 2.1 })), [desks]);
   return (
     <group>
-      <BlockBatch boxes={parts.furniture} />
-      <BlockBatch boxes={parts.displays} emissive={parts.screen} intensity={working ? 0.9 : 0.25} />
-      <BlockBatch boxes={parts.scopes} emissive={parts.phosphor} intensity={0.8} />
-      <BlockBatch boxes={parts.seats} receiveShadow={false} roughness={1} />
-      <People desks={desks} working={working} />
-      {desks.map(({ seat, x, y, station, founder }) => (
-        <group key={seat}>
-          <Footprint x={x} y={y} w={1.75} d={1.6} hover={hover} />
-          {station === 'dessin' && (
-            <group position={[x + 0.55, 46 * PX, y + 1.15]} rotation-z={0.6}>
-              <mesh castShadow>
-                <boxGeometry args={[0.04, 0.5, 0.7]} />
-                <meshStandardMaterial color="#f7f3ea" flatShading />
-              </mesh>
-              <mesh position={[0.03, 0.05, 0]}>
-                <boxGeometry args={[0.01, 0.06, 0.6]} />
-                <meshStandardMaterial color="#2f6fb3" flatShading />
-              </mesh>
-            </group>
-          )}
-          {station === 'labo' && (
-            <>
-              <Block x={x + 0.3} y={y + 1.1} z={34} w={0.1} d={0.1} h={12} color="#7fb2e5" opacity={0.8} />
-              <Block x={x + 0.45} y={y + 1.25} z={34} w={0.1} d={0.1} h={9} color="#3ddc84" opacity={0.8} />
-              <Block x={x + 0.3} y={y + 1.35} z={34} w={0.1} d={0.1} h={14} color="#f2c230" opacity={0.8} />
-            </>
-          )}
-          {founder && <Phone x={x + 0.45} y={y + 1.25} kind={phone} />}
-          {founder && folder && <Block x={x + 0.42} y={y + 0.05} z={34} w={0.4} d={0.32} h={3} color="#e9c46a" />}
-        </group>
+      <ContactShadows boxes={shadows} />
+      {hover && desks.map(({ seat, x, y }) => <HoverRing key={seat} x={x} y={y} w={1.75} d={1.6} />)}
+      {batches.map((b) => (
+        // Le nombre d'exemplaires est fixé à la création du maillage : la clé le recrée après une embauche.
+        <PartBatch key={`${b.part}:${b.spots.length}`} {...b} working={working} />
       ))}
     </group>
   );
@@ -64,83 +41,49 @@ export const Desks = memo(function Desks({ desks, working, screens, phone = 'tou
   });
 });
 
-/** Téléphone du fondateur : à cadran, à touches, puis smartphone posé à plat. */
-function Phone({ x, y, kind }: { x: number; y: number; kind: SceneProps['phone'] }) {
-  if (kind === 'smartphone') return <Block x={x} y={y} z={34} w={0.12} d={0.22} h={1} color="#2b2a33" />;
-  return (
-    <>
-      <Block x={x} y={y} z={34} w={0.26} d={0.22} h={7} color={kind === 'cadran' ? '#e85d4a' : '#e9e4d8'} />
-      <Block x={x - 0.02} y={y + 0.02} z={41} w={0.3} d={0.07} h={4} color={kind === 'cadran' ? '#c94a39' : '#cfc8b8'} />
-      {kind === 'cadran' ? <Block x={x + 0.08} y={y + 0.08} z={41} w={0.1} d={0.1} h={1} color="#fdf6e3" /> : <Block x={x + 0.04} y={y + 0.1} z={41} w={0.16} d={0.1} h={1} color="#9aa1a9" />}
-    </>
-  );
-}
+const isHead = (part: StationPart) => part === 'tete' || part.startsWith('coiffure-');
+const isArm = (part: StationPart) => part === 'bras' || part === 'mains';
+/** Centres de rotation, depuis le coin du bureau : épaules (hauteur, y) et cou (x, hauteur). */
+const SHOULDERS = [0.78, 0.8] as const;
+const NECK = [1.31, 0.95] as const;
 
-/** Trois maillages animés pour le groupe entier. Chaque siège garde ses
- * couleurs et son propre rythme, y compris après un recrutement ou un départ. */
-function People({ desks, working }: Pick<DeskProps, 'desks' | 'working'>) {
-  const arms = useRef<InstancedMesh>(null);
-  const heads = useRef<InstancedMesh>(null);
-  const hair = useRef<InstancedMesh>(null);
-  const matrix = useMemo(() => new Matrix4(), []);
+/** Une partie du modèle pour tous les postes. Bras et têtes bougent, chaque siège à son rythme. */
+function PartBatch({ part, spots, working }: Batch & { working: boolean }) {
+  const ref = useRef<InstancedMesh>(null);
+  const [step, back] = useMemo(() => [new Matrix4(), new Matrix4()], []);
+  const moves = isHead(part) || isArm(part);
+  const screen = part.startsWith('dalle-');
 
   const pose = useCallback((seconds: number | null) => {
-    const a = arms.current!, h = heads.current!, locks = hair.current!;
-    for (let i = 0; i < desks.length; i++) {
-      const desk = desks[i];
-      const x = desk.x + 1.45, y = desk.y + 0.9;
-      const t = seconds === null ? 0 : seconds * 6 + desk.seat * 0.37;
-      const lift = 50 * PX + Math.sin(t) * 0.015;
-      a.setMatrixAt(2 * i, matrix.makeTranslation(x - 0.15, lift, y + 0.13));
-      a.setMatrixAt(2 * i + 1, matrix.makeTranslation(x - 0.15, lift, y - 0.13));
-      const angle = Math.sin(t * 0.25) * 0.05;
-      matrix.makeRotationZ(angle).setPosition(x + 0.06, 66 * PX, y);
-      h.setMatrixAt(i, matrix);
-      // Décalage local des cheveux dans le repère incliné de la tête.
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      matrix.setPosition(x + 0.06 + 0.03 * cos - 0.07 * sin, 66 * PX + 0.03 * sin + 0.07 * cos, y);
-      locks.setMatrixAt(i, matrix);
-    }
-    a.instanceMatrix.needsUpdate = true;
-    h.instanceMatrix.needsUpdate = true;
-    locks.instanceMatrix.needsUpdate = true;
-  }, [desks, matrix]);
+    const mesh = ref.current!;
+    spots.forEach(({ seat, x, y }, i) => {
+      if (seconds === null || !moves) step.makeTranslation(x, 0, y);
+      else if (isArm(part)) {
+        // Les épaules tournent un peu : une main descend sur le clavier, l'autre remonte.
+        const [h, z] = SHOULDERS;
+        step.makeRotationX(Math.sin(seconds * 9 + seat * 0.37) * 0.07).setPosition(x, h, y + z).multiply(back.makeTranslation(0, -h, -z));
+      } else {
+        const [n, h] = NECK;
+        step.makeRotationZ(Math.sin((seconds * 6 + seat * 0.37) * 0.25) * 0.05).setPosition(x + n, h, y).multiply(back.makeTranslation(-n, -h, 0));
+      }
+      mesh.setMatrixAt(i, step);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [spots, part, moves, step, back]);
 
   useLayoutEffect(() => {
-    const a = arms.current!, h = heads.current!, locks = hair.current!;
+    const mesh = ref.current!;
     const color = new Color();
-    desks.forEach(({ look }, i) => {
-      a.setColorAt(2 * i, color.set(look.shade));
-      a.setColorAt(2 * i + 1, color);
-      h.setColorAt(i, color.set(look.skin));
-      locks.setColorAt(i, color.set(look.hair));
-    });
+    spots.forEach((s, i) => mesh.setColorAt(i, color.set(s.color)));
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (moves) mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     pose(null);
-    for (const mesh of [a, h, locks]) {
-      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      if (mesh.boundingSphere) mesh.boundingSphere.radius += 0.02; // déplacement maximal des bras
-    }
-  }, [desks, pose]);
+    mesh.computeBoundingSphere();
+    if (moves && mesh.boundingSphere) mesh.boundingSphere.radius += 0.05; // déplacement maximal
+  }, [spots, moves, pose]);
 
   useFrame(({ clock }) => {
-    if (working) pose(clock.elapsedTime);
+    if (working && moves) pose(clock.elapsedTime);
   });
-  return (
-    <group>
-      <instancedMesh ref={arms} args={[undefined, undefined, desks.length * 2]} castShadow>
-        <boxGeometry args={[0.36, 0.09, 0.09]} />
-        <meshStandardMaterial flatShading />
-      </instancedMesh>
-      <instancedMesh ref={heads} args={[undefined, undefined, desks.length]} castShadow>
-        <icosahedronGeometry args={[0.17, 1]} />
-        <meshStandardMaterial flatShading />
-      </instancedMesh>
-      <instancedMesh ref={hair} args={[undefined, undefined, desks.length]} castShadow>
-        <icosahedronGeometry args={[0.15, 0]} />
-        <meshStandardMaterial flatShading />
-      </instancedMesh>
-    </group>
-  );
+  return <instancedMesh ref={ref} args={[stationModels.peek()![part], screen ? glow : solid, spots.length]} castShadow={!screen} receiveShadow={!screen} />;
 }

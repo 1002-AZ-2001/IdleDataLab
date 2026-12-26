@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { styleOf, type ArchId } from '../src/content/hardware';
 import { workstations } from '../src/ui/game/scene/parts/workstations';
-import { FOUNDER, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
+import { FOUNDER, LAYOUT, LIGHTS, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
 const HW: ArchId[] = ['calc', 'pc', 'console', 'server', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr'];
@@ -39,32 +39,67 @@ describe('lot 10 : prototype en volumes', () => {
   });
 });
 
-describe('rendu groupé des postes 3D', () => {
+describe('postes 3D répétés', () => {
   const team: SceneDesk[] = (['bureau', 'labo', 'soudure', 'dessin'] as const).map((station, seat) => ({
     station, seat, x: seat * 2, y: 1, founder: !seat, name: String(seat), look: seat ? lookOf(String(seat)) : FOUNDER,
   }));
+  const rest = { screens: 'vert', working: true, hover: false, phone: 'cadran', folder: false } as const;
+  const place = (o: Partial<Parameters<typeof workstations>[1]> = {}, desks = team) => {
+    const batches = workstations(desks, { ...rest, ...o });
+    expect(new Set(batches.map((b) => b.part)).size).toBe(batches.length); // une partie = un seul appel de dessin
+    return (part: string) => batches.find((b) => b.part === part)?.spots ?? [];
+  };
 
-  it.each(['vert', 'couleur', 'plat'] as const)('conserve les écrans, instruments et tenues en mode %s', era => {
-    const parts = workstations(team, era, true, false);
-    expect(parts.displays).toHaveLength(3);
-    expect(parts.scopes).toHaveLength(1);
-    expect(parts.displays.every(d => d.color === (era === 'vert' ? '#7dff9a' : '#9bd0ff'))).toBe(true);
-    expect(parts.displays.some(d => d.x >= 2 && d.x < 4)).toBe(false); // le laboratoire a un microscope
-    expect(parts.seats).toHaveLength(team.length * 5);
-    for (const desk of team) {
-      expect(parts.seats.some(b => b.x >= desk.x && b.x < desk.x + 2 && b.color === desk.look.hoodie)).toBe(true);
-    }
-    for (const box of [...parts.furniture, ...parts.displays, ...parts.scopes, ...parts.seats]) {
-      expect(Math.min(box.w, box.d, box.h)).toBeGreaterThan(0);
-    }
+  it.each(['vert', 'couleur', 'plat'] as const)('époque %s : bons écrans et bons outils, au bon endroit', (era) => {
+    const at = place({ screens: era });
+    // Le laboratoire a un microscope à la place de l'écran.
+    expect(at(`ecran-${era}`).map((s) => s.seat)).toEqual([0, 2, 3]);
+    expect(at(`dalle-${era}`).map((s) => [s.x, s.y])).toEqual(at(`ecran-${era}`).map((s) => [s.x, s.y]));
+    for (const other of ['vert', 'couleur', 'plat'].filter((e) => e !== era)) expect(at(`ecran-${other}`)).toEqual([]);
+    for (const [part, seat] of [['labo', 1], ['soudure', 2], ['dalle-scope', 2], ['dessin', 3]] as const) expect(at(part).map((s) => s.seat), part).toEqual([seat]);
+    // Écran centré au bureau, décalé pour laisser la place à l'outil ailleurs.
+    expect(at(`ecran-${era}`).map((s) => +(s.y - 1).toFixed(2))).toEqual([0.8, 0.48, 0.48]);
   });
 
-  it('garde le survol du fondateur indépendant des autres postes', () => {
-    const rest = workstations(team.slice(1), 'plat', false, false);
-    const hover = workstations([team[0]], 'plat', false, true);
-    expect(rest.furniture.some(b => b.color === '#e9b47c')).toBe(false);
-    expect(hover.furniture.some(b => b.color === '#e9b47c')).toBe(true);
-    expect(hover.displays[0].color).toBe('#3b4a5c');
-    expect(hover.scopes).toEqual([]);
+  it('chaque occupant a son corps, sa tenue et sa coiffure', () => {
+    const at = place();
+    for (const part of ['plateau', 'pieds', 'caisson', 'assise', 'buste', 'bras', 'mains', 'tete']) expect(at(part).map((s) => [s.seat, s.x, s.y]), part).toEqual([[0, 0, 1], [1, 2, 1], [2, 4, 1], [3, 6, 1]]);
+    team.forEach((d, i) => {
+      expect(at('buste')[i].color).toBe(d.look.hoodie);
+      expect([at('mains')[i].color, at('tete')[i].color]).toEqual([d.look.skin, d.look.skin]);
+      expect(at(`coiffure-${d.look.cut}`).find((s) => s.seat === d.seat)?.color).toBe(d.look.hair);
+    });
+    expect([0, 1, 2].flatMap((c) => at(`coiffure-${c}`))).toHaveLength(4);
+  });
+
+  it('la coiffure dépend du nom, et les trois existent', () => {
+    expect(lookOf('Ada').cut).toBe(lookOf('Ada').cut);
+    expect(new Set(Array.from({ length: 60 }, (_, i) => lookOf(`n${i}`).cut))).toEqual(new Set([0, 1, 2]));
+    expect(FOUNDER.cut).toBe(0);
+  });
+
+  it('téléphone et dossier : seulement chez le fondateur', () => {
+    const at = place({ phone: 'touches', folder: true });
+    expect(at('tel-touches').map((s) => s.seat)).toEqual([0]);
+    expect(at('tel-cadran')).toEqual([]);
+    expect(at('dossier').map((s) => s.seat)).toEqual([0]);
+    expect(place({ folder: true }, team.slice(1))('dossier')).toEqual([]);
+  });
+
+  it('survol et écrans : l’éclairage suit le bureau visé et le travail en cours', () => {
+    const founder = team.slice(0, 1);
+    expect(place({ hover: true }, founder)('plateau')[0].color).not.toBe(place({}, founder)('plateau')[0].color);
+    expect(place({ working: false })('dalle-vert')[0].color).not.toBe(place()('dalle-vert')[0].color);
+    expect(place({ working: false })('dalle-scope')[0].color).not.toBe(place()('dalle-scope')[0].color);
+  });
+});
+
+describe('pièce modelée de l’atelier', () => {
+  it('seul l’atelier a sa pièce et sa lumière ; les autres lieux gardent les leurs', () => {
+    const modeled = (['garage', 'atelier', 'usine', 'campus'] as const).filter((l) => LAYOUT[l].modeled);
+    expect(modeled).toEqual(['atelier']);
+    const old = { sky: 0.45, sun: 1.15, sunColor: '#ffffff', span: 24, map: 1024, bias: 0 };
+    expect([LIGHTS.garage, LIGHTS.usine, LIGHTS.campus]).toEqual([old, old, old]);
+    expect(LIGHTS.atelier.sun).toBeGreaterThan(old.sun);
   });
 });
