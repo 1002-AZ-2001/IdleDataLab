@@ -169,17 +169,18 @@ describe('machines de production (lot 56)', () => {
 });
 
 describe('pièces modelées', () => {
-  it('le garage et l’atelier ont leur pièce et leur lumière ; l’usine et le campus gardent les leurs', () => {
-    expect((['garage', 'atelier', 'usine', 'campus'] as const).map((l) => LAYOUT[l].modeled)).toEqual(['garage', 'atelier', undefined, undefined]);
+  it('garage, atelier et usine ont leur pièce et leur lumière ; le campus garde les siennes', () => {
+    expect((['garage', 'atelier', 'usine', 'campus'] as const).map((l) => LAYOUT[l].modeled)).toEqual(['garage', 'atelier', 'usine', undefined]);
     const old = { sky: 0.45, sun: 1.15, sunColor: '#ffffff', span: 24, map: 1024, bias: 0 };
-    expect([LIGHTS.usine, LIGHTS.campus]).toEqual([old, old]);
+    expect(LIGHTS.campus).toEqual(old);
     const tone = ({ sky, sun, sunColor }: typeof old) => ({ sky, sun, sunColor });
     expect(tone(LIGHTS.garage)).toEqual(tone(LIGHTS.atelier));
+    expect(tone(LIGHTS.usine)).toEqual(tone(LIGHTS.atelier));
     expect(LIGHTS.garage.sun).toBeGreaterThan(old.sun);
   });
 
   it('la lumière est recréée au déménagement : chaque lieu modelé a son propre cadre d’ombres', () => {
     // three.js ne relit ce cadre qu'à la création de la lumière, dont il est la clé.
-    expect(new Set([LIGHTS.garage.span, LIGHTS.atelier.span, LIGHTS.usine.span]).size).toBe(3);
+    expect(new Set(Object.values(LIGHTS).map((l) => l.span)).size).toBe(4);
   });
 });

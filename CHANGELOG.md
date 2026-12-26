@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.63.0]
+
+- **L'usine est entièrement redessinée** avec Blender. Les bureaux ont des murs de brique, une étagère garnie, des classeurs, un copieur, un planning mural, une horloge et un coin pause. Le bâtiment de production a des verrières, des rayonnages, un chariot élévateur et des palettes.
+- **Nouvelles machines à l'usine et au campus** : tapis roulant, robots articulés, banc de test, table d'emballage et quai. La chaîne et les robots bougent quand l'équipe travaille.
+- **Le camion porte le logo de ton entreprise.**
+- Les murs et les bureaux du campus, la route et le reste de l'extérieur seront refaits dans les prochaines versions.
+
 ## [0.62.0]
 
 - **Le garage est entièrement redessiné** avec Blender : murs en planches, sol en béton avec sa bande jaune et noire, étagère garnie, vélo, servante à outils, pneus, plan de travail avec radio et étau, panneau d'outils, tapis et plante.

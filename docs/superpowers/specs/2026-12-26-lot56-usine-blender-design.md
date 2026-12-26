@@ -42,7 +42,7 @@ Ce qui dépend de la partie ne change pas : cartons prêts selon les ventes, voy
   - `usine.glb` : `piece` (bureaux, 12 × 9 cases) et `production` (bâtiment, 8 × 6 cases, décor fixe seulement) ;
   - `machines.glb` : `tapis` (une case de long), `tapis-bout`, `robot-socle`, `robot-bras`, `carton`, `palettes`, `banc-test`, `voyant` (blanc, teinté par le jeu), `emballage`, `quai` et `camion`.
 - Une fonction pure `production(flow, robots)` donne la liste des parties et leurs places. L'affichage la répète comme les postes : une partie, un appel de dessin. Le tapis a une case de long, donc il suit les deux longueurs de chaîne (4 à l'usine, 5 au campus).
-- `parts/Production.tsx` remplace `AssemblyLine.tsx` et `Flow.tsx`. Bras, cartons de la chaîne et carton du quai sont animés ; rien ne bouge en pause ni avec le mouvement réduit.
+- `parts/Machines.tsx` remplace `AssemblyLine.tsx` et `Flow.tsx`. Bras, cartons de la chaîne et carton du quai sont animés ; rien ne bouge en pause ni avec le mouvement réduit.
 - À l'usine, `usine.glb` et `machines.glb` sont attendus avant l'affichage. Au campus, seulement `machines.glb`. Le reste se charge en arrière-plan. Si un modèle attendu manque, la reprise du lot 52 s'applique.
 - Plafond de poids dans les tests : 20 Mo. Plafonds de triangles : 45 000 par pièce, 15 000 pour toutes les machines affichées avec quatre robots, camion compris.
 - Moteur, équilibrage et sauvegarde inchangés (v22). Aucune dépendance ajoutée.
@@ -61,27 +61,40 @@ Pièces et établi du campus, route, herbe, camions d'export, conteneurs, avion,
 - Une sauvegarde ouverte au campus ou à l'usine attend un ou deux fichiers de plus qu'aujourd'hui.
 - La fluidité sur une vraie carte graphique n'est pas mesurable ici. Mesure de contrôle : triangles et appels de dessin, comparés à la 0.62 (usine 304 appels et 93 370 triangles ; campus 386 et 299 164). Attendu : moins d'appels dans les deux lieux ; environ 200 000 triangles à l'usine, et 330 000 au plus au campus.
 
+## Résultat mesuré
+
+| Lieu, à 1 280 px | Appels de dessin (0.62 → 0.63) | Triangles (0.62 → 0.63) |
+| --- | --- | --- |
+| Garage | 59 → 59 | 105 402 → 105 402 |
+| Atelier | 96 → 96 | 162 174 → 162 174 |
+| Usine | 304 → 120 | 93 370 → 214 376 |
+| Campus | 386 → 298 | 299 164 → 321 334 |
+
+Usine avec huit employés, quatre robots, tous les bâtiments et toutes les routes : 229 appels, 297 766 triangles. En 3D allégée, l'usine de la mesure : 72 appels, 107 490 triangles.
+
+Modèles : 3,44 Mo. Bureaux : 29 180 triangles ; bâtiment de production : 18 844. Finesse des ombres : 2 048, suffisante à l'image.
+
 ## Plan
 
 ### Tâche 1 : modèles
 
-- [ ] `tests/models.test.ts`, en échec d'abord : cinq fichiers, 20 Mo au plus ; parties attendues dans chacun ; dimensions et triangles des deux pièces ; machines dans les places de `LAYOUT` ; aucun sommet du décor dans la place d'un poste ou de l'établi.
-- [ ] `tools/blender/modeles.py`, son README et `parts/modelNames.ts` ; fabriquer et relire les images.
-- [ ] Tests verts, commit.
+- [x] `tests/models.test.ts`, en échec d'abord : cinq fichiers, 20 Mo au plus ; parties attendues dans chacun ; dimensions et triangles des deux pièces ; machines dans les places de `LAYOUT` ; aucun sommet du décor dans la place d'un poste ou de l'établi.
+- [x] `tools/blender/modeles.py`, son README et `parts/modelNames.ts` ; fabriquer et relire les images.
+- [x] Tests verts, commit.
 
 ### Tâche 2 : machines à l'usine et au campus
 
-- [ ] Tests en échec d'abord sur `production` : longueur du tapis dans les deux lieux, deux ou quatre robots, 0 à 3 cartons, voyant rouge ou vert, camion seulement avec des ventes.
-- [ ] `parts/production.ts` et `parts/Production.tsx` ; logo sur le camion ; retrait de `AssemblyLine.tsx` et `Flow.tsx`.
-- [ ] Contrôle à l'image des deux lieux, en marche et en pause, commit.
+- [x] Tests en échec d'abord sur `production` : longueur du tapis dans les deux lieux, deux ou quatre robots, 0 à 3 cartons, voyant rouge ou vert, camion seulement avec des ventes.
+- [x] `parts/production.ts` et `parts/Machines.tsx` ; logo sur le camion ; retrait de `AssemblyLine.tsx` et `Flow.tsx`.
+- [x] Contrôle à l'image des deux lieux, en marche et en pause, commit.
 
 ### Tâche 3 : pièces de l'usine
 
-- [ ] Tests en échec d'abord : usine modelée, campus inchangé, lumière par lieu, fichiers attendus par lieu, échec d'un fichier attendu ou non.
-- [ ] `parts/models.ts`, `parts/ModeledRoom.tsx`, `parts/Props.tsx`, `Scene3D.tsx` et `sceneModel.ts` ; retrait du code devenu inutile, commit.
+- [x] Tests en échec d'abord : usine modelée, campus inchangé, lumière par lieu, fichiers attendus par lieu, échec d'un fichier attendu ou non.
+- [x] `parts/models.ts`, `parts/ModeledRoom.tsx`, `parts/Props.tsx`, `Scene3D.tsx` et `sceneModel.ts` ; retrait du code devenu inutile, commit.
 
 ### Tâche 4 : vérifications et livraison
 
-- [ ] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, clics, 3D allégée, animation et pause, déménagement atelier vers usine puis campus, nouvelle partie depuis l'usine, modèle absent puis relance, usine avec tous les investissements et toutes les routes.
-- [ ] Relevé des appels de dessin et des triangles, comparé à la 0.62.
-- [ ] Version 0.63.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, clics, 3D allégée, animation et pause, déménagement atelier vers usine puis campus, nouvelle partie depuis l'usine, modèle absent puis relance, usine avec tous les investissements et toutes les routes.
+- [x] Relevé des appels de dessin et des triangles, comparé à la 0.62.
+- [x] Version 0.63.0, CHANGELOG, feuille de route, README, relecture complète, PR.

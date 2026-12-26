@@ -846,7 +846,7 @@ def etagere(y, d):
 
 def planning(x, z, w, h):
     box(x, 0, z, w, 0.05, h, METAL, 0.015, 0.4)
-    box(x + 0.06, 0.045, z + 0.06, w - 0.12, 0.01, h - 0.12, '#fdfdfb', 0, 0.4)
+    box(x + 0.06, 0.045, z + 0.06, w - 0.12, 0.01, h - 0.12, '#fdfdfb', 0, 9)  # sans découpe : l'ombre des fiches la tacherait
     for i in range(5):
         for j in range(4):
             if (i * 3 + j * 5) % 4:
@@ -961,7 +961,7 @@ def production():
     briques(w, d, 0.14, h - 0.17)
     for i in range(3):
         verriere(0.7 + i * 2.3, 1.75, 1.9, 0.85)
-    for x, y, a, b in ((1.95, 1.45, 4.2, 0.06), (1.95, 5.5, 5, 0.06), (1.95, 1.51, 0.06, 3.99)):  # allées
+    for x, y, a, b in ((1.95, 1.45, 4.2, 0.06), (1.95, 5.1, 5, 0.06), (1.95, 1.51, 0.06, 3.59)):  # allées
         box(x, y, 0, a, b, 0.006, JAUNE, 0, 0.5)
     box(0, 4.75, 0, 0.07, 1.02, 1.86, SLATE)
     box(0.04, 4.82, 0, 0.05, 0.88, 1.77, '#3d5a6c')
