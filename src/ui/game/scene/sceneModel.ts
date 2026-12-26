@@ -3,9 +3,9 @@
  * Pur et testé ; la scène 3D (Scene3D.tsx) dessine ce modèle.
  */
 import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/hardware';
-import { activeContracts, calYear, companyDef, devProducts, locationDef, logoOf, seeded, type GameState, type Product } from '../../../game/engine';
+import { activeContracts, calYear, devProducts, locationDef, logoOf, seeded, type GameState, type Product } from '../../../game/engine';
 import type { Logo } from '../../../content/logos';
-import { MEGAPROJECTS } from '../../../content/career';
+import { outsideOf, type Frame, type SceneOutside } from './map';
 
 /** Couleurs de l'affiche murale par décennie (fond, motif). */
 export const DECADE: Record<SceneProps['poster'], [string, string]> = {
@@ -135,15 +135,6 @@ export const LAYOUT: Record<LocationId, Layout> = {
   },
 };
 
-/** Lumière de chaque lieu : ciel, soleil, puis ombres (demi-largeur couverte, finesse, décalage contre les rayures). */
-const WARM = { sky: 0.8, sun: 2, sunColor: '#fff1d6', map: 2048, bias: 0.03 };
-export const LIGHTS: Record<LocationId, typeof WARM & { span: number }> = {
-  garage: { ...WARM, span: 11 },
-  atelier: { ...WARM, span: 12 },
-  usine: { ...WARM, span: 18 },
-  campus: { ...WARM, span: 22 },
-};
-
 export interface Look {
   hoodie: string;
   shade: string;
@@ -194,86 +185,10 @@ export function cartonsFor(units: number): 0 | 1 | 2 | 3 {
   return units >= 1000 * SCALE ? 3 : units >= 100 * SCALE ? 2 : units >= 1 ? 1 : 0;
 }
 
-// ------------------------------------------------------------------ Extérieur (lot 20)
-
-export type BuildingKind = 'bureau-etudes' | 'labo-rd' | 'centre-design' | 'siege' | 'musee' | 'bureaux' | 'cafeteria';
-export interface SceneBuilding extends FlowBox {
-  kind: BuildingKind;
-  h: number;
-  label: string;
-}
-/** Grand chantier (lot 39) : bâtiment qui monte avec l'avancement, fini à 1. */
-export interface SceneSite extends FlowBox {
-  kind: string;
-  label: string;
-  /** Hauteur du bâtiment fini. */
-  h: number;
-  progress: number;
-  status: 'building' | 'paused' | 'done';
-}
-export interface SceneCar extends FlowBox {
-  color: string;
-}
-export interface SceneFlag {
-  company: string;
-  label: string;
-  x: number;
-  y: number;
-}
-/** Drapeau d'une filiale : largeur en cases, hauteurs en pixels du modèle. */
-export const FLAG = { w: 0.72, h: 40, mast: 130 };
 /** Enseigne au-dessus du mur du fond (lot 54). */
 export interface SceneSign {
   name: string;
   logo: Logo;
-}
-export interface SceneOutside {
-  /** Terrain (herbe) autour de la pièce. */
-  ground: FlowBox;
-  /** Parking : le fondateur puis un par employé, dans la limite des places. */
-  cars: SceneCar[];
-  /** Un mât par filiale. */
-  flags: SceneFlag[];
-  /** Bâtiments derrière les murs : investissements et annexes du campus. */
-  buildings: SceneBuilding[];
-  /** Grands chantiers, en construction ou finis (lot 39). */
-  sites: SceneSite[];
-  /** Kiosque du réseau de boutiques. */
-  kiosk: FlowBox | null;
-  /** Usine automatisée : bras robotisés en plus sur la chaîne. */
-  robots: boolean;
-  /** Routes d'export ouvertes (lot 24) : semi-remorque, conteneurs, avion-cargo devant l'usine. */
-  vehicles: SceneVehicle[];
-}
-export interface SceneVehicle extends FlowBox {
-  kind: 'semi' | 'containers' | 'plane';
-}
-export interface SceneView {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  h: number;
-}
-
-export type CameraView = 'all' | 'office' | 'factory';
-
-/** Bornes dans les axes de projection isométrique. Les coins vides du terrain
- * entre les deux bâtiments n’ont pas à dicter la hauteur du cadrage. */
-export function frameScene(layout: Layout, view: SceneView, focus: CameraView) {
-  const factory = layout.factory;
-  if (factory && focus === 'factory') {
-    const { x, y, d, h } = factory;
-    return { left: x - y - d - 1, right: view.x1 - y, back: x + y - 1, front: view.x1 + y + d + 1, h };
-  }
-  if (factory && focus === 'office') {
-    return { left: -layout.d - 1, right: layout.w + 1, back: -1.5, front: layout.w + layout.d + 1, h: layout.h };
-  }
-  return {
-    left: view.x0 - view.y1, right: view.x1 - view.y0,
-    back: -3.4, front: Math.max(layout.w + 3 + view.y1, factory ? view.x1 + factory.y + factory.d + 2 : 0),
-    h: view.h,
-  };
 }
 
 export function benchWidth(layout: Layout) {
@@ -282,93 +197,6 @@ export function benchWidth(layout: Layout) {
 
 export function prototypeX(width: number, count: number, index: number) {
   return width / 2 + (index - (count - 1) / 2) * 0.76;
-}
-
-/** Clé stable du cadrage : la caméra ne se recadre que si ces bornes changent (pas à chaque semaine). */
-export function viewKey(v: SceneView): string {
-  return [v.x0, v.y0, v.x1, v.y1, v.h].join(',');
-}
-
-const BUILDINGS: Record<BuildingKind, { label: string; w: number; d: number; h: number; side: 'left' | 'right' }> = {
-  'bureau-etudes': { label: 'Bureau d’études', w: 2.5, d: 2.5, h: 200, side: 'left' },
-  'labo-rd': { label: 'Laboratoire R&D', w: 2.5, d: 2.5, h: 200, side: 'left' },
-  'centre-design': { label: 'Centre de design', w: 2.5, d: 2.5, h: 200, side: 'left' },
-  siege: { label: 'Siège', w: 2, d: 2, h: 340, side: 'right' },
-  musee: { label: 'Musée de l’informatique', w: 2.5, d: 2.5, h: 170, side: 'right' },
-  bureaux: { label: 'Bureaux du campus', w: 2.5, d: 2.5, h: 220, side: 'right' },
-  cafeteria: { label: 'Cafétéria', w: 2.5, d: 2.5, h: 130, side: 'right' },
-};
-/** Emprise des grands chantiers (lot 39) : une case fixe par chantier, sur deux rangées derrière les annexes. */
-const SITES: Record<string, { w: number; d: number; h: number }> = {
-  fonderie: { w: 3.2, d: 2.8, h: 150 },
-  fondation: { w: 3.2, d: 2.8, h: 100 },
-  datacenter: { w: 3.8, d: 2.4, h: 110 },
-  'labo-ia': { w: 2.8, d: 2.8, h: 190 },
-  'campus-monumental': { w: 4, d: 4, h: 120 },
-  satellites: { w: 3.2, d: 3.2, h: 240 },
-};
-const SITE_SLOT = 4.2;
-
-function sitesOf(world: GameState): SceneSite[] {
-  const sites = MEGAPROJECTS.flatMap((def, i): SceneSite[] => {
-    const m = world.megaprojects.find((x) => x.id === def.id);
-    const box = SITES[def.id];
-    if (!m || !box) return [];
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = 0.5 + col * SITE_SLOT + (SITE_SLOT - 0.2 - box.w) / 2;
-    const y = -3.6 - (row + 1) * SITE_SLOT + (SITE_SLOT - 0.2 - box.d) / 2;
-    return [{ kind: def.id, label: def.label, x, y, w: box.w, d: box.d, h: box.h, progress: Math.min(1, m.paid / def.cost), status: m.status }];
-  });
-  // De l'arrière vers l'avant.
-  return sites.sort((a, b) => a.x + a.y - (b.x + b.y));
-}
-
-const CAR_COLORS = ['#c8443a', '#2f6fb3', '#f2c230', '#3aa676', '#e9e4d8', '#2b2a33', '#7a5bd1', '#e07b39'];
-
-function outsideOf(world: GameState, layout: Layout, flow: SceneFlow | null): { outside: SceneOutside; view: SceneView } {
-  const { w, d } = layout;
-  const F = layout.factory;
-  // Lot 24 : véhicules des routes d'export devant l'usine.
-  const vehicles: SceneVehicle[] = F
-    ? [
-        ...(world.routes.includes('camion') ? [{ kind: 'semi' as const, x: F.x + 2.3, y: F.y + F.d + 0.7, w: 2.8, d: 1 }] : []),
-        ...(world.routes.includes('bateau') ? [{ kind: 'containers' as const, x: F.x + 5.5, y: F.y + F.d + 0.6, w: 1.6, d: 1.4 }] : []),
-        ...(world.routes.includes('avion') ? [{ kind: 'plane' as const, x: F.x + 1, y: F.y + F.d + 2.4, w: 3.4, d: 2.6 }] : []),
-      ]
-    : [];
-  const x1 = Math.max(w + 3, F && flow ? F.x + flow.truck.x + flow.truck.w + 0.3 : 0, F ? F.x + F.w + 0.3 : 0, ...vehicles.map((v) => v.x + v.w + 0.3));
-  const view0 = { x0: -3.4, y0: Math.min(-3.4, F ? F.y - 0.4 : 0), x1, y1: Math.max(d + 2.8, ...vehicles.map((v) => v.y + v.d + 0.3)) };
-  const ground: FlowBox = { x: view0.x0, y: view0.y0, w: view0.x1 - view0.x0, d: view0.y1 - view0.y0 };
-  const places = Math.floor((w + 2 - 0.5 - 0.9) / 1.2) + 1;
-  const drivers = ['Fondateur', ...world.staff.map((e) => e.name)].slice(0, places);
-  const cars: SceneCar[] = drivers.map((name, i) => ({ x: 0.5 + i * 1.2, y: d + 0.9, w: 0.9, d: 1.5, color: CAR_COLORS[Math.floor(seeded(`car:${name}`) * CAR_COLORS.length)] }));
-  const flags: SceneFlag[] = world.subsidiaries.map((s, i) => ({
-    company: s.company,
-    label: companyDef(s.company).label,
-    x: 0.4 + i * 0.85,
-    y: d + 0.3,
-  }));
-  const kinds: BuildingKind[] = (['bureau-etudes', 'labo-rd', 'centre-design', 'siege', 'musee'] as const).filter((k) => world.investments.includes(k));
-  if (world.location === 'campus') kinds.push('bureaux', 'cafeteria');
-  let left = 0;
-  let right = 0;
-  const buildings: SceneBuilding[] = kinds.map((kind) => {
-    const b = BUILDINGS[kind];
-    if (b.side === 'left') {
-      const y = 0.5 + 2.9 * left++;
-      return { kind, label: b.label, h: b.h, x: -0.6 - b.w, y, w: b.w, d: b.d };
-    }
-    const x = 0.5 + 2.9 * right++;
-    return { kind, label: b.label, h: b.h, x, y: -0.6 - b.d, w: b.w, d: b.d };
-  });
-  const kiosk = world.investments.includes('boutiques') ? (F ? { x: F.x + 0.3, y: F.y + F.d + 0.6, w: 1.6, d: 1.2 } : { x: w + 0.6, y: d - 2, w: 1.6, d: 1.2 }) : null;
-  const sites = sitesOf(world);
-  const h = Math.max(layout.h, ...buildings.map((b) => b.h), ...sites.map((b) => b.h + 60));
-  const hh = Math.max(h, F?.h ?? 0);
-  const y0 = Math.min(view0.y0, ...sites.map((b) => b.y - 0.4));
-  const ground2: FlowBox = { ...ground, y: y0, d: view0.y1 - y0 };
-  return { outside: { ground: ground2, cars, flags, buildings, sites, kiosk, robots: world.investments.includes('usine-auto'), vehicles }, view: { ...view0, y0, h: hh } };
 }
 
 const STATION_NAME: Record<Exclude<Station, 'bureau'>, string> = { soudure: 'poste électronique', dessin: 'table à dessin', labo: 'labo' };
@@ -419,13 +247,13 @@ export interface SceneModel {
   props: SceneProps;
   /** Usine et campus : de la réception au quai. */
   flow: SceneFlow | null;
-  /** Extérieur : terrain, parking, drapeaux des filiales, bâtiments (lot 20). */
+  /** Extérieur : terrain, parking, drapeaux des filiales, pièces annexes (lots 20 et 57). */
   outside: SceneOutside;
   /** Bâtiment d'usine séparé (lot 24) : null au garage et à l'atelier. */
   factory: FactoryBox | null;
   sign: SceneSign;
-  /** Bornes de cadrage (pièce et extérieur). */
-  view: SceneView;
+  /** Cadrage de l'ensemble. */
+  view: Frame;
   /** Un contrat est en cours : dossier sur le bureau du fondateur. */
   folder: boolean;
   /** Au plus 2 prototypes sur l'établi. */
@@ -454,7 +282,9 @@ export function sceneOf(world: GameState): SceneModel {
   const deal = activeContracts(world)[0];
   const promo = world.ledger.some((e) => e.week >= world.week - 1 && (e.id.includes(':pub:') || e.id.endsWith(':stand')));
   const label = locationDef(world.location).label;
-  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.`;
+  const { outside, view } = outsideOf(world, layout);
+  const around = outside.rooms.length ? ` Autour : ${outside.rooms.map((r) => r.label).join(', ')}.` : '';
+  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.${around}`;
   const desks: SceneDesk[] = [
     { seat: 0, station: 'bureau' as Station, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur', founder: true },
     ...world.staff.slice(0, layout.seats.length).map((e, i) => {
@@ -513,7 +343,6 @@ export function sceneOf(world: GameState): SceneModel {
     bench: protos.length ? `Établi : ${protos.map(p => protoLabel(p.product)).join(', ')}.` : 'Établi vide.',
     wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
   };
-  const { outside, view } = outsideOf(world, layout, flow);
   const sign: SceneSign = { name: world.companyName, logo: logoOf(world) };
   return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, factory: layout.factory ?? null, sign, folder: !!deal, protos, shipment, posters, promo, desc, labels };
 }

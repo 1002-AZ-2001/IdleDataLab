@@ -1,12 +1,13 @@
 /**
  * Scène 3D low-poly du bureau (lot 15), chargée en différé : elle dessine le modèle de `sceneModel.ts`.
  * L'affichage ne décide de rien : il montre l'état du moteur.
- * Caméra orthographique isométrique : rotation ±45°, zoom ×0,8 à ×1,6, pas de déplacement (lot 28 : plus de bouton « Recentrer »).
+ * Caméra orthographique isométrique : rotation ±45°, zoom vers le pointeur, déplacement au clic droit ou à deux doigts,
+ * sans quitter la carte (lot 57). Les boutons de vue remettent tout en place.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Vector3 } from 'three';
+import { Object3D, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { GameState } from '../../../game/engine';
 import { companyLogoSvg } from '../../common/logoArt';
@@ -26,11 +27,14 @@ import { Sign } from './parts/Sign';
 import { ModeledBench, ModeledRoom } from './parts/ModeledRoom';
 import { roomModels } from './parts/models';
 import { useParts } from './parts/useParts';
-import { LIGHTS, benchWidth, frameScene, prototypeX, sceneOf, viewKey, type CameraView, type Layout, type ScenePoster, type SceneView } from './sceneModel';
+import { CAMERA, frameScene, shadowFrame, stayOnMap, viewKey, zoomRange, type CameraView, type Frame } from './map';
+import { benchWidth, prototypeX, sceneOf, type FlowBox, type Layout, type ScenePoster } from './sceneModel';
 
 export interface Scene3DProps {
   world: GameState;
   focus: CameraView;
+  /** Change à chaque appui sur un bouton de vue : le cadrage est refait, même si la vue est la même. */
+  shot: number;
   calm: boolean;
   lightweight: boolean;
   bubbles: Bubble[];
@@ -58,12 +62,16 @@ function PosterArtSource({ p, onArt }: { p: ScenePoster; onArt(id: string, art: 
   ) : null;
 }
 
-/** Direction de la caméra : vue isométrique du coin avant (+x, +y). */
-const DIR = new Vector3(1, 0.82, 1).normalize();
+const DIR = new Vector3(CAMERA.x, CAMERA.up, CAMERA.y).normalize();
 const BASE_AZIMUTH = Math.atan2(DIR.x, DIR.z);
 const POLAR = Math.acos(DIR.y);
+/** Hauteur de la cible de la caméra, en cases : la moitié d'un mur. */
+const EYE = 1.5;
+/** Direction du soleil, et distance qui le garde au-delà de la plus grande carte. */
+const SUN = new Vector3(18, 14, 13).normalize();
+const SUN_FAR = 60;
 
-function Rig({ L, V, focus, controls }: { focus: CameraView; L: Layout; V: SceneView; controls: RefObject<OrbitControlsImpl | null> }) {
+function Rig({ L, V, ground, focus, shot, controls }: { focus: CameraView; shot: number; L: Layout; V: Frame; ground: FlowBox; controls: RefObject<OrbitControlsImpl | null> }) {
   const { camera, size } = useThree();
   // `V` est recréé à chaque semaine : on ne recadre que si ses bornes changent, sinon la vue choisie par le joueur serait perdue.
   const key = viewKey(V);
@@ -71,11 +79,13 @@ function Rig({ L, V, focus, controls }: { focus: CameraView; L: Layout; V: Scene
     const frame = frameScene(L, V, focus);
     const across = (frame.left + frame.right) / 2;
     const depth = (frame.back + frame.front) / 2;
-    const center = new Vector3((depth + across) / 2, frame.h * PX * .47, (depth - across) / 2);
+    // Même point de l'image, pris au-dessus du sol : la vue tourne autour des bâtiments, pas du sol derrière eux.
+    const center = new Vector3((depth + across) / 2, 0, (depth - across) / 2).addScaledVector(DIR, EYE / DIR.y);
     camera.position.copy(center).addScaledVector(DIR, 40);
     const width = (frame.right - frame.left) / Math.SQRT2;
-    const height = (frame.front - frame.back) * DIR.y / Math.SQRT2 + frame.h * PX * Math.sin(POLAR);
+    const height = (frame.front - frame.back) * DIR.y / Math.SQRT2;
     const zoom = Math.min(size.width / (width + 1), size.height / (height + 1.2));
+    const range = zoomRange(zoom, size.width, size.height);
     // oxlint-disable-next-line react/immutability -- la caméra de three.js se règle en la modifiant
     camera.zoom = zoom;
     camera.lookAt(center);
@@ -83,19 +93,32 @@ function Rig({ L, V, focus, controls }: { focus: CameraView; L: Layout; V: Scene
     const c = controls.current;
     if (c) {
       // oxlint-disable-next-line react/immutability -- même raison pour les commandes de la caméra
-      c.minZoom = zoom * 0.8;
-      c.maxZoom = zoom * 1.6;
+      c.minZoom = range.min;
+      c.maxZoom = range.max;
       c.target.copy(center);
       c.update();
       c.saveState();
     }
     // oxlint-disable-next-line react/exhaustive-deps -- `V` change chaque semaine, `key` résume ses bornes
-  }, [L, key, focus, size.width, size.height, camera, controls]);
+  }, [L, key, focus, shot, size.width, size.height, camera, controls]);
+  const stay = () => {
+    const c = controls.current;
+    if (!c) return;
+    // Point du sol au milieu de l'image, en suivant le regard. La cible est reposée dessus à chaque fois :
+    // un déplacement la fait monter ou descendre, et trop loin du sol la caméra couperait les murs.
+    const { target } = c;
+    const sight = camera.position.clone().sub(target);
+    const spot = target.clone().addScaledVector(sight, -target.y / sight.y);
+    const [dx, dz] = stayOnMap(ground, spot.x, spot.z);
+    target.set(spot.x + dx, 0, spot.z + dz).addScaledVector(sight, EYE / sight.y);
+    camera.position.copy(target).add(sight);
+  };
   return (
     <OrbitControls
       ref={controls}
       makeDefault
-      enablePan={false}
+      zoomToCursor
+      onChange={stay}
       // Pas d'inertie : avec le rendu à la demande, l'élan non consommé ferait tourner la vue au clic suivant.
       enableDamping={false}
       minPolarAngle={POLAR}
@@ -130,11 +153,13 @@ function ContextWatch({ onLost, onRestored }: { onLost(): void; onRestored(): vo
   return null;
 }
 
-export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, calm, lightweight }: Scene3DProps) {
+export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, shot, calm, lightweight }: Scene3DProps) {
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
-  const light = LIGHTS[world.location];
+  const { x: gx, y: gy, w: gw, d: gd } = m.outside.ground;
+  const shade = useMemo(() => shadowFrame({ x: gx, y: gy, w: gw, d: gd }), [gx, gy, gw, gd]);
+  const aim = useMemo(() => new Object3D(), []);
   const logo = companyLogoSvg(m.sign.logo, m.sign.name);
   const room = useParts(roomModels[world.location]);
   const controls = useRef<OrbitControlsImpl | null>(null);
@@ -154,8 +179,10 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const [bx, by] = L.bench;
   const width = benchWidth(L);
   const hit = (t: GarageTarget) => ({
-    onClick: (e: { stopPropagation(): void }) => {
+    onClick: (e: { stopPropagation(): void; delta: number }) => {
       e.stopPropagation();
+      // La vue a tourné ou glissé entre l'appui et le relâchement : ce n'est pas un clic.
+      if (e.delta > 5) return;
       onOpen(t);
     },
     onPointerOver: (e: { stopPropagation(): void }) => {
@@ -185,24 +212,27 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
       >
         <color attach="background" args={['#f5efe3']} />
         <ambientLight intensity={0.75} />
-        <hemisphereLight args={['#fff6e6', '#c9b79c', light.sky]} />
-        {/* La clé recrée la lumière au déménagement : three.js ne relit le cadre des ombres qu'à leur création. */}
+        <hemisphereLight args={['#fff6e6', '#c9b79c', 0.8]} />
+        {/* La clé recrée la lumière quand la carte change : three.js ne relit le cadre des ombres qu'à leur création. */}
+        <primitive object={aim} position={[shade.x, 0, shade.y]} />
         <directionalLight
-          key={light.span}
-          position={[L.w + 6, 14, L.d + 4]}
-          intensity={light.sun}
-          color={light.sunColor}
+          key={`${shade.x},${shade.y},${shade.span}`}
+          target={aim}
+          position={[shade.x + SUN.x * SUN_FAR, SUN.y * SUN_FAR, shade.y + SUN.z * SUN_FAR]}
+          intensity={2}
+          color="#fff1d6"
           castShadow={!lightweight}
-          shadow-mapSize={[light.map, light.map]}
-          shadow-normalBias={light.bias}
-          shadow-camera-left={-light.span}
-          shadow-camera-right={light.span}
-          shadow-camera-top={light.span}
-          shadow-camera-bottom={-light.span}
+          shadow-mapSize={[shade.map, shade.map]}
+          shadow-normalBias={0.03}
+          shadow-camera-left={-shade.span}
+          shadow-camera-right={shade.span}
+          shadow-camera-top={shade.span}
+          shadow-camera-bottom={-shade.span}
+          shadow-camera-far={SUN_FAR * 2}
         />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <ContextWatch onLost={onLost} onRestored={onRestored} />
-        <Rig L={L} V={m.view} focus={focus} controls={controls} />
+        <Rig L={L} V={m.view} ground={m.outside.ground} focus={focus} shot={shot} controls={controls} />
         <Outside L={L} o={m.outside} logo={logo} />
         <Sign L={L} sign={m.sign} />
         {room && <ModeledRoom room={room.piece} />}

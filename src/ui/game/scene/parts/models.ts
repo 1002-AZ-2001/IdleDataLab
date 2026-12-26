@@ -2,6 +2,7 @@
 import { MeshBasicMaterial, MeshStandardMaterial, type BufferGeometry, type Mesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { LocationId } from '../../../../content/hardware';
+import annexesUrl from '../models/annexes.glb?url';
 import atelierUrl from '../models/atelier.glb?url';
 import campusUrl from '../models/campus.glb?url';
 import garageUrl from '../models/garage.glb?url';
@@ -9,7 +10,7 @@ import machinesUrl from '../models/machines.glb?url';
 import postesUrl from '../models/postes.glb?url';
 import usineUrl from '../models/usine.glb?url';
 import { LAYOUT } from '../sceneModel';
-import type { MachinePart, ModelPart, RoomPart } from './modelNames';
+import type { AnnexPart, MachinePart, ModelPart, RoomPart } from './modelNames';
 
 type Parts<K extends string> = Record<K, BufferGeometry>;
 export interface ModelFile<K extends string> {
@@ -40,6 +41,8 @@ function modelFile<K extends string>(url: string): ModelFile<K> {
 export const stationModels = modelFile<ModelPart>(postesUrl);
 /** Machines de l'usine et du campus. */
 export const machineModels = modelFile<MachinePart>(machinesUrl);
+/** Pièces annexes, tour du siège, allées et arbres. */
+export const annexModels = modelFile<AnnexPart>(annexesUrl);
 export const roomModels: Record<LocationId, ModelFile<RoomPart>> = {
   garage: modelFile(garageUrl),
   atelier: modelFile(atelierUrl),
@@ -47,8 +50,8 @@ export const roomModels: Record<LocationId, ModelFile<RoomPart>> = {
   campus: modelFile(campusUrl),
 };
 
-/** À attendre avant d'afficher la scène. Les modèles des autres lieux se chargent en arrière-plan. */
-export async function prepareScene(location: LocationId): Promise<void> {
+/** À attendre avant d'afficher la scène. Ce que la partie ne montre pas encore se charge en arrière-plan. */
+export async function prepareScene(location: LocationId, annexes: boolean): Promise<void> {
   const needed: Promise<unknown>[] = [stationModels.load()];
   const want = (file: ModelFile<string>, here: boolean) => {
     const loading = file.load();
@@ -57,6 +60,7 @@ export async function prepareScene(location: LocationId): Promise<void> {
   };
   for (const [id, file] of Object.entries(roomModels)) want(file, id === location);
   want(machineModels, !!LAYOUT[location].flow);
+  want(annexModels, annexes);
   await Promise.all(needed);
 }
 

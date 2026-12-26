@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { styleOf, type ArchId } from '../src/content/hardware';
 import { BELT, TABLE, production, spotAt } from '../src/ui/game/scene/parts/production';
 import { parked, workstations } from '../src/ui/game/scene/parts/workstations';
-import { FOUNDER, LAYOUT, LIGHTS, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
+import { FOUNDER, LAYOUT, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
 const HW: ArchId[] = ['calc', 'pc', 'console', 'server', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr'];
@@ -165,12 +165,5 @@ describe('machines de production (lot 56)', () => {
     const parcel = all.find((c) => c.z === 0)!;
     expect(spotAt(parcel, 0)).toEqual([parcel.x, parcel.y]);
     expect(spotAt(parcel, 3.999)[0]).toBeGreaterThan(f.truck.x);
-  });
-});
-
-describe('pièces modelées', () => {
-  it('la lumière est recréée au déménagement : chaque lieu modelé a son propre cadre d’ombres', () => {
-    // three.js ne relit ce cadre qu'à la création de la lumière, dont il est la clé.
-    expect(new Set(Object.values(LIGHTS).map((l) => l.span)).size).toBe(4);
   });
 });

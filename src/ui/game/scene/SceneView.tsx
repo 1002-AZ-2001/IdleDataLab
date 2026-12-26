@@ -4,6 +4,7 @@ import { createRecovery } from './recovery';
 import { SceneBoundary } from './SceneBoundary';
 import type { Scene3DProps } from './Scene3D';
 import { ScenePanel } from './ScenePanel';
+import { sceneOf } from './sceneModel';
 import { forgetOldChoice } from './scenePrefs';
 import { waitVisible } from './waitVisible';
 import { checkWebgl, webglAvailable } from './webgl';
@@ -25,7 +26,7 @@ function OneScene({ onError, ...props }: Scene3DProps & { onError(): void }) {
   const [Scene3D] = useState(() =>
     lazy(async () => {
       const [scene, { prepareScene }] = await Promise.all([import('./Scene3D'), import('./parts/models')]);
-      await prepareScene(props.world.location);
+      await prepareScene(props.world.location, sceneOf(props.world).outside.rooms.length > 0);
       return scene;
     }),
   );

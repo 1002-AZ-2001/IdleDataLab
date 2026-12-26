@@ -32,6 +32,7 @@ scene.world.light_settings.distance = 0.7
 scene.render.bake.target = 'VERTEX_COLORS'
 
 pieces = []
+PAS = 0  # découpe la plus fine permise, réglée par `asset`
 
 
 def linear(hexa):
@@ -58,6 +59,7 @@ def add(bm, color, smooth, place=Matrix()):
 
 def box(x, y, z, w, d, h, color, bevel=0.03, step=0.2, turn=None):
     """Pavé aux arêtes arrondies ; `step` découpe les grandes faces pour que l'ombre douce s'y inscrive."""
+    step = max(step, PAS)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
@@ -112,8 +114,10 @@ UP_Y = Matrix.Rotation(math.pi / 2, 4, 'X')  # cylindre couché, face vers le jo
 
 # --- Fabrication : ombre douce, puis écriture ----------------------------------------------------
 
-def asset(name, build, ground=0.0, shade=0.62):
+def asset(name, build, ground=0.0, shade=0.62, pas=0):
     """Construit une partie et inscrit dans ses couleurs l'ombre douce qu'elle reçoit. `ground` : hauteur du support."""
+    global PAS
+    PAS = pas
     pieces.clear()
     build()
     bpy.ops.object.select_all(action='DESELECT')
@@ -1140,6 +1144,267 @@ def production_campus():
         box(4.98 + i * 0.55, 6.33, 0.5, 0.49, 0.46, 0.06, SLATE, 0.02, 9)
 
 
+# --- Pièces annexes, ouvertes comme les bureaux (lot 57) ------------------------------------------------
+
+ANNEXE_H = 2.25  # comme `WALL` dans `map.ts`
+PARQUET = ('#d9b98c', '#cfae80', '#e0c197')
+TEINTES = ('#e85d4a', '#ffb347', JAUNE, '#3aa676', '#2f8fd0', '#7a5bd1', '#e086b0')
+
+
+def pose(x, y, *parties):
+    """Pose des meubles déjà modelés ailleurs dans le fichier."""
+    debut = len(pieces)
+    for partie in parties:
+        partie()
+    for p in pieces[debut:]:
+        p.location.x += x
+        p.location.y -= y
+
+
+def chaise(x, y):
+    """Chaise vide, tournée vers -x comme celles des postes."""
+    cylinder(x, y, 0, 0.17, 0.02, SLATE, seg=10)
+    cylinder(x, y, 0.02, 0.025, 0.34, ACIER, seg=6)
+    box(x - 0.2, y - 0.2, 0.36, 0.42, 0.4, 0.07, SLATE, 0.03, 9)
+    box(x + 0.2, y - 0.19, 0.44, 0.06, 0.38, 0.42, SLATE, 0.02, 9)
+
+
+def salle(w, d, sol, right, left, bas):
+    dalles(w, d, 1.5, sol)
+    murs(w, d, ANNEXE_H, right, left, NUIT, '#a9b0b4')
+    box(0, 0, 0.14, w, 0.03, 0.75, bas, 0, 0.75)
+    box(0, 0, 0.14, 0.03, d, 0.75, bas, 0, 0.75)
+    box(0, d - 1.2, 0, 0.07, 0.95, 1.8, IVORY, step=0.6)
+    box(0.04, d - 1.13, 0, 0.05, 0.81, 1.72, NUIT, step=0.6)
+
+
+def bureau_etudes():
+    w, d = 6, 5
+    salle(w, d, PARQUET, '#dfe8f0', '#eef4f8', '#5f86a8')
+    for i in range(4):  # plans au mur
+        a = 0.5 + i * 1.3
+        box(a, 0, 1, 1.1, 0.04, 0.8, BLEU, 0.008, 9)
+        for k in range(3):
+            box(a + 0.12, 0.04, 1.2 + k * 0.2, 0.3 + 0.1 * ((i + k * 2) % 3), 0.004, 0.02, WHITE, 0, 9)
+        ring(a + 0.82, 0.045, 1.4, 0.13, 0.012, WHITE, 14, sides=4)
+    for i in range(6):  # rouleaux
+        cylinder(0.4 + (i % 3) * 0.17, 0.45 + (i // 3) * 0.17, 0, 0.065, 0.9 + (i % 2) * 0.12, (IVORY, '#9bc4ea')[i % 2], seg=8)
+    for x, y in ((1.6, 1.3), (3.9, 1.3), (1.6, 3.1)):
+        pose(x, y, plateau, pieds, dessin)
+        chaise(x + 1.35, y + 0.8)
+    box(4, 3.4, 0, 1.3, 1, 0.5, '#f1f3f5', 0.03, 0.5)  # prototype
+    box(4.25, 3.6, 0.5, 0.8, 0.6, 0.3, '#ffb347', 0.05, 9)
+    cylinder(4.65, 3.9, 0.8, 0.16, 0.2, ACIER, seg=14)
+    plante(5.45, 0.55)
+
+
+def paillasse(x, y, w):
+    box(x, y, 0, w, 0.65, 0.6, '#eef2f4', 0.02, 0.65)
+    box(x - 0.03, y - 0.02, 0.6, w + 0.06, 0.7, 0.05, SLATE, 0.01, 0.5)
+    for i in range(round((w - 0.4) / 0.42)):
+        a = x + 0.25 + i * 0.42
+        c = ('#3adf8a', '#4fb4ff', '#ff7a6b', '#c58bff', '#ffd24a')[(i * 2 + round(w)) % 5]
+        cylinder(a, y + 0.3, 0.65, 0.08, 0.12, c, 0.03, seg=10)
+        cylinder(a, y + 0.3, 0.77, 0.03, 0.09, '#e6f4fb', seg=8)
+
+
+def labo_rd():
+    w, d = 6, 5
+    salle(w, d, ('#e6ecee', '#dde5e8', '#edf2f4'), '#d9ece4', '#e9f6f0', '#6fb89a')
+    paillasse(0.4, 0.1, 3.2)
+    box(0.6, 0, 1.2, 2.8, 0.25, 0.04, IVORY, 0.01, 0.5)  # étagère
+    for i in range(8):
+        cylinder(0.78 + i * 0.34, 0.13, 1.24, 0.07, 0.2 + 0.05 * (i % 3), TEINTES[(i * 3) % 7], seg=10)
+    for x in (1.4, 3.6):
+        pose(x, 1.5, plateau, pieds, labo)
+        chaise(x + 1.35, 2.3)
+    for i, c in enumerate(('#6fe0a8', '#7fc4f5')):  # cuves
+        a = 4.3 + i * 0.85
+        cylinder(a, 0.45, 0, 0.34, 0.2, SLATE, seg=20)
+        cylinder(a, 0.45, 0.2, 0.29, 1.2, c, seg=20)
+        cylinder(a, 0.45, 1.4, 0.34, 0.16, SLATE, seg=20)
+    paillasse(2.2, 3.8, 2.6)
+    box(0, 1.5, 1.05, 0.06, 1.5, 0.85, WHITE, 0.01, 9)
+    for k in range(4):  # molécule au tableau
+        ball(0.08, 1.8 + k * 0.32, 1.42 + 0.16 * (k % 2), 0.075, TEINTES[k * 2 % 7], (0.4, 1, 1), 10)
+        if k < 3:
+            limb((0.075, 1.8 + k * 0.32, 1.42 + 0.16 * (k % 2)), (0.075, 2.12 + k * 0.32, 1.42 + 0.16 * ((k + 1) % 2)), 0.014, SLATE, (False, False), 5)
+
+
+def centre_design():
+    w, d = 6, 5
+    salle(w, d, PARQUET, '#f3ddd2', '#faeae2', '#d97f63')
+    for i in range(7):  # nuancier
+        for j in range(3):
+            box(0.6 + i * 0.36, 0, 0.98 + j * 0.34, 0.3, 0.03, 0.28, TEINTES[(i + j * 2) % 7], 0.006, 9)
+    box(3.6, 0, 0.98, 1.9, 0.04, 1, WHITE, 0.01, 9)
+    for i in range(4):
+        ball(3.95 + i * 0.4, 0.05, 1.5 + 0.12 * (i % 2), 0.15, TEINTES[i], (1, 0.15, 1), 12)
+    tapis(1.4, 1.5, 3.2, 2.2, '#f2d7c9', '#d97f63')
+    box(1.9, 1.95, 0.48, 2.2, 1.2, 0.06, FRENE, 0.02, 0.4)
+    for a in (2, 3.95):
+        for b in (2.05, 3):
+            box(a, b, 0, 0.07, 0.07, 0.48, SLATE, 0, 9)
+    box(2.15, 2.2, 0.54, 0.4, 0.3, 0.22, TEINTES[4], 0.06, 9)  # maquettes
+    cylinder(2.95, 2.4, 0.54, 0.15, 0.3, TEINTES[1], 0.09)
+    ball(3.5, 2.6, 0.7, 0.17, TEINTES[0])
+    box(2.7, 2.75, 0.54, 0.4, 0.25, 0.012, WHITE, 0, 9)
+    for i, a in enumerate((2.2, 3, 3.8)):
+        cylinder(a, 3.5, 0, 0.17, 0.36, TEINTES[3 + i], seg=16)
+    canape(0.9, 3.95, 1.8, '#d97f63')
+    plante(5.4, 4.4, 1.1)
+    plante(5.5, 0.5)
+
+
+def reunion():
+    w, d = 6, 5
+    salle(w, d, CLAIR, '#e9ebe9', '#f6f6f2', FRENE)
+    ecran_mural(1.6, 0.85, 2.7, 1.2)
+    tapis(1, 1.2, 4, 2.9, '#e7dcc8', '#c9a77c')
+    box(1.6, 2.1, 0.5, 2.8, 1.1, 0.06, FRENE, 0.03, 0.4)
+    box(2.4, 2.45, 0, 1.2, 0.4, 0.5, SLATE, 0.02, 9)
+    for a in (1.85, 2.55, 3.25, 3.95):
+        for b, back, papier in ((1.7, -0.2, 2.25), (3.6, 0.2, 2.85)):
+            cylinder(a, b, 0, 0.16, 0.02, SLATE, seg=10)
+            cylinder(a, b, 0.02, 0.025, 0.27, ACIER, seg=6)
+            box(a - 0.2, b - 0.2, 0.29, 0.4, 0.4, 0.07, ORANGE, 0.03, 9)
+            box(a - 0.2, b + back - 0.03, 0.36, 0.4, 0.06, 0.38, ORANGE, 0.02, 9)
+            box(a - 0.12, papier, 0.56, 0.24, 0.17, 0.012, WHITE, 0, 9)
+    credence(0.3, 0.9)
+    plante(5.45, 0.55, 1.1)
+    plante(5.45, 4.4, 1.1)
+
+
+def cafeteria():
+    w, d = 6, 5
+    salle(w, d, ('#e9dcc6', '#d8c4a4', '#efe4d2'), '#f5e3c4', '#fbeed6', '#c8443a')
+    box(0.3, 0.75, 0, 3.6, 0.55, 0.62, '#c8443a', 0.02, 0.6)
+    box(0.25, 0.7, 0.62, 3.7, 0.65, 0.06, FRENE, 0.015, 0.4)
+    box(0.3, 0, 1.05, 3.6, 0.05, 0.85, '#2f3a35', 0.01, 9)  # ardoise
+    for i in range(3):
+        for k in range(4):
+            box(0.5 + i * 1.15, 0.05, 1.2 + k * 0.16, 0.8 - 0.15 * ((i + k) % 3), 0.004, 0.05, IVORY, 0, 9)
+    box(0.5, 0.85, 0.68, 0.5, 0.36, 0.42, METAL, 0.03, 9)  # machine à café
+    box(0.56, 1.21, 0.86, 0.38, 0.03, 0.16, DARK, 0.01, 9)
+    for i in range(5):
+        ball(1.4 + i * 0.24, 1.02, 0.74, 0.09, ('#e8a13a', '#d98b3a', '#c8443a')[i % 3], (1, 1, 0.7), 8)
+    box(2.8, 0.8, 0.68, 0.9, 0.4, 0.3, '#bfe3f2', 0.02, 9)
+    for k in range(3):
+        cylinder(2.98 + k * 0.27, 1, 0.98, 0.09, 0.08, TEINTES[k * 2], 0.06, seg=10)
+    for a, b in ((1.4, 2.5), (3.4, 2.9), (4.9, 1.4), (1.9, 4)):
+        table_ronde(a, b, 0.42, WHITE, 3, JAUNE)
+        cylinder(a + 0.1, b, 0.575, 0.05, 0.1, '#c8443a', seg=8)
+        cylinder(a - 0.15, b + 0.1, 0.575, 0.12, 0.015, '#e2e6ea', seg=14)
+    plante(5.45, 4.4, 1.15)
+
+
+def console():
+    """Vieille console de jeu et sa manette."""
+    box(0.1, 0.1, TOP, 0.55, 0.45, 0.12, WALNUT, 0.02, 9)
+    box(0.14, 0.14, TOP + 0.12, 0.47, 0.37, 0.03, DARK, 0.01, 9)
+    box(0.25, 0.25, TOP + 0.15, 0.25, 0.1, 0.1, '#e85d4a', 0.01, 9)
+    box(0.3, 0.64, TOP, 0.22, 0.2, 0.06, DARK, 0.02, 9)
+    limb((0.41, 0.74, TOP + 0.06), (0.41, 0.74, TOP + 0.2), 0.022, METAL, (False, False), 6)
+    ball(0.41, 0.74, TOP + 0.22, 0.045, '#e85d4a', seg=8)
+
+
+def musee():
+    w, d = 8, 5
+    salle(w, d, ('#e8e2d6', '#ddd6c8', '#efeadf'), '#ece4d3', '#f7f1e4', '#b99a5b')
+    box(0.8, 1.9, 0, w - 1, 1.3, 0.012, '#b0412d', 0, 0.6)
+    objets = ((ecran_vert, dalle_vert), (ecran_couleur, dalle_couleur), (ecran_plat, dalle_plat), (console,), (tel_cadran,))
+    for i, objet in enumerate(objets):
+        a = 0.9 + i * 1.4
+        box(a, 0.4, 0, 0.95, 0.95, 0.5, WHITE, 0, 0.5)
+        box(a - 0.03, 0.37, 0.5, 1.01, 1.01, TOP - 0.5, '#d9b26a', 0, 0.5)
+        pose(a + 0.1, (0.87, 0.87, 0.87, 0.37, -0.5)[i], *objet)
+        box(a + 0.1, 0, 1.45, 0.75, 0.04, 0.5, TEINTES[(i * 2) % 7], 0, 9)
+        box(a + 0.2, 0.04, 1.55, 0.55, 0.004, 0.3, IVORY, 0, 9)
+    for i in range(6):  # poteaux et cordons
+        a = 0.9 + i * 1.3
+        cylinder(a, 1.75, 0, 0.09, 0.02, '#d9b26a', seg=12)
+        cylinder(a, 1.75, 0.02, 0.02, 0.5, '#d9b26a', seg=6)
+        ball(a, 1.75, 0.55, 0.04, '#d9b26a', seg=8)
+        if i < 5:
+            limb((a, 1.75, 0.5), (a + 0.65, 1.75, 0.38), 0.018, '#b0412d', (False, False), 4)
+            limb((a + 0.65, 1.75, 0.38), (a + 1.3, 1.75, 0.5), 0.018, '#b0412d', (False, False), 4)
+    cylinder(4, 3.95, 0, 0.7, 0.16, WHITE, seg=28)  # borne d'arcade
+    box(3.65, 3.55, 0.16, 0.7, 0.8, 0.55, WALNUT, 0.02, 9)
+    box(3.65, 3.55, 0.71, 0.7, 0.45, 0.6, WALNUT, 0.02, 9)
+    box(3.72, 4, 0.8, 0.56, 0.02, 0.42, '#3adf8a', 0, 9)
+    box(3.65, 3.55, 1.31, 0.7, 0.55, 0.16, '#c8443a', 0.02, 9)
+    for k in range(3):
+        ball(3.8 + k * 0.2, 4.18, 0.72, 0.04, TEINTES[k * 2], seg=8)
+    for x in (1.4, 5.5):
+        box(x, 4, 0, 1.1, 0.4, 0.28, OAK, 0.02, 0.5)
+
+
+def boutique():
+    w, d = 5.4, 4
+    salle(w, d, CLAIR, '#e9ebe9', '#f6f6f2', NUIT)
+    for k in range(3):
+        z = 0.55 + k * 0.45
+        box(0.4, 0, z, 4.4, 0.32, 0.04, FRENE, 0, 0.6)
+        for i in range(9):
+            box(0.52 + i * 0.48, 0.06, z + 0.04, 0.26 + 0.05 * ((i + k) % 2), 0.2, 0.18 + 0.05 * ((i * 2 + k) % 3), (WHITE, '#2f8fd0', '#e85d4a', DARK, JAUNE)[(i * 2 + k) % 5], 0.01, 9)
+    for a in (1, 3):  # tables de démonstration
+        box(a + 0.1, 1.6, 0, 1.3, 0.6, 0.45, FRENE, 0.02, 0.5)
+        box(a, 1.5, 0.45, 1.5, 0.8, 0.05, WHITE, 0.02, 0.5)
+        for i in range(3):
+            box(a + 0.15 + i * 0.45, 1.75, 0.5, 0.28, 0.2, 0.015 if i % 2 else 0.2, (DARK, '#9bd0ff', '#e85d4a')[i], 0.005, 9)
+    box(3.6, 3, 0, 1.2, 0.5, 0.65, NUIT, 0.02, 0.5)  # caisse
+    box(3.55, 2.95, 0.65, 1.3, 0.6, 0.05, FRENE, 0, 0.5)
+    box(3.9, 3.1, 0.7, 0.35, 0.25, 0.25, SLATE, 0.02, 9)
+    plante(0.65, 3.35)
+
+
+def siege():
+    w, d, h = 4, 4, 6.4
+    box(0, 0, 0, w, d, 0.35, '#e8ebed', 0.03, 1)
+    box(0.2, 0.2, 0.35, w - 0.4, d - 0.4, h, NUIT, 0.04, 0.8)
+    for f in range(8):
+        z = 0.65 + f * 0.75
+        for i in range(5):
+            a = 0.36 + i * 0.665
+            box(a, d - 0.21, z, 0.6, 0.03, 0.6, '#ffe9a8' if (f * 3 + i * 5) % 7 == 0 else '#bfe0f0', 0, 9)
+            box(w - 0.21, a, z, 0.03, 0.6, 0.6, '#ffe9a8' if (f + i) % 6 == 0 else '#cfeaf6', 0, 9)
+    box(1.3, d - 0.25, 0.35, 1.4, 0.25, 1, '#2b475c', 0.02, 9)  # entrée
+    box(1.2, d - 0.3, 1.35, 1.6, 0.3, 0.08, FRENE, 0, 9)
+    box(0.6, 0.6, h + 0.35, w - 1.2, d - 1.2, 0.35, SLATE, 0.03, 0.8)
+    for x in (1, 2.2):
+        box(x, 1, h + 0.7, 0.8, 1.6, 0.07, METAL, 0.01, 9)
+
+
+def allee():
+    for i in range(2):
+        for j in range(2):
+            box(i * 0.8 + 0.02, j * 0.8 + 0.02, 0, 0.76, 0.76, 0.014, ('#d9d3c6', '#cfc9bb', '#e0dacd')[i * 2 - j], 0, 9)
+
+
+def arbre():
+    cylinder(0, 0, 0, 0.12, 0.9, '#7a5230', 0.08, seg=8)
+    for a, b, z, r, c in ((0, 0, 1.5, 0.62, '#3f9e63'), (0.32, 0.15, 1.2, 0.42, '#4bb072'), (-0.3, 0.2, 1.25, 0.44, '#378d57'), (0.05, -0.3, 1.3, 0.42, '#3f9e63')):
+        ball(a, b, z, r, c, seg=10)
+
+
+def lampadaire():
+    cylinder(0, 0, 0, 0.09, 0.1, SLATE, seg=10)
+    cylinder(0, 0, 0.1, 0.035, 2, SLATE, seg=8)
+    ball(0, 0, 2.2, 0.16, '#fff3c4', seg=12)
+
+
+def banc():
+    box(0, 0, 0.24, 1.3, 0.42, 0.06, OAK, 0.01, 0.4)
+    for a in (0.12, 1.1):
+        box(a, 0.05, 0, 0.08, 0.32, 0.24, SLATE, 0, 9)
+
+
+ANNEXES = {
+    'bureau-etudes': bureau_etudes, 'labo-rd': labo_rd, 'centre-design': centre_design, 'musee': musee,
+    'boutiques': boutique, 'bureaux': reunion, 'cafeteria': cafeteria,
+}
+
+
 # --- Machines : usine et campus. Chaque partie part du coin de sa place dans `sceneModel.ts` -----------
 
 BLEU_MACHINE = '#4f7f9f'
@@ -1273,6 +1538,10 @@ FICHIERS = {
     'garage': lambda: [asset('piece', garage, None)],
     'usine': lambda: [asset('piece', usine, None), asset('production', production, None)],
     'campus': lambda: [asset('piece', campus, None), asset('production', production_campus, None), asset('etabli', lambda: etabli(2.4))],
+    'annexes': lambda: [
+        *(asset(nom, build, None, pas=0.45) for nom, build in ANNEXES.items()),
+        *(asset(f.__name__, f) for f in (siege, allee, arbre, lampadaire, banc)),
+    ],
     'machines': lambda: [
         asset('tapis', tapis_roulant), asset('tapis-bout', tapis_bout, None), asset('robot-socle', robot_socle), asset('robot-bras', robot_bras, None),
         asset('carton', carton), asset('palettes', palettes), asset('banc-test', banc_test), asset('voyant', voyant, None, 0),

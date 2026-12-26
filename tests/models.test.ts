@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS } from '../src/ui/game/scene/parts/modelNames';
+import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS } from '../src/ui/game/scene/parts/modelNames';
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
 import { BELT, TABLE } from '../src/ui/game/scene/parts/production';
+import { ROOMS, type RoomKind } from '../src/ui/game/scene/map';
 import { LAYOUT, benchWidth } from '../src/ui/game/scene/sceneModel';
 
 /** Modèles fabriqués par tools/blender/modeles.py, lus ici sans three.js. */
@@ -38,7 +39,7 @@ function points(file: string, name: string): [number, number, number][] {
 
 describe('modèles 3D', () => {
   it('pèsent 20 Mo au plus, ensemble', () => {
-    const files = ['postes.glb', 'atelier.glb', 'garage.glb', 'usine.glb', 'campus.glb', 'machines.glb'];
+    const files = ['postes.glb', 'atelier.glb', 'garage.glb', 'usine.glb', 'campus.glb', 'machines.glb', 'annexes.glb'];
     for (const f of files) expect(existsSync(new URL(f, DIR)), f).toBe(true);
     expect(files.reduce((n, f) => n + statSync(new URL(f, DIR)).size, 0)).toBeLessThanOrEqual(20_000_000);
   });
@@ -50,6 +51,7 @@ describe('modèles 3D', () => {
     ['usine.glb', FACTORY_PARTS],
     ['campus.glb', CAMPUS_PARTS],
     ['machines.glb', MACHINE_PARTS],
+    ['annexes.glb', ANNEX_PARTS],
   ] as const)('%s : parties attendues, colorées, sans texture ni décodeur', (file, names) => {
     const g = read(file);
     expect(g.nodes.map((n) => n.name).sort()).toEqual([...names].sort());
@@ -151,6 +153,29 @@ describe('modèles 3D', () => {
       const s = posterSpot(i, L.line);
       expect(inside(s.x, 0.05, 1.3, 1, s.z / 60, 3), `affiche ${i}`).toEqual([]);
     }
+  });
+
+  it.each(Object.keys(ROOMS) as RoomKind[])('pièce annexe %s : à ses dimensions, en 12 000 triangles au plus', (kind) => {
+    const { box, triangles } = part(read('annexes.glb'), kind);
+    const { w, d, h } = ROOMS[kind];
+    expect(triangles).toBeLessThanOrEqual(12_000);
+    expect(box.max![1]).toBeCloseTo(h / 60, 0);
+    expect(box.max![1]).toBeLessThanOrEqual(h / 60 + 0.1);
+    for (const [axis, size] of [[0, w], [2, d]] as const) {
+      expect(box.min![axis]).toBeGreaterThanOrEqual(-0.31);
+      expect(box.max![axis]).toBeCloseTo(size, 1);
+    }
+  });
+
+  it('toutes les annexes : 80 000 triangles au plus ; allée, arbre, banc et lampadaire à leur taille', () => {
+    const g = read('annexes.glb');
+    expect(ANNEX_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(80_000);
+    const box = (name: string) => part(g, name).box;
+    expect(box('allee').max![0]).toBeLessThanOrEqual(1.6);
+    expect(box('allee').max![1]).toBeLessThan(0.03);
+    expect(Math.max(box('arbre').max![0], -box('arbre').min![0])).toBeLessThanOrEqual(0.9);
+    expect([box('banc').max![0], box('banc').max![2]]).toEqual([expect.closeTo(1.3, 1), expect.closeTo(0.42, 1)]);
+    for (const name of ['allee', 'arbre', 'banc', 'lampadaire']) expect(box(name).min![1], name).toBeGreaterThanOrEqual(-0.001);
   });
 
   it('les machines tiennent dans leurs places, à l’usine et au campus', () => {

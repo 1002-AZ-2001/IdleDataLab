@@ -6,7 +6,8 @@ import { logoDataUrl } from '../src/ui/common/logoArt';
 import { PX } from '../src/ui/game/scene/iso3d';
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
 import { SIGN, signLayout, signRoom } from '../src/ui/game/scene/parts/Sign';
-import { FLAG, LAYOUT, frameScene, sceneOf } from '../src/ui/game/scene/sceneModel';
+import { FLAG, frameScene } from '../src/ui/game/scene/map';
+import { LAYOUT, sceneOf } from '../src/ui/game/scene/sceneModel';
 
 const at = (location: LocationId, patch: Partial<GameState> = {}): GameState => ({ ...createGame('Zénith'), location, ...patch });
 const places = LOCATIONS.map((l) => l.id);
@@ -30,7 +31,7 @@ describe('logos dans la scène 3D (lot 54)', () => {
     for (const i of [0, 1, 2]) expect(posterSpot(i, L.line).z + 70).toBeLessThan(L.h);
     for (const focus of ['all', 'office'] as const) {
       const f = frameScene(L, sceneOf(at(id)).view, focus);
-      expect(up(left, L.h + 4 + SIGN.h * scale), focus).toBeLessThanOrEqual(up(f.back, f.h));
+      expect(up(left, L.h + 4 + SIGN.h * scale), focus).toBeLessThanOrEqual(up(f.back, 0));
     }
   });
 

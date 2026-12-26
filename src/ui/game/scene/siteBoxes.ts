@@ -3,7 +3,7 @@
  * En construction, la structure monte avec l'avancement, entourée d'échafaudages et d'une grue ;
  * fini, chaque chantier a sa silhouette. Tout tient dans l'emprise du chantier.
  */
-import type { SceneSite } from './sceneModel';
+import type { SceneSite } from './map';
 
 export type SiteBox = { x: number; y: number; z?: number; w: number; d: number; h: number; color: string };
 

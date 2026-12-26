@@ -63,7 +63,7 @@ it('le bureau, l’établi et le mur restent accessibles, même pendant le charg
 it('la scène oublie l’ancien choix « 2D » et prévient si WebGL manque', () => {
   const box = new Map([['idledatalab-scene', '2d'], ['autre', 'x']]);
   vi.stubGlobal('localStorage', { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, x: string) => void box.set(k, x), removeItem: (k: string) => void box.delete(k) });
-  const v = show(createElement(SceneView, { world, focus: 'all', calm: true, lightweight: false, bubbles: [], working: false, running: false, speed: 1, onOpen: vi.fn() }));
+  const v = show(createElement(SceneView, { world, focus: 'all', shot: 0, calm: true, lightweight: false, bubbles: [], working: false, running: false, speed: 1, onOpen: vi.fn() }));
   expect(v.text()).toContain('Ton système n’affiche pas la 3D');
   expect([...box.keys()]).toEqual(['autre']);
   flushSync(() => v.button('Relancer la 3D')!.click());

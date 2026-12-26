@@ -97,19 +97,19 @@ Taille des véhicules, nouvelles machines de l'usine automatisée, grands chanti
 
 ### Tâche 2 : grande carte
 
-- [ ] `tests/map.test.ts`, en échec d'abord : places sans chevauchement dans les trois lieux, avec toutes les combinaisons utiles ; une pièce par déblocage ; cadrage qui contient chaque élément, tour comprise ; partie sans annexe cadrée comme avant.
-- [ ] `scene/map.ts`, cadrage et ombres d'après la carte ; commit.
+- [x] `tests/map.test.ts`, en échec d'abord : places sans chevauchement dans les trois lieux, avec toutes les combinaisons utiles ; une pièce par déblocage ; cadrage qui contient chaque élément, tour comprise ; partie sans annexe cadrée comme avant.
+- [x] `scene/map.ts`, cadrage et ombres d'après la carte ; commit.
 
 ### Tâche 3 : pièces ouvertes
 
-- [ ] Tests de modèles en échec d'abord : parties d'`annexes.glb`, dimensions, plafonds.
-- [ ] Sept pièces, tour, allée, arbre, lampadaire et banc dans `modeles.py` ; images relues.
-- [ ] `parts/Outside.tsx`, chargement d'`annexes.glb`, description pour lecteur d'écran ; tests, commit.
+- [x] Tests de modèles en échec d'abord : parties d'`annexes.glb`, dimensions, plafonds.
+- [x] Sept pièces, tour, allée, arbre, lampadaire et banc dans `modeles.py` ; images relues.
+- [x] `parts/Outside.tsx`, chargement d'`annexes.glb`, description pour lecteur d'écran ; tests, commit.
 
 ### Tâche 4 : zoom et déplacement
 
-- [ ] Tests en échec d'abord sur les limites de la vue et la remise en place par les boutons.
-- [ ] Zoom vers le pointeur, déplacement borné, remise en place ; contrôle à la souris et au toucher, commit.
+- [x] Tests en échec d'abord sur les limites de la vue et la remise en place par les boutons.
+- [x] Zoom vers le pointeur, déplacement borné, remise en place ; contrôle à la souris et au toucher, commit.
 
 ### Tâche 5 : vérifications et livraison
 

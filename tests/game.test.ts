@@ -82,7 +82,8 @@ import type { Tune } from '../src/content/hardware';
 import { HISTORIC_EVENTS } from '../src/content/events';
 import { INVESTMENTS } from '../src/content/career';
 import { COMPANIES, SUB } from '../src/content/rivals';
-import { cartonsFor, LAYOUT, sceneOf, screenEra, viewKey } from '../src/ui/game/scene/sceneModel';
+import { cartonsFor, LAYOUT, sceneOf, screenEra } from '../src/ui/game/scene/sceneModel';
+import { viewKey } from '../src/ui/game/scene/map';
 import { shouldAnimate } from '../src/ui/game/scene/animate';
 import { webgl2Supported, webglAvailable } from '../src/ui/game/scene/webgl';
 import { posterDataUrl } from '../src/ui/game/scene/posterTexture';
@@ -2456,8 +2457,6 @@ describe('lot 19 : scène intérieure', () => {
 });
 
 describe('lot 20 : extérieur', () => {
-  type B = { x: number; y: number; w: number; d: number };
-  const hit = (a: B, b: B) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.d - 1e-9 && b.y < a.y + a.d - 1e-9;
   const at = (loc: GameState['location'], n = 0, extra: Partial<GameState> = {}): GameState => {
     const s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
     const e = s.staff[0];
@@ -2481,50 +2480,6 @@ describe('lot 20 : extérieur', () => {
     const f = sceneOf(s).outside.flags;
     expect(f.map((x) => x.company)).toEqual(['ibn', 'atarix']);
     expect(f[1].label).toBe('Atarix');
-  });
-
-  it('bâtiments seulement pour les investissements actifs, annexes au campus', () => {
-    const none = sceneOf(at('usine'));
-    expect(none.outside.buildings).toHaveLength(0);
-    expect(none.outside.kiosk).toBeNull();
-    expect(none.outside.robots).toBe(false);
-    const inv = sceneOf(at('usine', 0, { investments: ['siege', 'musee', 'labo-rd', 'boutiques', 'usine-auto'] }));
-    expect(inv.outside.buildings.map((b) => b.kind).sort()).toEqual(['labo-rd', 'musee', 'siege']);
-    expect(inv.outside.kiosk).not.toBeNull();
-    expect(inv.outside.robots).toBe(true);
-    expect(sceneOf(at('campus')).outside.buildings.map((b) => b.kind).sort()).toEqual(['bureaux', 'cafeteria']);
-  });
-
-  it('bâtiments derrière les murs, objets de devant hors de la pièce et du camion', () => {
-    const all = ['bureau-etudes', 'labo-rd', 'centre-design', 'siege', 'musee', 'boutiques', 'usine-auto'];
-    for (const loc of ['atelier', 'usine', 'campus'] as const) {
-      const m = sceneOf(at(loc, 16, { investments: all, subsidiaries: [{ company: 'ibn', week: 1, price: 1 }] }));
-      const L = m.layout;
-      const room: B = { x: 0, y: 0, w: L.w, d: L.d };
-      const bs = m.outside.buildings;
-      for (const b of bs) expect(b.x + b.w <= -0.5 || b.y + b.d <= -0.5, `${loc} ${b.kind} derrière`).toBe(true);
-      for (const [i, b] of bs.entries()) for (const [j, c] of bs.entries()) if (i < j) expect(hit(b, c), `${loc} ${b.kind}/${c.kind}`).toBe(false);
-      const front: B[] = [...m.outside.cars, ...(m.outside.kiosk ? [m.outside.kiosk] : []), ...m.outside.flags.map((f) => ({ x: f.x, y: f.y, w: 0.1, d: 0.1 }))];
-      for (const o of front) {
-        expect(hit(o, room), `${loc} devant ${JSON.stringify(o)} hors de la pièce`).toBe(false);
-        if (m.flow && m.factory) {
-          const truck = { ...m.flow.truck, x: m.flow.truck.x + m.factory.x, y: m.flow.truck.y + m.factory.y };
-          expect(hit(o, truck), `${loc} ${JSON.stringify(o)} hors du camion`).toBe(false);
-          expect(hit(o, m.factory), `${loc} ${JSON.stringify(o)} hors de l’usine`).toBe(false);
-        }
-      }
-      for (const [i, a] of front.entries()) for (const [j, b] of front.entries()) if (i < j) expect(hit(a, b), `${loc} devant ${i}/${j}`).toBe(false);
-    }
-  });
-
-  it('le cadrage contient la pièce, le devant et le camion', () => {
-    const m = sceneOf(at('usine', 4));
-    const v = m.view;
-    expect(v.x0 <= 0 && v.y0 <= 0 && v.x1 >= m.layout.w && v.y1 >= m.layout.d).toBe(true);
-    for (const c of m.outside.cars) expect(c.y + c.d <= v.y1 && c.x + c.w <= v.x1).toBe(true);
-    expect(m.factory!.x + m.flow!.truck.x + m.flow!.truck.w <= v.x1).toBe(true);
-    expect(m.factory!.x + m.factory!.w <= v.x1).toBe(true);
-    expect(v.h).toBeGreaterThanOrEqual(m.layout.h);
   });
 });
 
@@ -2765,25 +2720,15 @@ describe('lot 24 : usine séparée et véhicules', () => {
     for (const loc of ['usine', 'campus'] as const) {
       const m = sceneOf(at(loc));
       expect(hit(m.factory!, { x: 0, y: 0, w: m.layout.w, d: m.layout.d }), loc).toBe(false);
-      for (const b of m.outside.buildings) expect(hit(b, m.factory!), `${loc} ${b.kind}`).toBe(false);
     }
   });
 
-  it('véhicules selon les routes ouvertes, sans chevaucher', () => {
+  it('véhicules selon les routes ouvertes', () => {
     expect(sceneOf(at('usine')).outside.vehicles).toEqual([]);
     for (const loc of ['usine', 'campus'] as const) {
       const m = sceneOf(at(loc, 16, { routes: ['camion', 'bateau', 'avion'], investments: ['boutiques'] }));
       const v = m.outside.vehicles;
       expect(v.map((x) => x.kind)).toEqual(['semi', 'containers', 'plane']);
-      const F = m.factory!;
-      const truck = { ...m.flow!.truck, x: m.flow!.truck.x + F.x, y: m.flow!.truck.y + F.y };
-      const others: B[] = [F, truck, { x: 0, y: 0, w: m.layout.w, d: m.layout.d }, ...m.outside.cars, ...(m.outside.kiosk ? [m.outside.kiosk] : [])];
-      for (const a of v) {
-        for (const o of others) expect(hit(a, o), `${loc} ${a.kind} chevauche ${JSON.stringify(o)}`).toBe(false);
-        expect(a.x + a.w <= m.view.x1 && a.y + a.d <= m.view.y1, `${loc} ${a.kind} dans le cadre`).toBe(true);
-        expect(m.factory!.y >= m.view.y0, `${loc} usine dans le cadre`).toBe(true);
-      }
-      for (const [i, a] of v.entries()) for (const [j, b] of v.entries()) if (i < j) expect(hit(a, b)).toBe(false);
     }
   });
 });

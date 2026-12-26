@@ -1,5 +1,6 @@
 /** Postes de travail et voitures : quelle partie de modèle va où, et de quelle couleur. Pur, sans three.js. */
-import type { SceneCar, SceneDesk, SceneProps, ScreenEra, Station } from '../sceneModel';
+import type { SceneCar } from '../map';
+import type { SceneDesk, SceneProps, ScreenEra, Station } from '../sceneModel';
 import type { ModelPart } from './modelNames';
 
 export interface Spot {

@@ -2499,7 +2499,6 @@
   .g-products { display: none; }
   .g-stage:has(.g-products) > :is(.g-scene3d,.g-scene-panel) { width: 100%; }
   .g-bottom { grid-template-columns: 1fr; grid-template-areas: 'side' 'main' 'speed'; row-gap: .45rem; }
-  .g-bottom:not(:has(.g-views)) { grid-template-areas: 'main' 'speed'; }
   .g-side-actions { justify-self: center; }
   .g-views .g-pill { font-size: .8rem; min-height: 2rem; }
   .g-bottom .g-speed { align-items: center; justify-content: center; }
