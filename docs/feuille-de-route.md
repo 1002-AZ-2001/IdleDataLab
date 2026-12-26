@@ -1,3 +1,10 @@
+## Lot 51 — Tournées de présentation avant l'usine (0.58)
+
+- À l'atelier, une tournée payante transforme l'argent en fans : note² × 2 000, 8 M€ de 1970, une par produit, 8 semaines entre deux départs. Aucun champ de sauvegarde nouveau : tout se lit dans le grand livre.
+- La carte « Prochain lieu » montre trois jalons proches qui rapportent des fans, dont toujours la gamme de 5 produits tant qu'elle n'est pas atteinte.
+- Attente médiane avant l'usine, une fois l'argent prêt (robots, 24 parties par profil) : de 1,8 et 1,5 an à 0,8 an avec des gammes ; de 3,1 et 2,5 ans à 2,0 et 1,2 ans sans.
+- Moyenne 2020 sur 20 départs : 26,4 Md€ avec tournées, 29,4 sans.
+
 ## Lot 50 — Argent à court : alerte et redressement (0.57)
 
 - Choix de l'utilisateur : une alerte puis un redressement, la partie continue toujours. Seuils dans `DISTRESS` (`src/content/business.ts`), lectures dans `src/game/distress.ts`, `restructure` dans le moteur, écrans dans `src/ui/game/CashAlert.tsx`. Sauvegarde inchangée (v21).

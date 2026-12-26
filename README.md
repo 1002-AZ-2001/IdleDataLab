@@ -48,6 +48,8 @@ La note dépend de la qualité (Technique + Design face à ce que le marché att
 | Usine | 30 M€ | 2 500 000 | 300 000 €/sem | 8 | 2 produits en parallèle, fabrication −20 %, Console et Supercalculateur. |
 | Campus | 6,5 Md€, dès 1995 | 5 000 000 | 6 M€/sem | 16 | 3 produits en parallèle, fabrication robotisée −30 %. |
 
+Tant qu'il te manque des fans, l'onglet Entreprise montre trois jalons proches qui en rapportent. À l'atelier, tu peux aussi payer une **tournée de présentation** : ton produit en vente le mieux noté (6 au moins) gagne note² × 2 000 fans, une seule fois par produit, avec 8 semaines entre deux départs. Elle coûte 8 M€ de 1970, un prix qui suit l'époque.
+
 Trois candidats sont proposés à chaque fois, avec leurs points de Technique et de Design et leur salaire (5 000 € par point et par semaine, plus 2 semaines de salaire de frais de recrutement). Chaque semaine de développement, l'équipe ajoute ses points aux produits en cours : plus de Technique au prototype, plus de Design aux finitions. On peut licencier à tout moment. Les employés travaillent à leur bureau dans la pièce, avec leurs propres bulles.
 
 **Argent à court.** Un bandeau prévient quand la caisse couvre moins de 8 semaines de charges et que la partie perd de l'argent. Au-delà de 12 semaines de dette, ou en faillite, un redressement efface la dette : retour au garage, sans équipe, investissements ni routes, avec un quart de fans en moins.

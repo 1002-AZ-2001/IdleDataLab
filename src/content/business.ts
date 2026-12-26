@@ -68,6 +68,19 @@ export const CONTRACT = {
   keep: 20,
 };
 
+/** Tournée de présentation (lot 51) : de l'argent contre des fans, à l'atelier, en attendant l'usine. */
+export const TOUR = {
+  location: 'atelier' as LocationId,
+  /** Prix de 1970 ; il suit l'époque comme les stands de salon. */
+  cost: 8_000_000 * SCALE,
+  /** Fans gagnés : note² × ce facteur. */
+  perScore2: 2_000,
+  /** Note minimum du produit présenté. */
+  minScore: 6,
+  /** Semaines entre deux départs. */
+  every: 8,
+};
+
 /** Argent à court (lot 50) : seuils mesurés avec quatre profils de robots. */
 export const DISTRESS = {
   /** Alerte : semaines de charges fixes que la caisse ne couvre plus. */

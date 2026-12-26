@@ -3249,3 +3249,12 @@
 .g-terms p {
   margin: 0;
 }
+
+/* Jalons proches (lot 51) : le gain reste à droite, même au téléphone. */
+.g-near .g-row {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+.g-near .g-row > .g-sub {
+  flex-shrink: 0;
+}

@@ -12,10 +12,7 @@ import {
   fire,
   hire,
   locationDef,
-  moveLock,
-  moveTo,
   nextLocation,
-  num,
   weeklyCosts,
   type Employee,
 } from '../../../game/engine';
@@ -25,7 +22,8 @@ import { Fold, ShortList } from '../Fold';
 import type { GameSession } from '../useGameSession';
 import { Bourse } from './Bourse';
 import { restLabel } from './format';
-import { Need, Skill } from './parts';
+import { NextPlace } from './NextPlace';
+import { Skill } from './parts';
 
 /** Logistique et export (lot 22) : routes ouvertes, coûts et bonus de ventes. */
 function Logistics({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
@@ -88,14 +86,12 @@ function Logistics({ session, readOnly }: { session: GameSession; readOnly: bool
   );
 }
 
-/** Lieu, déménagement, équipe et recrutement. */
+/** Lieu, équipe et recrutement. */
 export function Company({ session, readOnly }: { session: GameSession; readOnly: boolean }) {
   const s = session.world;
   const loc = locationDef(s.location);
   const next = nextLocation(s);
-  const lock = next ? moveLock(s, next) : null;
   const costs = weeklyCosts(s);
-  const [confirmMove, setConfirmMove] = useState(false);
   const [leaving, setLeaving] = useState<Employee | null>(null);
   const [role, setRole] = useState<Role>('ingenieur');
   const cands = candidates(s, role);
@@ -133,27 +129,7 @@ export function Company({ session, readOnly }: { session: GameSession; readOnly:
         </dl>
       </section>
 
-      {next && (
-        <section className="g-chart">
-          <h3>
-            Prochain lieu : {next.label}
-          </h3>
-          <p>{next.blurb}</p>
-          <Need label="Fans" have={s.fans} need={next.fans} fmt={num} />
-          <Need label="Trésorerie" have={s.cash} need={next.price} fmt={eur} />
-          <p className="g-sub">
-            Prix {eur(next.price)} · loyer {eur(next.rent)}/sem · {next.seats} postes{next.parallel > 1 ? ` · ${next.parallel} produits en parallèle` : ''}
-            {next.fab < 1 ? ` · fabrication −${Math.round((1 - next.fab) * 100)} %` : ''}
-          </p>
-          <div className="actions">
-            <button type="button" className="btn btn-primary" data-guide="atelier" disabled={readOnly || !!lock} onClick={() => setConfirmMove(true)}>
-              Déménager pour {eur(next.price)}
-            </button>
-            {lock && <span className="g-sub">{lock}</span>}
-          </div>
-        </section>
-      )}
-
+      <NextPlace session={session} readOnly={readOnly} />
       <Logistics session={session} readOnly={readOnly} />
       <Bourse world={s} readOnly={readOnly} onRun={(cmd) => session.run(cmd)} />
 
@@ -235,19 +211,6 @@ export function Company({ session, readOnly }: { session: GameSession; readOnly:
         </section>
       )}
 
-      {next && (
-        <ConfirmDialog
-          open={confirmMove}
-          title={`Déménager dans un ${next.label.toLowerCase()} ?`}
-          text={`Tu paies ${eur(next.price)} maintenant, puis un loyer de ${eur(next.rent)} chaque semaine (au lieu de ${eur(loc.rent)}). On ne revient pas en arrière.`}
-          confirmLabel={`Déménager pour ${eur(next.price)}`}
-          onConfirm={() => {
-            session.run((w) => moveTo(w, next.id));
-            setConfirmMove(false);
-          }}
-          onClose={() => setConfirmMove(false)}
-        />
-      )}
       <ConfirmDialog
         open={!!leaving}
         title={`Licencier ${leaving?.name ?? ''} ?`}
