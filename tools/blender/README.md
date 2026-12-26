@@ -3,7 +3,9 @@
 `modeles.py` fabrique les modèles du jeu avec Blender et les écrit dans `src/ui/game/scene/models/` :
 
 - `postes.glb` : objets communs à plusieurs lieux (bureaux, écrans, téléphones, personnages, établi, voiture) ;
-- `atelier.glb` et `garage.glb` : une pièce chacun, avec son décor fixe.
+- `atelier.glb` et `garage.glb` : une pièce chacun, avec son décor fixe ;
+- `usine.glb` : les bureaux (`piece`) et le bâtiment de production (`production`), sans les machines ;
+- `machines.glb` : tapis roulant, robots, cartons, banc de test, quai et camion, communs à l'usine et au campus.
 
 Les fichiers `.glb` sont enregistrés dans le dépôt. Relance le script seulement après l'avoir modifié : le calcul des ombres varie un peu, donc les fichiers changent à chaque fois. La CI n'a pas besoin de Blender ; `tests/models.test.ts` contrôle les fichiers.
 
@@ -23,10 +25,16 @@ python3.13 -m venv .venv-blender
 .venv-blender/bin/python tools/blender/modeles.py
 ```
 
+Pour refaire seulement certains fichiers, donne leurs noms :
+
+```bash
+.venv-blender/bin/python tools/blender/modeles.py usine machines
+```
+
 ## Règles à garder
 
 - Pas de texture : la couleur et l'ombre douce sont dans les sommets.
 - Une partie blanche est teintée par le jeu (vêtements, peau, cheveux, bois du bureau, carrosserie).
 - Un poste part du coin arrière de son bureau. Les écrans sont centrés sur leur largeur, le jeu les place selon le métier.
-- 3 Mo au plus pour l'ensemble, sans compression qui demande un décodeur : la règle de sécurité de l'application bloque WebAssembly.
+- 20 Mo au plus pour l'ensemble et 45 000 triangles au plus par pièce, sans compression qui demande un décodeur : la règle de sécurité de l'application bloque WebAssembly.
 - Une nouvelle partie s'ajoute aussi dans `src/ui/game/scene/parts/modelNames.ts`.

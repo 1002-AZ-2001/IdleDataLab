@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { styleOf, type ArchId } from '../src/content/hardware';
+import { BELT, TABLE, production, spotAt } from '../src/ui/game/scene/parts/production';
 import { parked, workstations } from '../src/ui/game/scene/parts/workstations';
 import { FOUNDER, LAYOUT, LIGHTS, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
@@ -104,6 +105,66 @@ describe('voitures garées (lot 55)', () => {
       { part: 'voiture-caisse', spots: [{ seat: 0, x: 0.5, y: 6.9, color: '#c8443a' }, { seat: 1, x: 1.7, y: 6.9, color: '#2b2a33' }] },
       { part: 'voiture-details', spots: [{ seat: 0, x: 0.5, y: 6.9, color: '#ffffff' }, { seat: 1, x: 1.7, y: 6.9, color: '#ffffff' }] },
     ]);
+  });
+});
+
+describe('machines de production (lot 56)', () => {
+  const at = (loc: 'usine' | 'campus', o: Partial<Parameters<typeof production>[1]> = {}) => {
+    const batches = production(LAYOUT[loc].flow!, { cartons: 0, shipping: false, robots: false, ...o });
+    expect(new Set(batches.map((b) => b.part)).size).toBe(batches.length); // une partie = un seul appel de dessin
+    for (const b of batches) expect(b.spots.length, b.part).toBeGreaterThan(0);
+    return (part: string) => batches.find((b) => b.part === part)?.spots ?? [];
+  };
+
+  it.each([['usine', [2, 3, 4, 5]], ['campus', [2, 3, 4, 5, 6]]] as const)('%s : le tapis couvre toute la chaîne, un rouleau à chaque bout', (loc, cells) => {
+    expect(at(loc)('tapis').map((s) => s.x)).toEqual(cells);
+    expect(at(loc)('tapis-bout').map((s) => s.x)).toEqual([...LAYOUT[loc].flow!.line]);
+  });
+
+  it('deux robots, quatre avec l’usine automatisée, chacun sur son socle', () => {
+    for (const [robots, n] of [[false, 2], [true, 4]] as const) {
+      const arms = at('usine', { robots })('robot-bras');
+      expect(arms).toHaveLength(n);
+      expect(at('usine', { robots })('robot-socle').map((s) => [s.x, s.y])).toEqual(arms.map((s) => [s.x, s.y]));
+      for (const s of arms) expect(s.x > 2.3 && s.x < 5.7).toBe(true);
+    }
+  });
+
+  it('cartons : trois sur le tapis, puis ceux de la table selon les ventes', () => {
+    for (const cartons of [0, 1, 2, 3] as const) {
+      const all = at('usine', { cartons })('carton');
+      expect(all.filter((s) => s.z === BELT)).toHaveLength(3);
+      const ready = all.filter((s) => s.z === TABLE);
+      expect(ready).toHaveLength(cartons);
+      const p = LAYOUT.usine.flow!.packing;
+      for (const s of ready) expect(s.x - 0.19 >= p.x && s.x + 0.19 <= p.x + p.w && s.y - 0.19 >= p.y && s.y + 0.19 <= p.y + 0.65).toBe(true);
+      ready.slice(1).forEach((s, i) => expect(s.x - ready[i].x).toBeGreaterThan(0.38));
+    }
+  });
+
+  it('des ventes : camion au quai, voyant vert et un carton qui part ; sinon voyant rouge', () => {
+    const idle = at('campus');
+    const busy = at('campus', { shipping: true });
+    expect(idle('camion')).toEqual([]);
+    expect(busy('camion').map((s) => [s.x, s.y])).toEqual([[9.3, 2.6]]);
+    expect([idle('voyant')[0].color, busy('voyant')[0].color]).toEqual(['#c8443a', '#3ddc84']);
+    expect(busy('carton')).toHaveLength(idle('carton').length + 1);
+  });
+
+  it('les cartons restent sur la chaîne, et celui du quai va de la table au camion', () => {
+    const f = LAYOUT.usine.flow!;
+    const all = at('usine', { shipping: true, cartons: 1 })('carton');
+    for (let t = 0; t < 30; t += 0.7) {
+      for (const s of all.filter((c) => c.z === BELT)) {
+        const [x, y] = spotAt(s, t);
+        expect(x - 0.19 >= f.line[0] && x + 0.19 <= f.line[1] && y === 0.7).toBe(true);
+      }
+      const ready = all.find((c) => c.z === TABLE)!;
+      expect(spotAt(ready, t)).toEqual([ready.x, ready.y]);
+    }
+    const parcel = all.find((c) => c.z === 0)!;
+    expect(spotAt(parcel, 0)).toEqual([parcel.x, parcel.y]);
+    expect(spotAt(parcel, 3.999)[0]).toBeGreaterThan(f.truck.x);
   });
 });
 
