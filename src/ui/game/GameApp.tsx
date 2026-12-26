@@ -47,7 +47,7 @@ import {
   recallProduct,
   type Contract,
   type Product,
-  renameCompany,
+  setIdentity,
 } from '../../game/engine';
 import { Icon } from '../common/Icon';
 import type { Updates } from '../updates';
@@ -560,7 +560,7 @@ export function GameApp({ session, updates }: Props) {
           confirmLabel="Renommer"
           onClose={() => setDialog('none')}
           onConfirm={(name) => {
-            session.run((w) => renameCompany(w, name));
+            session.run((w) => setIdentity(w, name, w.logo));
             setDialog('none');
           }}
         />

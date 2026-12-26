@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXCLUSIVE, STUDIOS, TITLES } from '../src/content/exclusives';
-import { START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
+import { GAME_VERSION, START_CASH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
 import { PLATFORMS, type PlatformId } from '../src/content/platforms';
 import { createGame, passExclusive, seeded, signExclusive, signLock, startProduct, tick, type Exclusive, type ExclusiveOffer, type GameState, type Product, type Result } from '../src/game/engine';
 import { makeSave, validateSave } from '../src/game/save';
@@ -258,7 +258,7 @@ describe('exclusivités, semaine après semaine', () => {
 });
 
 describe('sauvegarde des exclusivités (v21)', () => {
-  const load = (w: unknown, version = 21) => validateSave(JSON.parse(JSON.stringify({ ...makeSave(w as GameState, 1), version })));
+  const load = (w: unknown, version = GAME_VERSION) => validateSave(JSON.parse(JSON.stringify({ ...makeSave(w as GameState, 1), version })));
   const W = 1000;
   const x = (id: string, signedWeek: number, changes: Partial<Exclusive> = {}) => deal(signedWeek, { id, ...changes });
   /** Partie avec les paiements correspondants au grand livre. */
@@ -276,7 +276,7 @@ describe('sauvegarde des exclusivités (v21)', () => {
     const { exclusives: _a, exclusiveOffers: _b, ...old } = createGame();
     const v = load({ ...old, version: 20 }, 20);
     expect(v.ok).toBe(true);
-    if (v.ok) expect(v.save.world).toMatchObject({ version: 21, exclusives: [], exclusiveOffers: { jeu: null, ordinateurs: null, mobile: null } });
+    if (v.ok) expect(v.save.world).toMatchObject({ version: GAME_VERSION, exclusives: [], exclusiveOffers: { jeu: null, ordinateurs: null, mobile: null } });
   });
 
   it('garde offres et exclusivités à l’identique', () => {

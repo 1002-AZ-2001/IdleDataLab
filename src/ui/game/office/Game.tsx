@@ -1,6 +1,6 @@
 /** Onglet Partie : nom, sauvegardes, mises à jour et réglages. */
 import { useRef, useState } from 'react';
-import { renameCompany, dateLabel } from '../../../game/engine';
+import { setIdentity, dateLabel } from '../../../game/engine';
 import { Icon } from '../../common/Icon';
 import { UpdateSettings, type Updates } from '../../updates';
 import { CompanyNameDialog } from '../Dialogs';
@@ -31,7 +31,7 @@ export function Game({ session, updates, readOnly }: { session: GameSession; upd
           confirmLabel="Renommer"
           onClose={() => setRenaming(false)}
           onConfirm={(name) => {
-            session.run((w) => renameCompany(w, name));
+            session.run((w) => setIdentity(w, name, w.logo));
             setRenaming(false);
           }}
         />

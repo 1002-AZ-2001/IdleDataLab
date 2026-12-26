@@ -1360,15 +1360,15 @@ describe('lot 8 : atelier', () => {
   });
 
   it('renommer l’entreprise : gratuit, 1 à 30 caractères, une seule ligne', async () => {
-    const { renameCompany, companyShares } = await import('../src/game/engine');
+    const { setIdentity, companyShares } = await import('../src/game/engine');
     const b = buildPc(newGame(), 'Atlas');
     const s = ticks(ok(releaseProduct(b, devProduct(b)!.id, 'juste')), 3);
-    const a = ok(renameCompany(s, '  Atari  '));
+    const a = ok(setIdentity(s, '  Atari  ', null));
     expect(a.companyName).toBe('Atari');
     expect(a.cash).toBe(s.cash);
     expect(companyShares(a).find((x) => x.id === 'toi')!.label).toBe('Atari');
     for (const bad of ['', '   ', 'x'.repeat(31), 'a\nb']) {
-      const r = renameCompany(s, bad);
+      const r = setIdentity(s, bad, null);
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error).toBe('Le nom doit faire 1 à 30 caractères.');
     }
