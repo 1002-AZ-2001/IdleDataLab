@@ -37,7 +37,7 @@ Total attendu : environ 2,1 Mo, pour un maximum de 3 Mo.
 
 - `tools/blender/modeles.py` gagne la pièce du garage et la voiture. Il écrit trois fichiers : `postes.glb`, `atelier.glb` et `garage.glb`.
 - La voiture a deux parties : `voiture-caisse`, blanche et teintée par le jeu, et `voiture-details` (vitres, roues, phares). Deux maillages répétés, quel que soit le nombre de voitures. Au plus 2 500 triangles par voiture, dans la place actuelle (0,9 × 1,5 case).
-- `LAYOUT.modeled` ne change pas de sens : le garage et l'atelier ont une pièce modelée, l'usine et le campus gardent leurs pavés jusqu'à leur lot. Le fichier de pièce est choisi selon le lieu.
+- `LAYOUT.modeled` nomme la pièce à charger : le garage et l'atelier ont une pièce modelée, l'usine et le campus gardent leurs pavés jusqu'à leur lot.
 - La pièce du lieu actuel est attendue avant l'affichage. L'autre se charge en arrière-plan : un déménagement ou une nouvelle partie n'affiche pas l'écran de chargement. Si un modèle manque, la reprise du lot 52 s'applique, comme aujourd'hui.
 - La lumière du garage devient celle de l'atelier, avec un cadre d'ombres à sa taille.
 - Moteur, équilibrage et sauvegarde inchangés (v22). Aucune dépendance ajoutée.
@@ -55,26 +55,37 @@ Pièces de l'usine et du campus, établi de ces deux lieux, route, herbe, camion
 - Appels de dessin à 1 280 px : pas plus qu'en 0.61 (garage 105, atelier 94, usine 302, campus 384), à deux près.
 - La fluidité sur une vraie carte graphique n'est pas mesurable ici : triangles et appels de dessin servent de mesure.
 
+## Résultat mesuré
+
+| Lieu, à 1 280 px | Appels de dessin (0.61 → 0.62) | Triangles (0.61 → 0.62) |
+| --- | --- | --- |
+| Garage | 105 → 59 | 15 336 → 105 402 |
+| Atelier | 94 → 96 | 144 614 → 162 174 |
+| Usine | 302 → 304 | 73 850 → 93 370 |
+| Campus | 384 → 386 | 248 412 → 299 164 |
+
+Modèles : 2,01 Mo. Voiture : 2 024 triangles, sans rétroviseurs, qui semblaient flotter à cette taille.
+
 ## Plan
 
 ### Tâche 1 : modèles
 
-- [ ] `tests/models.test.ts`, en échec d'abord : trois fichiers, 3 Mo au plus ensemble, parties attendues dans chacun ; voiture dans 0,9 × 1,5 case, posée au sol, 2 500 triangles au plus ; pièce du garage de 45 000 triangles au plus, avec un sol de 7 × 6 cases.
-- [ ] `tools/blender/modeles.py`, son README et `parts/modelNames.ts` ; fabriquer et relire les images.
-- [ ] Tests verts, commit.
+- [x] `tests/models.test.ts`, en échec d'abord : trois fichiers, 3 Mo au plus ensemble, parties attendues dans chacun ; voiture dans 0,9 × 1,5 case, posée au sol, 2 500 triangles au plus ; pièce du garage de 45 000 triangles au plus, avec un sol de 7 × 6 cases.
+- [x] `tools/blender/modeles.py`, son README et `parts/modelNames.ts` ; fabriquer et relire les images.
+- [x] Tests verts, commit.
 
 ### Tâche 2 : voitures partout
 
-- [ ] Test en échec d'abord : une voiture par place, à sa position et dans sa couleur ; les détails ne sont pas teintés.
-- [ ] `parts/Cars.tsx`, retrait des pavés de `parts/Outside.tsx`, contrôle dans les quatre lieux, commit.
+- [x] Test en échec d'abord : une voiture par place, à sa position et dans sa couleur ; les détails ne sont pas teintés.
+- [x] `parked` dans `parts/workstations.ts`, affiché comme les postes, retrait des pavés de `parts/Outside.tsx`, contrôle dans les quatre lieux, commit.
 
 ### Tâche 3 : pièce du garage
 
-- [ ] `tests/garage.test.ts`, en échec d'abord : garage et atelier modelés, usine et campus inchangés, lumière par lieu.
-- [ ] `parts/models.ts` (une pièce par lieu, autre pièce en arrière-plan), `parts/Workshop.tsx`, `sceneModel.ts` ; retrait du code devenu inutile, commit.
+- [x] `tests/garage.test.ts`, en échec d'abord : garage et atelier modelés, usine et campus inchangés, lumière par lieu.
+- [x] `parts/models.ts` (une pièce par lieu, autre pièce en arrière-plan), `parts/Workshop.tsx`, `sceneModel.ts` ; retrait du code devenu inutile, commit.
 
 ### Tâche 4 : vérifications et livraison
 
-- [ ] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, clics, 3D allégée, déménagement garage vers atelier, nouvelle partie depuis le campus, modèle absent puis relance.
-- [ ] Relevé des appels de dessin et des triangles, comparé à la 0.61.
-- [ ] Version 0.62.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, clics, 3D allégée, déménagement garage vers atelier, nouvelle partie depuis le campus, modèle absent puis relance.
+- [x] Relevé des appels de dessin et des triangles, comparé à la 0.61.
+- [x] Version 0.62.0, CHANGELOG, feuille de route, README, relecture complète, PR.

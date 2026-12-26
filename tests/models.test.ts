@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATELIER_PARTS, STATION_PARTS } from '../src/ui/game/scene/parts/modelNames';
+import { COMMON_PARTS, ROOM_PARTS, STATION_PARTS } from '../src/ui/game/scene/parts/modelNames';
 
 /** Modèles fabriqués par tools/blender/modeles.py, lus ici sans three.js. */
 const DIR = new URL('../src/ui/game/scene/models/', import.meta.url);
@@ -24,14 +24,15 @@ function part(g: Gltf, name: string) {
 
 describe('modèles 3D', () => {
   it('pèsent 3 Mo au plus, ensemble', () => {
-    for (const f of ['postes.glb', 'atelier.glb']) expect(existsSync(new URL(f, DIR)), f).toBe(true);
-    const total = statSync(new URL('postes.glb', DIR)).size + statSync(new URL('atelier.glb', DIR)).size;
-    expect(total).toBeLessThanOrEqual(3_000_000);
+    const files = ['postes.glb', 'atelier.glb', 'garage.glb'];
+    for (const f of files) expect(existsSync(new URL(f, DIR)), f).toBe(true);
+    expect(files.reduce((n, f) => n + statSync(new URL(f, DIR)).size, 0)).toBeLessThanOrEqual(3_000_000);
   });
 
   it.each([
-    ['postes.glb', STATION_PARTS],
-    ['atelier.glb', ATELIER_PARTS],
+    ['postes.glb', [...STATION_PARTS, ...COMMON_PARTS]],
+    ['atelier.glb', ROOM_PARTS],
+    ['garage.glb', ROOM_PARTS],
   ] as const)('%s : parties attendues, colorées, sans texture ni décodeur', (file, names) => {
     const g = read(file);
     expect(g.nodes.map((n) => n.name).sort()).toEqual([...names].sort());
@@ -82,6 +83,33 @@ describe('modèles 3D', () => {
   });
 
   it('l’établi garde la hauteur où se posent les prototypes (34 pixels)', () => {
-    expect(part(read('atelier.glb'), 'etabli').box.max![1]).toBeCloseTo(34 / 60, 2);
+    expect(part(read('postes.glb'), 'etabli').box.max![1]).toBeCloseTo(34 / 60, 2);
+  });
+
+  it('la voiture tient dans sa place (0,9 × 1,5 case), posée au sol, en 2 500 triangles au plus', () => {
+    const g = read('postes.glb');
+    const parts = [part(g, 'voiture-caisse'), part(g, 'voiture-details')];
+    const low = (i: number) => Math.min(...parts.map((p) => p.box.min![i]));
+    const high = (i: number) => Math.max(...parts.map((p) => p.box.max![i]));
+    expect(low(0)).toBeGreaterThanOrEqual(-0.05);
+    expect(high(0)).toBeLessThanOrEqual(0.95);
+    expect(low(2)).toBeGreaterThanOrEqual(-0.01);
+    expect(high(2)).toBeLessThanOrEqual(1.51);
+    expect(low(1)).toBeGreaterThanOrEqual(-0.001);
+    expect(low(1)).toBeLessThan(0.02);
+    expect(parts[0].triangles + parts[1].triangles).toBeLessThanOrEqual(2_500);
+  });
+
+  it.each([
+    ['garage.glb', 7, 6, 45_000],
+    ['atelier.glb', 9, 7, 45_000],
+  ])('%s : pièce de %i × %i cases', (file, w, d, triangles) => {
+    const { box, triangles: n } = part(read(file), 'piece');
+    expect(n).toBeLessThanOrEqual(triangles);
+    // Murs de 0,25 case et corniche en dehors ; rien ne dépasse devant ni à droite.
+    expect(box.min![0]).toBeCloseTo(-0.27, 1);
+    expect(box.min![2]).toBeCloseTo(-0.27, 1);
+    expect(box.max![0]).toBeCloseTo(w, 1);
+    expect(box.max![2]).toBeCloseTo(d, 1);
   });
 });

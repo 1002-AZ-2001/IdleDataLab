@@ -1,9 +1,12 @@
 /** Extérieur (lot 20) : terrain, parking, drapeaux des filiales, bâtiments et kiosque. */
+import { useMemo } from 'react';
 import { PX } from '../iso3d';
 import { FLAG, type Layout, type SceneBuilding, type SceneOutside, type SceneSite, type SceneVehicle } from '../sceneModel';
 import { rivalLogoSvg } from '../../../common/logoArt';
 import { Block, BlockBatch, type Box } from './Block';
+import { PartBatch } from './Desk';
 import { LogoFace } from './LogoFace';
+import { parked } from './workstations';
 import { GLOWING, siteBoxes } from '../siteBoxes';
 
 const GLASS = '#bfe3f2';
@@ -123,6 +126,7 @@ function Vehicle({ v }: { v: SceneVehicle }) {
 
 export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: string }) {
   const g = o.ground;
+  const cars = useMemo(() => parked(o.cars), [o.cars]);
   return (
     <group>
       {/* herbe sous tout le terrain, goudron devant et à droite */}
@@ -147,13 +151,9 @@ export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: stri
           </mesh>
         </group>
       ))}
-      <BlockBatch boxes={o.cars.flatMap(c => [
-        { x: c.x, y: c.y, z: 4, w: c.w, d: c.d, h: 16, color: c.color },
-        { x: c.x + .08, y: c.y + .35, z: 20, w: c.w - .16, d: c.d - .75, h: 12, color: GLASS },
-        ...[c.x - .04, c.x + c.w - .04].flatMap(x => [c.y + .2, c.y + c.d - .5].map(y => (
-          { x, y, w: .08, d: .3, h: 8, color: '#2b2a33' }
-        ))),
-      ])} />
+      {cars.map((b) => (
+        <PartBatch key={`${b.part}:${b.spots.length}`} {...b} />
+      ))}
       {/* drapeaux des filiales */}
       <BlockBatch boxes={o.flags.flatMap((f) => [
         { x: f.x, y: f.y, w: 0.05, d: 0.05, h: FLAG.mast, color: '#c9cdd2' },

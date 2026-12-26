@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { styleOf, type ArchId } from '../src/content/hardware';
-import { workstations } from '../src/ui/game/scene/parts/workstations';
+import { parked, workstations } from '../src/ui/game/scene/parts/workstations';
 import { FOUNDER, LAYOUT, LIGHTS, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
@@ -94,12 +94,31 @@ describe('postes 3D répétés', () => {
   });
 });
 
-describe('pièce modelée de l’atelier', () => {
-  it('seul l’atelier a sa pièce et sa lumière ; les autres lieux gardent les leurs', () => {
-    const modeled = (['garage', 'atelier', 'usine', 'campus'] as const).filter((l) => LAYOUT[l].modeled);
-    expect(modeled).toEqual(['atelier']);
+describe('voitures garées (lot 55)', () => {
+  const cars = [
+    { x: 0.5, y: 6.9, w: 0.9, d: 1.5, color: '#c8443a' },
+    { x: 1.7, y: 6.9, w: 0.9, d: 1.5, color: '#2b2a33' },
+  ];
+  it('une carrosserie par place, à sa couleur ; vitres, roues et phares gardent les leurs', () => {
+    expect(parked(cars)).toEqual([
+      { part: 'voiture-caisse', spots: [{ seat: 0, x: 0.5, y: 6.9, color: '#c8443a' }, { seat: 1, x: 1.7, y: 6.9, color: '#2b2a33' }] },
+      { part: 'voiture-details', spots: [{ seat: 0, x: 0.5, y: 6.9, color: '#ffffff' }, { seat: 1, x: 1.7, y: 6.9, color: '#ffffff' }] },
+    ]);
+  });
+});
+
+describe('pièces modelées', () => {
+  it('le garage et l’atelier ont leur pièce et leur lumière ; l’usine et le campus gardent les leurs', () => {
+    expect((['garage', 'atelier', 'usine', 'campus'] as const).map((l) => LAYOUT[l].modeled)).toEqual(['garage', 'atelier', undefined, undefined]);
     const old = { sky: 0.45, sun: 1.15, sunColor: '#ffffff', span: 24, map: 1024, bias: 0 };
-    expect([LIGHTS.garage, LIGHTS.usine, LIGHTS.campus]).toEqual([old, old, old]);
-    expect(LIGHTS.atelier.sun).toBeGreaterThan(old.sun);
+    expect([LIGHTS.usine, LIGHTS.campus]).toEqual([old, old]);
+    const tone = ({ sky, sun, sunColor }: typeof old) => ({ sky, sun, sunColor });
+    expect(tone(LIGHTS.garage)).toEqual(tone(LIGHTS.atelier));
+    expect(LIGHTS.garage.sun).toBeGreaterThan(old.sun);
+  });
+
+  it('la lumière est recréée au déménagement : chaque lieu modelé a son propre cadre d’ombres', () => {
+    // three.js ne relit ce cadre qu'à la création de la lumière, dont il est la clé.
+    expect(new Set([LIGHTS.garage.span, LIGHTS.atelier.span, LIGHTS.usine.span]).size).toBe(3);
   });
 });
