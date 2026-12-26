@@ -9,6 +9,7 @@ import { OrbitControls } from '@react-three/drei';
 import { Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { GameState } from '../../../game/engine';
+import { companyLogoSvg } from '../../common/logoArt';
 import { PreviewArt } from '../Preview';
 import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
@@ -24,6 +25,7 @@ import { PosterFace } from './parts/PosterFace';
 import { Prototype } from './parts/Prototype';
 import { PosterWall, posterSpot } from './parts/PosterWall';
 import { Room } from './parts/Room';
+import { Sign } from './parts/Sign';
 import { WorkshopBench, WorkshopRoom, useWorkshop } from './parts/Workshop';
 import { LIGHTS, benchWidth, frameScene, prototypeX, sceneOf, viewKey, type CameraView, type Layout, type ScenePoster, type SceneView } from './sceneModel';
 
@@ -201,7 +203,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <ContextWatch onLost={onLost} onRestored={onRestored} />
         <Rig L={L} V={m.view} focus={focus} controls={controls} />
-        <Outside L={L} o={m.outside} />
+        <Outside L={L} o={m.outside} logo={companyLogoSvg(m.sign.logo, m.sign.name)} />
+        <Sign L={L} sign={m.sign} />
         {workshop ? <WorkshopRoom parts={workshop} /> : <Room L={L} />}
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).

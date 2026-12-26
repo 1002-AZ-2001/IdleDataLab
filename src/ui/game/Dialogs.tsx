@@ -211,7 +211,7 @@ export function CompanyNameDialog({
         <button type="button" className="btn btn-row" aria-pressed={logo === null} onClick={() => setLogo(null)}>
           Automatique
         </button>
-        <fieldset className="g-opts">
+        <fieldset className="g-opts g-colors">
           <legend>Forme du logo</legend>
           {LOGO_SHAPES.map((x) => (
             <button key={x.id} type="button" className="g-logo-shape" aria-pressed={logo?.shape === x.id} aria-label={x.label} title={x.label} onClick={() => setLogo({ ...shown, shape: x.id })}>

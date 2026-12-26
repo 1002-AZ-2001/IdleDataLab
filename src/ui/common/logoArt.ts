@@ -62,3 +62,7 @@ const RIVALS: Record<string, string> = {
 };
 
 export const rivalLogoSvg = (company: string): string => RIVALS[company];
+
+/** Image du logo pour la scène 3D : en `data:`, car la règle de sécurité de l'application refuse `blob:`. */
+export const logoDataUrl = (svg: string): string =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48">${svg}</svg>`)}`;

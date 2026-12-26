@@ -3048,3 +3048,9 @@
 .g-logo-pick > .btn[aria-pressed='true'] {
   border-color: var(--accent);
 }
+/* Le logo prend de la place : sur téléphone, la barre en cède au nom de la marque. */
+@media (max-width: 480px) {
+  .g-share {
+    grid-template-columns: minmax(0, 11rem) minmax(2rem, 1fr) 3.5rem;
+  }
+}

@@ -1,7 +1,9 @@
 /** Extérieur (lot 20) : terrain, parking, drapeaux des filiales, bâtiments et kiosque. */
 import { PX } from '../iso3d';
-import type { Layout, SceneBuilding, SceneOutside, SceneSite, SceneVehicle } from '../sceneModel';
+import { FLAG, type Layout, type SceneBuilding, type SceneOutside, type SceneSite, type SceneVehicle } from '../sceneModel';
+import { rivalLogoSvg } from '../../../common/logoArt';
 import { Block, BlockBatch, type Box } from './Block';
+import { LogoFace } from './LogoFace';
 import { GLOWING, siteBoxes } from '../siteBoxes';
 
 const GLASS = '#bfe3f2';
@@ -35,7 +37,7 @@ function Site({ s }: { s: SceneSite }) {
   );
 }
 
-function Building({ b }: { b: SceneBuilding }) {
+function Building({ b, logo }: { b: SceneBuilding; logo: string }) {
   switch (b.kind) {
     case 'siege':
       return (
@@ -43,6 +45,9 @@ function Building({ b }: { b: SceneBuilding }) {
           <Block x={b.x} y={b.y} w={b.w} d={b.d} h={b.h} color="#4f7fae" />
           <Windows b={b} rows={8} cols={3} color="#d6eefa" />
           <Block x={b.x + 0.3} y={b.y + 0.3} z={b.h} w={b.w - 0.6} d={b.d - 0.6} h={14} color="#2b2a33" />
+          {/* logo du joueur en haut des deux faces visibles */}
+          <LogoFace svg={logo} size={1.3} position={[b.x + b.w / 2, (b.h - 52) * PX, b.y + b.d + 0.04]} />
+          <LogoFace svg={logo} size={1.3} position={[b.x + b.w + 0.04, (b.h - 52) * PX, b.y + b.d / 2]} turned />
         </group>
       );
     case 'musee':
@@ -116,7 +121,7 @@ function Vehicle({ v }: { v: SceneVehicle }) {
   );
 }
 
-export function Outside({ L, o }: { L: Layout; o: SceneOutside }) {
+export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: string }) {
   const g = o.ground;
   return (
     <group>
@@ -150,14 +155,12 @@ export function Outside({ L, o }: { L: Layout; o: SceneOutside }) {
         ))),
       ])} />
       {/* drapeaux des filiales */}
+      <BlockBatch boxes={o.flags.flatMap((f) => [
+        { x: f.x, y: f.y, w: 0.05, d: 0.05, h: FLAG.mast, color: '#c9cdd2' },
+        { x: f.x + 0.05, y: f.y + 0.015, z: FLAG.mast - FLAG.h - 4, w: FLAG.w - 0.05, d: 0.02, h: FLAG.h, color: '#fdf6e3' },
+      ])} />
       {o.flags.map((f) => (
-        <group key={f.company}>
-          <Block x={f.x} y={f.y} w={0.05} d={0.05} h={120} color="#c9cdd2" />
-          <mesh position={[f.x + 0.28, 108 * PX, f.y + 0.025]} castShadow>
-            <boxGeometry args={[0.5, 22 * PX, 0.02]} />
-            <meshStandardMaterial color={f.color} flatShading />
-          </mesh>
-        </group>
+        <LogoFace key={f.company} svg={rivalLogoSvg(f.company)} size={0.54} position={[f.x + 0.05 + (FLAG.w - 0.05) / 2, (FLAG.mast - 4 - FLAG.h / 2) * PX, f.y + 0.045]} />
       ))}
       {/* kiosque du réseau de boutiques */}
       {o.kiosk && (
@@ -170,7 +173,7 @@ export function Outside({ L, o }: { L: Layout; o: SceneOutside }) {
         </group>
       )}
       {o.buildings.map((b) => (
-        <Building key={b.kind} b={b} />
+        <Building key={b.kind} b={b} logo={logo} />
       ))}
       {o.sites.map((x) => (
         <Site key={x.kind} s={x} />
