@@ -921,6 +921,111 @@ function earbuds(shape: string): Drawing {
   }
 }
 
+const PAPER = '#fffaf1';
+/** Feuille imprimée : quelques lignes de texte. */
+const sheet = (x: number, y: number, w: number, h: number) => (
+  <>
+    <rect x={x} y={y} width={w} height={h} fill={PAPER} stroke={INK} />
+    {Array.from({ length: Math.max(1, Math.floor((h - 6) / 6)) }, (_, i) => (
+      <path key={i} d={`M${x + 6} ${y + 6 + i * 6}h${i % 3 === 2 ? w * 0.45 : w - 12}`} stroke="#655c50" strokeOpacity={0.5} />
+    ))}
+  </>
+);
+/** Feuille posée dans le bac de sortie, vue de face. */
+const tray = (x: number, y: number, w: number) => (
+  <>
+    <rect x={x - 4} y={y - 5} width={w + 8} height={6} rx={2} fill="#2b2a33" />
+    <path d={`M${x} ${y}h${w}l6 11h${-w - 12}z`} fill={PAPER} stroke={INK} />
+  </>
+);
+
+/** Imprimantes (lot 68) : une feuille sort de chaque forme. */
+function printer(shape: string): Drawing {
+  switch (shape) {
+    case 'tour': // De bureau
+      return {
+        bodies: [{ x: 32, y: 54, w: 96, h: 56, rx: 6 }],
+        under: sheet(54, 22, 52, 36),
+        deco: (
+          <>
+            <rect x={48} y={53} width={64} height={5} rx={2} fill="#2b2a33" />
+            <rect x={40} y={90} width={80} height={13} rx={2} fill="none" stroke={INK} strokeWidth={1.5} />
+            <rect x={72} y={95} width={16} height={3} rx={1.5} fill={INK} />
+            {keys(98, 68, 3, 1, 5, 4, 2)}
+            {led(46, 70)}
+          </>
+        ),
+      };
+    case 'compact':
+      return {
+        bodies: [{ x: 36, y: 64, w: 88, h: 34, rx: 10 }],
+        under: sheet(54, 24, 52, 44),
+        deco: (
+          <>
+            {tray(56, 95, 48)}
+            {keys(92, 72, 2, 1, 6, 4, 2)}
+            {led(48, 74)}
+          </>
+        ),
+      };
+    case 'rack': // Professionnelle
+      return {
+        bodies: [{ x: 36, y: 28, w: 88, h: 84, rx: 4 }],
+        under: sheet(46, 12, 48, 20),
+        deco: (
+          <>
+            {screen(86, 34, 20, 12, 2, '#7be08a')}
+            {[54, 73, 92].map((y) => (
+              <g key={y}>
+                <rect x={42} y={y} width={76} height={15} rx={2} fill="none" stroke={INK} strokeWidth={1.5} />
+                <rect x={70} y={y + 5} width={20} height={3} rx={1.5} fill={INK} />
+              </g>
+            ))}
+            {led(46, 40)}
+          </>
+        ),
+      };
+    case 'multifonction':
+      return {
+        bodies: [
+          { x: 30, y: 58, w: 100, h: 40, rx: 5 },
+          { x: 28, y: 40, w: 104, h: 15, rx: 5 },
+        ],
+        main: { x: 28, y: 40, w: 104, h: 15, rx: 5 },
+        under: <rect x={34} y={50} width={92} height={12} fill="#a9d4f0" stroke={INK} />,
+        deco: (
+          <>
+            {screen(88, 63, 30, 14, 2, '#5ee0ff')}
+            {keys(42, 65, 4, 2, 6, 4, 3)}
+            {tray(52, 95, 56)}
+          </>
+        ),
+      };
+    case 'reservoirs':
+      return {
+        bodies: [
+          { x: 24, y: 58, w: 82, h: 42, rx: 6 },
+          { x: 106, y: 66, w: 32, h: 34, rx: 4 },
+        ],
+        under: sheet(40, 22, 50, 40),
+        deco: (
+          <>
+            {['#22a7c9', '#c93a86', '#f5bd3f', '#2b2a33'].map((c, i) => (
+              <g key={c}>
+                <rect x={110 + i * 6.4} y={72} width={4.8} height={22} rx={1.5} fill="#ffffff" fillOpacity={0.7} />
+                <rect x={110 + i * 6.4} y={77 + (i % 3) * 3} width={4.8} height={17 - (i % 3) * 3} rx={1.5} fill={c} />
+              </g>
+            ))}
+            {tray(40, 97, 50)}
+            {keys(36, 66, 3, 1, 6, 4, 3)}
+          </>
+        ),
+      };
+    default:
+      return generic(shape);
+  }
+}
+
 function drawingOf(arch: ArchId, shape: string): Drawing {
   switch (arch) {
     case 'calc':
@@ -951,6 +1056,8 @@ function drawingOf(arch: ArchId, shape: string): Drawing {
       return vr(shape);
     case 'earbuds':
       return earbuds(shape);
+    case 'printer':
+      return printer(shape);
     default:
       return generic(shape);
   }
@@ -1016,6 +1123,7 @@ function Detail({ arch, detail, m, kbd }: { arch: ArchId; detail: string; m: Box
   switch (detail) {
     case 'bandes':
       if (arch === 'mobile' || arch === 'earbuds') return <rect x={m.x - 2} y={m.y - 2} width={m.w + 4} height={m.h + 4} rx={(m.rx ?? 3) + 2} fill="none" stroke="#d9822b" strokeWidth={3} />;
+      if (arch === 'printer') return <path d={`M${m.x + 5} ${m.y + 3}h${m.w - 10}`} stroke="#d9822b" strokeWidth={5} strokeLinecap="round" />;
       if (arch === 'calc') return <rect x={m.x + m.w - 12} y={m.y + m.h - 14} width={8} height={8} rx={1.5} fill="#d9822b" />;
       return (
         <>
@@ -1047,6 +1155,15 @@ function Detail({ arch, detail, m, kbd }: { arch: ArchId; detail: string; m: Box
           <rect x={m.x - 8} y={m.y + m.h - 3} width={m.w + 16} height={7} rx={3.5} fill="#2b2a33" />
           <path d={`M${m.x + m.w / 2 - 12} ${m.y + m.h - 8} q 12 -8 24 0 M${m.x + m.w / 2 - 6} ${m.y + m.h - 6} q 6 -4 12 0`} fill="none" stroke="#5ee0ff" strokeWidth={1.8} strokeLinecap="round" />
         </>
+      );
+    case 'wifi':
+      return (
+        <g fill="none" stroke="#2f6fb3" strokeWidth={2} strokeLinecap="round">
+          {[4, 8, 12].map((r) => (
+            <path key={r} d={`M${m.x + m.w + 2 - r * 0.7} ${m.y - 6 - r * 0.7}a${r} ${r} 0 0 1 ${r * 1.4} 0`} />
+          ))}
+          <circle cx={m.x + m.w + 2} cy={m.y - 5} r={1.4} fill="#2f6fb3" stroke="none" />
+        </g>
       );
     case 'vibrations':
       return <path d={`M${m.x + m.w + 3} ${m.y + 6} q 4 6 0 12 M${m.x + m.w + 7} ${m.y + 3} q 6 9 0 18`} fill="none" stroke="#c8443a" strokeWidth={1.4} />;

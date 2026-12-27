@@ -65,6 +65,10 @@ const RIVALS: Record<string, string> = {
   nvidion: `${card('#1f2a24')}<path d="M9 10h30v8H9zM9 20h30v8H9zM9 30h30v8H9z" fill="#5c7f3a"/><path d="M13 14h12M13 24h12M13 34h12" stroke="#1f2a24" stroke-width="2.6"/><circle cx="33.5" cy="14" r="2" fill="${GOLD}"/><circle cx="33.5" cy="24" r="2" fill="${GOLD}"/><circle cx="33.5" cy="34" r="2" fill="${GOLD}"/>`,
   // Robinet de vapeur.
   valvo: `${card('#3a4a6b')}<path d="M6 24h25a9 9 0 0 1 9 9v6H30v-5H6z" fill="${CREAM}"/><path d="M21 17h6v9h-6z" fill="${CREAM}"/>${line('M12 14h24', '#d9503a', 6)}<circle cx="24" cy="14" r="4" fill="${GOLD}"/>`,
+  // Cartouche d'encre et sa goutte.
+  hachepe: `${card('#2f4f9a')}<path d="M11 14h20v-4h6v28H11z" fill="${CREAM}"/><path d="M11 14h20v5H11z" fill="${GOLD}"/><path d="M23 22c4 5 5.5 7.2 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2.3 1.5-4.5 5.5-9.5z" fill="#2f4f9a"/>`,
+  // Feuille qui sort du rouleau, avec une ligne d'aiguilles.
+  epsonne: `${card('#1f6f6a')}<path d="M13 6h22v20H13z" fill="#fff"/>${line('M18 12h12M18 18h8', '#1f6f6a', 2.6)}<rect x="6" y="24" width="36" height="15" rx="5" fill="${CREAM}"/><path d="M12 33h24" stroke="#c9661c" stroke-width="3.4" stroke-dasharray="3.4 3.4"/>`,
 };
 
 export const rivalLogoSvg = (company: string): string => RIVALS[company];

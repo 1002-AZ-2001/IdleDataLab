@@ -204,7 +204,7 @@ export const LEDGER = { keep: 2 * WEEKS_PER_YEAR };
 /** Durée réelle d'une semaine à la vitesse ×1. */
 export const WEEK_MS = 4000;
 
-export type ArchId = 'calc' | 'pc' | 'server' | 'os' | 'console' | 'supercalc' | 'portable' | 'mobile' | 'handheld' | 'camera' | 'player' | 'tablet' | 'watch' | 'vr' | 'earbuds';
+export type ArchId = 'calc' | 'pc' | 'server' | 'os' | 'console' | 'supercalc' | 'portable' | 'mobile' | 'handheld' | 'camera' | 'player' | 'tablet' | 'watch' | 'vr' | 'earbuds' | 'printer';
 export type AudienceId = 'bureau' | 'joueurs' | 'createurs' | 'entreprises';
 export type Affinity = 3 | 2 | 1 | 0;
 
@@ -566,6 +566,26 @@ export const ARCHS: ArchDef[] = [
     weeksMult: 1,
     unitMult: 1,
   },
+  {
+    id: 'printer',
+    category: 'ordinateurs',
+    life: { rise: 8, peak: 2007, fall: 0.025, floor: 0.3 },
+    label: 'Imprimante',
+    icon: 'printer',
+    blurb: 'Une imprimante de bureau. Ses clients rachètent ensuite de l’encre, au prix que tu fixes à la sortie. Elle se vend mieux si tu vends aussi des ordinateurs.',
+    devCost: 350_000 * SCALE,
+    marketShare: 0.2,
+    market: 1.8 * SCALE,
+    rivals: 20 * SCALE,
+    affinity: { bureau: 3, joueurs: 0, createurs: 2, entreprises: 3 },
+    year: 1984,
+    fans: 2_000 * SCALE,
+    research: 90,
+    software: false,
+    location: 'atelier',
+    weeksMult: 1,
+    unitMult: 1,
+  },
 ];
 
 export interface AudienceDef {
@@ -872,6 +892,7 @@ export const ARCH_SLOTS: Record<Exclude<ArchId, 'os'>, SlotId[]> = {
   watch: ['cpu', 'ram', 'board', 'screen', 'battery', 'io'],
   vr: ['cpu', 'ram', 'board', 'gpu', 'screen', 'sound'],
   earbuds: ['cpu', 'ram', 'board', 'sound', 'battery', 'io'],
+  printer: ['cpu', 'ram', 'board', 'psu', 'io'],
 };
 
 /** Modules d'un OS : Onix (1971), CP/N (1974), MS-DOZ (1981), Lunix (1991), fenêtres et souris (1984), écran tactile (2007). */
@@ -1215,6 +1236,12 @@ const HW_STYLES: Record<Exclude<ArchId, 'os'>, Pick<StyleDef, 'shapes' | 'finish
     shapes: [base.tour('À tige'), base.compact('Bouton'), base.rack('Contour d’oreille'), o('intra', 'Intra-auriculaires', 28, 6_000), o('ouverts', 'Ouverts', 32, 9_000)],
     finishes: [base.plastique(), base.metal(), base.alu(), o('ceramique', 'Céramique', 34, 12_000)],
     details: [base.aucun(), base.bandes('Étui coloré'), base.logo(), o('induction', 'Boîtier à charge sans fil', 18, 3_500)],
+  },
+  // Lot 68 : OfficeJet (1994), réservoirs Epson (2010), Wi-Fi intégré HP (2003).
+  printer: {
+    shapes: [base.tour('De bureau'), base.compact('Compacte'), base.rack('Professionnelle'), o('multifonction', 'Multifonction', 26, 6_000, 1994), o('reservoirs', 'À réservoirs', 30, 8_000, 2010)],
+    finishes: [base.plastique(), base.metal(), base.alu(), o('laque', 'Laqué', 24, 3_500)],
+    details: [base.aucun(), base.bandes('Capot coloré'), base.logo(), o('wifi', 'Wi-Fi', 16, 2_500, 2003)],
   },
 };
 

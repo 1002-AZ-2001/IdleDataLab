@@ -117,7 +117,7 @@ export interface SceneFloor extends FlowBox {
   kind: FloorKind;
 }
 /** Drapeau d'une filiale : largeur en cases, hauteurs en pixels du modèle. */
-export const FLAG = { w: 0.72, h: 40, mast: 130 };
+export const FLAG = { w: 0.66, h: 40, mast: 130 };
 export interface SceneOutside {
   /** Rectangle qui contient toute la carte. */
   ground: FlowBox;

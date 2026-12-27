@@ -7,7 +7,7 @@
  */
 import type { ArchId } from '../../content/hardware';
 
-export type Tone = 'body' | 'dark' | 'screen' | 'keys';
+export type Tone = 'body' | 'dark' | 'screen' | 'keys' | 'paper';
 export type Vol = { x: number; y: number; z: number; w: number; d: number; h: number; tone: Tone };
 
 /** Emprise maximale d'un prototype : deux prototypes tiennent côte à côte sur l'établi. */
@@ -150,6 +150,14 @@ const RECIPES: Partial<Record<ArchId, Record<string, () => Vol[]>>> = {
     intra: () => earbuds([B(0.06, -0.06, 13, 0.14, 0.13, 10), B(0.1, 0.07, 15, 0.06, 0.06, 6, 'keys')]),
     ouverts: () => earbuds([B(0.05, -0.05, 13, 0.05, 0.1, 16), B(0.17, -0.05, 13, 0.05, 0.1, 16), B(0.05, -0.05, 29, 0.17, 0.1, 4)]),
   },
+  // Lot 68 : une feuille blanche sort toujours du bac.
+  printer: {
+    tour: () => [C(0.56, 0.5, 28), B(-0.21, -0.12, 28, 0.42, 0.28, 1, 'dark'), B(-0.17, -0.1, 29, 0.34, 0.24, 2, 'paper'), B(-0.24, 0.25, 4, 0.48, 0.02, 7, 'dark')],
+    compact: () => [B(-0.17, -0.17, 10, 0.34, 0.02, 30, 'paper'), C(0.52, 0.26, 16), B(-0.2, 0.13, 3, 0.4, 0.01, 5, 'dark'), B(-0.17, 0.14, 2, 0.34, 0.22, 1, 'paper')],
+    rack: () => [C(0.6, 0.56, 46), ...[4, 16, 28].map((z) => B(-0.25, 0.28, z, 0.5, 0.02, 8, 'dark')), B(-0.22, -0.18, 46, 0.36, 0.3, 2, 'paper'), B(0.17, 0.02, 46, 0.11, 0.2, 5, 'screen')],
+    multifonction: () => [C(0.6, 0.44, 20), C(0.54, 0.38, 3, 20, 0, 'dark'), C(0.6, 0.44, 7, 23), B(-0.2, 0.22, 4, 0.4, 0.01, 7, 'dark'), B(-0.17, 0.23, 4, 0.34, 0.2, 1, 'paper'), B(0.1, 0.22, 13, 0.16, 0.01, 5, 'screen')],
+    reservoirs: () => [B(-0.17, -0.23, 12, 0.32, 0.02, 28, 'paper'), B(-0.31, -0.21, 0, 0.48, 0.4, 22), B(0.17, -0.21, 0, 0.14, 0.4, 17), ...[0, 1, 2].map((i) => B(0.19 + i * 0.035, 0.19, 3, 0.025, 0.01, 11, 'screen')), B(-0.22, 0.19, 3, 0.32, 0.01, 6, 'dark'), B(-0.2, 0.2, 3, 0.28, 0.2, 1, 'paper')],
+  },
 };
 
 /** Boîtier générique (OS, formes cachées des anciennes versions) : tailles du prototype 0.18. */
@@ -194,6 +202,7 @@ const mix = (a: string, b: string, t: number) => {
 export function faceColors(hex: string, finish: string, tone: Tone): { top: string; left: string; right: string; opacity: number } {
   if (tone === 'screen') return { top: '#1d2430', left: '#151a22', right: '#10141b', opacity: 1 };
   if (tone === 'dark') return { top: '#2b2a33', left: '#222128', right: '#1a191f', opacity: 1 };
+  if (tone === 'paper') return { top: '#fffaf1', left: '#e8dfcd', right: '#d6cbb6', opacity: 1 };
   let base = hex;
   if (finish === 'carbone') base = mix(hex, '#222222', 0.5);
   else if (finish === 'bois') base = mix(hex, '#8a5a2b', 0.45);

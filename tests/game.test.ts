@@ -1383,7 +1383,7 @@ describe('lot 8 : atelier', () => {
 });
 
 describe('lot 9 : vitrine', () => {
-  const HW = ['calc', 'server', 'console', 'pc', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr', 'earbuds'] as const;
+  const HW = ['calc', 'server', 'console', 'pc', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr', 'earbuds', 'printer'] as const;
   const BASE = {
     shapes: { tour: [15, 3_000], compact: [22, 4_500], rack: [18, 6_000] },
     finishes: { plastique: [10, 0], metal: [20, 4_000], alu: [32, 11_000] },
@@ -2291,6 +2291,7 @@ describe('lot 18 : nouveaux produits', () => {
     watch: { year: 2013, location: 'atelier', slots: ['cpu', 'ram', 'board', 'screen', 'battery', 'io'] },
     vr: { year: 2016, location: 'campus', slots: ['cpu', 'ram', 'board', 'gpu', 'screen', 'sound'] },
     earbuds: { year: 2016, location: 'atelier', slots: ['cpu', 'ram', 'board', 'sound', 'battery', 'io'] },
+    printer: { year: 1984, location: 'atelier', slots: ['cpu', 'ram', 'board', 'psu', 'io'] },
   } as const;
   type NewId = keyof typeof NEW;
   const IDS = Object.keys(NEW) as NewId[];
@@ -2511,6 +2512,10 @@ describe('correctif : caméra stable', () => {
 
 describe('lot 21 : marché vivant', () => {
   const atYear = (y: number): GameState => ({ ...createGame(), startYear: y, lastEventYear: y - 1 });
+
+  it('la description de chaque produit tient dans un message sauvegardé (lot 68)', () => {
+    expect(ARCHS.filter((a) => a.blurb.length > 200).map((a) => a.id)).toEqual([]);
+  });
 
   it('chaque architecture a une catégorie connue', async () => {
     const { CATEGORIES } = await import('../src/content/hardware');

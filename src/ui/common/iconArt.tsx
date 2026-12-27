@@ -68,6 +68,8 @@ export const ICON_ART = {
   vr: { main: C.ink, art: <>{S('M4 9.5C5.5 5.3 8.5 3.8 12 3.8s6.5 1.5 8 5.7', C.steel, 2)}{P('M4 8.5h16A2.5 2.5 0 0 1 22.5 11v5.5A2.5 2.5 0 0 1 20 19h-3.6a2 2 0 0 1-1.7-1l-1-1.8a2 2 0 0 0-3.4 0L9.3 18a2 2 0 0 1-1.7 1H4a2.5 2.5 0 0 1-2.5-2.5V11A2.5 2.5 0 0 1 4 8.5z', C.ink)}{O(7.4, 13, 2.3, C.mint)}{O(16.6, 13, 2.3, C.mint)}</> },
   // Boîtier ouvert et deux écouteurs.
   earbuds: { main: C.teal, art: <>{R(4.5, 1.5, 15, 6.5, C.teal, 3)}{R(6.8, 9, 2.4, 6, C.ink, 1.2)}{R(14.8, 9, 2.4, 6, C.ink, 1.2)}{O(8, 9, 2.8, C.ink)}{O(16, 9, 2.8, C.ink)}{R(3, 13, 18, 9.5, C.teal, 4)}{O(12, 17.7, 1.3, C.gold)}</> },
+  // Une feuille entre, une feuille sort.
+  printer: { main: C.slate, art: <>{R(6, 1.5, 12, 9, C.sky)}{S('M8.5 4.5h7M8.5 7h4.5', C.slate, 1.3)}{R(2, 8.5, 20, 9.5, C.slate, 2.2)}{O(18.3, 11.6, 1.2, C.leaf)}{R(5.5, 14, 13, 8.5, C.sky, 0.8)}{S('M8.5 17h7M8.5 19.6h4.5', C.slate, 1.3)}</> },
 
   // Composants
   cpu: { main: C.blue, art: <>{S('M8 1.8v20.4M12 1.8v20.4M16 1.8v20.4M1.8 8h20.4M1.8 12h20.4M1.8 16h20.4', C.gold, 1.7)}{R(4.2, 4.2, 15.6, 15.6, C.blue, 2.4)}{R(8, 8, 8, 8, C.sky, 1.3)}</> },
