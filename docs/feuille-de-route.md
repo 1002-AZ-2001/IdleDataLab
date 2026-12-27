@@ -1,11 +1,18 @@
+## Lot 70 — Rue vivante à l'usine et au campus (0.76)
+
+- `street.ts` sert maintenant aux quatre lieux. `streetOf` donne aussi les visiteurs et les employés en pause du passage dallé ; `traffic` remplace `passing` et donne tous les véhicules présents.
+- La rue porte son rythme et sa série de véhicules. Un véhicule garde sa sorte tant qu'il roule, même si une vente commence ou finit.
+- `parts/Street.tsx` dessine jusqu'à trois voitures, un camion au logo et une semi-remorque. Aucun nouveau modèle ; sauvegarde inchangée (v23).
+- Un curieux de plus à 5, 20 et 50 millions de fans, à la suite des paliers du garage.
+- Suite : à choisir (camions qui manœuvrent dans la cour, bus et abribus, `three` 0.188 avec un réglage des lumières, bibliothèques Rust, jeu hors ligne sur le web, `Dialogs.tsx`).
+
 ## Lot 69 — Nettoyage et outils (sans nouvelle version)
 
 - `src/game/engine.ts` (3 218 lignes) devient une liste publique. Le code est dans 27 fichiers de `src/game/engine/`, 361 lignes au plus. Un fichier de `engine/` importe ses voisins directement, jamais `engine.ts`.
 - Le lint refuse les liens circulaires (`import/no-cycle`).
 - `game.css` (3 111 lignes) devient 18 fichiers de `src/ui/game/css/`. Leur ordre compte. Un test refuse les classes de style que le code n'écrit nulle part ; dix sont parties.
 - Neuf outils à jour. `three` reste en 0.187 : la 0.188 ajoute des reflets aux lumières d'ambiance et pâlit les couleurs.
-- Rien ne change pour le joueur : le changement partira avec le lot suivant.
-- Suite : à choisir (`three` 0.188 avec un réglage des lumières, rue de l'usine et du campus, bibliothèques Rust, jeu hors ligne sur le web, `Dialogs.tsx`).
+- Rien ne change pour le joueur ; publié avec le lot 70.
 
 ## Lot 68 — Imprimantes (0.75)
 
