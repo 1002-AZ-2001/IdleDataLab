@@ -9,7 +9,10 @@ export type StationPart = (typeof STATION_PARTS)[number];
 
 /** Objets communs hors des postes de travail (lot 55), dans le même fichier. */
 export const COMMON_PARTS = ['etabli', 'outils', 'voiture-caisse', 'voiture-details'] as const;
-export type ModelPart = StationPart | (typeof COMMON_PARTS)[number];
+
+/** Personnages des étages (lot 64) : jambes assises sans chaise, puis une jambe, un bras et une main, posés deux fois. */
+export const PEOPLE_PARTS = ['jambes', 'jambe', 'bras-long', 'main'] as const;
+export type ModelPart = StationPart | (typeof COMMON_PARTS)[number] | (typeof PEOPLE_PARTS)[number];
 
 /** Machines de l'usine et du campus (lot 56), répétées comme les postes ; les dernières lignes viennent avec les achats (lot 59). */
 export const MACHINE_PARTS = [

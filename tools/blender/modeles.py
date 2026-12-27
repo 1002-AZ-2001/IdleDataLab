@@ -385,6 +385,14 @@ PX_, PY_, HEAD, HZ = 1.28, 0.8, 0.185, 1.12
 JEANS = '#3c5a86'
 
 
+def jambes(color=JEANS):
+    for s in (-1, 1):
+        y = PY_ + s * 0.1
+        limb((PX_ + 0.04, y, 0.49), (PX_ - 0.28, y, 0.47), 0.075, color, (False, True))
+        limb((PX_ - 0.28, y, 0.47), (PX_ - 0.31, y, 0.1), 0.062, color, (False, False))
+        box(PX_ - 0.45, y - 0.05, 0, 0.2, 0.1, 0.08, DARK, step=1)
+
+
 def assise():
     box(PX_ - 0.2, PY_ - 0.22, 0.36, 0.44, 0.44, 0.07, SLATE, step=0.25)
     box(PX_ + 0.22, PY_ - 0.2, 0.46, 0.06, 0.4, 0.42, SLATE, step=0.25)
@@ -392,11 +400,7 @@ def assise():
     for k in range(5):
         a = k * math.tau / 5
         limb((PX_ + 0.02, PY_, 0.08), (PX_ + 0.02 + 0.22 * math.cos(a), PY_ + 0.22 * math.sin(a), 0.045), 0.022, DARK, (False, True), 6)
-    for s in (-1, 1):
-        y = PY_ + s * 0.1
-        limb((PX_ + 0.04, y, 0.49), (PX_ - 0.28, y, 0.47), 0.075, JEANS, (False, True))
-        limb((PX_ - 0.28, y, 0.47), (PX_ - 0.31, y, 0.1), 0.062, JEANS, (False, False))
-        box(PX_ - 0.45, y - 0.05, 0, 0.2, 0.1, 0.08, DARK, step=1)
+    jambes()
 
 
 def buste():
@@ -440,6 +444,24 @@ def coiffure_longue():
 def coiffure_chignon():
     calotte()
     ball(PX_ + 0.14, PY_, HZ + 0.19, 0.085, WHITE, seg=12)
+
+
+# Debout (lot 64) : une jambe et un bras, sur leur axe. Le jeu les pose deux fois et les fait pivoter ;
+# le haut du corps est celui d'une personne assise, 0,4 case plus haut (`people.ts`).
+
+def jambe():
+    limb((0, 0, 0.86), (-0.01, 0, 0.46), 0.078, WHITE)
+    limb((-0.01, 0, 0.46), (0.02, 0, 0.08), 0.066, WHITE, (False, False))
+    box(-0.13, -0.052, 0, 0.21, 0.104, 0.085, DARK, step=1)
+
+
+def bras_long():
+    limb((0, 0, 1.24), (0.02, 0, 1), 0.056, WHITE)
+    limb((0.02, 0, 1), (-0.03, 0, 0.78), 0.048, WHITE, (False, False))
+
+
+def main():
+    ball(-0.035, 0, 0.745, 0.05, WHITE, (1, 0.85, 1.2), 10)
 
 
 # --- Atelier : pièce de 9 × 7 cases ---------------------------------------------------------------
@@ -2444,6 +2466,7 @@ def postes():
         asset('assise', assise), asset('buste', buste, None), asset('bras', bras, None), asset('mains', mains, None, 0.3), asset('tete', tete, None, 0.4),
         asset('coiffure-0', coiffure_courte, None), asset('coiffure-1', coiffure_longue, None), asset('coiffure-2', coiffure_chignon, None),
         asset('etabli', etabli), asset('outils', outils, TOP), asset('voiture-caisse', voiture_caisse), asset('voiture-details', voiture_details),
+        asset('jambes', lambda: jambes(WHITE)), asset('jambe', jambe), asset('bras-long', bras_long, None), asset('main', main, None, 0.3),
     ]
 
 
