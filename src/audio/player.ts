@@ -45,6 +45,8 @@ export function createPlayer({ makeContext, later, now }: Deps): Player {
   const state: PlayerState = { on: false, effects: 0, ambience: 0, room: null, quiet: false, hidden: false, active: false };
   const gate = saleGate();
   const buffers = new Map<string, AudioBuffer>();
+  /** Sons courts en cours de lecture. */
+  const playing = new Set<AudioBufferSourceNode>();
   let awake = false;
   let failed = false;
   let audio: { ctx: AudioContext; master: GainNode; effects: GainNode; ambience: GainNode } | null = null;
@@ -123,6 +125,9 @@ export function createPlayer({ makeContext, later, now }: Deps): Player {
       fade(master, 0, FADE.mute);
       cancelSuspend = later(() => {
         cancelSuspend = null;
+        // Suspendre ne fait que figer un son : sans l'arrêter, sa fin s'entendrait au retour.
+        for (const s of playing) s.stop();
+        playing.clear();
         void ctx.suspend().catch(() => {});
       }, FADE.mute * 1000 + 50);
       return;
@@ -142,6 +147,8 @@ export function createPlayer({ makeContext, later, now }: Deps): Player {
     const source = audio.ctx.createBufferSource();
     source.buffer = bufferOf(id, () => renderCue(id));
     source.connect(audio.effects);
+    source.onended = () => playing.delete(source);
+    playing.add(source);
     source.start();
   }
 

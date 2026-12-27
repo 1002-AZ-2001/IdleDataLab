@@ -24,7 +24,8 @@ class FakeNode {
   connect(x: unknown) { this.to = x; return x; }
   disconnect() {}
   start() { this.started = true; }
-  stop(at: number) { this.stopAt = at; }
+  onended: (() => void) | null = null;
+  stop(at = 0) { this.stopAt = at; }
 }
 class FakeContext {
   state = 'suspended';
@@ -130,6 +131,24 @@ describe('lecture des sons (lot 65)', () => {
     expect(ctx().state).toBe('suspended');
     play('sortie');
     expect(cues()).toHaveLength(0);
+  });
+
+  it.each([['muet', { on: false }, { on: true }], ['onglet caché', { hidden: true }, { hidden: false }]] as const)('%s pendant un son : il ne reprend pas au retour, l’ambiance oui', (_, off, back) => {
+    player.wake();
+    flush();
+    play('sortie');
+    play('recherche');
+    cues()[0].onended?.();
+    player.set(off);
+    expect(cues()[1].stopAt).toBeNull();
+    flush();
+    // Le premier était déjà fini : seul celui qui jouait encore est arrêté.
+    expect(cues().map((c) => c.stopAt)).toEqual([null, 0]);
+    expect(loops()[0].stopAt).toBeNull();
+    player.set(back);
+    flush();
+    expect(ctx().state).toBe('running');
+    expect(loops()).toHaveLength(1);
   });
 
   it.each([['onglet caché', { hidden: true }], ['onglet en lecture seule', { active: false }]] as const)('%s : silence', (_, patch) => {
