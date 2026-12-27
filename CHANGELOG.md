@@ -2,6 +2,13 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.73.0]
+
+- **Une nouvelle icône** : un ordinateur rétro avec des ventes qui montent, à la place de la baie de serveurs de l'ancien jeu. Elle change sous Windows (application et installateur), sous Linux et dans l'onglet du navigateur.
+- **Sur téléphone** : ajouté à l'écran d'accueil, le jeu a son icône et son nom. Il s'ouvre dans le navigateur, avec la même partie. Sur iPhone, lis « Où sont mes parties ? » dans le README avant de l'ajouter.
+- Autour de la page, la couleur devient le beige du jeu au lieu du presque noir.
+- Les descriptions du site et des paquets parlent du jeu actuel.
+
 ## [0.72.0]
 
 - **Le jeu a du son** : six sons courts pour les moments importants. Un produit sort, une décision t'attend, une recherche est faite, un succès ou un grand chantier est terminé, les ventes tombent, l'argent manque.
