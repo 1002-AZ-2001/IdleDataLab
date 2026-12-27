@@ -59,6 +59,12 @@ const RIVALS: Record<string, string> = {
   samsong: `${card('#a03274')}<ellipse cx="17" cy="34" rx="6.5" ry="5" fill="#fff" transform="rotate(-18 17 34)"/><path d="M20.5 33V9.5c3 6 11 6 12.5 14.5-3-3.5-6-4.5-9-4.5V33z" fill="#fff"/><circle cx="35" cy="34" r="3" fill="${GOLD}"/>`,
   // Casque aux grands yeux.
   oculeux: `${card('#20303a')}<rect x="6.5" y="14" width="35" height="20" rx="9" fill="#e8eef2"/><circle cx="17" cy="24" r="5.5" fill="#2a8f84"/><circle cx="31" cy="24" r="5.5" fill="#2a8f84"/><circle cx="18.7" cy="22.3" r="1.7" fill="#fff"/><circle cx="32.7" cy="22.3" r="1.7" fill="#fff"/>`,
+  // Bol de nouilles fumant.
+  xiaomiam: `${card('#e2762b')}${line('M18 9c-3 3 3 5 0 8M30 9c-3 3 3 5 0 8', CREAM, 2.8)}<path d="M8 22h32c0 9-6 16-16 16S8 31 8 22z" fill="${CREAM}"/><path d="M12 26c4 3.5 8 3.5 12 0s8-3.5 12 0" fill="none" stroke="#e2762b" stroke-width="2.6"/>`,
+  // Baies de serveurs, toutes diodes allumées.
+  nvidion: `${card('#1f2a24')}<path d="M9 10h30v8H9zM9 20h30v8H9zM9 30h30v8H9z" fill="#5c7f3a"/><path d="M13 14h12M13 24h12M13 34h12" stroke="#1f2a24" stroke-width="2.6"/><circle cx="33.5" cy="14" r="2" fill="${GOLD}"/><circle cx="33.5" cy="24" r="2" fill="${GOLD}"/><circle cx="33.5" cy="34" r="2" fill="${GOLD}"/>`,
+  // Robinet de vapeur.
+  valvo: `${card('#3a4a6b')}<path d="M6 25h36v10H6z" fill="${CREAM}"/><path d="M21 17h6v9h-6z" fill="${CREAM}"/>${line('M12 14h24', '#d9503a', 6)}<circle cx="24" cy="14" r="4" fill="${GOLD}"/>`,
 };
 
 export const rivalLogoSvg = (company: string): string => RIVALS[company];

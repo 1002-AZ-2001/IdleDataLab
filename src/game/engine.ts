@@ -40,6 +40,9 @@ import {
   WEEKS_PER_MONTH,
   WEEKS_PER_YEAR,
   slotsOf,
+  partFor,
+  partsOf,
+  nextGenerationYear,
   CORE_SLOT_DEFS,
   SLOT_DEFS,
   type SlotId,
@@ -441,7 +444,7 @@ export function calYear(s: GameState): number {
 
 /** Technique des meilleurs composants sortis cette année-là (processeur + mémoire + carte mère). */
 export function eraTech(year: number): number {
-  return CORE_SLOT_DEFS.reduce((a, sl) => a + Math.max(...sl.parts.filter((c) => c.year <= year).map((c) => c.tech)), 0);
+  return CORE_SLOT_DEFS.reduce((a, sl) => a + Math.max(...partsOf(sl, year).filter((c) => c.year <= year).map((c) => c.tech)), 0);
 }
 
 /** Composants offerts : ceux qui existent déjà au début de la chronologie. */
@@ -1041,6 +1044,7 @@ export function partCost(c: ComponentDef): number {
 /** Toutes les recherches, avec leur état pour cette partie. */
 export function researchItems(s: GameState): ResearchItem[] {
   const year = calYear(s);
+  const next = nextPartYear(s);
   const order = LOCATIONS.map((l) => l.id);
   const items: ResearchItem[] = [];
   for (const a of ARCHS.filter((x) => x.research > 0)) {
@@ -1057,7 +1061,8 @@ export function researchItems(s: GameState): ResearchItem[] {
   }
   for (const sl of RESEARCH_FAMILIES) {
     let prev: ComponentDef | null = null;
-    for (const c of sl.parts.filter((x) => !freePart(x))) {
+    // Générations sorties et la prochaine, jamais la suite sans fin (lot 62).
+    for (const c of partsOf(sl, next).filter((x) => !freePart(x))) {
       const id = `part:${c.id}`;
       const doneP = s.researched.includes(id);
       const req = prev ? `part:${prev.id}` : undefined;
@@ -1100,12 +1105,20 @@ export function fundamentalCost(level: number): number {
   return Math.round((FUNDAMENTAL.base * FUNDAMENTAL.growth ** (level - 1)) / 10) * 10;
 }
 
-/** Identifiants de recherche connus (validation des sauvegardes). */
+/** Identifiants de recherche écrits d'avance ; les générations dépendent de l'année (voir `knownResearch`). */
 export const RESEARCH_IDS: string[] = [
   ...ARCHS.filter((a) => a.research > 0).map((a) => `arch:${a.id}`),
   ...ALL_PARTS.filter((c) => !freePart(c)).map((c) => `part:${c.id}`),
   ...UPGRADES.map((u) => `up:${u.id}`),
 ];
+
+/** Recherche connue à cette année-là : écrite d'avance, ou génération déjà sortie (validation des sauvegardes). */
+export function knownResearch(id: string, year: number): boolean {
+  if (RESEARCH_IDS.includes(id)) return true;
+  if (!id.startsWith('part:')) return false;
+  const c = RESEARCH_FAMILIES.map((sl) => partFor(sl, id.slice(5), year)).find(Boolean);
+  return !!c && !freePart(c);
+}
 
 export function research(s: GameState, id: string): Result {
   const it = researchItems(s).find((x) => x.id === id);
@@ -1217,24 +1230,24 @@ export function archLock(s: GameState, a: ArchDef): string | null {
 /** Composants utilisables : sortis cette année ou avant, et recherchés (sauf ceux de 1970). */
 export function partsAvailable(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
   const year = calYear(s);
-  return slotsOf(arch)[slot].parts.filter((c) => c.year <= year && (freePart(c) || s.researched.includes(`part:${c.id}`)));
+  return partsOf(slotsOf(arch)[slot], year).filter((c) => c.year <= year && (freePart(c) || s.researched.includes(`part:${c.id}`)));
 }
 
-/** Prochaine année où sortent de nouveaux composants (null : plus rien de prévu). */
-export function nextPartYear(s: GameState): number | null {
+/** Prochaine année où sortent de nouveaux composants : ceux écrits d'avance, puis les générations. */
+export function nextPartYear(s: GameState): number {
   const year = calYear(s);
   const ys = ALL_PARTS.map((c) => c.year).filter((y) => y > year);
-  return ys.length ? Math.min(...ys) : null;
+  return ys.length ? Math.min(...ys) : nextGenerationYear(year);
 }
 
 /** Composants sortis mais pas encore recherchés, pour un emplacement. */
 export function partsToResearch(s: GameState, arch: ArchId, slot: number): ComponentDef[] {
   const year = calYear(s);
-  return slotsOf(arch)[slot].parts.filter((c) => !freePart(c) && c.year <= year && !s.researched.includes(`part:${c.id}`));
+  return partsOf(slotsOf(arch)[slot], year).filter((c) => !freePart(c) && c.year <= year && !s.researched.includes(`part:${c.id}`));
 }
 
 export function partById(arch: ArchId, slot: number, id: string): ComponentDef | undefined {
-  return slotsOf(arch)[slot].parts.find((c) => c.id === id);
+  return partFor(slotsOf(arch)[slot], id);
 }
 
 /** Affinité affichée : connue après une première sortie sur ce couple, sinon « ? ». */
@@ -1320,11 +1333,12 @@ export function partsShown(s: GameState, arch: ArchId, slot: number): ComponentD
   const year = calYear(s);
   const next = nextPartYear(s);
   const all = partsAvailable(s, arch, slot);
-  const best = new Set(all.slice(-3));
+  const best = new Set(all.slice(-3).map((c) => c.id));
   // La décision bloque le temps. Garder les modules gratuits accessibles même sans trésorerie.
-  if (archDef(arch).software) for (const c of all) if (c.cost === 0) best.add(c);
+  if (archDef(arch).software) for (const c of all) if (c.cost === 0) best.add(c.id);
   const waiting = new Set(researchItems(s).filter((x) => x.state === 'locked' && x.lock?.startsWith('Il faut d’abord')).map((x) => x.id));
-  return slotsOf(arch)[slot].parts.filter((c) => best.has(c) || (!all.includes(c) && !waiting.has(`part:${c.id}`) && (c.year <= year || c.year === next)));
+  const usable = new Set(all.map((c) => c.id));
+  return partsOf(slotsOf(arch)[slot], next).filter((c) => best.has(c.id) || (!usable.has(c.id) && !waiting.has(`part:${c.id}`) && (c.year <= year || c.year === next)));
 }
 
 /** Note gagnée ou perdue par le réglage des emplacements clés de la clientèle (lot 27). */
@@ -1983,7 +1997,7 @@ export function tick(s: GameState): Result {
     reviewBourse(n);
     for (const id of megaprojectsDone(n)) n.fans += megaprojectDef(id)?.yearlyFans ?? 0;
     const y = calYear(n);
-    const fresh = RESEARCH_FAMILIES.flatMap((sl) => sl.parts.filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
+    const fresh = RESEARCH_FAMILIES.flatMap((sl) => partsOf(sl, y).filter((c) => c.year === y).map((c) => `${sl.label} : ${c.label} (${num(partCost(c))} pts)`));
     log(n, `${y}.${fresh.length ? ` Nouveaux composants à rechercher : ${fresh.length}.` : ''}`);
     if (fresh.length) inbox(n, 'unlock', null, `${y} : nouveaux composants à rechercher`, [...fresh, 'Débloque-les depuis l’onglet Recherche du bureau.']);
   }

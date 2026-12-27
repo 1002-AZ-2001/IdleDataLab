@@ -532,7 +532,7 @@ export function HardwareDialog({
   const year = calYear(world);
   const locks = new Map(researchItems(world).map((x) => [x.id, x.state === 'locked' ? x.lock : null]));
   // Par emplacement : les composants montrés (lot 27 : ceux qui attendent une autre recherche sont masqués).
-  const shown = slots.map((_, i) => new Set(partsShown(world, product.arch, i).map((c) => c.id)));
+  const shown = slots.map((_, i) => partsShown(world, product.arch, i));
   const draft = { ...product, parts, tune, style: null };
   const mods = modulesCost(product.arch, parts, tune);
   const unit = releaseUnitCost(world, draft);
@@ -590,9 +590,7 @@ export function HardwareDialog({
               {!sw && shortageOf(world, sl.id as SlotId) > 0 && <span className="g-tag g-tag-warn">Pénurie +{Math.round(shortageOf(world, sl.id as SlotId) * 100)} %</span>}
             </h3>
             <div className="g-parts" role="group" aria-label={`${sl.label} : choix`}>
-              {slotsOf(product.arch)[i]
-                .parts.filter((c) => shown[i].has(c.id))
-                .map((c) => {
+              {shown[i].map((c) => {
                 const ok = partsAvailable(world, product.arch, i).some((x) => x.id === c.id);
                 const lock = locks.get(`part:${c.id}`) ?? null;
                 const toResearch = !ok && c.year <= year && !lock;

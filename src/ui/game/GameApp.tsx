@@ -5,7 +5,7 @@
  * onglet masqué ou pause. Rien n'avance hors ligne : le jeu fermé, le calendrier est figé.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ALL_PARTS, ARCHS, PHASES, RESEARCH, STAFF, WEEK_MS, type ArchId, type AudienceId } from '../../content/hardware';
+import { ARCHS, PHASES, RESEARCH, RESEARCH_FAMILIES, STAFF, WEEK_MS, partsOf, type ArchId, type AudienceId } from '../../content/hardware';
 import {
   activeContracts,
   isNews,
@@ -167,7 +167,7 @@ export function GameApp({ session, updates }: Props) {
   const eraText = (y: number) => {
     const archs = ARCHS.filter((a) => a.year === y && a.year > s.startYear).map((a) => a.label);
     if (archs.length) return `Nouveau : ${archs.join(', ')}`;
-    const parts = ALL_PARTS.filter((c) => c.year === y).length;
+    const parts = RESEARCH_FAMILIES.flatMap((sl) => partsOf(sl, y)).filter((c) => c.year === y).length;
     return parts ? `${parts} nouveau${parts > 1 ? 'x' : ''} composant${parts > 1 ? 's' : ''} à rechercher` : '';
   };
 

@@ -108,7 +108,7 @@ export function Research({ session, readOnly }: { session: GameSession; readOnly
       </div>
 
       {shown.length === 0 ? (
-        <p className="g-sub">{next ? `Rien à rechercher pour l’instant. Prochains composants en ${next}.` : 'Tout est recherché.'}</p>
+        <p className="g-sub">Rien à rechercher pour l’instant. Prochains composants en {next}.</p>
       ) : (
         shown.map((f) => {
           const doneN = f.items.filter((x) => x.state === 'done').length;
