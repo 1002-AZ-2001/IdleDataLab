@@ -107,17 +107,17 @@ Quand l'étage 4 est ouvert, le bâtiment cache aussi une partie de quelques con
 
 ### Tâche 1 : étages et étapes
 
-- [ ] `tests/map.test.ts` et `tests/levels-ui.test.ts`, en échec d'abord : étages selon les chantiers, étapes à 0, un tiers et la fin, pause, places, cadres, conteneurs cachés à 40 % au plus, description. `tests/sites.test.ts` est réécrit pour les pièces.
-- [ ] `map.ts` et `sceneModel.ts` ; retrait des chantiers dehors ; arbres.
+- [x] `tests/map.test.ts` et `tests/levels-ui.test.ts`, en échec d'abord : étages selon les chantiers, étapes à 0, un tiers et la fin, pause, places, cadres, conteneurs cachés à 40 % au plus, description. `tests/sites.test.ts` est réécrit pour les pièces.
+- [x] `map.ts` et `sceneModel.ts` ; retrait des chantiers dehors ; arbres.
 
 ### Tâche 2 : modèles et dessin
 
-- [ ] `tests/models.test.ts`, en échec d'abord : tailles, cloisons basses, plafonds, versions « murs ».
-- [ ] `modeles.py` : six pièces, leurs murs, le décor de chantier et le panneau ; images relues.
-- [ ] `Outside.tsx` : étape de chaque pièce, logo du hall ; commit.
+- [x] `tests/models.test.ts`, en échec d'abord : tailles, cloisons basses, plafonds, versions « murs ».
+- [x] `modeles.py` : six pièces, leurs murs, le décor de chantier et le panneau ; images relues.
+- [x] `Outside.tsx` : étape de chaque pièce, logo du hall ; commit.
 
 ### Tâche 3 : vérifications et livraison
 
-- [ ] Navigateur, à 375 et 1 280 px : chaque étape et chaque étage à l'usine et au campus, chantier lancé, en pause, repris et fini en jeu, clavier, 3D allégée, modèle absent puis relance.
-- [ ] Relevé des appels de dessin et des triangles, comparé à la 0.67.
-- [ ] Version 0.68.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Navigateur, à 375 et 1 280 px : chaque étape et chaque étage à l'usine et au campus, chantier lancé, en pause, repris et fini en jeu, clavier, 3D allégée, modèle absent puis relance.
+- [x] Relevé des appels de dessin et des triangles, comparé à la 0.67.
+- [x] Version 0.68.0, CHANGELOG, feuille de route, README, relecture complète, PR.

@@ -1,3 +1,13 @@
+## Lot 61 — Les grands chantiers en pièces (0.68)
+
+- `map.ts` : deux niveaux de plus, Technologie et Prestige. `levelsOf` lit aussi les grands chantiers, et `SceneRoom` porte l'étape (`terrain`, `murs`, `fini`) et la pause. Les blocs dehors et `siteBoxes.ts` disparaissent.
+- `annexes.glb` : six pièces, une version « murs seuls » de chacune, un décor de chantier et un panneau de pause. Le fichier passe de 1,9 à 3,9 Mo ; total des modèles : 9,7 Mo sur 20 Mo permis.
+- Le campus monumental occupe la moitié avant de son étage, avec le logo du joueur posé au sol.
+- Des tests vérifient les 64 combinaisons de chantiers à l'usine et au campus (rien ne se touche), et qu'un versement ne recadre pas la vue.
+- Le bâtiment complet a cinq niveaux : à l'étage 4, il cache une partie de quelques conteneurs du port (40 % au plus), jamais la péniche, l'avion ni la halle.
+- Par image à 1 280 px, campus complet : 164 appels de dessin au lieu de 186 et 607 000 triangles, comme avant, au rez-de-chaussée ; 101 et 367 000 au plus aux étages. Usine complète : 164 au lieu de 174 et 430 000 au lieu de 431 000.
+- Suite : à choisir (icône de l'application, contenu après 2015, découpage de `engine.ts`).
+
 ## Lot 60 — Un seul bâtiment à étages (0.67)
 
 - `map.ts` : `levelsOf` donne les niveaux présents (bureaux, recherche, public) ; chaque pièce a une place fixe dans une emprise de 14 × 11 cases. Les couloirs et les places par lieu disparaissent.

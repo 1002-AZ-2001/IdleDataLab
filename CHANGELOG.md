@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.68.0]
+
+- **Les six grands chantiers sont de vraies pièces**, sur deux nouveaux étages du bâtiment. **Technologie** : fonderie de puces, centre de données, laboratoire d'IA et salle de contrôle des satellites. **Prestige** : salle de classe de la fondation et grand hall du campus monumental, avec fontaine, maquette du site et ton logo au sol.
+- **La construction se voit** : sol de béton, petite grue et barrières au lancement, murs et échafaudage à partir d'un tiers du budget, puis la pièce meublée à la fin.
+- Lancer un chantier ouvre son étage. Un chantier en pause montre un panneau rouge.
+- Les blocs de chantier derrière le bâtiment laissent la place à des arbres.
+- Dans une partie en cours, tes chantiers sont déjà dans leur pièce. Prix, durées, effets et sauvegarde ne changent pas.
+
 ## [0.67.0]
 
 - **Un seul bâtiment, avec des étages** : les petites pièces dispersées sont maintenant réunies au-dessus des bureaux. L'usine garde sa halle, reliée par un passage dallé.
