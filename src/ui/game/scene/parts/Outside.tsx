@@ -1,15 +1,15 @@
-/** Extérieur (lots 20, 57 et 58) : sols, rue, couloirs, voitures, drapeaux, pièces annexes, chantiers, port et aéroport. */
+/** Extérieur (lots 20, 57, 58 et 60) : sols, rue, passage, voitures, drapeaux, étages, chantiers, port et aéroport. */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, Matrix4, type BufferGeometry, type InstancedMesh } from 'three';
 import { PX } from '../iso3d';
-import { FLAG, type FloorKind, type SceneOutside, type SceneRoom, type SceneSite } from '../map';
+import { FLAG, LEVEL_H, WALL, type FloorKind, type SceneLevel, type SceneOutside, type SceneRoom, type SceneSite } from '../map';
 import type { FlowBox } from '../sceneModel';
 import { rivalLogoSvg } from '../../../common/logoArt';
 import { Block, BlockBatch, FlatBatch } from './Block';
 import { PartBatch } from './Desk';
 import { LogoFace } from './LogoFace';
 import { ModeledRoom } from './ModeledRoom';
-import { MAP_PARTS, TRANSPORT_PARTS } from './modelNames';
+import { MAP_PARTS, TRANSPORT_PARTS, type AnnexPart } from './modelNames';
 import { annexModels, solid, transportModels } from './models';
 import { useParts } from './useParts';
 import { parked } from './workstations';
@@ -42,12 +42,49 @@ function Site({ s }: { s: SceneSite }) {
   );
 }
 
-/** Pièce ouverte ; le hall du siège porte le logo du joueur au mur, au-dessus du comptoir. */
+/** Pièce d'un étage ; le hall du siège porte le logo du joueur au mur, au-dessus du comptoir. */
 function Annex({ r, shape, logo }: { r: SceneRoom; shape: BufferGeometry; logo: string }) {
   return (
-    <group position={[r.x, 0, r.y]}>
+    <group position={[r.x, FLOOR, r.y]}>
       <ModeledRoom room={shape} />
       {r.kind === 'siege' && <LogoFace svg={logo} size={1.05} position={[r.w / 2, 1.52, 0.08]} />}
+    </group>
+  );
+}
+
+/** Sol d'une pièce, juste au-dessus de celui de l'étage. */
+const FLOOR = 0.012;
+
+/** Étage ouvert (lot 60) et façades des niveaux du dessous, avec la couleur de chacun. Les niveaux du dessus sont cachés. */
+function Tower({ tower: t, levels, level, rooms, parts, logo }: { tower: FlowBox; levels: SceneLevel[]; level: number; rooms: SceneRoom[]; parts: Record<AnnexPart, BufferGeometry>; logo: string }) {
+  const { facades, bands } = useMemo(() => {
+    const at = (k: number) => ({ x: t.x, y: t.y, z: k * LEVEL_H * PX });
+    const [right, front, top] = [t.x + t.w, t.y + t.d, level * LEVEL_H + WALL + 1];
+    return {
+      facades: Array.from({ length: level - 1 }, (_, i) => at(i + 1)),
+      bands: [
+        ...levels.slice(0, level).flatMap(({ color }, k) => [
+          { x: t.x, y: front, z: k * LEVEL_H + 8, w: t.w + 0.03, d: 0.03, h: 14, color },
+          { x: right, y: t.y, z: k * LEVEL_H + 8, w: 0.03, d: t.d, h: 14, color },
+        ]),
+        { x: t.x - 0.28, y: t.y - 0.28, z: top, w: t.w + 0.3, d: 0.3, h: 4, color: levels[level].color },
+        { x: t.x - 0.28, y: t.y + 0.02, z: top, w: 0.3, d: t.d, h: 4, color: levels[level].color },
+      ],
+    };
+  }, [t.x, t.y, t.w, t.d, levels, level]);
+  return (
+    <group>
+      <group position={[t.x, 0, t.y]}>
+        <ModeledRoom room={parts['facade-bas']} />
+      </group>
+      {facades.length > 0 && <Repeated key={facades.length} shape={parts.facade} spots={facades} />}
+      <BlockBatch key={`bandes:${bands.length}`} boxes={bands} />
+      <group position={[0, level * LEVEL_H * PX, 0]}>
+        <group position={[t.x, 0, t.y]}>
+          <ModeledRoom room={parts.etage} />
+        </group>
+        {rooms.map((r) => r.level === level && <Annex key={r.kind} r={r} shape={parts[r.kind]} logo={logo} />)}
+      </group>
     </group>
   );
 }
@@ -87,7 +124,7 @@ function Repeated({ shape, spots }: { shape: BufferGeometry; spots: Placed[] }) 
   return <instancedMesh ref={ref} args={[shape, solid, spots.length]} castShadow receiveShadow dispose={null} />;
 }
 
-/** Dalles d'environ 1,5 case qui remplissent un couloir. */
+/** Dalles d'environ 1,5 case qui remplissent un passage. */
 function paving({ x, y, w, d }: FlowBox): Placed[] {
   const [n, m] = [Math.max(1, Math.round(w / 1.5)), Math.max(1, Math.round(d / 1.5))];
   return Array.from({ length: n * m }, (_, k) => {
@@ -96,15 +133,15 @@ function paving({ x, y, w, d }: FlowBox): Placed[] {
   });
 }
 
-export function Outside({ o, logo }: { o: SceneOutside; logo: string }) {
+export function Outside({ o, levels, level, logo }: { o: SceneOutside; levels: SceneLevel[]; level: number; logo: string }) {
   const cars = useMemo(() => parked(o.cars), [o.cars]);
-  // Sans couloir ni véhicule, il ne manquerait que des arbres.
-  const annexes = useParts(annexModels, o.galleries.length > 0);
+  // Sans étage, passage ni véhicule, il ne manquerait que des arbres.
+  const annexes = useParts(annexModels, !!o.tower || o.galleries.length > 0);
   const transports = useParts(transportModels, o.vehicles.length > 0);
   const flat = useMemo(() => [
     ...o.floors.map(({ kind, ...f }) => ({ ...f, color: FLOORS[kind][0], z: FLOORS[kind][1] })),
     ...o.marks.map((m) => ({ ...m, z: 0.002 })),
-    // Sous les dalles des couloirs : sans ce fond, l'herbe verdit leurs joints.
+    // Sous les dalles du passage : sans ce fond, l'herbe verdit leurs joints.
     ...o.galleries.map((g) => ({ ...g, color: '#c9bfac', z: 0 })),
   ], [o.floors, o.marks, o.galleries]);
   const tiles = useMemo(() => o.galleries.flatMap(paving), [o.galleries]);
@@ -124,7 +161,7 @@ export function Outside({ o, logo }: { o: SceneOutside; logo: string }) {
       {o.flags.map((f) => (
         <LogoFace key={f.company} svg={rivalLogoSvg(f.company)} size={0.54} position={[f.x + 0.05 + (FLAG.w - 0.05) / 2, (FLAG.mast - 4 - FLAG.h / 2) * PX, f.y + 0.045]} />
       ))}
-      {annexes && o.rooms.map((r) => <Annex key={r.kind} r={r} shape={annexes[r.kind]} logo={logo} />)}
+      {annexes && o.tower && level > 0 && <Tower tower={o.tower} levels={levels} level={level} rooms={o.rooms} parts={annexes} logo={logo} />}
       {annexes && tiles.length > 0 && <Repeated key={`dalle:${tiles.length}`} shape={annexes.dalle} spots={tiles} />}
       {annexes && decor.map(([part, spots]) => <Repeated key={`${part}:${spots.length}`} shape={annexes[part]} spots={spots} />)}
       {transports && traffic.map(([part, spots]) => <Repeated key={`${part}:${spots.length}`} shape={transports[part]} spots={spots} />)}

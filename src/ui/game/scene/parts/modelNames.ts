@@ -27,10 +27,10 @@ export const FACTORY_PARTS = ['piece', 'production'] as const;
 export const CAMPUS_PARTS = [...FACTORY_PARTS, 'etabli'] as const;
 export type RoomPart = (typeof CAMPUS_PARTS)[number];
 
-/** Extérieur (lots 57 et 58) : une partie par pièce annexe, la dalle des couloirs, puis les objets répétés. */
+/** Bâtiment (lots 57 et 60) : une partie par pièce, l'étage et ses façades, la dalle du passage, puis les objets répétés. */
 export const MAP_PARTS = ['arbre', 'lampadaire', 'banc', 'plante'] as const;
 export type MapPart = (typeof MAP_PARTS)[number];
-export const ANNEX_PARTS = ['bureau-etudes', 'labo-rd', 'centre-design', 'musee', 'boutiques', 'bureaux', 'cafeteria', 'siege', 'dalle', ...MAP_PARTS] as const;
+export const ANNEX_PARTS = ['bureau-etudes', 'labo-rd', 'centre-design', 'musee', 'boutiques', 'bureaux', 'cafeteria', 'siege', 'etage', 'facade', 'facade-bas', 'dalle', ...MAP_PARTS] as const;
 export type AnnexPart = (typeof ANNEX_PARTS)[number];
 
 /** Semi-remorque, port et aéroport (lot 58) ; `conteneur-long` est le même, tourné dans le sens de la péniche. */

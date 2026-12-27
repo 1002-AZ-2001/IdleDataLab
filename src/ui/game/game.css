@@ -3053,3 +3053,44 @@
     grid-template-columns: minmax(0, 11rem) minmax(2rem, 1fr) 3.5rem;
   }
 }
+
+/* Lot 60 : flèches d'étage, au bord droit de la scène. */
+.g-levels {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+  pointer-events: none;
+}
+.g-levels span {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.g-level {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.g-level:hover:not([aria-disabled='true']) {
+  border-color: var(--accent);
+}
+.g-level[aria-disabled='true'] {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}

@@ -57,6 +57,7 @@ import { CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewPro
 import { BankruptDialog, CashBanner, CashDialog, useCashOffer } from './CashAlert';
 import { GuideCard } from './Guide';
 import { viewsOf, type CameraView } from './scene/map';
+import { useLevel } from './scene/useLevel';
 import { SceneView } from './scene/SceneView';
 import { useLightweight3D, useMotionPreference } from './scene/scenePrefs';
 import type { Bubble, GarageTarget } from './scene/types';
@@ -137,6 +138,7 @@ export function GameApp({ session, updates }: Props) {
   const reduced = useReducedMotion() || motion.calm;
   const [{ view, shot }, setView] = useState<{ view: CameraView; shot: number }>({ view: 'all', shot: 0 });
   const views = useMemo(() => viewsOf(s), [s]);
+  const [level, setLevel] = useLevel(s);
   const focus = views.some(([id]) => id === view) ? view : 'all';
   const newsCount = s.inbox.filter(isNews).length;
   const hidden = useHidden();
@@ -451,7 +453,7 @@ export function GameApp({ session, updates }: Props) {
 
       <main className="g-stage">
         {!session.guideHidden && <GuideCard world={s} onHide={() => session.setGuideHidden(true)} />}
-        <SceneView world={s} lightweight={lightweight} focus={focus} shot={shot} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} />
+        <SceneView world={s} lightweight={lightweight} focus={focus} shot={shot} level={level} onLevel={setLevel} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} />
         {era !== null && !reduced && (
           <div className="g-era" key={era} aria-hidden="true" onAnimationEnd={() => setEra(null)}>
             <strong>{era}</strong>

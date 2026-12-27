@@ -2,6 +2,16 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.67.0]
+
+- **Un seul bâtiment, avec des étages** : les petites pièces dispersées sont maintenant réunies au-dessus des bureaux. L'usine garde sa halle, reliée par un passage dallé.
+- **Un étage par spécialité** : Recherche (laboratoire, bureau d'études, centre de design, salle de réunion) et Public (musée, siège, boutique, cafétéria). Un étage apparaît au premier achat d'une de ses pièces.
+- **Deux flèches pour monter et descendre**, à droite de la scène, avec le nom de l'étage. Elles marchent aussi au clavier. Un achat ouvre tout seul l'étage de la nouvelle pièce.
+- **De vraies façades** en brique, avec fenêtres, entrée sur la rue et une bande de couleur par étage. L'enseigne monte avec l'étage ouvert.
+- La vue « Bureaux » s'appelle maintenant « Bâtiment » et suit l'étage ouvert.
+- La scène est plus légère à dessiner quand le campus est complet. Prix, effets et sauvegarde ne changent pas.
+- La prochaine version ajoutera les six grands chantiers sur deux étages de plus.
+
 ## [0.66.0]
 
 - **Chaque achat d'usine se voit** : dix achats ajoutent maintenant leur propre élément à l'usine et au campus.
