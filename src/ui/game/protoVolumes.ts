@@ -28,6 +28,18 @@ function laptop(w: number, d: number, base: number, lid: number, keys = true): V
   ];
 }
 
+/** Boîtier de charge ouvert (lot 63) : couvercle levé à l'arrière, voyant devant, deux écouteurs symétriques posés dedans. */
+function earbuds(bud: Vol[]): Vol[] {
+  return [
+    C(0.56, 0.34, 12),
+    C(0.5, 0.26, 1, 12, 0, 'dark'),
+    C(0.56, 0.07, 26, 12, -0.205),
+    B(-0.23, -0.17, 17, 0.46, 0.01, 17, 'dark'),
+    B(-0.03, 0.17, 5, 0.06, 0.01, 3, 'screen'),
+    ...bud.flatMap((v) => [v, { ...v, x: -v.x - v.w }]),
+  ];
+}
+
 /** Téléphone debout, écran vers l'avant. */
 function phone(w: number, d: number, h: number, inset: number, extra: Vol[] = []): Vol[] {
   return [C(w, d, h), B(-w / 2 + inset, d / 2, inset * 30, w - 2 * inset, 0.01, h - inset * 60, 'screen'), ...extra];
@@ -130,6 +142,13 @@ const RECIPES: Partial<Record<ArchId, Record<string, () => Vol[]>>> = {
     rack: () => [C(0.54, 0.3, 28), B(-0.24, 0.15, 4, 0.48, 0.01, 20, 'dark'), C(0.6, 0.06, 4, 0, -0.3, 'keys')],
     autonome: () => [C(0.5, 0.3, 24), B(-0.22, 0.15, 4, 0.44, 0.01, 16, 'screen'), B(-0.02, -0.45, 16, 0.04, 0.3, 4, 'dark')],
     lunettes: () => [C(0.5, 0.08, 12), B(-0.22, 0.04, 2, 0.18, 0.01, 8, 'screen'), B(0.04, 0.04, 2, 0.18, 0.01, 8, 'screen')],
+  },
+  earbuds: {
+    tour: () => earbuds([B(0.1, -0.03, 13, 0.05, 0.06, 12), B(0.07, -0.05, 25, 0.12, 0.12, 9), B(0.1, 0.07, 27, 0.05, 0.01, 4, 'dark')]),
+    compact: () => earbuds([B(0.05, -0.07, 13, 0.16, 0.16, 9), B(0.09, -0.03, 22, 0.08, 0.08, 2, 'keys')]),
+    rack: () => earbuds([B(0.08, -0.05, 13, 0.12, 0.12, 9), B(0.11, -0.08, 22, 0.04, 0.03, 14, 'dark'), B(0.11, -0.08, 34, 0.04, 0.16, 3, 'dark')]),
+    intra: () => earbuds([B(0.06, -0.06, 13, 0.14, 0.13, 10), B(0.1, 0.07, 15, 0.06, 0.06, 6, 'keys')]),
+    ouverts: () => earbuds([B(0.05, -0.05, 13, 0.05, 0.1, 16), B(0.17, -0.05, 13, 0.05, 0.1, 16), B(0.05, -0.05, 29, 0.17, 0.1, 4)]),
   },
 };
 

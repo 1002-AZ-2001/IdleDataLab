@@ -880,6 +880,47 @@ function vr(shape: string): Drawing {
   }
 }
 
+/** Boîtier de charge ouvert : couvercle levé, écouteurs gauche et droit, puis le bas du boîtier devant eux. */
+function earbuds(shape: string): Drawing {
+  const lid: Box = { x: 38, y: 6, w: 84, h: 40, rx: 14 };
+  const bottom: Box = { x: 34, y: 72, w: 92, h: 40, rx: 16 };
+  const pair = (right: Box[], deco: (side: 1 | -1) => ReactNode): Drawing => ({
+    bodies: [lid, ...right.flatMap((b) => [{ ...b, x: 160 - b.x - b.w }, b]), bottom],
+    under: <rect x={42} y={40} width={76} height={40} rx={6} fill="#2b2a33" />,
+    main: bottom,
+    deco: (
+      <>
+        <rect x={46} y={13} width={68} height={26} rx={9} fill="#00000040" />
+        {deco(1)}
+        {deco(-1)}
+        {led(80, 88)}
+      </>
+    ),
+  });
+  const at = (side: 1 | -1, x: number) => 80 + side * x;
+  switch (shape) {
+    case 'tour': // À tige
+      return pair([{ x: 97, y: 54, w: 9, h: 30, rx: 4 }, { x: 91, y: 36, w: 21, h: 22, rx: 10 }], (s) => <rect x={at(s, 21) - 2} y={42} width={4} height={10} rx={2} fill={SCREEN} />);
+    case 'compact': // Bouton
+      return pair([{ x: 87, y: 44, w: 28, h: 28, rx: 14 }], (s) => <circle cx={at(s, 21)} cy={58} r={7} fill="none" stroke={INK} strokeWidth={1.5} />);
+    case 'rack': // Contour d'oreille
+      return pair([{ x: 90, y: 50, w: 22, h: 24, rx: 9 }], (s) => (
+        <path d={`M${at(s, 21)} 52 C${at(s, 18)} 26 ${at(s, 40)} 24 ${at(s, 38)} 62`} fill="none" stroke="#6b6975" strokeWidth={4} strokeLinecap="round" />
+      ));
+    case 'intra':
+      return pair([{ x: 91, y: 48, w: 25, h: 26, rx: 9 }], (s) => (
+        <>
+          <rect x={at(s, 9) - 4} y={52} width={8} height={12} rx={4} fill="#5a5862" stroke={INK} />
+          <circle cx={at(s, 25)} cy={60} r={3} fill={SOFT} />
+        </>
+      ));
+    case 'ouverts':
+      return pair([{ x: 88, y: 40, w: 9, h: 38, rx: 4 }, { x: 106, y: 40, w: 9, h: 38, rx: 4 }, { x: 88, y: 38, w: 27, h: 10, rx: 5 }], (s) => <circle cx={at(s, 12.5)} cy={58} r={2} fill={SCREEN} />);
+    default:
+      return generic(shape);
+  }
+}
+
 function drawingOf(arch: ArchId, shape: string): Drawing {
   switch (arch) {
     case 'calc':
@@ -908,6 +949,8 @@ function drawingOf(arch: ArchId, shape: string): Drawing {
       return watch(shape);
     case 'vr':
       return vr(shape);
+    case 'earbuds':
+      return earbuds(shape);
     default:
       return generic(shape);
   }
@@ -972,7 +1015,7 @@ function Gradient({ id, finish }: { id: string; finish: string }) {
 function Detail({ arch, detail, m, kbd }: { arch: ArchId; detail: string; m: Box; kbd?: Box }) {
   switch (detail) {
     case 'bandes':
-      if (arch === 'mobile') return <rect x={m.x - 2} y={m.y - 2} width={m.w + 4} height={m.h + 4} rx={(m.rx ?? 3) + 2} fill="none" stroke="#d9822b" strokeWidth={3} />;
+      if (arch === 'mobile' || arch === 'earbuds') return <rect x={m.x - 2} y={m.y - 2} width={m.w + 4} height={m.h + 4} rx={(m.rx ?? 3) + 2} fill="none" stroke="#d9822b" strokeWidth={3} />;
       if (arch === 'calc') return <rect x={m.x + m.w - 12} y={m.y + m.h - 14} width={8} height={8} rx={1.5} fill="#d9822b" />;
       return (
         <>
@@ -997,6 +1040,13 @@ function Detail({ arch, detail, m, kbd }: { arch: ArchId; detail: string; m: Box
             <path key={i} d={`M${m.x + m.w / 2 - 14 + 7 * (i + 1)} ${m.y + 3}v6`} stroke="#8a7fb0" strokeWidth={0.6} />
           ))}
         </g>
+      );
+    case 'induction': // Socle de charge sans fil sous le boîtier
+      return (
+        <>
+          <rect x={m.x - 8} y={m.y + m.h - 3} width={m.w + 16} height={7} rx={3.5} fill="#2b2a33" />
+          <path d={`M${m.x + m.w / 2 - 12} ${m.y + m.h - 8} q 12 -8 24 0 M${m.x + m.w / 2 - 6} ${m.y + m.h - 6} q 6 -4 12 0`} fill="none" stroke="#5ee0ff" strokeWidth={1.8} strokeLinecap="round" />
+        </>
       );
     case 'vibrations':
       return <path d={`M${m.x + m.w + 3} ${m.y + 6} q 4 6 0 12 M${m.x + m.w + 7} ${m.y + 3} q 6 9 0 18`} fill="none" stroke="#c8443a" strokeWidth={1.4} />;

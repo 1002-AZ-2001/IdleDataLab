@@ -103,6 +103,9 @@ Chaque route se paie une fois, puis chaque semaine. Fermée, elle ne coûte plus
 | Tablette | 2010 | 2 500 000 | 200 | usine |
 | Montre connectée | 2013 | 3 000 000 | 150 | atelier |
 | Casque de réalité virtuelle | 2016 | 6 000 000 | 300 | campus |
+| Écouteurs sans fil | 2016 | 3 000 000 | 150 | atelier |
+
+Les **écouteurs sans fil** se vendent mieux si tu vends aussi des smartphones : un million de smartphones vendus en trois ans donne 15 % de ventes en plus, et jamais plus de 30 %. La fenêtre de sortie affiche ce bonus.
 
 Les composants suivent les grandes étapes réelles, sous des noms parodiques : logique TTL et mémoire à tores en 1970, Intol 4004 en 1971, Intol 8080 en 1974, Zylog Z80 en 1976, Motorala 68000 en 1979, MS-DOZ en 1981, fenêtres et souris en 1984, Lunix en 1991, Intol Pentiom en 1993… la Pomme M1 en 2020, la Pomme M5 en 2025.
 

@@ -1559,7 +1559,7 @@
 }
 .g-share {
   display: grid;
-  grid-template-columns: minmax(0, 11rem) minmax(4rem, 1fr) 3.5rem;
+  grid-template-columns: minmax(0, 11rem) minmax(4rem, 1fr) 4.25rem; /* « 13,9 % → » demande 66 px */
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
@@ -3050,7 +3050,7 @@
 /* Le logo prend de la place : sur téléphone, la barre en cède au nom de la marque. */
 @media (max-width: 480px) {
   .g-share {
-    grid-template-columns: minmax(0, 11rem) minmax(2rem, 1fr) 3.5rem;
+    grid-template-columns: minmax(0, 11rem) minmax(2rem, 1fr) 4.25rem;
   }
 }
 

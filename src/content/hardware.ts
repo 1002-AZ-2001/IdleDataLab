@@ -204,7 +204,7 @@ export const LEDGER = { keep: 2 * WEEKS_PER_YEAR };
 /** Durée réelle d'une semaine à la vitesse ×1. */
 export const WEEK_MS = 4000;
 
-export type ArchId = 'calc' | 'pc' | 'server' | 'os' | 'console' | 'supercalc' | 'portable' | 'mobile' | 'handheld' | 'camera' | 'player' | 'tablet' | 'watch' | 'vr';
+export type ArchId = 'calc' | 'pc' | 'server' | 'os' | 'console' | 'supercalc' | 'portable' | 'mobile' | 'handheld' | 'camera' | 'player' | 'tablet' | 'watch' | 'vr' | 'earbuds';
 export type AudienceId = 'bureau' | 'joueurs' | 'createurs' | 'entreprises';
 export type Affinity = 3 | 2 | 1 | 0;
 
@@ -546,6 +546,26 @@ export const ARCHS: ArchDef[] = [
     weeksMult: 1.5,
     unitMult: 1,
   },
+  {
+    id: 'earbuds',
+    category: 'image',
+    life: { rise: 5, fall: 0, floor: 1 },
+    label: 'Écouteurs sans fil',
+    icon: 'earbuds',
+    blurb: 'Deux écouteurs sans aucun câble et leur boîtier de charge (le succès arrive fin 2016). Ils se vendent mieux si tu vends aussi des smartphones.',
+    devCost: 400_000 * SCALE,
+    marketShare: 0.2,
+    market: 6 * SCALE,
+    rivals: 25 * SCALE,
+    affinity: { bureau: 3, joueurs: 2, createurs: 2, entreprises: 1 },
+    year: 2016,
+    fans: 30_000 * SCALE,
+    research: 150,
+    software: false,
+    location: 'atelier',
+    weeksMult: 1,
+    unitMult: 1,
+  },
 ];
 
 export interface AudienceDef {
@@ -851,6 +871,7 @@ export const ARCH_SLOTS: Record<Exclude<ArchId, 'os'>, SlotId[]> = {
   tablet: ['cpu', 'ram', 'board', 'storage', 'screen', 'battery'],
   watch: ['cpu', 'ram', 'board', 'screen', 'battery', 'io'],
   vr: ['cpu', 'ram', 'board', 'gpu', 'screen', 'sound'],
+  earbuds: ['cpu', 'ram', 'board', 'sound', 'battery', 'io'],
 };
 
 /** Modules d'un OS : Onix (1971), CP/N (1974), MS-DOZ (1981), Lunix (1991), fenêtres et souris (1984), écran tactile (2007). */
@@ -1189,6 +1210,11 @@ const HW_STYLES: Record<Exclude<ArchId, 'os'>, Pick<StyleDef, 'shapes' | 'finish
     shapes: [base.tour('Casque complet'), base.compact('Léger'), base.rack('Arcade'), o('autonome', 'Autonome', 30, 9_000), o('lunettes', 'Lunettes', 34, 12_000)],
     finishes: [base.plastique(), base.metal(), base.alu(), o('tissu', 'Tissu', 20, 2_500)],
     details: [base.aucun(), base.bandes('Sangle colorée'), base.logo(), o('cameras', 'Caméras de suivi', 18, 4_000)],
+  },
+  earbuds: {
+    shapes: [base.tour('À tige'), base.compact('Bouton'), base.rack('Contour d’oreille'), o('intra', 'Intra-auriculaires', 28, 6_000), o('ouverts', 'Ouverts', 32, 9_000)],
+    finishes: [base.plastique(), base.metal(), base.alu(), o('ceramique', 'Céramique', 34, 12_000)],
+    details: [base.aucun(), base.bandes('Étui coloré'), base.logo(), o('induction', 'Boîtier à charge sans fil', 18, 3_500)],
   },
 };
 

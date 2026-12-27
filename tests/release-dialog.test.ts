@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WEEKS_PER_MONTH, WEEKS_PER_YEAR } from '../src/content/hardware';
+import { WEEKS_PER_MONTH, WEEKS_PER_YEAR, type ArchId } from '../src/content/hardware';
 import { chooseHardware, chooseStyle, createGame, prefillHardware, prefillStyle, startProduct, tick, type GameState, type Result } from '../src/game/engine';
 import { ReleaseDialog } from '../src/ui/game/Dialogs';
 
@@ -13,12 +13,13 @@ const ok = (r: Result): GameState => {
   return r.state;
 };
 
-function ready(year: number, month: number): GameState {
-  let s: GameState = { ...createGame(), week: (year - 1970) * WEEKS_PER_YEAR + (month - 1) * WEEKS_PER_MONTH + 1 };
-  s = ok(startProduct(s, 'calc', 'bureau', 'Atlas'));
-  const pid = s.products[0].id;
-  for (let i = 0; i < 200 && s.products[0].status !== 'review'; i++) {
-    const p = s.products[0];
+function ready(year: number, month: number, arch: ArchId = 'calc', patch: Partial<GameState> = {}): GameState {
+  let s: GameState = { ...createGame(), ...patch, week: (year - 1970) * WEEKS_PER_YEAR + (month - 1) * WEEKS_PER_MONTH + 1 };
+  s = ok(startProduct(s, arch, 'bureau', 'Atlas'));
+  const pid = s.products[s.products.length - 1].id;
+  const last = () => s.products[s.products.length - 1];
+  for (let i = 0; i < 200 && last().status !== 'review'; i++) {
+    const p = last();
     if (p.status === 'needHardware') {
       const h = prefillHardware(s, p);
       s = ok(chooseHardware(s, pid, h.parts, h.tune));
@@ -45,4 +46,21 @@ it('propose les garanties de l’époque et transmet le choix', () => {
   expect(onRelease).toHaveBeenCalledWith('juste', 3);
   expect(host.textContent).toMatch(/Saison/);
   root.unmount();
+});
+
+it('écouteurs : la fenêtre dit ce que tes smartphones apportent (lot 63)', () => {
+  const show = (arch: ArchId, phones: number) => {
+    let world = ready(2020, 1, arch, { archs: ['calc', 'mobile', 'earbuds'], cash: 1e12, location: 'usine' });
+    const product = world.products[0];
+    if (phones) world = { ...world, products: [product, { ...product, id: 'tel', arch: 'mobile', status: 'market', history: [{ week: world.week - 1, units: phones }] }] as GameState['products'] };
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    flushSync(() => root.render(createElement(ReleaseDialog, { product, world, readOnly: false, onClose: vi.fn(), onRelease: vi.fn() })));
+    const text = host.textContent ?? '';
+    root.unmount();
+    return text;
+  };
+  expect(show('earbuds', 1_000_000)).toContain('Tes smartphones des 3 dernières années : ventes +15 %.');
+  expect(show('earbuds', 0)).toContain('Vends aussi des smartphones : jusqu’à +30 % de ventes pour tes écouteurs.');
+  expect(show('mobile', 0)).not.toMatch(/Tes smartphones des|Vends aussi des smartphones/);
 });

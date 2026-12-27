@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.70.0]
+
+- **Les écouteurs sans fil** : un nouveau produit dès 2016, à fabriquer à partir de l'atelier (3 millions de fans, 150 points de recherche). Cinq formes, une finition en céramique, un boîtier à charge sans fil. À l'établi, le boîtier est ouvert, avec les deux écouteurs dedans.
+- **Tes smartphones aident tes écouteurs** : plus tu en as vendu ces trois dernières années, plus tes écouteurs se vendent. Un million de smartphones donne 15 % de ventes en plus, et le bonus ne dépasse jamais 30 %. La fenêtre de sortie affiche ton bonus. Sans smartphone, il n'y a aucun malus.
+- **Trois concurrents de plus sur ce marché** : Pomme (2016), Sonix (2017) et Samsong (2019).
+- Une partie déjà après 2016 trouve les écouteurs tout de suite dans l'onglet Recherche, avec un marché déjà bien lancé. Le succès « Touche-à-tout » les demande aussi ; s'il est déjà débloqué, tu le gardes.
+- Corrigé : dans la fenêtre Esthétique, le prix de certaines options dépassait de sa case. Dans l'onglet Marché, les pourcentages à deux chiffres dépassaient de leur colonne.
+
 ## [0.69.0]
 
 - **L'histoire continue après 2020** : vingt composants de 2020 à 2025 (puces hybrides puis avec IA, DDR5, USB4, Wi-Fi 7, OLED tandem, batteries au silicium-carbone…), à leur vraie date.
