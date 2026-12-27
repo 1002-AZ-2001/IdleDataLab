@@ -1,6 +1,6 @@
 # Lot 66 : une icône pour le jeu (0.73.0)
 
-Statut : validé et réalisé, sauf un contrôle qui attend la release. Suite du lot 65.
+Statut : validé et réalisé. Suite du lot 65.
 
 ## But
 
@@ -64,7 +64,7 @@ Chaque tâche commence par un test qui échoue.
 - **Site servi avec `docker/nginx.conf`**, à la racine et dans un sous-dossier : Chromium lit le manifeste sans erreur et trouve les trois images.
 - Relancer `packaging/icon/build.mjs` redonne les mêmes fichiers, octet pour octet.
 
-**À contrôler sur la release** : l'icône de l'installateur Windows. Celui de la 0.72.0 n'avait que l'icône générique.
+**Contrôlé sur la release 0.73.0** : l'installateur Windows contient les six tailles de l'icône, et celle de 256 pixels est identique à la nôtre. Celui de la 0.72.0 n'avait que l'icône générique.
 
 **Pas essayé** : un vrai téléphone, faute d'appareil.
 

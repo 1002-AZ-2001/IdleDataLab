@@ -7,8 +7,8 @@ export const STATION_PARTS = [
 ] as const;
 export type StationPart = (typeof STATION_PARTS)[number];
 
-/** Objets communs hors des postes de travail (lot 55), dans le même fichier. */
-export const COMMON_PARTS = ['etabli', 'outils', 'voiture-caisse', 'voiture-details'] as const;
+/** Objets communs hors des postes de travail (lots 55 et 67), dans le même fichier. */
+export const COMMON_PARTS = ['etabli', 'outils', 'voiture-caisse', 'voiture-details', 'fourgonnette'] as const;
 
 /** Personnages des étages (lot 64) : jambes assises sans chaise, puis une jambe, un bras et une main, posés deux fois. */
 export const PEOPLE_PARTS = ['jambes', 'jambe', 'bras-long', 'main'] as const;

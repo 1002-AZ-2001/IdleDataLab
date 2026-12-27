@@ -135,6 +135,19 @@ describe('modèles 3D', () => {
     }
   });
 
+  it('la fourgonnette a la taille d’une vraie, posée au sol, en 4 000 triangles au plus', () => {
+    const { box, triangles } = part(read('postes.glb'), 'fourgonnette');
+    const { long, wide, high } = REAL.fourgonnette;
+    for (const [axis, size] of [[0, wide], [2, long]] as const) {
+      expect(box.min![axis]).toBeCloseTo(0, 1);
+      expect(box.max![axis]).toBeCloseTo(size, 1);
+    }
+    expect(box.min![1]).toBeGreaterThanOrEqual(-0.001);
+    expect(box.min![1]).toBeLessThan(0.02);
+    expect(box.max![1]).toBeCloseTo(high, 1);
+    expect(triangles).toBeLessThanOrEqual(4_000);
+  });
+
   it('la voiture a la taille d’une vraie, posée au sol, en 2 500 triangles au plus', () => {
     const g = read('postes.glb');
     const parts = [part(g, 'voiture-caisse'), part(g, 'voiture-details')];

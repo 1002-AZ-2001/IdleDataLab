@@ -15,6 +15,7 @@ export const CASE = 0.91;
 export const REAL = {
   voiture: { long: 3.4, wide: 1.5 },
   place: { long: 4.6, wide: 2.1 },
+  fourgonnette: { long: 3.7, wide: 1.62, high: 1.75 },
   semi: { long: 15, wide: 2.3 },
   conteneur: { long: 5.5, wide: 2.2 },
   peniche: { long: 35, wide: 4.6 },
@@ -253,7 +254,7 @@ function galleriesOf({ w, d, factory: F }: Layout, tower: FlowBox | null): FlowB
   return list;
 }
 
-const CAR_COLORS = ['#c8443a', '#2f6fb3', '#f2c230', '#3aa676', '#e9e4d8', '#2b2a33', '#7a5bd1', '#e07b39'];
+export const CAR_COLORS = ['#c8443a', '#2f6fb3', '#f2c230', '#3aa676', '#e9e4d8', '#2b2a33', '#7a5bd1', '#e07b39'];
 const PAINT = '#f5f1e8';
 const YELLOW = '#f2c230';
 
@@ -269,7 +270,8 @@ const APRON = { x: 5.4, y: -35, w: 33, d: 32 };
 const LANE = 5.5;
 /** Places de parking, et abscisse de la première. */
 const PARKING: Record<LocationId, { x: number; bays: number }> = {
-  garage: { x: 3.4, bays: 1 },
+  // La dernière place du garage et de l'atelier sert à la fourgonnette (lot 67).
+  garage: { x: 3.4, bays: 2 },
   atelier: { x: -0.5, bays: 6 },
   usine: { x: -3, bays: 14 },
   campus: { x: -8, bays: 22 },

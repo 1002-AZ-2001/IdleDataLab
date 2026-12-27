@@ -1,3 +1,12 @@
+## Lot 67 — Vie au garage et à l'atelier (0.74)
+
+- `street.ts` (pur) : `streetOf` donne passants, client, curieux, livreur et fourgonnette à partir de la partie ; `passing` donne la voiture qui passe. Rien n'est enregistré ; format de sauvegarde inchangé (v22).
+- `parts/Street.tsx` dessine les véhicules ; les personnes passent par `parts/People.tsx`, comme aux étages. Nouvelle partie `fourgonnette` dans `postes.glb` (+70 Ko).
+- La rue vit aussi avant le premier projet, quand le temps attend encore (`streetAlive` dans `GameApp.tsx`). Le bouton pause l'arrête.
+- Les tests lisent les modèles triangle par triangle (`tests/clash.ts`, partagé avec les étages) : personne ne touche rien, ne bloque le colis ni ne cache le visage d'un employé.
+- Mesuré, scène la plus remplie, à l'arrêt : 13 appels de dessin et 31 000 triangles de plus ; avec une voiture, 17 et 36 000.
+- Suite : à choisir (rue de l'usine et du campus, découpage de `engine.ts` et de `game.css`, mise à jour des outils).
+
 ## Lot 66 — Une icône pour le jeu (0.73)
 
 - `public/favicon.svg` est le seul dessin. `node packaging/icon/build.mjs` en tire toutes les images avec `tauri icon` : bureau (`src-tauri/icons`) et site (`public`).

@@ -16,8 +16,10 @@ import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
 import type { Bubble, GarageTarget } from './types';
 import { crowdText, peopleOf } from './people';
+import { streetOf, streetText } from './street';
 import { Outside } from './parts/Outside';
 import { People } from './parts/People';
+import { Street } from './parts/Street';
 import { DecadePoster } from './parts/DecadePoster';
 import { Machines } from './parts/Machines';
 import { Desks } from './parts/Desk';
@@ -47,6 +49,8 @@ export interface Scene3DProps {
   working: boolean;
   /** Le temps avance (sinon : pause, fenêtre ouverte ou onglet caché). */
   running?: boolean;
+  /** La rue vit : comme `running`, et aussi en attendant le premier projet. */
+  streetAlive?: boolean;
   speed: number;
   onOpen(t: GarageTarget): void;
   /** Contexte 3D perdu, puis rendu par le navigateur. Fermer la scène ne compte pas. */
@@ -159,7 +163,7 @@ function ContextWatch({ onLost, onRestored }: { onLost(): void; onRestored(): vo
   return null;
 }
 
-export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, shot, level, onLevel, calm, lightweight }: Scene3DProps) {
+export default function Scene3D({ world, bubbles, working, running = working, streetAlive = running, speed, onOpen, onLost, onRestored, focus, shot, level, onLevel, calm, lightweight }: Scene3DProps) {
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
   const levels = useMemo(() => levelsOf({ location: world.location, investments: world.investments, megaprojects: world.megaprojects }), [world.location, world.investments, world.megaprojects]);
@@ -209,13 +213,16 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const employees = useMemo(() => m.desks.filter(d => !d.founder), [m.desks]);
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
   const people = useMemo(() => peopleOf(world, m.outside, level), [world, m.outside, level]);
+  const street = useMemo(() => streetOf(world, m.outside), [world, m.outside]);
+  // La pièce est cachée quand un étage est ouvert : ses visiteurs aussi.
+  const passers = useMemo(() => (street ? [...street.outdoors, ...(inOffice ? street.indoors : [])] : []), [street, inOffice]);
   // « 3D allégée » : les personnes sont là, immobiles.
   const strolling = !calm && !lightweight;
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length > 0 });
+  const animate = !calm && shouldAnimate({ working, running: running || streetAlive, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length + passers.length > 0 });
   return (
-    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={tower ? `${m.desc} Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : m.desc}>
+    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={`${m.desc}${streetText(street, inOffice)}${tower ? ` Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : ''}`}>
       <Canvas
         orthographic
         shadows={lightweight ? false : 'percentage'}
@@ -250,6 +257,12 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           <group position={[0, level * LEVEL_H * PX + 0.012, 0]}>
             <People people={people} moving={strolling} running={running} />
           </group>
+        )}
+        {street && (
+          <>
+            <Street van={street.van} road={street.road} logo={logo} moving={strolling} running={streetAlive} />
+            <People people={passers} moving={strolling} running={streetAlive} />
+          </>
         )}
         <Sign L={L} sign={m.sign} on={inOffice ? undefined : { x: tower.x + tower.w / 2, y: tower.y, h: level * LEVEL_H + WALL, w: tower.w }} />
         {m.factory && m.flow && (

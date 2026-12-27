@@ -1,4 +1,4 @@
-/** Figurants de l'étage ouvert (lot 64). Un appel de dessin par partie de modèle. */
+/** Figurants de l'étage ouvert (lot 64) et de la rue (lot 67). Un appel de dessin par partie de modèle. */
 import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, DynamicDrawUsage, Matrix4, type InstancedMesh } from 'three';
