@@ -51,7 +51,7 @@ Chaque imprimante vendue achète de l'encre pendant 4 ans, à partir de la semai
 | --- | --- | --- | --- | --- |
 | Bon marché | ×0,55 | +15 % | 10 % | 72 % du coût de fabrication |
 | Normal | ×1 | 0 | 20 % | 106 % |
-| Cher | ×2 | -20 % | 35 % | 153 % |
+| Cher | ×2 | -20 % | 35 % | 152 % |
 
 - Marge d'encre au prix normal : 40 % du coût de fabrication par an. Le calcul prend le coût au réglage Normal, sans les remises d'usine.
 - L'effet sur les ventes vaut aussi pour les achats des fans.
@@ -83,7 +83,7 @@ Prototype jetable, hors du dépôt. Un robot, une sortie par trimestre, clientè
 | Premium | **154 M€** | 151 M€ | 139 M€ |
 
 - Deux stratégies se dégagent : appareil bon marché et encre chère, ou appareil premium et encre bon marché.
-- L'écart entre le meilleur et le pire choix d'encre va de 5 à 25 % selon le prix et l'époque. Se tromper coûte, sans ruiner.
+- L'écart entre le meilleur et le pire choix d'encre va de 4 à 20 % selon le prix et l’époque. Se tromper coûte, sans ruiner.
 - Pour comparer, en 1984 : micro-ordinateur 5,2 M€, portable 3,0 M€. En 2019 : écouteurs 192 M€ (mesurés avec ce robot), micro-ordinateur 36 M€.
 - Premier essai écarté : avec un marché de 4, l'imprimante rapportait 13,7 M€ en 1984, plus du double d'un micro-ordinateur.
 - Second défaut trouvé : quand les achats des fans ignoraient le prix de l'encre, l'encre chère gagnait partout en 2019.
