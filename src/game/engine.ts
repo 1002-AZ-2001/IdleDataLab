@@ -2026,7 +2026,7 @@ function retire(n: GameState, q: Product): void {
   q.status = 'retired';
   const t = productReport(q, productExpenses(n));
   log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.net)}`, `+${num(q.fansGained)} fans`, ...(q.arch === INK.arch && t.units ? [`Son encre se vend encore pendant ${INK.weeks / WEEKS_PER_YEAR} ans.`] : [])]);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.net)}`, `+${num(q.fansGained)} fans`, ...(q.arch === INK.arch && t.units ? [`Son encre se vend encore pendant ${INK.years} ans.`] : [])]);
 }
 
 /** Commentaire du premier testeur sur les emplacements clés réglés en Perf ou en Éco (lot 27). */

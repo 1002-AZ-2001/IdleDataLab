@@ -71,7 +71,7 @@ describe('lot 63 : lien avec les smartphones', () => {
   });
 
   it('compte les smartphones de l’entreprise sur trois ans, semaines passées seulement', () => {
-    const base = (sales: [number, number][]) => companionBase(at(YEAR, { products: [phone(sales), onSale('tab', 'tablet', WEEK - 10, [[WEEK - 1, 999]])] }));
+    const base = (sales: [number, number][]) => companionBase(at(YEAR, { products: [phone(sales), onSale('tab', 'tablet', WEEK - 10, [[WEEK - 1, 999]])] }), 'earbuds');
     expect(COMPANION.weeks).toBe(3 * WEEKS_PER_YEAR);
     expect(base([[WEEK - 145, 100], [WEEK - 144, 5], [WEEK - 1, 7], [WEEK, 1000]])).toBe(12);
   });

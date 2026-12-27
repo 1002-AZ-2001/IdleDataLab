@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../src/content/achievements';
-import { ARCHS, START_YEAR, WEEKS_PER_YEAR, styleOf } from '../src/content/hardware';
+import { ARCHS, START_YEAR, WEEKS_PER_YEAR, styleOf, type ArchId } from '../src/content/hardware';
 import { COMPANIES } from '../src/content/rivals';
-import { archDef, createGame, marketCurve, researchItems, type GameState } from '../src/game/engine';
+import { companionBase, companionSales } from '../src/game/companion';
+import { archDef, createGame, marketCurve, researchItems, type GameState, type Product } from '../src/game/engine';
 import { faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
 const at = (year: number, patch: Partial<GameState> = {}): GameState => ({ ...createGame(), week: (year - START_YEAR) * WEEKS_PER_YEAR + 1, lastEventYear: year, ...patch });
@@ -49,5 +50,28 @@ describe('lot 68 : imprimantes', () => {
 
   it('le succès « Touche-à-tout absolu » annonce le vrai nombre de produits', () => {
     expect(ACHIEVEMENTS.find((a) => a.id === 'touche-a-tout')!.blurb).toBe(`Sortir un produit sur chacune des ${ARCHS.length} architectures.`);
+  });
+});
+
+describe('lot 68 : lien avec les ordinateurs', () => {
+  const W = (1990 - START_YEAR) * WEEKS_PER_YEAR + 1;
+  const sold = (arch: ArchId, sales: [number, number][]) => ({ id: arch, arch, history: sales.map(([week, units]) => ({ week, units })) }) as unknown as Product;
+  const bonus = (products: Product[], arch: ArchId = 'printer') => companionSales(at(1990, { products }), arch);
+
+  it('0 sans ordinateur, 15 % pour 100 000 unités, jamais plus de 30 %', () => {
+    expect(bonus([])).toBe(0);
+    expect(bonus([sold('pc', [[W - 1, 60_000]]), sold('portable', [[W - 1, 40_000]])])).toBeCloseTo(0.15);
+    expect(bonus([sold('pc', [[W - 1, 1e12]])])).toBeLessThanOrEqual(0.3);
+  });
+
+  it('additionne micro-ordinateurs et portables sur trois ans, rien d’autre', () => {
+    const all = [sold('pc', [[W - 145, 100], [W - 144, 5], [W, 1000]]), sold('portable', [[W - 1, 7]]), sold('server', [[W - 1, 999]]), sold('printer', [[W - 1, 999]])];
+    expect(companionBase(at(1990, { products: all }), 'printer')).toBe(12);
+  });
+
+  it('chaque produit garde son propre lien', () => {
+    expect(bonus([sold('mobile', [[W - 1, 1_000_000]])])).toBe(0);
+    expect(bonus([sold('pc', [[W - 1, 1_000_000]])], 'earbuds')).toBe(0);
+    expect(bonus([sold('mobile', [[W - 1, 1_000_000]])], 'earbuds')).toBeCloseTo(0.15);
   });
 });

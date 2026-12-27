@@ -14,6 +14,7 @@ import {
   seasonFactor,
   warrantyDef,
   warrantyOptions,
+  inkCostOf,
   priceDemand,
   productNameError,
   HYPE_WEEKS,
@@ -62,7 +63,9 @@ import {
 } from '../../game/engine';
 import { HYPE, type StandId } from '../../content/business';
 import { COMPANION } from '../../content/companion';
-import { companionSales } from '../../game/companion';
+import { INK, INKS, type InkId } from '../../content/ink';
+import { companionOf, companionSales } from '../../game/companion';
+import { inkPerUnit } from '../../game/ink';
 import { useModal } from '../common/ConfirmDialog';
 import { LOGO_COLORS, LOGO_SHAPES, autoLogo, type Logo } from '../../content/logos';
 import { CompanyLogo, RivalLogo } from '../common/Logo';
@@ -766,16 +769,18 @@ export function ReleaseDialog({
   /** Concurrents récents en vente sur la même architecture. */ rivals?: string[];
   readOnly: boolean;
   onClose(): void;
-  onRelease(price: PriceId, warranty: WarrantyYears): void;
+  onRelease(price: PriceId, warranty: WarrantyYears, ink: InkId): void;
 }) {
   const [price, setPrice] = useState<PriceId>('juste');
   const [warranty, setWarranty] = useState<WarrantyYears>(() => defaultWarranty(world));
+  const [ink, setInk] = useState<InkId>('normal');
   const score = product.score ?? 1;
   const draftCost = Math.round(releaseUnitCost(world, product) * (1 + warrantyDef(warranty).cost));
   const month = dateOf(world.week).month;
   const season = seasonFactor(world.week);
   const prior = world.products.find(p => p.id === product.prev);
   const advice = reviewAdvice(world, product);
+  const link = companionOf(product.arch);
   const companion = companionSales(world, product.arch);
   return (
     <Modal
@@ -784,7 +789,7 @@ export function ReleaseDialog({
       className="g-release"
       onClose={onClose}
       onDigit={(n) => PRICES[n - 1] && setPrice(PRICES[n - 1].id)}
-      onSubmit={() => !readOnly && onRelease(price, warranty)}
+      onSubmit={() => !readOnly && onRelease(price, warranty, ink)}
       footer={
         <>
           <button type="submit" className="btn btn-primary" data-autofocus disabled={readOnly}>
@@ -816,11 +821,11 @@ export function ReleaseDialog({
       {prior && <p className="g-sub">Comparaison avec {prior.name} · {prior.score?.toLocaleString('fr-FR')}/10 et {eur(prior.unitPrice - prior.unitCost)} de marge initiale par unité. Ce modèle atteint {score.toLocaleString('fr-FR')}/10 et {eur(unitPriceOf(product, price) - draftCost)} par unité au prix choisi.</p>}
       {shortageFactor(world, product) > 1 && <p className="g-tag g-tag-warn">Les marges incluent la pénurie actuelle.</p>}
       <p className="g-sub">{rivals.length ? `En vente face à toi : ${rivals.join(', ')}.` : 'Aucun concurrent récent sur cette architecture.'}</p>
-      {product.arch === COMPANION.arch && (
+      {link && (
         <p className="g-sub">
           {companion >= 0.005
-            ? `Tes smartphones des 3 dernières années : ventes +${Math.round(companion * 100)} %.`
-            : `Vends aussi des smartphones : jusqu’à +${Math.round(COMPANION.max * 100)} % de ventes pour tes écouteurs.`}
+            ? `Tes ${link.owned} des 3 dernières années : ventes +${Math.round(companion * 100)} %.`
+            : `Vends aussi des ${link.owned} : jusqu’à +${Math.round(COMPANION.max * 100)} % de ventes pour tes ${link.gains}.`}
         </p>
       )}
       <p className="g-sub">
@@ -832,11 +837,23 @@ export function ReleaseDialog({
           const u = unitPriceOf(product, p.id);
           return (
             <Choice key={p.id} n={i + 1} selected={price === p.id} title={p.label} meta={eur(u)} onPick={() => setPrice(p.id)}>
-              Marge {eur(u - draftCost)}/u · demande ×{priceDemand(product, p.id).toLocaleString('fr-FR')}
+              Marge {eur(u - draftCost)}/u · demande ×{priceDemand({ ...product, ink }, p.id).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
             </Choice>
           );
         })}
       </fieldset>
+      {product.arch === INK.arch && (
+        <fieldset className="g-choices g-prices">
+          <legend>Prix de l’encre</legend>
+          {INKS.map((x) => (
+            <Choice key={x.id} selected={ink === x.id} title={x.label} meta={`${eur(inkPerUnit(inkCostOf(product), x.id))}/u`} onPick={() => setInk(x.id)}>
+              {x.sales ? `Ventes ${x.sales > 0 ? '+' : '−'}${Math.round(Math.abs(x.sales) * 100)} % · ` : ''}
+              {Math.round(x.leave * 100)} % de clients perdus par an
+            </Choice>
+          ))}
+          <p className="g-sub">Encre vendue en {INK.years} ans pour chaque imprimante. Ce choix est définitif.</p>
+        </fieldset>
+      )}
       <fieldset className="g-choices g-prices">
         <legend>Garantie</legend>
         {warrantyOptions(world).map((y) => {

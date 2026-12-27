@@ -17,10 +17,13 @@ export interface InkDef {
   leave: number;
 }
 
+const INK_YEARS = 4;
+
 export const INK = {
   arch: 'printer' as ArchId,
-  /** Semaines pendant lesquelles une imprimante vendue rachète de l'encre (4 ans). */
-  weeks: 4 * WEEKS_PER_YEAR,
+  /** Durée pendant laquelle une imprimante vendue rachète de l'encre. */
+  years: INK_YEARS,
+  weeks: INK_YEARS * WEEKS_PER_YEAR,
   /** Marge d'encre au prix normal, en part du coût de fabrication et par an. */
   margin: 0.4,
 };

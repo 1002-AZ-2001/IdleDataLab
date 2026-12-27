@@ -90,6 +90,7 @@ function Results({ summaries }: { summaries: Summary[] }) {
     ['Prix moyen', s => money(s.averagePrice)],
     ['Marge brute par unité', s => money(s.averageMargin)],
     ['Recettes', s => eur(s.revenue)],
+    ...(summaries.some(s => s.ink > 0) ? [['Encre', (s: Summary) => money(s.ink)] as [string, (s: Summary) => string]] : []),
     ['Fabrication', s => money(-s.cost)],
     ['Développement et publicité', s => money(-s.dev)],
   ];
@@ -168,7 +169,7 @@ export function SalesReview({ world, product, expenses, fromInbox = false }: {
       </div>
       <SalesChart key={JSON.stringify([a.id, b?.id])} a={a} b={b} />
       <Results summaries={summaries} />
-      <p className="g-sub">La marge brute déduit la fabrication des recettes. Le bénéfice tient aussi compte du développement, des modules, des campagnes et des rappels. Les charges communes de l’entreprise restent à part.</p>
+      <p className="g-sub">La marge brute déduit la fabrication des recettes. Le bénéfice tient aussi compte de l’encre des imprimantes, du développement, des modules, des campagnes et des rappels. Les charges communes de l’entreprise restent à part.</p>
     </div>
   );
 }
