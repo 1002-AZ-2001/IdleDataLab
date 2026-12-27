@@ -64,7 +64,7 @@ const RIVALS: Record<string, string> = {
   // Baies de serveurs, toutes diodes allumées.
   nvidion: `${card('#1f2a24')}<path d="M9 10h30v8H9zM9 20h30v8H9zM9 30h30v8H9z" fill="#5c7f3a"/><path d="M13 14h12M13 24h12M13 34h12" stroke="#1f2a24" stroke-width="2.6"/><circle cx="33.5" cy="14" r="2" fill="${GOLD}"/><circle cx="33.5" cy="24" r="2" fill="${GOLD}"/><circle cx="33.5" cy="34" r="2" fill="${GOLD}"/>`,
   // Robinet de vapeur.
-  valvo: `${card('#3a4a6b')}<path d="M6 25h36v10H6z" fill="${CREAM}"/><path d="M21 17h6v9h-6z" fill="${CREAM}"/>${line('M12 14h24', '#d9503a', 6)}<circle cx="24" cy="14" r="4" fill="${GOLD}"/>`,
+  valvo: `${card('#3a4a6b')}<path d="M6 24h25a9 9 0 0 1 9 9v6H30v-5H6z" fill="${CREAM}"/><path d="M21 17h6v9h-6z" fill="${CREAM}"/>${line('M12 14h24', '#d9503a', 6)}<circle cx="24" cy="14" r="4" fill="${GOLD}"/>`,
 };
 
 export const rivalLogoSvg = (company: string): string => RIVALS[company];

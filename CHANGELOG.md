@@ -2,6 +2,17 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.69.0]
+
+- **L'histoire continue après 2020** : vingt composants de 2020 à 2025 (puces hybrides puis avec IA, DDR5, USB4, Wi-Fi 7, OLED tandem, batteries au silicium-carbone…), à leur vraie date.
+- **Le progrès ne s'arrête plus** : dès 2029, puis tous les trois ans, chaque famille reçoit une nouvelle génération (« Processeur 2029 », « Écran 2032 »…), sans fin. L'onglet Recherche a toujours une prochaine sortie à annoncer.
+- **Cinq recherches** : puces en chiplets, gravure EUV, indice de réparabilité, sept ans de mises à jour, IA générative.
+- **Cinq événements** : télétravail (2020), pénurie de puces (2021), recul du PC (2022), ruée vers l'IA (2023), mémoire hors de prix (2026).
+- **Trois concurrents** avec leur logo : Xiaomiam (2018), Nvidion (2020) et Valvo (2022).
+- **Une fin de partie plus vivante** : les attentes des clients montent avec les générations. Sans recherche, tes notes baissent peu à peu.
+- Une partie déjà après 2020 s'ouvre normalement : les composants manqués sont tout de suite à rechercher, et les attentes montent d'un coup. Tes points de recherche servent à rattraper le retard. Le succès « Conquérant » demande aussi les trois nouveaux concurrents ; s'il est déjà débloqué, tu le gardes.
+- Technique : tous les avertissements corrigeables des tests, de la construction et du paquet Arch sont corrigés, et les fichiers du site sont mieux découpés.
+
 ## [0.68.0]
 
 - **Les six grands chantiers sont de vraies pièces**, sur deux nouveaux étages du bâtiment. **Technologie** : fonderie de puces, centre de données, laboratoire d'IA et salle de contrôle des satellites. **Prestige** : salle de classe de la fondation et grand hall du campus monumental, avec fontaine, maquette du site et ton logo au sol.
