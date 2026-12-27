@@ -30,7 +30,7 @@ describe('logos dans la scène 3D (lot 54)', () => {
     expect(left).toBeGreaterThanOrEqual(0.5 - 1e-9);
     for (const i of [0, 1, 2]) expect(posterSpot(i, L.line).z + 70).toBeLessThan(L.h);
     for (const focus of ['all', 'office'] as const) {
-      const f = frameScene(L, sceneOf(at(id)).view, focus);
+      const f = frameScene(L, sceneOf(at(id)).outside.frames, focus);
       expect(up(left, L.h + 4 + SIGN.h * scale), focus).toBeLessThanOrEqual(up(f.back, 0));
     }
   });

@@ -116,8 +116,8 @@ describe('machines de production (lot 56)', () => {
     return (part: string) => batches.find((b) => b.part === part)?.spots ?? [];
   };
 
-  it.each([['usine', [2, 3, 4, 5]], ['campus', [2, 3, 4, 5, 6]]] as const)('%s : le tapis couvre toute la chaîne, un rouleau à chaque bout', (loc, cells) => {
-    expect(at(loc)('tapis').map((s) => s.x)).toEqual(cells);
+  it.each(['usine', 'campus'] as const)('%s : le tapis couvre toute la chaîne, un rouleau à chaque bout', (loc) => {
+    expect(at(loc)('tapis').map((s) => s.x)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(at(loc)('tapis-bout').map((s) => s.x)).toEqual([...LAYOUT[loc].flow!.line]);
   });
 
@@ -126,7 +126,7 @@ describe('machines de production (lot 56)', () => {
       const arms = at('usine', { robots })('robot-bras');
       expect(arms).toHaveLength(n);
       expect(at('usine', { robots })('robot-socle').map((s) => [s.x, s.y])).toEqual(arms.map((s) => [s.x, s.y]));
-      for (const s of arms) expect(s.x > 2.3 && s.x < 5.7).toBe(true);
+      for (const s of arms) expect(s.x > 2.3 && s.x < 13.7).toBe(true);
     }
   });
 
@@ -146,9 +146,14 @@ describe('machines de production (lot 56)', () => {
     const idle = at('campus');
     const busy = at('campus', { shipping: true });
     expect(idle('camion')).toEqual([]);
-    expect(busy('camion').map((s) => [s.x, s.y])).toEqual([[9.3, 2.6]]);
+    expect(busy('camion').map((s) => [s.x, s.y])).toEqual([[20.4, 2.05]]);
     expect([idle('voyant')[0].color, busy('voyant')[0].color]).toEqual(['#c8443a', '#3ddc84']);
     expect(busy('carton')).toHaveLength(idle('carton').length + 1);
+  });
+
+  it('les cartons avancent à la même vitesse que sur l’ancienne petite chaîne', () => {
+    const { path } = at('usine')('carton')[0];
+    expect(path!.dx / path!.seconds).toBeCloseTo(0.6, 1);
   });
 
   it('les cartons restent sur la chaîne, et celui du quai va de la table au camion', () => {

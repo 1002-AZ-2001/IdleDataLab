@@ -1,10 +1,11 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS } from '../src/ui/game/scene/parts/modelNames';
+import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS, TRANSPORT_PARTS } from '../src/ui/game/scene/parts/modelNames';
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
 import { BELT, TABLE } from '../src/ui/game/scene/parts/production';
-import { ROOMS, type RoomKind } from '../src/ui/game/scene/map';
-import { LAYOUT, benchWidth } from '../src/ui/game/scene/sceneModel';
+import { REAL, ROOMS, type RoomKind } from '../src/ui/game/scene/map';
+import { createGame } from '../src/game/engine';
+import { LAYOUT, benchWidth, sceneOf } from '../src/ui/game/scene/sceneModel';
 
 /** Modèles fabriqués par tools/blender/modeles.py, lus ici sans three.js. */
 const DIR = new URL('../src/ui/game/scene/models/', import.meta.url);
@@ -39,7 +40,7 @@ function points(file: string, name: string): [number, number, number][] {
 
 describe('modèles 3D', () => {
   it('pèsent 20 Mo au plus, ensemble', () => {
-    const files = ['postes.glb', 'atelier.glb', 'garage.glb', 'usine.glb', 'campus.glb', 'machines.glb', 'annexes.glb'];
+    const files = ['postes.glb', 'atelier.glb', 'garage.glb', 'usine.glb', 'campus.glb', 'machines.glb', 'annexes.glb', 'transports.glb'];
     for (const f of files) expect(existsSync(new URL(f, DIR)), f).toBe(true);
     expect(files.reduce((n, f) => n + statSync(new URL(f, DIR)).size, 0)).toBeLessThanOrEqual(20_000_000);
   });
@@ -52,6 +53,7 @@ describe('modèles 3D', () => {
     ['campus.glb', CAMPUS_PARTS],
     ['machines.glb', MACHINE_PARTS],
     ['annexes.glb', ANNEX_PARTS],
+    ['transports.glb', TRANSPORT_PARTS],
   ] as const)('%s : parties attendues, colorées, sans texture ni décodeur', (file, names) => {
     const g = read(file);
     expect(g.nodes.map((n) => n.name).sort()).toEqual([...names].sort());
@@ -110,27 +112,69 @@ describe('modèles 3D', () => {
     }
   });
 
-  it('la voiture tient dans sa place (0,9 × 1,5 case), posée au sol, en 2 500 triangles au plus', () => {
+  it('la voiture a la taille d’une vraie, posée au sol, en 2 500 triangles au plus', () => {
     const g = read('postes.glb');
     const parts = [part(g, 'voiture-caisse'), part(g, 'voiture-details')];
     const low = (i: number) => Math.min(...parts.map((p) => p.box.min![i]));
     const high = (i: number) => Math.max(...parts.map((p) => p.box.max![i]));
-    expect(low(0)).toBeGreaterThanOrEqual(-0.05);
-    expect(high(0)).toBeLessThanOrEqual(0.95);
-    expect(low(2)).toBeGreaterThanOrEqual(-0.01);
-    expect(high(2)).toBeLessThanOrEqual(1.51);
+    for (const [axis, size] of [[0, REAL.voiture.wide], [2, REAL.voiture.long]] as const) {
+      expect(low(axis)).toBeCloseTo(0, 1);
+      expect(high(axis)).toBeCloseTo(size, 1);
+    }
     expect(low(1)).toBeGreaterThanOrEqual(-0.001);
     expect(low(1)).toBeLessThan(0.02);
+    // 1,41 m de haut.
+    expect(high(1)).toBeCloseTo(1.28, 1);
     expect(parts[0].triangles + parts[1].triangles).toBeLessThanOrEqual(2_500);
+  });
+
+  it('semi, conteneur, péniche, portique, avion et mât : à l’échelle, 40 000 triangles au plus ensemble', () => {
+    const g = read('transports.glb');
+    const { semi, conteneur: c, peniche, avion } = REAL;
+    // Largeur en x, profondeur en y, hauteur au plus, en cases.
+    for (const [name, w, d, h] of [
+      ['semi', semi.long, semi.wide, 3.65], ['conteneur', c.long, c.wide, 2.4], ['conteneur-long', c.wide, c.long, 2.4],
+      ['peniche', peniche.wide, peniche.long, 2.5], ['avion', avion.long, avion.wide, 7.05],
+    ] as const) {
+      const { box } = part(g, name);
+      for (const [axis, size] of [[0, w], [2, d]] as const) {
+        expect(box.min![axis], name).toBeGreaterThan(-0.06);
+        expect(box.min![axis], name).toBeLessThan(0.06);
+        expect(box.max![axis], name).toBeGreaterThan(size - 0.08);
+        expect(box.max![axis], name).toBeLessThan(size + 0.06);
+      }
+      expect(box.max![1], name).toBeLessThanOrEqual(h);
+      expect(box.max![1], name).toBeGreaterThan(h - 0.3);
+    }
+    for (const name of ['semi', 'conteneur', 'conteneur-long', 'portique', 'avion', 'mat']) {
+      expect(part(g, name).box.min![1], name).toBeGreaterThanOrEqual(-0.001);
+      expect(part(g, name).box.min![1], name).toBeLessThan(0.02);
+    }
+    expect(TRANSPORT_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(40_000);
+  });
+
+  it('les conteneurs de la péniche sont posés sur elle, et le portique passe au-dessus', () => {
+    const g = read('transports.glb');
+    const v = sceneOf({ ...createGame(), location: 'campus', routes: ['bateau'] }).outside.vehicles;
+    const barge = v.find((x) => x.part === 'peniche')!;
+    const stack = v.filter((x) => x.part === 'conteneur-long');
+    expect(stack.length).toBeGreaterThan(0);
+    for (const c of stack) {
+      expect(c.x >= barge.x && c.x + c.w <= barge.x + barge.w && c.y >= barge.y && c.y + c.d <= barge.y + barge.d).toBe(true);
+      const deck = points('transports.glb', 'peniche').filter(([x, , y]) => x + barge.x > c.x && x + barge.x < c.x + c.w && y + barge.y > c.y && y + barge.y < c.y + c.d);
+      expect(Math.max(...deck.map(([, h]) => h))).toBeCloseTo(c.z!, 1);
+      expect(c.z! + 2.4).toBeLessThan(6.7);
+    }
+    expect(v.find((x) => x.part === 'portique')!.x + part(g, 'portique').box.min![0]).toBeLessThan(barge.x);
   });
 
   it.each([
     ['garage.glb', 'piece', 7, 6, 45_000],
     ['atelier.glb', 'piece', 9, 7, 45_000],
     ['usine.glb', 'piece', 12, 9, 45_000],
-    ['usine.glb', 'production', 8, 6, 20_000],
+    ['usine.glb', 'production', 20, 13, 30_000],
     ['campus.glb', 'piece', 14, 11, 45_000],
-    ['campus.glb', 'production', 9, 7, 20_000],
+    ['campus.glb', 'production', 20, 13, 30_000],
   ])('%s, %s : %i × %i cases', (file, name, w, d, triangles) => {
     const { box, triangles: n } = part(read(file), name);
     expect(n).toBeLessThanOrEqual(triangles);
@@ -155,6 +199,15 @@ describe('modèles 3D', () => {
     }
   });
 
+  it.each(['usine', 'campus'] as const)('%s : la halle laisse libres la chaîne, les tables et le quai', (id) => {
+    const f = LAYOUT[id].flow!;
+    const all = points(`${id}.glb`, 'production');
+    for (const b of [{ x: f.line[0] - 0.2, y: 0.12, w: f.line[1] - f.line[0] + 0.4, d: 1.1 }, f.reception, f.test, f.packing, f.dock]) {
+      const inside = all.filter(([x, h, y]) => x > b.x + 0.01 && x < b.x + b.w - 0.01 && y > b.y + 0.12 && y < b.y + b.d - 0.01 && h > 0.03);
+      expect(inside, JSON.stringify(b)).toEqual([]);
+    }
+  });
+
   it.each(Object.keys(ROOMS) as RoomKind[])('pièce annexe %s : à ses dimensions, en 12 000 triangles au plus', (kind) => {
     const { box, triangles } = part(read('annexes.glb'), kind);
     const { w, d, h } = ROOMS[kind];
@@ -167,15 +220,17 @@ describe('modèles 3D', () => {
     }
   });
 
-  it('toutes les annexes : 80 000 triangles au plus ; allée, arbre, banc et lampadaire à leur taille', () => {
+  it('toutes les annexes : 90 000 triangles au plus ; dalle, arbre, banc, plante et lampadaire à leur taille', () => {
     const g = read('annexes.glb');
-    expect(ANNEX_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(80_000);
+    expect(ANNEX_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(90_000);
     const box = (name: string) => part(g, name).box;
-    expect(box('allee').max![0]).toBeLessThanOrEqual(1.6);
-    expect(box('allee').max![1]).toBeLessThan(0.03);
+    // Une dalle d'une case, étirée par le jeu.
+    expect([box('dalle').min![0], box('dalle').max![0], box('dalle').max![2]]).toEqual([expect.closeTo(0, 1), expect.closeTo(1, 1), expect.closeTo(1, 1)]);
+    expect(box('dalle').max![1]).toBeLessThan(0.03);
+    expect(Math.max(box('plante').max![0], -box('plante').min![0])).toBeLessThanOrEqual(0.5);
     expect(Math.max(box('arbre').max![0], -box('arbre').min![0])).toBeLessThanOrEqual(0.9);
     expect([box('banc').max![0], box('banc').max![2]]).toEqual([expect.closeTo(1.3, 1), expect.closeTo(0.42, 1)]);
-    for (const name of ['allee', 'arbre', 'banc', 'lampadaire']) expect(box(name).min![1], name).toBeGreaterThanOrEqual(-0.001);
+    for (const name of ['dalle', 'arbre', 'banc', 'plante', 'lampadaire']) expect(box(name).min![1], name).toBeGreaterThanOrEqual(-0.001);
   });
 
   it('les machines tiennent dans leurs places, à l’usine et au campus', () => {
@@ -208,10 +263,10 @@ describe('modèles 3D', () => {
     expect(table.filter(([, h, y]) => h > TABLE + 0.001 && y < 0.65)).toEqual([]);
   });
 
-  it('toutes les machines, quatre robots et le camion : 15 000 triangles au plus', () => {
+  it('toutes les machines, quatre robots et le camion : 17 000 triangles au plus', () => {
     const g = read('machines.glb');
     const t = (name: string, n = 1) => part(g, name).triangles * n;
-    const sum = t('tapis', 5) + t('tapis-bout', 2) + t('robot-socle', 4) + t('robot-bras', 4) + t('carton', 7) + t('palettes') + t('banc-test') + t('voyant') + t('emballage') + t('quai') + t('camion');
-    expect(sum).toBeLessThanOrEqual(15_000);
+    const sum = t('tapis', 12) + t('tapis-bout', 2) + t('robot-socle', 4) + t('robot-bras', 4) + t('carton', 7) + t('palettes') + t('banc-test') + t('voyant') + t('emballage') + t('quai') + t('camion');
+    expect(sum).toBeLessThanOrEqual(17_000);
   });
 });

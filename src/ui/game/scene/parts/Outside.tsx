@@ -1,21 +1,33 @@
-/** Extérieur (lots 20 et 57) : terrain, parking, drapeaux des filiales, pièces annexes, chantiers, allées et arbres. */
+/** Extérieur (lots 20, 57 et 58) : sols, rue, couloirs, voitures, drapeaux, pièces annexes, chantiers, port et aéroport. */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Matrix4, type BufferGeometry, type InstancedMesh } from 'three';
+import { Color, Matrix4, type BufferGeometry, type InstancedMesh } from 'three';
 import { PX } from '../iso3d';
-import { FLAG, type SceneDecor, type SceneOutside, type SceneRoom, type SceneSite, type SceneVehicle } from '../map';
-import type { Layout } from '../sceneModel';
+import { FLAG, type FloorKind, type SceneOutside, type SceneRoom, type SceneSite } from '../map';
+import type { FlowBox } from '../sceneModel';
 import { rivalLogoSvg } from '../../../common/logoArt';
-import { Block, BlockBatch } from './Block';
+import { Block, BlockBatch, FlatBatch } from './Block';
 import { PartBatch } from './Desk';
 import { LogoFace } from './LogoFace';
 import { ModeledRoom } from './ModeledRoom';
-import { MAP_PARTS } from './modelNames';
-import { annexModels, solid } from './models';
+import { MAP_PARTS, TRANSPORT_PARTS } from './modelNames';
+import { annexModels, solid, transportModels } from './models';
 import { useParts } from './useParts';
 import { parked } from './workstations';
 import { GLOWING, siteBoxes } from '../siteBoxes';
 
-const GLASS = '#bfe3f2';
+/** Couleur et hauteur de chaque sol, en cases. L'eau est plus bas que le quai. */
+const FLOORS: Record<FloorKind, [string, number]> = {
+  herbe: ['#9cc47a', -0.012],
+  trottoir: ['#d9d3c6', -0.004],
+  route: ['#6b717a', -0.004],
+  parking: ['#747a83', -0.004],
+  cour: ['#787e86', -0.004],
+  tarmac: ['#7f858f', -0.004],
+  quai: ['#b9b4a8', -0.004],
+  eau: ['#5aa9c9', -0.3],
+  reflet: ['#8fcbe0', -0.29],
+};
+const PAVING = ['#e9e2d3', '#dfd6c4', '#efe9dc'];
 
 /** Grand chantier (lot 39) : structure qui monte, puis bâtiment fini. */
 function Site({ s }: { s: SceneSite }) {
@@ -30,30 +42,39 @@ function Site({ s }: { s: SceneSite }) {
   );
 }
 
-/** Pièce ouverte, ou tour du siège avec le logo du joueur en haut des deux faces visibles. */
+/** Pièce ouverte ; le hall du siège porte le logo du joueur au mur, au-dessus du comptoir. */
 function Annex({ r, shape, logo }: { r: SceneRoom; shape: BufferGeometry; logo: string }) {
-  const top = r.h * PX - 1.3;
   return (
     <group position={[r.x, 0, r.y]}>
       <ModeledRoom room={shape} />
-      {r.kind === 'siege' && (
-        <>
-          <LogoFace svg={logo} size={1.7} position={[r.w / 2, top, r.d - 0.14]} />
-          <LogoFace svg={logo} size={1.7} position={[r.w - 0.14, top, r.d / 2]} turned />
-        </>
-      )}
+      {r.kind === 'siege' && <LogoFace svg={logo} size={1.05} position={[r.w / 2, 1.52, 0.08]} />}
     </group>
   );
 }
 
-/** Allées, arbres, lampadaires ou bancs : une forme répétée, en un seul appel de dessin. */
-function Decor({ shape, spots }: { shape: BufferGeometry; spots: SceneDecor[] }) {
+interface Placed {
+  x: number;
+  y: number;
+  z?: number;
+  /** Étirement au sol : 1 par défaut. */
+  w?: number;
+  d?: number;
+  color?: string;
+}
+
+/** Une forme répétée (dalle, arbre, conteneur…), en un seul appel de dessin. */
+function Repeated({ shape, spots }: { shape: BufferGeometry; spots: Placed[] }) {
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current!;
     const matrix = new Matrix4();
-    spots.forEach(({ x, y }, i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, y)));
+    const shade = new Color();
+    spots.forEach(({ x, y, z = 0, w = 1, d = 1, color = '#ffffff' }, i) => {
+      mesh.setMatrixAt(i, matrix.makeScale(w, 1, d).setPosition(x, z, y));
+      mesh.setColorAt(i, shade.set(color));
+    });
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, [spots]);
   // Forme et matière servent ailleurs : seules les places sont libérées.
@@ -66,74 +87,32 @@ function Decor({ shape, spots }: { shape: BufferGeometry; spots: SceneDecor[] })
   return <instancedMesh ref={ref} args={[shape, solid, spots.length]} castShadow receiveShadow dispose={null} />;
 }
 
-/** Véhicules des routes d'export (lot 24) : semi-remorque, pile de conteneurs, avion-cargo. */
-function Vehicle({ v }: { v: SceneVehicle }) {
-  if (v.kind === 'semi') {
-    return (
-      <group>
-        <Block x={v.x} y={v.y} z={10} w={v.w * 0.72} d={v.d} h={70} color="#2f6fb3" />
-        <Block x={v.x + v.w * 0.75} y={v.y + 0.08} z={10} w={v.w * 0.25} d={v.d - 0.16} h={52} color="#e9e4d8" />
-        <Block x={v.x + v.w * 0.97} y={v.y + 0.18} z={32} w={0.02} d={v.d - 0.36} h={18} color={GLASS} emissive={GLASS} intensity={0.3} />
-        {[0.3, 1.2, v.w * 0.85].map((dx) => (
-          <Block key={dx} x={v.x + dx - 0.15} y={v.y - 0.04} w={0.3} d={v.d + 0.08} h={14} color="#2b2a33" />
-        ))}
-      </group>
-    );
-  }
-  if (v.kind === 'containers') {
-    const colors = ['#c8443a', '#2f6fb3', '#3aa676', '#e07b39'];
-    return (
-      <group>
-        {[0, 1].map((r) =>
-          [0, 1].map((c) => <Block key={`${r}-${c}`} x={v.x} y={v.y + c * (v.d / 2)} z={r * 34} w={v.w} d={v.d / 2 - 0.04} h={32} color={colors[r * 2 + c]} />),
-        )}
-      </group>
-    );
-  }
-  // Avion-cargo sur son tarmac.
-  return (
-    <group>
-      <Block x={v.x - 0.2} y={v.y - 0.2} w={v.w + 0.4} d={v.d + 0.4} h={0.8} color="#5b6270" />
-      <Block x={v.x} y={v.y + v.d * 0.38} z={14} w={v.w} d={v.d * 0.24} h={28} color="#f5f1e8" />
-      <Block x={v.x + v.w * 0.35} y={v.y} z={26} w={v.w * 0.22} d={v.d} h={5} color="#dfe3e8" />
-      <Block x={v.x + v.w * 0.02} y={v.y + v.d * 0.3} z={30} w={v.w * 0.12} d={v.d * 0.4} h={4} color="#dfe3e8" />
-      <Block x={v.x + v.w * 0.02} y={v.y + v.d * 0.47} z={42} w={v.w * 0.12} d={0.06} h={26} color="#c8443a" />
-      <Block x={v.x + v.w * 0.9} y={v.y + v.d * 0.42} z={30} w={0.04} d={v.d * 0.16} h={8} color={GLASS} emissive={GLASS} intensity={0.3} />
-    </group>
-  );
+/** Dalles d'environ 1,5 case qui remplissent un couloir. */
+function paving({ x, y, w, d }: FlowBox): Placed[] {
+  const [n, m] = [Math.max(1, Math.round(w / 1.5)), Math.max(1, Math.round(d / 1.5))];
+  return Array.from({ length: n * m }, (_, k) => {
+    const [i, j] = [k % n, Math.floor(k / n)];
+    return { x: x + (i * w) / n, y: y + (j * d) / m, w: w / n, d: d / m, color: PAVING[(i * 2 + j) % 3] };
+  });
 }
 
-export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: string }) {
-  const g = o.ground;
+export function Outside({ o, logo }: { o: SceneOutside; logo: string }) {
   const cars = useMemo(() => parked(o.cars), [o.cars]);
-  // Sans pièce achetée, il ne manquerait que des arbres.
-  const annexes = useParts(annexModels, o.rooms.length > 0);
+  // Sans couloir ni véhicule, il ne manquerait que des arbres.
+  const annexes = useParts(annexModels, o.galleries.length > 0);
+  const transports = useParts(transportModels, o.vehicles.length > 0);
+  const flat = useMemo(() => [
+    ...o.floors.map(({ kind, ...f }) => ({ ...f, color: FLOORS[kind][0], z: FLOORS[kind][1] })),
+    ...o.marks.map((m) => ({ ...m, z: 0.002 })),
+    // Sous les dalles des couloirs : sans ce fond, l'herbe verdit leurs joints.
+    ...o.galleries.map((g) => ({ ...g, color: '#c9bfac', z: 0 })),
+  ], [o.floors, o.marks, o.galleries]);
+  const tiles = useMemo(() => o.galleries.flatMap(paving), [o.galleries]);
   const decor = useMemo(() => MAP_PARTS.map((part) => [part, o.decor.filter((p) => p.part === part)] as const).filter(([, spots]) => spots.length), [o.decor]);
+  const traffic = useMemo(() => TRANSPORT_PARTS.map((part) => [part, o.vehicles.filter((v) => v.part === part).map(({ x, y, z, color }) => ({ x, y, z, color }))] as const).filter(([, spots]) => spots.length), [o.vehicles]);
   return (
     <group>
-      {/* herbe sous tout le terrain, goudron devant et à droite */}
-      <mesh rotation-x={-Math.PI / 2} position={[g.x + g.w / 2, -0.01, g.y + g.d / 2]} receiveShadow>
-        <planeGeometry args={[g.w, g.d]} />
-        <meshStandardMaterial color="#9cc47a" roughness={1} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[(0 + g.x + g.w) / 2, -0.005, L.d + (g.y + g.d - L.d) / 2]} receiveShadow>
-        <planeGeometry args={[g.x + g.w, g.y + g.d - L.d]} />
-        <meshStandardMaterial color="#6f747c" roughness={1} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[L.w + (g.x + g.w - L.w) / 2, -0.005, L.d / 2 + 0.1]} receiveShadow>
-        {/* chevauche un peu le goudron de devant : sans cela, un trait d'herbe apparaît au joint */}
-        <planeGeometry args={[g.x + g.w - L.w, L.d + 0.2]} />
-        <meshStandardMaterial color="#6f747c" roughness={1} />
-      </mesh>
-      {/* places de parking et voitures */}
-      {o.cars.map((c, i) => (
-        <group key={i}>
-          <mesh rotation-x={-Math.PI / 2} position={[c.x - 0.15, 0.002, c.y + c.d / 2]}>
-            <planeGeometry args={[0.04, c.d + 0.2]} />
-            <meshBasicMaterial color="#f5f1e8" />
-          </mesh>
-        </group>
-      ))}
+      <FlatBatch boxes={flat} />
       {cars.map((b) => (
         <PartBatch key={`${b.part}:${b.spots.length}`} {...b} />
       ))}
@@ -146,12 +125,11 @@ export function Outside({ L, o, logo }: { L: Layout; o: SceneOutside; logo: stri
         <LogoFace key={f.company} svg={rivalLogoSvg(f.company)} size={0.54} position={[f.x + 0.05 + (FLAG.w - 0.05) / 2, (FLAG.mast - 4 - FLAG.h / 2) * PX, f.y + 0.045]} />
       ))}
       {annexes && o.rooms.map((r) => <Annex key={r.kind} r={r} shape={annexes[r.kind]} logo={logo} />)}
-      {annexes && decor.map(([part, spots]) => <Decor key={`${part}:${spots.length}`} shape={annexes[part]} spots={spots} />)}
+      {annexes && tiles.length > 0 && <Repeated key={`dalle:${tiles.length}`} shape={annexes.dalle} spots={tiles} />}
+      {annexes && decor.map(([part, spots]) => <Repeated key={`${part}:${spots.length}`} shape={annexes[part]} spots={spots} />)}
+      {transports && traffic.map(([part, spots]) => <Repeated key={`${part}:${spots.length}`} shape={transports[part]} spots={spots} />)}
       {o.sites.map((x) => (
         <Site key={x.kind} s={x} />
-      ))}
-      {o.vehicles.map((v) => (
-        <Vehicle key={v.kind} v={v} />
       ))}
     </group>
   );

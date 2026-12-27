@@ -26,7 +26,8 @@ function OneScene({ onError, ...props }: Scene3DProps & { onError(): void }) {
   const [Scene3D] = useState(() =>
     lazy(async () => {
       const [scene, { prepareScene }] = await Promise.all([import('./Scene3D'), import('./parts/models')]);
-      await prepareScene(props.world.location, sceneOf(props.world).outside.rooms.length > 0);
+      const { galleries, vehicles } = sceneOf(props.world).outside;
+      await prepareScene(props.world.location, { annexes: galleries.length > 0, transports: vehicles.length > 0 });
       return scene;
     }),
   );

@@ -27,7 +27,7 @@ import { Sign } from './parts/Sign';
 import { ModeledBench, ModeledRoom } from './parts/ModeledRoom';
 import { roomModels } from './parts/models';
 import { useParts } from './parts/useParts';
-import { CAMERA, frameScene, shadowFrame, stayOnMap, viewKey, zoomRange, type CameraView, type Frame } from './map';
+import { CAMERA, frameScene, shadowFrame, stayOnMap, viewKey, zoomRange, type CameraView, type Frames } from './map';
 import { benchWidth, prototypeX, sceneOf, type FlowBox, type Layout, type ScenePoster } from './sceneModel';
 
 export interface Scene3DProps {
@@ -69,14 +69,14 @@ const POLAR = Math.acos(DIR.y);
 const EYE = 1.5;
 /** Direction du soleil, et distance qui le garde au-delà de la plus grande carte. */
 const SUN = new Vector3(18, 14, 13).normalize();
-const SUN_FAR = 60;
+const SUN_FAR = 90;
 
-function Rig({ L, V, ground, focus, shot, controls }: { focus: CameraView; shot: number; L: Layout; V: Frame; ground: FlowBox; controls: RefObject<OrbitControlsImpl | null> }) {
+function Rig({ L, V, ground, focus, shot, controls }: { focus: CameraView; shot: number; L: Layout; V: Frames; ground: FlowBox; controls: RefObject<OrbitControlsImpl | null> }) {
   const { camera, size } = useThree();
   // `V` est recréé à chaque semaine : on ne recadre que si ses bornes changent, sinon la vue choisie par le joueur serait perdue.
-  const key = viewKey(V);
+  const frame = frameScene(L, V, focus);
+  const key = viewKey(frame);
   useLayoutEffect(() => {
-    const frame = frameScene(L, V, focus);
     const across = (frame.left + frame.right) / 2;
     const depth = (frame.back + frame.front) / 2;
     // Même point de l'image, pris au-dessus du sol : la vue tourne autour des bâtiments, pas du sol derrière eux.
@@ -99,7 +99,7 @@ function Rig({ L, V, ground, focus, shot, controls }: { focus: CameraView; shot:
       c.update();
       c.saveState();
     }
-    // oxlint-disable-next-line react/exhaustive-deps -- `V` change chaque semaine, `key` résume ses bornes
+    // oxlint-disable-next-line react/exhaustive-deps -- `frame` change chaque semaine, `key` résume ses bornes
   }, [L, key, focus, shot, size.width, size.height, camera, controls]);
   const stay = () => {
     const c = controls.current;
@@ -157,8 +157,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
-  const { x: gx, y: gy, w: gw, d: gd } = m.outside.ground;
-  const shade = useMemo(() => shadowFrame({ x: gx, y: gy, w: gw, d: gd }), [gx, gy, gw, gd]);
+  const { left, right, back, front } = frameScene(L, m.outside.frames, focus);
+  const shade = useMemo(() => shadowFrame({ left, right, back, front }), [left, right, back, front]);
   const aim = useMemo(() => new Object3D(), []);
   const logo = companyLogoSvg(m.sign.logo, m.sign.name);
   const room = useParts(roomModels[world.location]);
@@ -213,7 +213,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <color attach="background" args={['#f5efe3']} />
         <ambientLight intensity={0.75} />
         <hemisphereLight args={['#fff6e6', '#c9b79c', 0.8]} />
-        {/* La clé recrée la lumière quand la carte change : three.js ne relit le cadre des ombres qu'à leur création. */}
+        {/* La clé recrée la lumière quand la vue change : three.js ne relit le cadre des ombres qu'à leur création. */}
         <primitive object={aim} position={[shade.x, 0, shade.y]} />
         <directionalLight
           key={`${shade.x},${shade.y},${shade.span}`}
@@ -232,8 +232,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         />
         <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <ContextWatch onLost={onLost} onRestored={onRestored} />
-        <Rig L={L} V={m.view} ground={m.outside.ground} focus={focus} shot={shot} controls={controls} />
-        <Outside L={L} o={m.outside} logo={logo} />
+        <Rig L={L} V={m.outside.frames} ground={m.outside.ground} focus={focus} shot={shot} controls={controls} />
+        <Outside o={m.outside} logo={logo} />
         <Sign L={L} sign={m.sign} />
         {room && <ModeledRoom room={room.piece} />}
         {m.factory && m.flow && (

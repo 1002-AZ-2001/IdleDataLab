@@ -56,7 +56,7 @@ import type { Updates } from '../updates';
 import { CompanyNameDialog, HardwareDialog, InboxDialog, MarketingDialog, NewProductDialog, ReleaseDialog, type ProductPreset, ShowDialog, StyleDialog } from './Dialogs';
 import { BankruptDialog, CashBanner, CashDialog, useCashOffer } from './CashAlert';
 import { GuideCard } from './Guide';
-import type { CameraView } from './scene/map';
+import { viewsOf, type CameraView } from './scene/map';
 import { SceneView } from './scene/SceneView';
 import { useLightweight3D, useMotionPreference } from './scene/scenePrefs';
 import type { Bubble, GarageTarget } from './scene/types';
@@ -136,8 +136,8 @@ export function GameApp({ session, updates }: Props) {
   const [lightweight] = useLightweight3D();
   const reduced = useReducedMotion() || motion.calm;
   const [{ view, shot }, setView] = useState<{ view: CameraView; shot: number }>({ view: 'all', shot: 0 });
-  const separate = s.location === 'campus' || s.location === 'usine';
-  const focus = separate ? view : 'all';
+  const views = useMemo(() => viewsOf(s), [s]);
+  const focus = views.some(([id]) => id === view) ? view : 'all';
   const newsCount = s.inbox.filter(isNews).length;
   const hidden = useHidden();
   const [dialog, setDialog] = useState<Dialog>('none');
@@ -485,8 +485,8 @@ export function GameApp({ session, updates }: Props) {
           {action.kind !== 'dev' && action.kind !== 'contract' && <kbd aria-hidden="true">Entrée</kbd>}
         </button>
         <div className="g-side-actions g-views" role="group" aria-label="Cadrage">
-          {separate ? (
-            ([['all', 'Ensemble'], ['office', 'Bureaux'], ['factory', 'Usine']] as const).map(([id, label]) => (
+          {views.length ? (
+            views.map(([id, label]) => (
               <button type="button" className="g-pill" aria-pressed={focus === id} onClick={() => setView((v) => ({ view: id, shot: v.shot + 1 }))} key={id}>{label}</button>
             ))
           ) : (

@@ -85,6 +85,28 @@ export function ContactShadows({ boxes }: { boxes: Pick<Box, 'x' | 'y' | 'w' | '
   );
 }
 
+/** Sols plats, chacun à sa hauteur `z` en cases, en un seul appel de dessin. */
+export function FlatBatch({ boxes }: { boxes: (Pick<Box, 'x' | 'y' | 'w' | 'd' | 'color'> & { z: number })[] }) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current!;
+    const matrix = new Matrix4();
+    const shade = new Color();
+    boxes.forEach(({ x, y, z, w, d, color }, i) => {
+      mesh.setMatrixAt(i, matrix.makeScale(w, 1, d).setPosition(x + w / 2, z, y + d / 2));
+      mesh.setColorAt(i, shade.set(color));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [boxes]);
+  return (
+    <instancedMesh key={boxes.length} ref={ref} args={[ground, undefined, boxes.length]} receiveShadow>
+      <meshStandardMaterial roughness={1} />
+    </instancedMesh>
+  );
+}
+
 export function HoverRing({ x, y, w, d }: { x: number; y: number; w: number; d: number }) {
   return (
     <mesh position={[x + w / 2, 0.019, y + d / 2]} rotation-x={-Math.PI / 2} scale={[w * 0.68, d * 0.68, 1]}>
