@@ -2590,6 +2590,9 @@ describe('lot 22 : logistique', () => {
     expect(s.ledger.filter((e) => e.id.startsWith('route:camion')).length).toBe(1);
     expect(sum(s)).toBe(s.cash);
     expect(openRoute(s, 'camion').ok).toBe(false);
+    // « ouverte » s'accorde avec « route », pas avec le nom de la route.
+    const messages = [openRoute(s0, 'camion'), closeRoute(s, 'camion')].map((r) => (r.ok ? r.message : r.error));
+    expect(messages).toEqual(['Route ouverte · Export par camion : ventes +10 %.', 'Route fermée · Export par camion.']);
   });
 
   it('entretien chaque semaine et fermeture sans remboursement', () => {
