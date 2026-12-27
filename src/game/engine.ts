@@ -72,6 +72,8 @@ import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type Even
 import { EXCLUSIVE, STUDIOS, TITLES } from '../content/exclusives';
 import { currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, noOffers, scoreBoost, studioDef, yearlyMargin } from './exclusives';
 import { companionSales } from './companion';
+import { INK, INKS, type InkId } from '../content/ink';
+import { inkDef, inkTotal, inkWeek } from './ink';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, DISTRESS, HYPE, ROUTES, SHOWS, STANDS, TOUR, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -133,6 +135,8 @@ export interface Product {
   fanUnits: number;
   /** Garantie choisie à la sortie, en années (lot 37). */
   warranty: WarrantyYears;
+  /** Prix de l'encre, choisi à la sortie d'une imprimante (lot 68) ; « normal » pour tous les autres produits. */
+  ink: InkId;
   /** Attente du public (0 à 100) : campagnes et salons ; augmente les premières ventes. */
   hype: number;
   /** Campagnes déjà achetées pour ce produit. */
@@ -489,7 +493,7 @@ function post(n: GameState, id: string, amount: number, kind: LedgerEntry['kind'
   n.cash += amount;
 }
 
-const WEEKLY_ENTRY = /^(?:(.+):w(\d+):(vente|fab)|w(\d+):(charges|salaires|entretien|logistique|chantier-[a-z-]+)|(filiales|brevets|plateformes):(\d+))$/;
+const WEEKLY_ENTRY = /^(?:(.+):w(\d+):(vente|fab)|w(\d+):(charges|salaires|entretien|logistique|chantier-[a-z-]+)|(filiales|brevets|plateformes|encre):(\d+))$/;
 const ARCHIVE_LABEL: Record<string, string> = {
   charges: 'Loyers',
   salaires: 'Salaires',
@@ -498,6 +502,7 @@ const ARCHIVE_LABEL: Record<string, string> = {
   filiales: 'Filiales',
   brevets: 'Brevets',
   plateformes: 'Commissions',
+  encre: 'Encre',
 };
 
 /** Identifiant d'archive d'une écriture hebdomadaire antérieure à `cut`, ou null si elle reste détaillée. */
@@ -1307,6 +1312,11 @@ export function unitCostOf(p: Product, fab = 1, slotCost: (slot: string) => numb
   return Math.round(((parts + shape + finish) * fab) / 100) * 100;
 }
 
+/** Coût qui fixe le prix de l'encre : au réglage Normal et sans remise d'usine, comme le prix de vente (lot 68). */
+export function inkCostOf(p: Product): number {
+  return unitCostOf({ ...p, tune: null });
+}
+
 /** Prix de vente : calculé sur le coût sans remise, la remise de l'usine reste en marge. */
 export function unitPriceOf(p: Product, price: PriceId): number {
   const m = PRICES.find((x) => x.id === price)!.markup;
@@ -1482,6 +1492,7 @@ export function startProduct(s: GameState, arch: ArchId, audience: AudienceId, r
     fansGained: 0,
     fanUnits: 0,
     warranty: 1,
+    ink: 'normal',
     hype: lineHype,
     campaigns: [],
     line: lineName,
@@ -1585,16 +1596,19 @@ export function chooseStyle(s: GameState, pid: string, style: Style): Result {
   return done(n);
 }
 
-export function releaseProduct(s: GameState, pid: string, price: PriceId, warranty: WarrantyYears = defaultWarranty(s)): Result {
+export function releaseProduct(s: GameState, pid: string, price: PriceId, warranty: WarrantyYears = defaultWarranty(s), ink: InkId = 'normal'): Result {
   const p0 = s.products.find((p) => p.id === pid);
   if (!p0 || p0.status !== 'review') return fail('Ce produit n’est pas prêt.');
   if (!PRICES.some((x) => x.id === price)) return fail('Prix inconnu.');
   if (!warrantyOptions(s).includes(warranty)) return fail('Garantie indisponible.');
+  if (!INKS.some((x) => x.id === ink)) return fail('Prix de l’encre inconnu.');
+  if (ink !== 'normal' && p0.arch !== INK.arch) return fail('Ce produit n’utilise pas d’encre.');
   const n = clone(s);
   const p = getP(n, pid);
   p.status = 'market';
   p.price = price;
   p.warranty = warranty;
+  p.ink = ink;
   p.unitCost = Math.round(manufacturingCost(n, p) * (1 + warrantyDef(warranty).cost));
   p.unitPrice = unitPriceOf(p, price);
   p.releaseWeek = n.week;
@@ -1876,7 +1890,7 @@ export function fire(s: GameState, eid: string): Result {
 export function priceDemand(q: Product, price = q.price): number {
   const pr = PRICES.find((x) => x.id === price)!;
   const demand = pr.id === 'premium' && (q.score ?? 0) >= 8 ? 0.8 : pr.demand;
-  return demand * (DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1);
+  return demand * (DISCOUNTS.find((d) => d.pct === q.discount)?.demand ?? 1) * (1 + inkDef(q.ink).sales);
 }
 
 /** Bonus de ventes des fans (lot 26) : ×3 à FAN.ref fans (600 000 depuis le lot 29), puis une pente douce sans plafond. */
@@ -1970,6 +1984,8 @@ export function tick(s: GameState): Result {
     n.fans += f;
     if (age + 1 >= SALES_CURVE.length) retire(n, q);
   }
+  const ink = n.products.reduce((t, p) => (p.arch === INK.arch ? t + inkWeek(p, inkCostOf(p), n.week) : t), 0);
+  if (ink > 0) post(n, `encre:${n.week}`, ink, 'vente', 'Encre');
   advanceFlaws(n);
   const subs = n.subsidiaries.reduce((t, x) => t + subsidiaryIncome(n, x.company, n.week), 0);
   if (subs > 0) post(n, `filiales:${n.week}`, subs, 'vente', 'Filiales');
@@ -2010,7 +2026,7 @@ function retire(n: GameState, q: Product): void {
   q.status = 'retired';
   const t = productReport(q, productExpenses(n));
   log(n, `« ${q.name} » quitte le catalogue : ${num(t.units)} vendus.`);
-  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.net)}`, `+${num(q.fansGained)} fans`]);
+  inbox(n, 'report', q.id, `${q.name} : terminé !`, [`${num(t.units)} unités vendues${q.fanUnits ? `, dont ${num(q.fanUnits)} achetées par tes fans` : ''}`, `Bénéfice : ${eur(t.net)}`, `+${num(q.fansGained)} fans`, ...(q.arch === INK.arch && t.units ? [`Son encre se vend encore pendant ${INK.weeks / WEEKS_PER_YEAR} ans.`] : [])]);
 }
 
 /** Commentaire du premier testeur sur les emplacements clés réglés en Perf ou en Éco (lot 27). */
@@ -3021,9 +3037,9 @@ export function fanMilestones(s: GameState): { def: MilestoneDef; value: number;
 
 // ------------------------------------------------------------------ Statistiques
 
-type Expenses = { dev: number; recall: number };
+type Expenses = { dev: number; recall: number; /** Encre déjà vendue (lot 68) : une recette, comptée à part des ventes. */ ink: number };
 
-/** Un passage sur le grand livre pour tout le catalogue, y compris les campagnes. */
+/** Un passage sur le grand livre pour tout le catalogue, y compris les campagnes et l'encre. */
 export function productExpenses(s: GameState): Map<string, Expenses> {
   const byProduct = new Map<string, Expenses>();
   for (const e of s.ledger) {
@@ -3031,26 +3047,31 @@ export function productExpenses(s: GameState): Map<string, Expenses> {
     const match = /^([^:]+):(dev|modules|pub:.+|rappel)$/.exec(e.id);
     if (!match) continue;
     const [, id, kind] = match;
-    const costs = byProduct.get(id) ?? { dev: 0, recall: 0 };
+    const costs = byProduct.get(id) ?? { dev: 0, recall: 0, ink: 0 };
     if (kind === 'rappel') costs.recall -= e.amount;
     else costs.dev -= e.amount;
     byProduct.set(id, costs);
+  }
+  for (const p of s.products) {
+    const ink = p.arch === INK.arch ? inkTotal(p, inkCostOf(p), s.week) : 0;
+    if (ink) byProduct.set(p.id, { ...(byProduct.get(p.id) ?? { dev: 0, recall: 0 }), ink });
   }
   return byProduct;
 }
 
 export function productReport(p: Product, expenses: Map<string, Expenses>) {
-  const { dev, recall } = expenses.get(p.id) ?? { dev: 0, recall: 0 };
+  const { dev, recall, ink } = expenses.get(p.id) ?? { dev: 0, recall: 0, ink: 0 };
   const totals = productTotals(p);
-  return { ...totals, dev, recall, net: totals.profit - dev - recall };
+  return { ...totals, dev, recall, ink, net: totals.profit + ink - dev - recall };
 }
 
 export function incomeSources(s: GameState, weeks = WEEKS_PER_YEAR) {
-  const result = { products: 0, patents: 0, contracts: 0, subsidiaries: 0, milestones: 0, platforms: 0 };
+  const result = { products: 0, patents: 0, contracts: 0, subsidiaries: 0, milestones: 0, platforms: 0, ink: 0 };
   for (const e of s.ledger) {
     if (e.kind !== 'vente' || e.week < s.week - weeks || e.week >= s.week) continue;
     if (e.id.startsWith('brevets:')) result.patents += e.amount;
     else if (e.id.startsWith('plateformes:')) result.platforms += e.amount;
+    else if (e.id.startsWith('encre:')) result.ink += e.amount;
     else if (e.id.startsWith('filiales:')) result.subsidiaries += e.amount;
     else if (e.id.startsWith('ms:')) result.milestones += e.amount;
     else if (e.id.endsWith(':paie')) result.contracts += e.amount;

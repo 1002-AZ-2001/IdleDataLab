@@ -59,7 +59,7 @@ it('utilise les recettes et coûts réels pour les moyennes pondérées et dédu
 
 it('garde le coût du développement sans inventer de moyenne ou de pic avant les ventes', () => {
   const p = model('p5', 10, { status: 'retired' });
-  expect(salesSummary(p, new Map([['p5', { dev: 100, recall: 0 }]]))).toMatchObject({
+  expect(salesSummary(p, new Map([['p5', { dev: 100, recall: 0, ink: 0 }]]))).toMatchObject({
     net: -100, peak: undefined, averagePrice: null, averageMargin: null,
   });
   expect(salesTimeline(p, other).common).toBe(0);
