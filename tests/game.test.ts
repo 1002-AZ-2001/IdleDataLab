@@ -2035,7 +2035,7 @@ describe('lot 15 : détection de la 3D', () => {
 
 describe('lot 15 : affiches 3D', () => {
   it('affiche : data URL SVG sans blob, avec le dessin et la note', () => {
-    const art = renderToStaticMarkup(createElement(PreviewArt, { arch: 'pc', style: { shape: 'tour', finish: 'metal', color: 'noir' } }));
+    const art = renderToStaticMarkup(createElement('svg', null, createElement(PreviewArt, { arch: 'pc', style: { shape: 'tour', finish: 'metal', color: 'noir' } }))).slice(5, -6);
     const u = posterDataUrl(art, 8);
     expect(u.startsWith('data:image/svg+xml')).toBe(true);
     expect(u).not.toContain('blob:');

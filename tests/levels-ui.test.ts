@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { createElement } from 'react';
-import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -25,7 +24,7 @@ function start(world: GameState) {
   show(world);
   const [up, down] = [0, 1].map((i) => () => host.querySelectorAll('button')[i]);
   const press = (b: () => HTMLButtonElement) => act(() => b().click());
-  return { host, show, up, down, press, name: () => host.querySelector('[role="status"]')?.textContent, end: () => flushSync(() => root.unmount()) };
+  return { host, show, up, down, press, name: () => host.querySelector('[role="status"]')?.textContent, end: () => act(() => root.unmount()) };
 }
 
 it('aucune flèche sans étage', () => {

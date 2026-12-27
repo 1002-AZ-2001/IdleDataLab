@@ -5,7 +5,7 @@ import { createGame, logoOf, type GameState } from '../src/game/engine';
 import { logoDataUrl } from '../src/ui/common/logoArt';
 import { PX } from '../src/ui/game/scene/iso3d';
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
-import { SIGN, signLayout, signRoom } from '../src/ui/game/scene/parts/Sign';
+import { SIGN, signLayout, signRoom } from '../src/ui/game/scene/signLayout';
 import { FLAG, frameScene } from '../src/ui/game/scene/map';
 import { LAYOUT, sceneOf } from '../src/ui/game/scene/sceneModel';
 
