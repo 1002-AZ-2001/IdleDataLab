@@ -378,10 +378,10 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 | Dossier | Rôle |
 | --- | --- |
 | `src/content/hardware.ts` | Données d'équilibrage : architectures, clientèles, composants, styles, prix, courbe de ventes. |
-| `src/game/` | Moteur pur : semaines, développement, note des testeurs, ventes, fans, grand livre ; sauvegarde vérifiée. |
+| `src/game/` | Moteur pur : semaines, développement, note des testeurs, ventes, fans, grand livre ; sauvegarde vérifiée. `engine.ts` est la liste publique ; le code est rangé par thème dans `engine/`. |
 | `src/storage/` | IndexedDB et élection de l'onglet rédacteur. |
 | `src/update/` | Vérification des releases, installation signée (application de bureau : Linux et Windows). |
-| `src/ui/` | Interface React : pièces SVG isométriques (garage, atelier, usine), fenêtres de décision, bureau (statistiques, entreprise, journal, partie), bannière de mise à jour. |
+| `src/ui/` | Interface React : scène 3D (garage, atelier, usine, campus), styles rangés dans `game/css/`, fenêtres de décision, bureau (statistiques, entreprise, journal, partie), bannière de mise à jour. |
 | `tests/` | Tests Vitest : moteur, sauvegardes, stockage, mises à jour. |
 | `src-tauri/` | Application de bureau Tauri. |
 | `packaging/` | Paquet Arch Linux, et script qui tire toutes les icônes de `public/favicon.svg`. |

@@ -1,0 +1,74 @@
+/* ------------------------------------------------------------------ Garage : thème crème */
+.g-root {
+  --bg: #f6efe2;
+  --bg-2: #efe4d0;
+  --panel: #fffaf1;
+  --panel-2: #f3e7d3;
+  --line: #e4d5bd;
+  --line-2: #c9b493;
+  --text: #2b2a33;
+  --muted: #655c50;
+  --accent: #2a7478;
+  --ok: #1f6b38;
+  --warn: #8a5a12;
+  --danger: #a8332b;
+  --danger-bg: #fbe3df;
+  color-scheme: light;
+  accent-color: var(--accent);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+.g-root .neg {
+  color: var(--danger);
+}
+.g-root .pos {
+  color: var(--ok);
+}
+.g-root .btn {
+  background: var(--panel);
+}
+.g-root .btn[aria-pressed='true'] {
+  background: #e3f1f1;
+  border-color: var(--accent);
+}
+.g-root .btn-primary {
+  background: var(--accent);
+  border-color: #215e61;
+  color: #fff;
+}
+.g-root .btn-primary:hover:not(:disabled) {
+  background: #215e61;
+}
+.g-root .btn-primary small {
+  color: #e2f4f4;
+}
+.g-root .btn-danger {
+  border-color: #d9a19b;
+  color: var(--danger);
+}
+.g-root .btn:disabled {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.g-root .btn:disabled small {
+  color: var(--muted);
+}
+.g-root > .banner,
+.g-root > .notice {
+  margin: 0 1rem 0.5rem;
+  background: #fff3d6;
+  border-color: #e3c27f;
+}
+.g-root kbd {
+  font: 0.7rem/1.4 var(--mono);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  background: var(--panel-2);
+  color: var(--text);
+}

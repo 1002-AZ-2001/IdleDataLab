@@ -1,3 +1,12 @@
+## Lot 69 — Nettoyage et outils (sans nouvelle version)
+
+- `src/game/engine.ts` (3 218 lignes) devient une liste publique. Le code est dans 27 fichiers de `src/game/engine/`, 361 lignes au plus. Un fichier de `engine/` importe ses voisins directement, jamais `engine.ts`.
+- Le lint refuse les liens circulaires (`import/no-cycle`).
+- `game.css` (3 111 lignes) devient 18 fichiers de `src/ui/game/css/`. Leur ordre compte. Un test refuse les classes de style que le code n'écrit nulle part ; dix sont parties.
+- Neuf outils à jour. `three` reste en 0.187 : la 0.188 ajoute des reflets aux lumières d'ambiance et pâlit les couleurs.
+- Rien ne change pour le joueur : le changement partira avec le lot suivant.
+- Suite : à choisir (`three` 0.188 avec un réglage des lumières, rue de l'usine et du campus, bibliothèques Rust, jeu hors ligne sur le web, `Dialogs.tsx`).
+
 ## Lot 68 — Imprimantes (0.75)
 
 - Produit `printer` (1984, atelier, catégorie Ordinateurs) : son marché monte en 8 ans, reste plein jusqu'en 2007, puis perd 2,5 % par an sans passer sous 30 %. Concurrents `hachepe` et `epsonne`.

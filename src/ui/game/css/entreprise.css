@@ -1,0 +1,148 @@
+/* ------------------------------------------------------------------ Entreprise (lot 2) */
+.g-need {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+.g-meter {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.g-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.g-meter i.is-full {
+  background: var(--ok);
+}
+.g-person > span:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.g-person .g-pills,
+.g-cand .g-pills {
+  justify-content: flex-start;
+}
+.g-person-end {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+.g-cands {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.g-cand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.g-cand .btn {
+  margin-top: auto;
+}
+.g-projects {
+  grid-area: card;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .36rem;
+  min-width: 0;
+}
+.g-projects .g-project {
+  grid-area: auto;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .g-person {
+    flex-wrap: wrap;
+  }
+  .g-person-end {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+
+.g-clock .g-sub {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ Recherche (lot 3) */
+.g-rp {
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #5d3a9c;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.g-rp:hover {
+  text-decoration: underline;
+}
+.g-rp:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.g-seg {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.g-res {
+  gap: 0.75rem;
+}
+.g-res-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.g-res.is-done .g-res-text strong {
+  color: var(--muted);
+}
+.g-res-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--ok);
+  white-space: nowrap;
+}
+.g-res-lock {
+  text-align: right;
+}
+@media (max-width: 520px) {
+  .g-res {
+    flex-wrap: wrap;
+  }
+}
+
+/* Horloge à quatre valeurs : grille 2 × 2 quand la place manque. */
+@media (max-width: 1400px) and (min-width: 761px) {
+  .g-clock {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0.25rem 1rem;
+  }
+}

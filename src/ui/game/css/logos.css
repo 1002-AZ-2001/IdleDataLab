@@ -1,0 +1,96 @@
+/* Lot 54 : logos des entreprises, choix du nom et du logo. */
+.g-logo {
+  flex: none;
+  margin-right: 0.4rem;
+  vertical-align: -0.3em;
+}
+.g-row.g-mrow:has(> .g-logo) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.g-mrow > .g-logo,
+.g-logo-pick .g-logo,
+.g-company-id .g-logo {
+  display: block;
+  margin: 0;
+}
+.g-company-id {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.g-logo-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.g-logo-pick > .btn {
+  justify-self: start;
+}
+.g-logo-pick fieldset {
+  grid-column: 1 / -1;
+}
+.g-logo-shape {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.g-logo-shape[aria-pressed='true'],
+.g-logo-pick > .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+/* Le logo prend de la place : sur téléphone, la barre en cède au nom de la marque. */
+@media (max-width: 480px) {
+  .g-share {
+    grid-template-columns: minmax(0, 11rem) minmax(2rem, 1fr) 4.25rem;
+  }
+}
+
+/* Lot 60 : flèches d'étage, au bord droit de la scène. */
+.g-levels {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+  pointer-events: none;
+}
+.g-levels span {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.g-level {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.g-level:hover:not([aria-disabled='true']) {
+  border-color: var(--accent);
+}
+.g-level[aria-disabled='true'] {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}

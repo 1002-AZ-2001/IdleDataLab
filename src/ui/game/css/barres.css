@@ -1,0 +1,192 @@
+/* ------------------------------------------------------------------ Haut de l'écran */
+.g-top {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(320px, 540px) minmax(min-content, 1fr);
+  grid-template-areas: 'brand card clock';
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem;
+}
+.g-brand {
+  grid-area: brand;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.g-brand h1 {
+  margin: 0 0.25rem 0 0;
+  font-size: 1.05rem;
+}
+.g-brand > .g-logo {
+  flex: none;
+  margin: 0;
+}
+.g-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.g-icon:hover {
+  border-color: var(--accent);
+}
+.g-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--line);
+  padding: 0.75rem 1rem;
+  min-width: 0;
+}
+.g-project {
+  grid-area: card;
+  text-align: center;
+}
+.g-project h2 {
+  margin: 0.1rem 0;
+  font-size: 1.1rem;
+}
+.g-kicker {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.g-phase,
+.g-sub {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.g-pills {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.g-stat {
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  background: var(--panel-2);
+  font-size: 0.8rem;
+}
+.g-stat.ok {
+  background: #dcefe1;
+  color: var(--ok);
+}
+.g-stat.ko {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.g-clock {
+  grid-area: clock;
+  justify-self: end;
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+}
+.g-clock dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.g-clock dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.g-clock strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ Scène */
+.g-stage {
+  flex: 1 1 0;
+  min-height: 260px;
+  position: relative;
+  margin: 0 1rem;
+}
+
+/* ------------------------------------------------------------------ Bas de l'écran */
+.g-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'speed main side';
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem 1.25rem;
+}
+.g-speed {
+  grid-area: speed;
+  display: flex;
+  gap: 0.25rem;
+}
+.g-side-actions {
+  grid-area: side;
+  justify-self: end;
+}
+.g-main {
+  grid-area: main;
+  appearance: none;
+  border: 0;
+  background: #2b2a33;
+  color: #fff7e8;
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0.8rem 1.75rem;
+  min-height: 3rem;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 #14131a;
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.g-main kbd {
+  background: transparent;
+  color: #fff7e8;
+  border-color: rgba(255, 247, 232, 0.45);
+}
+.g-main:hover:not(:disabled) {
+  background: #3a3946;
+}
+.g-main:disabled {
+  background: #8b8578;
+  box-shadow: none;
+  cursor: default;
+}
+.g-pill {
+  appearance: none;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  min-height: 2.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.g-pill[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.g-pill:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.g-pill:disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}
