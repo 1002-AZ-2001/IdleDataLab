@@ -208,7 +208,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = !calm && shouldAnimate({ working: working && (inOffice || !!m.flow), running, lively: inOffice && lively, calm, bubbles: inOffice ? bubbles.length : 0 });
+  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow });
   return (
     <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={tower ? `${m.desc} Étage ouvert : ${levelName(levels, level)}.` : m.desc}>
       <Canvas

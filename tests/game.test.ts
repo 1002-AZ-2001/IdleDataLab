@@ -2059,13 +2059,19 @@ describe('lot 15 : corrections après relecture', () => {
   });
 
   it('la scène s’anime pendant les bulles des chercheurs, même sans produit', () => {
-    const base = { working: false, running: true, lively: false, calm: false, bubbles: 0 };
+    const base = { working: false, running: true, lively: false, calm: false, bubbles: 0, office: true, hall: false };
     expect(shouldAnimate(base)).toBe(false);
     expect(shouldAnimate({ ...base, bubbles: 2 })).toBe(true);
     expect(shouldAnimate({ ...base, bubbles: 2, running: false })).toBe(false);
     expect(shouldAnimate({ ...base, lively: true })).toBe(true);
     expect(shouldAnimate({ ...base, lively: true, calm: true })).toBe(false);
     expect(shouldAnimate({ ...base, working: true, running: false })).toBe(true);
+    // Lot 60 : aux étages, les bureaux sont cachés ; la halle, si elle existe, reste visible et suit les ventes et le travail.
+    const upstairs = { ...base, office: false };
+    expect(shouldAnimate({ ...upstairs, working: true, lively: true, bubbles: 2 })).toBe(false);
+    expect(shouldAnimate({ ...upstairs, hall: true, lively: true })).toBe(true);
+    expect(shouldAnimate({ ...upstairs, hall: true, working: true })).toBe(true);
+    expect(shouldAnimate({ ...upstairs, hall: true, bubbles: 2 })).toBe(false);
   });
 });
 
