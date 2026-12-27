@@ -42,7 +42,7 @@ function modelFile<K extends string>(url: string): ModelFile<K> {
 export const stationModels = modelFile<ModelPart>(postesUrl);
 /** Machines de l'usine et du campus. */
 export const machineModels = modelFile<MachinePart>(machinesUrl);
-/** Pièces annexes, dalle des couloirs, arbres et bancs. */
+/** Étage, pièces et façades du bâtiment, dalle du passage, arbres et bancs. */
 export const annexModels = modelFile<AnnexPart>(annexesUrl);
 /** Semi-remorque, port et aéroport. */
 export const transportModels = modelFile<TransportPart>(transportsUrl);

@@ -6,7 +6,7 @@ import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/h
 import { activeContracts, calYear, devProducts, locationDef, logoOf, seeded, type GameState, type Product } from '../../../game/engine';
 import type { Logo } from '../../../content/logos';
 import { EQUIPMENT, equipmentOf, flowOf, type Equipment } from './equipment';
-import { outsideOf, type SceneOutside } from './map';
+import { ROOMS, levelsOf, outsideOf, type SceneOutside } from './map';
 
 /** Couleurs de l'affiche murale par décennie (fond, motif). */
 export const DECADE: Record<SceneProps['poster'], [string, string]> = {
@@ -282,11 +282,12 @@ export function sceneOf(world: GameState): SceneModel {
   const label = locationDef(world.location).label;
   const owned = layout.flow ? equipmentOf(world) : [];
   const outside = outsideOf(world, layout, owned);
-  const seen = [...outside.rooms.map((r) => r.label), ...(outside.vehicles.some((v) => v.part === 'peniche') ? ['port'] : []), ...(outside.vehicles.some((v) => v.part === 'avion') ? ['aéroport'] : [])];
+  const floors = levelsOf(world).slice(1).map((l, i) => ` Étage ${i + 1}, ${l.label.toLowerCase()} : ${l.rooms.map((k) => ROOMS[k].label).join(', ')}.`).join('');
+  const seen = [...(outside.vehicles.some((v) => v.part === 'peniche') ? ['port'] : []), ...(outside.vehicles.some((v) => v.part === 'avion') ? ['aéroport'] : [])];
   const around = seen.length ? ` Autour : ${seen.join(', ')}.` : '';
   const inside = owned.filter((id) => id !== 'conteneurs').map((id) => EQUIPMENT[id]);
   const hall = `${inside.length ? ` Dans la halle : ${inside.join(', ')}.` : ''}${owned.includes('conteneurs') ? ` Dans la cour : ${EQUIPMENT.conteneurs}.` : ''}`;
-  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.${hall}${around}`;
+  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.${hall}${floors}${around}`;
   const desks: SceneDesk[] = [
     { seat: 0, station: 'bureau' as Station, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur', founder: true },
     ...world.staff.slice(0, layout.seats.length).map((e, i) => {

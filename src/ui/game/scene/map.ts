@@ -1,5 +1,5 @@
 /**
- * Carte à l'échelle (lots 20, 57 et 58) : bâtiment relié par des galeries, rue, parking, cour, port, aéroport,
+ * Carte à l'échelle (lots 20, 57, 58 et 60) : bâtiment à étages, passage vers la halle, rue, parking, cour, port, aéroport,
  * et ce que la caméra et les ombres doivent couvrir. Pur et testé ; `Outside.tsx` et `Scene3D.tsx` dessinent le résultat.
  */
 import type { LocationId } from '../../../content/hardware';
@@ -23,41 +23,53 @@ export const REAL = {
 } as const;
 
 export type RoomKind = 'bureau-etudes' | 'labo-rd' | 'centre-design' | 'musee' | 'boutiques' | 'bureaux' | 'cafeteria' | 'siege';
-/** Hauteur des murs d'une pièce, en pixels du modèle. */
-const WALL = 135;
-export const ROOMS: Record<RoomKind, { label: string; w: number; d: number; h: number }> = {
-  'bureau-etudes': { label: 'bureau d’études', w: 6, d: 5, h: WALL },
-  'labo-rd': { label: 'laboratoire R&D', w: 6, d: 5, h: WALL },
-  'centre-design': { label: 'centre de design', w: 6, d: 5, h: WALL },
-  musee: { label: 'musée de l’informatique', w: 8, d: 5, h: WALL },
-  boutiques: { label: 'boutique', w: 5.4, d: 4, h: WALL },
-  bureaux: { label: 'salle de réunion', w: 6, d: 5, h: WALL },
-  cafeteria: { label: 'cafétéria', w: 6, d: 5, h: WALL },
-  siege: { label: 'siège', w: 6, d: 5, h: WALL },
+/** Hauteur des murs extérieurs d'un étage, puis d'un étage entier, en pixels du modèle. */
+export const WALL = 135;
+export const LEVEL_H = 162;
+/** Emprise d'un étage (lot 60) : quatre pièces et un passage en croix. */
+export const TOWER = { w: 14, d: 11 };
+/** Taille d'une pièce, et sa place fixe depuis le coin arrière gauche du bâtiment. */
+export const ROOMS: Record<RoomKind, { label: string; at: [number, number]; w: number; d: number }> = {
+  'labo-rd': { label: 'laboratoire R&D', at: [0, 0], w: 6, d: 5 },
+  'bureau-etudes': { label: 'bureau d’études', at: [8, 0], w: 6, d: 5 },
+  'centre-design': { label: 'centre de design', at: [0, 6], w: 6, d: 5 },
+  bureaux: { label: 'salle de réunion', at: [8, 6], w: 6, d: 5 },
+  musee: { label: 'musée de l’informatique', at: [0, 0], w: 7.6, d: 5 },
+  siege: { label: 'siège', at: [8, 0], w: 6, d: 5 },
+  boutiques: { label: 'boutique', at: [0, 6], w: 5.4, d: 4 },
+  cafeteria: { label: 'cafétéria', at: [8, 6], w: 6, d: 5 },
 };
 
-/** Galeries : leur bord extérieur à gauche et derrière les bureaux, et leur bord contre un mur (0,28 case, corniche comprise). */
-const HALLWAY = -4.4;
-const EDGE = 0.28;
-/** Rangée des pièces à gauche, derrière les bureaux, et devant la halle : une pièce s'ouvre à droite et devant. */
-const LEFT = HALLWAY - 6;
-const BEHIND = HALLWAY - 5;
-const FRONT = 3.4;
-/** Place fixe de chaque pièce. */
-const PLACES: Record<LocationId, Partial<Record<RoomKind, [number, number]>>> = {
-  garage: {},
-  atelier: { 'labo-rd': [LEFT, 2], 'bureau-etudes': [LEFT, -4.8], 'centre-design': [0, BEHIND] },
-  usine: { 'labo-rd': [LEFT, 4], 'bureau-etudes': [LEFT, -2.8], 'centre-design': [-3.6, BEHIND], siege: [3.7, BEHIND], boutiques: [16.7, FRONT], musee: [24.7, FRONT] },
-  campus: {
-    'labo-rd': [LEFT, 6], 'bureau-etudes': [LEFT, -0.8], 'centre-design': [LEFT, BEHIND],
-    bureaux: [-3.6, BEHIND], cafeteria: [3.7, BEHIND], siege: [11, BEHIND], boutiques: [19.7, FRONT], musee: [27.7, FRONT],
-  },
-};
+export type LevelId = 'equipe' | 'recherche' | 'public';
+export interface SceneLevel {
+  id: LevelId;
+  label: string;
+  /** Couleur de la bande de façade et du haut des murs. */
+  color: string;
+  rooms: RoomKind[];
+}
+const LEVELS: SceneLevel[] = [
+  { id: 'equipe', label: 'Bureaux', color: '#35566e', rooms: [] },
+  { id: 'recherche', label: 'Recherche', color: '#3aa676', rooms: ['labo-rd', 'bureau-etudes', 'centre-design', 'bureaux'] },
+  { id: 'public', label: 'Public', color: '#e07b39', rooms: ['musee', 'siege', 'boutiques', 'cafeteria'] },
+];
+
+/** Niveaux du bâtiment, de bas en haut : les bureaux, puis un étage par spécialité dès sa première pièce. */
+export function levelsOf({ location, investments }: Pick<GameState, 'location' | 'investments'>): SceneLevel[] {
+  // La réunion et la cafétéria viennent avec le campus.
+  const here = (kind: RoomKind) => (kind === 'bureaux' || kind === 'cafeteria' ? location === 'campus' : investments.includes(kind));
+  return LEVELS.map((l) => ({ ...l, rooms: location === 'garage' ? [] : l.rooms.filter(here) })).filter((l) => l.id === 'equipe' || l.rooms.length);
+}
+
+export function levelName(levels: SceneLevel[], k: number): string {
+  return `${k ? `Étage ${k}` : 'Rez-de-chaussée'} · ${levels[k].label}`;
+}
 
 export interface SceneRoom extends FlowBox {
   kind: RoomKind;
   label: string;
-  h: number;
+  /** Rang dans `levelsOf` : 1 pour le premier étage. */
+  level: number;
 }
 /** Grand chantier (lot 39) : bâtiment qui monte avec l'avancement, fini à 1. */
 export interface SceneSite extends FlowBox {
@@ -104,13 +116,15 @@ export interface SceneOutside {
   floors: SceneFloor[];
   /** Marquages au sol : lignes de parking, axe des rues, aire de l'avion. */
   marks: SceneMark[];
-  /** Couloirs qui relient les bureaux, les pièces et la halle. */
+  /** Passage vers la halle, puis abords des bureaux sous les étages. */
   galleries: FlowBox[];
   /** Parking : le fondateur puis un par poste occupé. */
   cars: SceneCar[];
   /** Un mât par filiale. */
   flags: SceneFlag[];
-  /** Pièces ouvertes : investissements, réunion et cafétéria du campus. */
+  /** Emprise des étages, dès le premier. */
+  tower: FlowBox | null;
+  /** Pièces des étages : investissements, réunion et cafétéria du campus. */
   rooms: SceneRoom[];
   /** Grands chantiers, en construction ou finis (lot 39). */
   sites: SceneSite[];
@@ -140,19 +154,31 @@ export interface Frame {
   front: number;
 }
 export type CameraView = 'all' | 'map' | 'office' | 'factory';
-export type Frames = Record<'all' | 'map', Frame>;
+export interface Frames extends Record<'all' | 'map', Frame> {
+  /** Un cadrage par étage ouvert ; le premier est celui des bureaux. */
+  levels: Frame[];
+}
 
-export function frameScene(layout: Layout, frames: Frames, focus: CameraView): Frame {
-  const { factory, flow } = layout;
+export function frameScene({ factory, flow }: Layout, frames: Frames, focus: CameraView, level = 0): Frame {
   if (factory && flow && focus === 'factory') {
     const { x, y, d, h } = factory;
     const end = x + flow.truck.x + flow.truck.w + 0.3;
     return { left: x - y - d - 1, right: end - y, back: x + y - 1 - lift(h), front: end + y + d + 1 };
   }
-  if (factory && focus === 'office') {
-    return { left: -layout.d - 1, right: layout.w + 1, back: -1.5 - lift(layout.h), front: layout.w + layout.d + 1 };
-  }
+  if (factory && focus === 'office') return frames.levels[level] ?? frames.levels[0];
   return frames[focus === 'map' ? 'map' : 'all'];
+}
+
+/** Haut de l'enseigne au-dessus d'un mur, en pixels du modèle. */
+const SIGN_TOP = 75;
+/** Bureaux, puis chaque étage : son sol, ses murs, l'enseigne et le haut de la façade du dessous. */
+function levelFrames({ w, d, h }: Layout, count: number): Frame[] {
+  const [x, y] = [w - TOWER.w, d - TOWER.d];
+  return Array.from({ length: count }, (_, k) =>
+    k
+      ? { left: x - d - 1, right: w - y + 1, back: x + y - 1 - lift(k * LEVEL_H + WALL + SIGN_TOP), front: w + d + 1 - lift(k * LEVEL_H) + 4 }
+      : { left: -d - 1, right: w + 1, back: -1.5 - lift(h), front: w + d + 1 },
+  );
 }
 
 type Solid = FlowBox & { h?: number };
@@ -170,7 +196,7 @@ function around(boxes: Solid[], margin = 1): Frame {
 export function viewsOf({ location, routes }: Pick<GameState, 'location' | 'routes'>): [CameraView, string][] {
   if (location !== 'usine' && location !== 'campus') return [];
   const far = routes.includes('bateau') || routes.includes('avion');
-  return [['all', 'Ensemble'], ...(far ? ([['map', 'Carte']] as [CameraView, string][]) : []), ['office', 'Bureaux'], ['factory', 'Usine']];
+  return [['all', 'Ensemble'], ...(far ? ([['map', 'Carte']] as [CameraView, string][]) : []), ['office', 'Bâtiment'], ['factory', 'Usine']];
 }
 
 /** Clé stable du cadrage : la caméra ne se recadre que si ces bornes changent (pas à chaque semaine). */
@@ -232,25 +258,14 @@ const span = (x0: number, y0: number, x1: number, y1: number): FlowBox => ({ x: 
 const hits = (a: FlowBox, b: FlowBox) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
 
 /**
- * Couloirs, d'après les pièces présentes : derrière les bureaux jusqu'à la halle, à gauche et à droite,
- * puis devant la halle pour la boutique et le musée.
+ * Passage entre les bureaux et la halle, jusqu'à sa porte de service.
+ * Sous les étages, le bâtiment dépasse derrière et à gauche des bureaux : ce sol est dallé.
  */
-function galleriesOf({ w, d, factory: F }: Layout, rooms: SceneRoom[]): FlowBox[] {
-  const side = rooms.filter((r) => r.x === LEFT);
-  const behind = rooms.filter((r) => r.y === BEHIND && r.x !== LEFT);
-  const front = rooms.filter((r) => r.y === FRONT && r.x > w);
-  const high = side.filter((r) => r.y < -1.5);
-  const low = side.filter((r) => r.y + r.d > 1);
+function galleriesOf({ w, d, factory: F }: Layout, tower: FlowBox | null): FlowBox[] {
   const list: FlowBox[] = [];
-  if (F || behind.length || high.length) {
-    const from = side.length ? HALLWAY : Math.min(0, ...behind.map((r) => r.x));
-    list.push(span(from, HALLWAY, F ? F.x - EDGE : Math.max(2, ...behind.map((r) => r.x + r.w)), -EDGE));
-  }
-  if (low.length) list.push(span(HALLWAY, -EDGE, -EDGE, Math.max(...low.map((r) => r.y + r.d))));
-  // Une pièce au coin arrière gauche ne touche les couloirs que par un angle : un passage la dessert.
-  if (side.some((r) => r.y === BEHIND)) list.push(span(LEFT, HALLWAY, HALLWAY, -1.1));
-  if (F) list.push(span(w, -EDGE, F.x - EDGE, d));
-  if (F && front.length) list.push(span(F.x - EDGE, 0, Math.max(...front.map((r) => r.x + r.w)), FRONT - EDGE));
+  if (F) list.push(span(w, -7, F.x - EDGE, d));
+  if (tower && tower.y < 0) list.push(span(tower.x, tower.y, w, -EDGE));
+  if (tower && tower.x < 0) list.push(span(tower.x, -EDGE, -EDGE, d));
   return list;
 }
 
@@ -260,6 +275,8 @@ const YELLOW = '#f2c230';
 
 /** Profondeurs de la rue, depuis le bord avant des bureaux. */
 const STREET = { walk: 2, road: 6.6, far: 12.1, verge: 13.7, end: 17 };
+/** Bord d'un sol dallé contre un mur (corniche comprise), en cases. */
+const EDGE = 0.28;
 /** Bord de la zone du port le plus proche des bureaux : quai, puis canal. */
 const PORT = { quay: -13, water: -22, end: -34 };
 /** Cour et aéroport, depuis le coin arrière gauche de la halle. */
@@ -304,25 +321,27 @@ function portOf(y: number, more: boolean): SceneVehicle[] {
 export function outsideOf(world: GameState, layout: Layout, owned: readonly Equipment[]): SceneOutside {
   const stacked = owned.includes('conteneurs');
   const { w, d, h, factory: F, flow } = layout;
-  const places = PLACES[world.location];
-  const rooms = (Object.keys(ROOMS) as RoomKind[]).flatMap((kind): SceneRoom[] => {
-    const at = places[kind];
-    const here = kind === 'bureaux' || kind === 'cafeteria' || world.investments.includes(kind);
-    return at && here ? [{ kind, ...ROOMS[kind], x: at[0], y: at[1] }] : [];
-  });
+  const levels = levelsOf(world);
+  const tower: FlowBox | null = levels.length > 1 ? { x: w - TOWER.w, y: d - TOWER.d, ...TOWER } : null;
+  const rooms = levels.flatMap((l, level) =>
+    l.rooms.map((kind): SceneRoom => {
+      const { label, at, w: rw, d: rd } = ROOMS[kind];
+      return { kind, label, level, x: w - TOWER.w + at[0], y: d - TOWER.d + at[1], w: rw, d: rd };
+    }),
+  );
   const sites = sitesOf(world);
-  const galleries = galleriesOf(layout, rooms);
+  const galleries = galleriesOf(layout, tower);
   const route = (id: string) => !!F && world.routes.includes(id);
   const [road, ship, air] = [route('camion'), route('bateau'), route('avion')];
 
   // Bords du site. Le port est à sa gauche, l'aéroport derrière à droite.
   const park = PARKING[world.location];
   const parkEnd = park.x + park.bays * REAL.place.wide;
-  const west = ship ? PORT.quay : Math.min(-5, park.x - 2, ...rooms.map((r) => r.x - 2.6));
+  const west = ship ? PORT.quay : Math.min(-5, park.x - 2, ...(tower ? [tower.x - 2.6] : []));
   const yard = F ? F.x + (road ? YARD.long : YARD.short) : 0;
   const lane = F && air ? F.x + YARD.long : null;
   const east = lane === null ? Math.max(w + 5, parkEnd + 2, yard) : lane + LANE;
-  const north = Math.min(-5, ...(F ? [F.y - 3] : []), ...rooms.map((r) => r.y - 2.6), ...sites.map((s) => s.y - 1.4));
+  const north = Math.min(-5, ...(F ? [F.y - 3] : []), ...(tower ? [tower.y - 2.6] : []), ...sites.map((s) => s.y - 1.4));
   const south = d + STREET.end;
 
   const curb = F ? F.x + F.w : east; // la cour des camions coupe le trottoir et le parking
@@ -374,18 +393,18 @@ export function outsideOf(world: GameState, layout: Layout, owned: readonly Equi
     { x: -2, y: -1.4, w: w + 2, d: d + 1.4, h },
     { x: 0, y: d, w, d: STREET.road + (F ? LANE / 2 : 0.4) },
     { x: park.x, y: d, w: (layout.seats.length + 1) * REAL.place.wide, d: STREET.road },
-    ...rooms,
     ...galleries,
+    ...(tower ? [{ ...tower, h: (levels.length - 1) * LEVEL_H + WALL + SIGN_TOP }] : []),
     ...sites.map((s) => ({ ...s, h: s.h + CRANE })),
     ...(F && flow ? [F, { ...flow.truck, x: F.x + flow.truck.x, y: F.y + flow.truck.y, h: 204 }] : []),
     ...vehicles.filter((v) => v.part === 'semi'),
   ];
   const all = around(near);
-  const frames: Frames = { all, map: vehicles.length ? around([...near, ...vehicles]) : all };
+  const frames: Frames = { all, map: vehicles.length ? around([...near, ...vehicles]) : all, levels: levelFrames(layout, levels.length) };
 
   const edge = (of: (f: FlowBox) => number, pick: (...n: number[]) => number) => pick(...floors.map(of));
   const ground = span(edge((f) => f.x, Math.min), edge((f) => f.y, Math.min), edge((f) => f.x + f.w, Math.max), edge((f) => f.y + f.d, Math.max));
-  const outside = { ground, floors, marks, galleries, cars, flags, rooms, sites, vehicles, frames };
+  const outside = { ground, floors, marks, galleries, cars, flags, tower, rooms, sites, vehicles, frames };
   return { ...outside, decor: decorOf(layout, outside) };
 }
 
@@ -402,12 +421,12 @@ function decorOf(layout: Layout, o: Omit<SceneOutside, 'decor'>): SceneDecor[] {
     ...every(lawn.x + 2, lawn.x + lawn.w - 1.2, 5.6).map((x, i) => ({ part: 'arbre' as const, x, y: d + STREET.end - 1.5 + (i % 2) * 0.4 })),
     ...every(lawn.x + 4.8, lawn.x + lawn.w - 1, 8.4).map((x) => ({ part: 'lampadaire' as const, x, y: d + STREET.far + 0.8 })),
     ...[
-      [-12, d - 1.2], [-3, d + 4.2], [-6, d - 1.4], [w + 2.6, 1.4], [w + 3.4, d - 2], [-3.4, 0.8], [-3.2, -3.8], [3, -4], [w + 1.8, -3.6],
-      ...(F ? [[F.x + 1.6, d - 1.4], [F.x + 7.4, d - 1.2], [F.x + 12.6, d - 1.4], [F.x + 18, d - 1.2], [F.x + 3, F.y - 1.8], [F.x + 9, F.y - 2], [F.x - 3, F.y - 1.4], [F.x + 15, F.y - 1.8]] : []),
+      [-12, d - 1.2], [-3, d + 4.2], [-6, d - 1.4], [w + 2.6, 1.4], [w + 3.4, d - 2], [-3.4, 0.8], [-3.2, -3.8], [3, -4], [9, -4.6], [6, -8.4], [-6.4, -5.6], [-8.2, 1.6], [-0.4, -8.8], [w + 1.8, -8.4],
+      ...(F ? [[F.x + 1.6, d - 1.4], [F.x + 7.4, d - 1.2], [F.x + 12.6, d - 1.4], [F.x + 18, d - 1.2], [F.x + 4.4, 3.6], [F.x + 10.4, 4.4], [F.x + 16.2, 3.4], [F.x + 3, F.y - 1.8], [F.x + 9, F.y - 2], [F.x - 3, F.y - 1.4], [F.x + 15, F.y - 1.8]] : []),
       ...[-11.6, -6.4, -1].map((x) => [x, lawn.y + 1.6]),
     ].map(([x, y]) => ({ part: 'arbre' as const, x, y })),
   ];
-  const buildings = [{ x: -0.3, y: -0.3, w: w + 0.3, d: d + 0.3 }, ...(F ? [F] : []), ...o.rooms, ...o.sites].map((b) => ({ x: b.x - 0.3, y: b.y - 0.3, w: b.w + 0.3, d: b.d + 0.3 }));
+  const buildings = [o.tower ?? { x: 0, y: 0, w, d }, ...(F ? [F] : []), ...o.sites].map((b) => ({ x: b.x - 0.3, y: b.y - 0.3, w: b.w + 0.3, d: b.d + 0.3 }));
   const ways = o.floors.filter((f) => f.kind !== 'herbe' && f.kind !== 'trottoir');
   const taken = [...buildings, ...ways];
   const walks = o.floors.filter((f) => f.kind === 'trottoir');
@@ -418,20 +437,11 @@ function decorOf(layout: Layout, o: Omit<SceneOutside, 'decor'>): SceneDecor[] {
     if (grown && ![...blocked, ...kept.map((k) => footprint(k, 0))].some((t) => hits(b, t))) kept.push(p);
   };
   for (const p of outdoors) add(p, p.part === 'arbre' ? [...taken, ...o.galleries, ...walks] : taken, 0.3);
-  // Dans les couloirs : un banc et des plantes contre les bords, pour laisser le passage.
-  for (const g of o.galleries) {
-    const wide = g.w > g.d;
-    const n = Math.max(1, Math.floor((wide ? g.w : g.d) / 7));
-    for (let i = 0; i < n; i++) {
-      const at = ((i + 0.5) / n) * (wide ? g.w : g.d);
-      if (wide) {
-        add({ part: 'banc', x: g.x + at - 0.65, y: g.y + g.d - 0.7 }, taken, 0);
-        add({ part: 'plante', x: g.x + at + 1.5, y: g.y + g.d - 0.5 }, taken, 0);
-      } else {
-        add({ part: 'plante', x: g.x + 0.5, y: g.y + at }, taken, 0);
-        add({ part: 'banc', x: g.x + 1.4, y: g.y + at }, taken, 0);
-      }
-    }
+  // Dans le passage : deux bancs et deux plantes, loin de la porte du bâtiment.
+  const [path] = F ? o.galleries : [];
+  for (const y of path ? [path.y + 3.5, d - 1.7] : []) {
+    add({ part: 'plante', x: path.x + 0.5, y }, taken, 0);
+    add({ part: 'banc', x: path.x + 1.4, y }, taken, 0);
   }
   return kept;
 }

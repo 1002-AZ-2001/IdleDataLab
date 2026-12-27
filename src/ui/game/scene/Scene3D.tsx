@@ -27,7 +27,8 @@ import { Sign } from './parts/Sign';
 import { ModeledBench, ModeledRoom } from './parts/ModeledRoom';
 import { roomModels } from './parts/models';
 import { useParts } from './parts/useParts';
-import { CAMERA, frameScene, shadowFrame, stayOnMap, viewKey, zoomRange, type CameraView, type Frames } from './map';
+import { LevelNav } from './LevelNav';
+import { CAMERA, LEVEL_H, WALL, frameScene, levelName, levelsOf, shadowFrame, stayOnMap, viewKey, zoomRange, type CameraView, type Frames } from './map';
 import { benchWidth, prototypeX, sceneOf, type FlowBox, type Layout, type ScenePoster } from './sceneModel';
 
 export interface Scene3DProps {
@@ -35,6 +36,9 @@ export interface Scene3DProps {
   focus: CameraView;
   /** Change à chaque appui sur un bouton de vue : le cadrage est refait, même si la vue est la même. */
   shot: number;
+  /** Étage ouvert du bâtiment : 0 pour les bureaux (lot 60). */
+  level: number;
+  onLevel(level: number): void;
   calm: boolean;
   lightweight: boolean;
   bubbles: Bubble[];
@@ -71,10 +75,10 @@ const EYE = 1.5;
 const SUN = new Vector3(18, 14, 13).normalize();
 const SUN_FAR = 90;
 
-function Rig({ L, V, ground, focus, shot, controls }: { focus: CameraView; shot: number; L: Layout; V: Frames; ground: FlowBox; controls: RefObject<OrbitControlsImpl | null> }) {
+function Rig({ L, V, ground, focus, level, shot, controls }: { focus: CameraView; level: number; shot: number; L: Layout; V: Frames; ground: FlowBox; controls: RefObject<OrbitControlsImpl | null> }) {
   const { camera, size } = useThree();
   // `V` est recréé à chaque semaine : on ne recadre que si ses bornes changent, sinon la vue choisie par le joueur serait perdue.
-  const frame = frameScene(L, V, focus);
+  const frame = frameScene(L, V, focus, level);
   const key = viewKey(frame);
   useLayoutEffect(() => {
     const across = (frame.left + frame.right) / 2;
@@ -153,11 +157,15 @@ function ContextWatch({ onLost, onRestored }: { onLost(): void; onRestored(): vo
   return null;
 }
 
-export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, shot, calm, lightweight }: Scene3DProps) {
-  useEffect(() => () => { document.body.style.cursor = ''; }, []);
+export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, shot, level, onLevel, calm, lightweight }: Scene3DProps) {
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
-  const { left, right, back, front } = frameScene(L, m.outside.frames, focus);
+  const levels = useMemo(() => levelsOf({ location: world.location, investments: world.investments }), [world.location, world.investments]);
+  const tower = m.outside.tower;
+  // Un seul niveau se dessine en entier : aux étages, les bureaux sont derrière leur façade.
+  const inOffice = level === 0 || !tower;
+  useEffect(() => () => { document.body.style.cursor = ''; }, [inOffice]);
+  const { left, right, back, front } = frameScene(L, m.outside.frames, focus, level);
   const shade = useMemo(() => shadowFrame({ left, right, back, front }), [left, right, back, front]);
   const aim = useMemo(() => new Object3D(), []);
   const logo = companyLogoSvg(m.sign.logo, m.sign.name);
@@ -200,9 +208,9 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length });
+  const animate = !calm && shouldAnimate({ working: working && (inOffice || !!m.flow), running, lively: inOffice && lively, calm, bubbles: inOffice ? bubbles.length : 0 });
   return (
-    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={m.desc}>
+    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={tower ? `${m.desc} Étage ouvert : ${levelName(levels, level)}.` : m.desc}>
       <Canvas
         orthographic
         shadows={lightweight ? false : 'percentage'}
@@ -230,12 +238,10 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           shadow-camera-bottom={-shade.span}
           shadow-camera-far={SUN_FAR * 2}
         />
-        <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
         <ContextWatch onLost={onLost} onRestored={onRestored} />
-        <Rig L={L} V={m.outside.frames} ground={m.outside.ground} focus={focus} shot={shot} controls={controls} />
-        <Outside o={m.outside} logo={logo} />
-        <Sign L={L} sign={m.sign} />
-        {room && <ModeledRoom room={room.piece} />}
+        <Rig L={L} V={m.outside.frames} ground={m.outside.ground} focus={focus} level={level} shot={shot} controls={controls} />
+        <Outside o={m.outside} levels={levels} level={level} logo={logo} />
+        <Sign L={L} sign={m.sign} on={inOffice ? undefined : { x: tower.x + tower.w / 2, y: tower.y, h: level * LEVEL_H + WALL, w: tower.w }} />
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
           <group position={[m.factory.x, 0, m.factory.y]}>
@@ -243,39 +249,46 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
             <Machines flow={m.flow} logo={logo} working={working} running={animate} />
           </group>
         )}
-        <DecadePoster poster={m.props.poster} />
-        {employees.length > 0 && <Desks desks={employees} working={working} screens={m.screens} />}
-        <group {...hit('desk')}>
-          <Desks desks={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
-        </group>
-        <group {...hit('bench')}>
-          <ModeledBench own={room?.etabli} x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
-          {m.protos.map((p, i) => (
-            <Prototype key={p.id} p={p} bx={bx + prototypeX(width, m.protos.length, i)} by={by + 0.55} />
-          ))}
-        </group>
-        <group {...hit('wall')}>
-          <PosterWall posters={m.posters} line={L.line} hover={hover === 'wall'} face={(_, p) => <PosterFace art={arts[p.id]} score={p.score} />} />
-        </group>
-        {running && !calm && m.shipment && <Shipment key={world.week} depth={L.d} speed={speed} />}
-        {m.promo && <Megaphone x={bx + 0.25} y={by + 0.25} calm={calm} />}
-        {running && !calm &&
-          m.posters.map((p, i) => {
-            if (!p) return null;
-            const s = posterSpot(i, L.line);
-            const top = (s.z + 70) * PX;
-            return (
-              <group key={`fx-${p.id}`}>
-                {p.fresh && <Confetti x={s.x + 0.65} y={top} seed={p.id} />}
-                {p.selling && <Coin key={`coin-${world.week}`} x={s.x + 0.65} y={top} speed={speed} />}
-              </group>
-            );
-          })}
-        <Bubbles bubbles={bubbles} screens={screens} speed={speed} calm={calm} />
+        {inOffice && (
+          <>
+            <pointLight position={[0.6, 1.6, 2.5]} intensity={0.6} color="#bfe3f2" distance={6} />
+            {room && <ModeledRoom room={room.piece} />}
+            <DecadePoster poster={m.props.poster} />
+            {employees.length > 0 && <Desks desks={employees} working={working} screens={m.screens} />}
+            <group {...hit('desk')}>
+              <Desks desks={founder} working={working} screens={m.screens} phone={m.props.phone} folder={m.folder} hover={hover === 'desk'} />
+            </group>
+            <group {...hit('bench')}>
+              <ModeledBench own={room?.etabli} x={bx} y={by} width={width} empty={m.protos.length < 2} hover={hover === 'bench'} />
+              {m.protos.map((p, i) => (
+                <Prototype key={p.id} p={p} bx={bx + prototypeX(width, m.protos.length, i)} by={by + 0.55} />
+              ))}
+            </group>
+            <group {...hit('wall')}>
+              <PosterWall posters={m.posters} line={L.line} hover={hover === 'wall'} face={(_, p) => <PosterFace art={arts[p.id]} score={p.score} />} />
+            </group>
+            {running && !calm && m.shipment && <Shipment key={world.week} depth={L.d} speed={speed} />}
+            {m.promo && <Megaphone x={bx + 0.25} y={by + 0.25} calm={calm} />}
+            {running && !calm &&
+              m.posters.map((p, i) => {
+                if (!p) return null;
+                const s = posterSpot(i, L.line);
+                const top = (s.z + 70) * PX;
+                return (
+                  <group key={`fx-${p.id}`}>
+                    {p.fresh && <Confetti x={s.x + 0.65} y={top} seed={p.id} />}
+                    {p.selling && <Coin key={`coin-${world.week}`} x={s.x + 0.65} y={top} speed={speed} />}
+                  </group>
+                );
+              })}
+            <Bubbles bubbles={bubbles} screens={screens} speed={speed} calm={calm} />
+          </>
+        )}
       </Canvas>
       <svg className="g-scene3d-art" width={0} height={0} aria-hidden="true">
         {m.posters.map((p) => (p ? <PosterArtSource key={p.id} p={p} onArt={onArt} /> : null))}
       </svg>
+      <LevelNav levels={levels} level={level} onLevel={onLevel} />
       <div className="g-scene3d-targets">
         {(['desk', 'bench', 'wall'] as const).map((t) => (
           // Invisible à la souris ; au clavier, le bouton actif s'affiche et l'objet s'éclaire dans la scène.

@@ -4,7 +4,7 @@ import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, 
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
 import { BELT, TABLE, production } from '../src/ui/game/scene/parts/production';
 import { EQUIPMENT, PLACE, flowOf, type Equipment } from '../src/ui/game/scene/equipment';
-import { REAL, ROOMS, type RoomKind } from '../src/ui/game/scene/map';
+import { LEVEL_H, REAL, ROOMS, TOWER, WALL, type RoomKind } from '../src/ui/game/scene/map';
 import { createGame } from '../src/game/engine';
 import { LAYOUT, benchWidth, sceneOf } from '../src/ui/game/scene/sceneModel';
 
@@ -216,21 +216,43 @@ describe('modèles 3D', () => {
     }
   });
 
-  it.each(Object.keys(ROOMS) as RoomKind[])('pièce annexe %s : à ses dimensions, en 12 000 triangles au plus', (kind) => {
+  it.each(Object.keys(ROOMS) as RoomKind[])('pièce %s : à ses dimensions, en 12 000 triangles au plus, cloisons basses', (kind) => {
     const { box, triangles } = part(read('annexes.glb'), kind);
-    const { w, d, h } = ROOMS[kind];
+    const { w, d, at } = ROOMS[kind];
     expect(triangles).toBeLessThanOrEqual(12_000);
-    expect(box.max![1]).toBeCloseTo(h / 60, 0);
-    expect(box.max![1]).toBeLessThanOrEqual(h / 60 + 0.1);
+    expect(box.max![1]).toBeLessThanOrEqual(WALL / 60 + 0.01);
     for (const [axis, size] of [[0, w], [2, d]] as const) {
-      expect(box.min![axis]).toBeGreaterThanOrEqual(-0.31);
-      expect(box.max![axis]).toBeCloseTo(size, 1);
+      // Contre un mur extérieur, rien ne dépasse derrière ; sinon la cloison a 0,2 case.
+      expect(box.min![axis], kind).toBeCloseTo(at[axis / 2] ? -0.2 : 0, 1);
+      expect(box.max![axis], kind).toBeCloseTo(size, 1);
+    }
+    // Ce qui touche une cloison intérieure reste bas : la pièce de derrière se voit. Le coin d'un mur extérieur ne compte pas.
+    const outer = (x: number, y: number) => (!at[0] && x < 0.12) || (!at[1] && y < 0.12);
+    for (const [x, h, y] of points('annexes.glb', kind)) if (!outer(x, y) && ((at[0] && x < 0.12) || (at[1] && y < 0.12))) expect(h, kind).toBeLessThanOrEqual(1.3);
+  });
+
+  it('un étage et ses façades : à l’emprise du bâtiment, d’un étage à l’autre sans trou', () => {
+    const g = read('annexes.glb');
+    const floor = part(g, 'etage');
+    expect([floor.box.min![0], floor.box.min![2]]).toEqual([expect.closeTo(-0.27, 1), expect.closeTo(-0.27, 1)]);
+    expect([floor.box.max![0], floor.box.max![2]]).toEqual([expect.closeTo(TOWER.w, 1), expect.closeTo(TOWER.d, 1)]);
+    expect(floor.box.max![1]).toBeCloseTo(WALL / 60, 1);
+    expect(floor.triangles).toBeLessThanOrEqual(6_000);
+    for (const name of ['facade', 'facade-bas']) {
+      const { box, triangles } = part(g, name);
+      expect(triangles, name).toBeLessThanOrEqual(3_000);
+      expect([box.min![1], box.max![1]], name).toEqual([expect.closeTo(0, 1), expect.closeTo(LEVEL_H / 60, 1)]);
+      for (const [axis, size] of [[0, TOWER.w], [2, TOWER.d]] as const) {
+        expect(box.max![axis], name).toBeGreaterThanOrEqual(size);
+        // Ni le trottoir ni le passage ne sont mangés.
+        expect(box.max![axis], name).toBeLessThanOrEqual(size + 0.3);
+      }
     }
   });
 
-  it('toutes les annexes : 90 000 triangles au plus ; dalle, arbre, banc, plante et lampadaire à leur taille', () => {
+  it('toutes les annexes : 100 000 triangles au plus ; dalle, arbre, banc, plante et lampadaire à leur taille', () => {
     const g = read('annexes.glb');
-    expect(ANNEX_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(90_000);
+    expect(ANNEX_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(100_000);
     const box = (name: string) => part(g, name).box;
     // Une dalle d'une case, étirée par le jeu.
     expect([box('dalle').min![0], box('dalle').max![0], box('dalle').max![2]]).toEqual([expect.closeTo(0, 1), expect.closeTo(1, 1), expect.closeTo(1, 1)]);

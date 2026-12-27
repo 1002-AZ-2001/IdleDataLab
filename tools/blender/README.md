@@ -6,7 +6,7 @@
 - `atelier.glb` et `garage.glb` : une pièce chacun, avec son décor fixe ;
 - `usine.glb` : les bureaux (`piece`) et le bâtiment de production (`production`), une halle logistique, sans les machines ;
 - `campus.glb` : comme `usine.glb`, avec le long établi (`etabli`) ;
-- `annexes.glb` : pièces ouvertes autour des bureaux, hall du siège, dalle de couloir, arbre, lampadaire, banc et plante ;
+- `annexes.glb` : étage du bâtiment et ses huit pièces, façades, dalle du passage, arbre, lampadaire, banc et plante ;
 - `machines.glb` : tapis roulant, robots, cartons, banc de test, quai, camion, et un élément par achat d'usine (rayonnages, cabine de mesure, machine de pose, petit train, portique, cellule de test, robots mobiles), communs à l'usine et au campus ;
 - `transports.glb` : semi-remorque, conteneurs, péniche, portique, avion et mât d'éclairage, à l'échelle.
 

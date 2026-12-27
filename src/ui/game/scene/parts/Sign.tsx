@@ -1,4 +1,4 @@
-/** Enseigne de l'entreprise (lot 54) : logo et nom, posés sur le mur du fond droit. */
+/** Enseigne de l'entreprise (lots 54 et 60) : logo et nom, posés sur le mur du fond de l'étage ouvert. */
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { companyLogoSvg } from '../../../common/logoArt';
@@ -43,16 +43,17 @@ function nameTexture(name: string): { map: CanvasTexture; text: number } {
   return { map, text: c.width / FONT_PX };
 }
 
-export function Sign({ L, sign }: { L: Layout; sign: SceneSign }) {
+/** `on` : place du milieu du mur et sa largeur, quand l'enseigne est au-dessus d'un étage ; sinon le mur des bureaux. */
+export function Sign({ L, sign, on }: { L: Layout; sign: SceneSign; on?: { x: number; y: number; h: number; w: number } }) {
   const { name } = sign;
   const { map, text } = useMemo(() => nameTexture(name), [name]);
   useEffect(() => () => map.dispose(), [map]);
   const svg = companyLogoSvg(sign.logo, name);
-  const { scale, max } = signRoom(L);
+  const { scale, max } = signRoom(on ? { ...L, w: on.w, line: true } : L);
   const { w, font } = signLayout(text, max);
   const y = (SIGN.h / 2) * PX;
   return (
-    <group position={[L.w / 2, (L.h + 4) * PX, -0.12]} scale={scale}>
+    <group position={on ? [on.x, (on.h + 4) * PX, on.y - 0.12] : [L.w / 2, (L.h + 4) * PX, -0.12]} scale={scale}>
       <Block x={-w / 2} y={-0.05} w={w} d={0.1} h={SIGN.h} color="#2b2a33" />
       <LogoFace svg={svg} size={SIGN.logo} position={[-w / 2 + SIGN.pad + SIGN.logo / 2, y, 0.06]} />
       <mesh position={[-w / 2 + SIGN.pad * 2 + SIGN.logo + (text * font) / 2, y, 0.06]} scale={[text * font, LINE * font, 1]}>

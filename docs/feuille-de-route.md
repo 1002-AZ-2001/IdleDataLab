@@ -1,3 +1,12 @@
+## Lot 60 — Un seul bâtiment à étages (0.67)
+
+- `map.ts` : `levelsOf` donne les niveaux présents (bureaux, recherche, public) ; chaque pièce a une place fixe dans une emprise de 14 × 11 cases. Les couloirs et les places par lieu disparaissent.
+- Seul l'étage ouvert se dessine. Dessous, des façades ; au-dessus, rien. L'étage ouvert n'est pas enregistré : `useLevel` le remet au rez-de-chaussée après un déménagement ou au chargement d'une partie, et ouvre celui d'une pièce achetée.
+- `LevelNav` : deux flèches de 44 px et le nom de l'étage, annoncé aux lecteurs d'écran.
+- `annexes.glb` : un étage, deux façades et huit pièces à cloisons basses, pour voir celles du fond.
+- Par image à 1 280 px, campus complet : 186 appels de dessin au lieu de 203 et 607 000 triangles au lieu de 776 000 au rez-de-chaussée ; 123 et 360 000 au plus aux étages. Usine complète : 174 au lieu de 187 et 431 000 au lieu de 554 000.
+- Suite : lot 61, les six grands chantiers sur deux étages de plus, construits par étapes.
+
 ## Lot 59 — Un élément d'usine par achat (0.66)
 
 - `equipment.ts` (pur) porte la liste des dix achats visibles, leur place dans la halle et la chaîne courte ou longue. `production.ts` en tire les objets à dessiner, et sait maintenant faire suivre une boucle aux robots mobiles.

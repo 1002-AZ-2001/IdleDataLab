@@ -92,22 +92,22 @@ La halle fixe la largeur à l'usine et au campus. À l'usine, la vue est donc un
 
 ### Tâche 1 : étages et places
 
-- [ ] `tests/map.test.ts`, en échec d'abord : étages présents selon les achats et le lieu, ordre, places sans recouvrement, bords alignés, cadres, halle et chantiers visibles, description.
-- [ ] `map.ts` et `sceneModel.ts` : étages, façades, passage vers la halle, arbres ; commit avec la tâche 2.
+- [x] `tests/map.test.ts`, en échec d'abord : étages présents selon les achats et le lieu, ordre, places sans recouvrement, bords alignés, cadres, halle et chantiers visibles, description.
+- [x] `map.ts` et `sceneModel.ts` : étages, façades, passage vers la halle, arbres ; commit avec la tâche 2.
 
 ### Tâche 2 : modèles et dessin
 
-- [ ] `tests/models.test.ts`, en échec d'abord : tailles, cloisons basses, plafonds.
-- [ ] `modeles.py` : pièces reprises, façades et sol ; images relues.
-- [ ] `Outside.tsx` et `Scene3D.tsx` : étage ouvert, façades, rez-de-chaussée masqué ; commit.
+- [x] `tests/models.test.ts`, en échec d'abord : tailles, cloisons basses, plafonds.
+- [x] `modeles.py` : pièces reprises, façades et sol ; images relues.
+- [x] `Outside.tsx` et `Scene3D.tsx` : étage ouvert, façades, rez-de-chaussée masqué ; commit.
 
 ### Tâche 3 : flèches
 
-- [ ] Test d'interface, en échec d'abord : flèches absentes sans étage, bornes, nom annoncé, achat qui ouvre l'étage, retour au rez-de-chaussée au déménagement.
-- [ ] `GameApp.tsx`, vue « Bâtiment » et style ; commit.
+- [x] Test d'interface, en échec d'abord : flèches absentes sans étage, bornes, nom annoncé, achat qui ouvre l'étage, retour au rez-de-chaussée au déménagement.
+- [x] `GameApp.tsx`, vue « Bâtiment » et style ; commit.
 
 ### Tâche 4 : vérifications et livraison
 
-- [ ] Navigateur, à 375 et 1 280 px : chaque étage dans chaque lieu, achat en jeu, clavier, clics au rez-de-chaussée, 3D allégée, pause, déménagements, modèle absent puis relance.
-- [ ] Relevé des appels de dessin et des triangles, comparé à la 0.66.
-- [ ] Version 0.67.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Navigateur, à 375 et 1 280 px : chaque étage dans chaque lieu, achat en jeu, clavier, clics au rez-de-chaussée, 3D allégée, pause, déménagements, modèle absent puis relance.
+- [x] Relevé des appels de dessin et des triangles, comparé à la 0.66.
+- [x] Version 0.67.0, CHANGELOG, feuille de route, README, relecture complète, PR.

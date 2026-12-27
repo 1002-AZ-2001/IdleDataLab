@@ -3,7 +3,7 @@ import { INVESTMENTS, MEGAPROJECTS } from '../src/content/career';
 import { LOCATIONS, UPGRADES, type LocationId } from '../src/content/hardware';
 import { COMPANIES } from '../src/content/rivals';
 import { createGame, type GameState } from '../src/game/engine';
-import { CASE, LIFT, REAL, frameScene, shadowFrame, stayOnMap, viewKey, viewsOf, zoomRange } from '../src/ui/game/scene/map';
+import { CASE, LEVEL_H, LIFT, REAL, TOWER, frameScene, levelName, levelsOf, shadowFrame, stayOnMap, viewKey, viewsOf, zoomRange } from '../src/ui/game/scene/map';
 import { EQUIPMENT, PLACE } from '../src/ui/game/scene/equipment';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
 
@@ -33,6 +33,12 @@ const touch = (a: Box, b: Box) => {
   const y = along(a.y, a.y + a.d, b.y, b.y + b.d);
   return (x >= 1 && y >= -0.3) || (y >= 1 && x >= -0.3);
 };
+/** Un point est caché quand le regard vers la caméra (1 ; 0,82 ; 1) entre dans la boîte sous son sommet (hauteurs en pixels). */
+const hides = (t: Box, x: number, y: number) => {
+  const enter = Math.max(t.x - x, t.y - y, 0);
+  return enter < Math.min(t.x + t.w - x, t.y + t.d - y) && enter * 0.82 < t.h! / 60;
+};
+const grid = (b: Box) => [0, 0.25, 0.5, 0.75, 1].flatMap((i) => [0, 0.25, 0.5, 0.75, 1].map((j) => [b.x + b.w * i, b.y + b.d * j]));
 const metres = (n: number) => n * CASE;
 /** Investissements d'un lieu qui ouvrent une pièce, puis toutes leurs combinaisons. */
 const subsets = (id: LocationId) => {
@@ -63,27 +69,19 @@ describe('échelle 1:1 (lot 58)', () => {
     }
   });
 
-  it.each(['atelier', 'usine', 'campus'] as const)('%s : chaque pièce s’ouvre sur les couloirs, quels que soient les achats', (id) => {
-    for (const investments of subsets(id)) {
-      const m = sceneOf(at(id, { investments }));
-      const { rooms, galleries } = m.outside;
-      const name = `${id} ${investments.join()}`;
-      if (id === 'atelier' && !rooms.length) {
-        expect(galleries, name).toEqual([]);
-        continue;
+  it('un passage relie le bâtiment à la halle, et rien d’autre ne traîne autour', () => {
+    for (const id of ['usine', 'campus'] as const)
+      for (const investments of subsets(id)) {
+        const { layout, factory, outside: o } = sceneOf(at(id, { investments }));
+        const [passage, ...rest] = o.galleries;
+        const name = `${id} ${investments.join()}`;
+        expect(touch(passage, { x: 0, y: 0, w: layout.w, d: layout.d }), name).toBe(true);
+        expect(touch(passage, factory!), name).toBe(true);
+        // Le reste tient dans l'emprise du bâtiment, derrière et à gauche des bureaux.
+        for (const g of rest) expect(o.tower && g.x >= o.tower.x && g.y >= o.tower.y && g.x + g.w <= layout.w && g.y + g.d <= layout.d, name).toBe(true);
+        o.galleries.forEach((g, i) => o.galleries.slice(i + 1).forEach((b) => expect(hit(g, b), name).toBe(false)));
       }
-      // Partis des bureaux, les couloirs se rejoignent tous.
-      const reached = new Set<Box>();
-      const queue: Box[] = [{ x: 0, y: 0, w: m.layout.w, d: m.layout.d }];
-      while (queue.length) {
-        const from = queue.pop()!;
-        for (const g of galleries) if (!reached.has(g) && touch(from, g)) queue.push((reached.add(g), g));
-      }
-      expect(reached.size, name).toBe(galleries.length);
-      for (const r of rooms) expect(galleries.some((g) => touch(g, r)), `${name} : ${r.kind}`).toBe(true);
-      if (m.factory) expect(galleries.some((g) => touch(g, m.factory!)), `${name} : halle`).toBe(true);
-      galleries.forEach((g, i) => galleries.slice(i + 1).forEach((b) => expect(hit(g, b), name).toBe(false)));
-    }
+    expect(sceneOf(at('atelier')).outside.galleries).toEqual([]);
   });
 
   it('port et aéroport apparaissent avec leur route, à l’usine et au campus', () => {
@@ -111,13 +109,7 @@ describe('échelle 1:1 (lot 58)', () => {
     }
   });
 
-  it('achats de l’usine : aucun véhicule ne les cache, les conteneurs laissent voir les pièces, rien ne masque la machine de pose', () => {
-    // Un point au sol est caché quand le regard vers la caméra (1 ; 0,82 ; 1) entre dans la boîte sous son sommet.
-    const hides = (t: Box, x: number, y: number) => {
-      const enter = Math.max(t.x - x, t.y - y, 0);
-      return enter < Math.min(t.x + t.w - x, t.y + t.d - y) && enter * 0.82 < t.h! / 60;
-    };
-    const grid = (b: Box) => [0, 0.25, 0.5, 0.75, 1].flatMap((i) => [0, 0.25, 0.5, 0.75, 1].map((j) => [b.x + b.w * i, b.y + b.d * j]));
+  it('achats de l’usine : aucun véhicule ne les cache, rien ne masque la machine de pose', () => {
     for (const id of ['usine', 'campus'] as const) {
       const m = sceneOf(full(id));
       const F = m.factory!;
@@ -126,8 +118,6 @@ describe('échelle 1:1 (lot 58)', () => {
       const { cms, cabine, jat, cellule, portique, borne } = PLACE;
       for (const [name, b] of Object.entries({ cms, cabine, jat, cellule, portique, borne: { x: 2.6, y: borne.y, w: 3.2, d: borne.d } }))
         for (const [x, y] of grid(inHall(b))) for (const v of vehicles) expect(hides(v, x, y), `${id} ${name}`).toBe(false);
-      const boxes = vehicles.filter((_, i) => m.outside.vehicles[i]?.part === 'conteneur-long');
-      for (const r of m.outside.rooms) for (const [x, y] of grid(r)) for (const v of boxes) expect(hides(v, x, y), `${id} ${r.kind}`).toBe(false);
       // Devant de la machine de pose, à mi-hauteur : la cabine est la plus haute, le rayon à bacs vient ensuite.
       for (const [b, h] of [[cabine, 1.6], [jat, 1.35], [cellule, 1.5]] as const)
         for (const x of [cms.x, cms.x + cms.w / 2, cms.x + cms.w]) expect(hides({ ...b, h: (h - 0.4) * 60 }, x, cms.y + cms.d), id).toBe(false);
@@ -162,6 +152,88 @@ describe('échelle 1:1 (lot 58)', () => {
   });
 });
 
+describe('bâtiment à étages (lot 60)', () => {
+  const ids = (s: GameState) => levelsOf(s).map((l) => l.id);
+  const every = (['atelier', 'usine', 'campus'] as const).flatMap((id) => subsets(id).map((investments) => ({ id, investments, s: at(id, { investments }) })));
+
+  it('un étage par spécialité, dès sa première pièce', () => {
+    for (const id of ['garage', 'atelier', 'usine'] as const) expect(ids(at(id)), id).toEqual(['equipe']);
+    expect(ids(at('campus'))).toEqual(['equipe', 'recherche', 'public']);
+    for (const kind of ['labo-rd', 'bureau-etudes', 'centre-design']) expect(ids(at('atelier', { investments: [kind] })), kind).toEqual(['equipe', 'recherche']);
+    for (const kind of ['siege', 'musee', 'boutiques']) expect(ids(at('usine', { investments: [kind] })), kind).toEqual(['equipe', 'public']);
+    // L'ordre ne dépend pas de celui des achats.
+    expect(ids(at('usine', { investments: ['musee', 'labo-rd'] }))).toEqual(['equipe', 'recherche', 'public']);
+    expect(ids(at('usine', { investments: ['usine-auto'] }))).toEqual(['equipe']);
+  });
+
+  it('nom de chaque étage', () => {
+    const levels = levelsOf(at('usine', { investments: ['musee'] }));
+    expect(levels.map((_, i) => levelName(levels, i))).toEqual(['Rez-de-chaussée · Bureaux', 'Étage 1 · Public']);
+  });
+
+  it('chaque pièce est à son étage, dans le bâtiment, sans toucher les autres', () => {
+    for (const { id, investments, s } of every) {
+      const { rooms, tower } = sceneOf(s).outside;
+      const levels = levelsOf(s);
+      const name = `${id} ${investments.join()}`;
+      expect(rooms, name).toHaveLength(investments.length + (id === 'campus' ? 2 : 0));
+      expect(!!tower, name).toBe(rooms.length > 0);
+      for (const r of rooms) {
+        expect(levels[r.level].rooms, name).toContain(r.kind);
+        expect(r.x >= tower!.x && r.y >= tower!.y && r.x + r.w <= tower!.x + tower!.w + 1e-9 && r.y + r.d <= tower!.y + tower!.d + 1e-9, `${name} : ${r.kind}`).toBe(true);
+      }
+      // Cloisons comprises : 0,2 case derrière et à gauche.
+      const wall = (b: Box): Box => ({ x: b.x - 0.2, y: b.y - 0.2, w: b.w + 0.2, d: b.d + 0.2 });
+      rooms.forEach((a, i) => rooms.slice(i + 1).forEach((b) => expect(a.level === b.level && hit(wall(a), wall(b)), `${name} : ${a.kind} / ${b.kind}`).toBe(false)));
+    }
+  });
+
+  it('le bâtiment garde les bords avant et droit des bureaux : la rue ne bouge pas', () => {
+    for (const { id, s } of every) {
+      const { layout, outside: o } = sceneOf(s);
+      if (!o.tower) continue;
+      expect([o.tower.w, o.tower.d], id).toEqual([TOWER.w, TOWER.d]);
+      expect([o.tower.x + o.tower.w, o.tower.y + o.tower.d], id).toEqual([layout.w, layout.d]);
+      expect(o.floors.find((f) => f.kind === 'parking'), id).toEqual(sceneOf(at(id)).outside.floors.find((f) => f.kind === 'parking'));
+    }
+  });
+
+  it('le bâtiment ne cache ni la halle, ni un véhicule, ni le pied des chantiers', () => {
+    for (const id of ['usine', 'campus'] as const) {
+      const m = sceneOf(full(id));
+      const tower = { ...m.outside.tower!, h: levelsOf(full(id)).length * LEVEL_H };
+      for (const [name, b] of [['halle', m.factory!], ...m.outside.vehicles.map((v) => [v.part, v]), ...m.outside.sites.map((x) => [x.kind, x])] as [string, Box][])
+        for (const [x, y] of grid(b)) expect(hides(tower, x, y), `${id} ${name}`).toBe(false);
+    }
+  });
+
+  it('« Bâtiment » cadre l’étage ouvert, « Ensemble » ne dépend pas de lui', () => {
+    for (const id of ['atelier', 'usine', 'campus'] as const) {
+      const m = sceneOf(full(id));
+      const t = m.outside.tower!;
+      const levels = levelsOf(full(id));
+      const all = m.outside.frames.all;
+      levels.forEach((_, k) => {
+        expect(viewKey(frameScene(m.layout, m.outside.frames, 'all', k)), id).toBe(viewKey(all));
+        const top = ((k * LEVEL_H + 135) / 60) * LIFT;
+        expect(all.back, `${id} ${k}`).toBeLessThanOrEqual(t.x + t.y - top);
+        if (!k) return;
+        const f = frameScene(m.layout, m.outside.frames, 'office', k);
+        const floor = ((k * LEVEL_H) / 60) * LIFT;
+        // Le sol de l'étage, ses murs et l'enseigne sont dans l'image.
+        expect(f.left <= t.x - t.y - t.d && f.right >= t.x + t.w - t.y && f.back <= t.x + t.y - top - 2 && f.front >= t.x + t.w + t.y + t.d - floor, `${id} ${k}`).toBe(true);
+      });
+      // Un étage de plus décale la vue, sans changer le zoom.
+      if (levels.length > 2) {
+        const [a, b] = [1, 2].map((k) => frameScene(m.layout, m.outside.frames, 'office', k));
+        expect([b.right - b.left, b.front - b.back], id).toEqual([expect.closeTo(a.right - a.left), expect.closeTo(a.front - a.back)]);
+      }
+      // Un étage qui n'existe plus : retour aux bureaux.
+      expect(frameScene(m.layout, m.outside.frames, 'office', 9)).toEqual(frameScene(m.layout, m.outside.frames, 'office', 0));
+    }
+  });
+});
+
 describe('grande carte (lot 57)', () => {
   it('une pièce par déblocage, réunion et cafétéria au campus', () => {
     for (const id of ['garage', 'atelier', 'usine'] as const) expect(kinds(at(id)), id).toEqual([]);
@@ -175,9 +247,10 @@ describe('grande carte (lot 57)', () => {
   });
 
   it('la description pour lecteur d’écran cite les pièces', () => {
-    expect(sceneOf(at('atelier')).desc).not.toContain('Autour');
-    expect(sceneOf(at('usine', { investments: ['musee', 'siege'] })).desc).toContain('Autour : musée de l’informatique, siège.');
-    expect(sceneOf(at('campus', { routes: ['bateau', 'avion'] } as Partial<GameState>)).desc).toContain('Autour : salle de réunion, cafétéria, port, aéroport.');
+    expect(sceneOf(at('atelier')).desc).not.toMatch(/Autour|Étage/);
+    expect(sceneOf(at('usine', { investments: ['musee', 'siege'] })).desc).toMatch(/ Étage 1, public : musée de l’informatique, siège\.$/);
+    const campus = sceneOf(at('campus', { routes: ['bateau', 'avion'] } as Partial<GameState>)).desc;
+    expect(campus).toContain('Étage 1, recherche : salle de réunion. Étage 2, public : cafétéria. Autour : port, aéroport.');
   });
 
   it('achats de l’usine (lot 59) : lus dans la partie, cités dans la description, gardés d’avance', () => {
@@ -231,8 +304,7 @@ describe('grande carte (lot 57)', () => {
     const o = m.outside;
     const wall = (b: Box): Box => ({ x: b.x - 0.27, y: b.y - 0.27, w: b.w + 0.27, d: b.d + 0.27, h: b.h });
     const list: [string, Box][] = [
-      ['bureaux', wall({ x: 0, y: 0, w: m.layout.w, d: m.layout.d, h: m.layout.h })],
-      ...o.rooms.map((r): [string, Box] => [r.kind, wall(r)]),
+      ['bâtiment', wall({ ...o.tower!, h: levelsOf(full(id)).length * LEVEL_H })],
       ...o.sites.map((s): [string, Box] => [s.kind, { ...s, h: s.h + 60 }]),
       ...o.vehicles.filter((v) => !v.z && v.part !== 'portique').map((v, i): [string, Box] => [`${v.part} ${i}`, v]),
       ...o.cars.map((c, i): [string, Box] => [`voiture ${i}`, c]),
@@ -253,9 +325,9 @@ describe('grande carte (lot 57)', () => {
     });
     for (const [a, { x, y, w, d, h = 0 }] of list)
       expect(x - y - d >= f.left && x + w - y <= f.right && x + w + y + d <= f.front && x + y - (h / 60) * LIFT >= f.back, `${a} dans le cadre`).toBe(true);
-    // Un couloir ne passe sous aucun mur ; une voie ne passe sous aucune pièce ni aucun arbre.
-    const solid = list.filter(([a]) => o.rooms.some((r) => r.kind === a) || a === 'bureaux' || a === 'production' || o.sites.some((x) => x.kind === a));
-    for (const [a, box] of solid) for (const c of o.galleries) expect(hit(c, box), `couloir / ${a}`).toBe(false);
+    // Le passage ne va sous aucun mur ; une voie ne passe sous aucun bâtiment ni aucun arbre.
+    const solid = list.filter(([a]) => a === 'bâtiment' || a === 'production' || o.sites.some((x) => x.kind === a));
+    for (const [a, box] of solid) for (const c of m.factory ? o.galleries.slice(0, 1) : []) expect(hit(c, box), `passage / ${a}`).toBe(false);
     const roads = o.floors.filter((z) => ['route', 'parking', 'cour', 'tarmac', 'eau', 'quai'].includes(z.kind));
     for (const [a, box] of [...solid, ...decor]) for (const z of roads) expect(hit(z, box), `${z.kind} / ${a}`).toBe(false);
   });
@@ -287,10 +359,10 @@ describe('grande carte (lot 57)', () => {
     expect(labels('garage')).toEqual([]);
     expect(labels('atelier')).toEqual([]);
     for (const id of ['usine', 'campus'] as const) {
-      expect(labels(id)).toEqual(['Ensemble', 'Bureaux', 'Usine']);
-      expect(labels(id, ['camion'])).toEqual(['Ensemble', 'Bureaux', 'Usine']);
-      expect(labels(id, ['bateau'])).toEqual(['Ensemble', 'Carte', 'Bureaux', 'Usine']);
-      expect(labels(id, ['avion'])).toEqual(['Ensemble', 'Carte', 'Bureaux', 'Usine']);
+      expect(labels(id)).toEqual(['Ensemble', 'Bâtiment', 'Usine']);
+      expect(labels(id, ['camion'])).toEqual(['Ensemble', 'Bâtiment', 'Usine']);
+      expect(labels(id, ['bateau'])).toEqual(['Ensemble', 'Carte', 'Bâtiment', 'Usine']);
+      expect(labels(id, ['avion'])).toEqual(['Ensemble', 'Carte', 'Bâtiment', 'Usine']);
     }
   });
 
@@ -302,9 +374,9 @@ describe('grande carte (lot 57)', () => {
     // Le centre de chaque vue proposée est sur la carte : les boutons ne sont jamais corrigés.
     for (const id of order)
       for (const s of [at(id), full(id)])
-        for (const focus of ['all', 'map', 'office', 'factory'] as const) {
+        for (const [focus, level] of [['all', 0], ['map', 0], ['office', 0], ['office', 1], ['office', 2], ['factory', 0]] as const) {
           const m = sceneOf(s);
-          const f = frameScene(m.layout, m.outside.frames, focus);
+          const f = frameScene(m.layout, m.outside.frames, focus, level);
           const [across, depth] = [(f.left + f.right) / 2, (f.back + f.front) / 2];
           expect(stayOnMap(m.outside.ground, (depth + across) / 2, (depth - across) / 2), `${id} ${focus}`).toEqual([0, 0]);
         }

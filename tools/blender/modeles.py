@@ -988,7 +988,7 @@ def production():
 
 
 def porte_service():
-    """Porte vers les couloirs, sur le mur gauche."""
+    """Porte vers le passage, sur le mur gauche."""
     box(0, 4.75, 0, 0.07, 1.02, 1.86, SLATE)
     box(0.04, 4.82, 0, 0.05, 0.88, 1.77, '#3d5a6c')
     for z in (0.2, 0.98):
@@ -1145,9 +1145,11 @@ def production_campus():
     bacs((BLEU, VERT, JAUNE))
 
 
-# --- Pièces annexes, ouvertes comme les bureaux (lot 57) ------------------------------------------------
+# --- Étages du bâtiment et leurs pièces (lots 57 et 60) -------------------------------------------------
 
 ANNEXE_H = 2.25  # comme `WALL` dans `map.ts`
+ETAGE, ETAGE_H = (14, 11), 2.7  # comme `TOWER` et `LEVEL_H`
+CLOISON = 0.95
 PARQUET = ('#d9b98c', '#cfae80', '#e0c197')
 TEINTES = ('#e85d4a', '#ffb347', JAUNE, '#3aa676', '#2f8fd0', '#7a5bd1', '#e086b0')
 
@@ -1170,18 +1172,80 @@ def chaise(x, y):
     box(x + 0.2, y - 0.19, 0.44, 0.06, 0.38, 0.42, SLATE, 0.02, 9)
 
 
-def salle(w, d, sol, right, left, bas):
+def salle(w, d, sol, right, left, bas, fond=True, cote=True):
+    """Sol et murs d'une pièce. `fond` et `cote` : le mur extérieur de l'étage est derrière, à gauche ; la pièce l'habille.
+    Sinon une cloison basse, ouverte devant à gauche, laisse voir la pièce de derrière."""
     dalles(w, d, 1.5, sol)
-    murs(w, d, ANNEXE_H, right, left, NUIT, '#a9b0b4')
-    box(0, 0, 0.14, w, 0.03, 0.75, bas, 0, 0.75)
-    box(0, 0, 0.14, 0.03, d, 0.75, bas, 0, 0.75)
-    box(0, d - 1.2, 0, 0.07, 0.95, 1.8, IVORY, step=0.6)
-    box(0.04, d - 1.13, 0, 0.05, 0.81, 1.72, NUIT, step=0.6)
+    if fond:
+        box(0, 0, 0, w, 0.014, ANNEXE_H - 0.08, right, 0, 0.75)
+        box(0, 0, 0.14, w, 0.03, 0.75, bas, 0, 0.75)
+    else:
+        a = 0 if cote else -0.2
+        box(a, -0.2, -0.04, w - a, 0.2, CLOISON - 0.04, bas, 0, 0.6)
+        box(a, -0.21, CLOISON - 0.08, w - a, 0.22, 0.06, IVORY, 0.01, 0.6)
+    if cote:
+        box(0, 0, 0, 0.014, d, ANNEXE_H - 0.08, left, 0, 0.75)
+        box(0, 0, 0.14, 0.03, d, 0.75, bas, 0, 0.75)
+    else:
+        box(-0.2, 0, -0.04, 0.2, d - 1.4, CLOISON - 0.04, bas, 0, 0.6)
+        box(-0.21, 0, CLOISON - 0.08, 0.22, d - 1.38, 0.06, IVORY, 0.01, 0.6)
+
+
+def etage():
+    """Sol commun, murs extérieurs et ascenseur. Le jeu pose les pièces dessus et colore le haut des murs."""
+    w, d = ETAGE
+    dalles(w, d, 1.5, ('#e6dfd1', '#ded6c6', '#ede7da'))
+    murs(w, d, ANNEXE_H, '#efece4', '#f6f4ee', NUIT, '#a9b0b4')
+    box(0, 5.04, 0, 0.06, 0.68, 1.75, SLATE, 0.01, 9)
+    for y in (5.09, 5.39):
+        box(0.05, y, 0.02, 0.03, 0.28, 1.65, METAL, 0, 9)
+
+
+def facade(bas=False):
+    """Un niveau fermé, vu de la rue : seules les faces avant et droite se montrent à la caméra."""
+    w, d = ETAGE
+    h = ETAGE_H
+    brique, joint = '#ad5b43', '#8f4835'
+    box(0, d - 0.2, 0, w, 0.2, h - 0.2, brique, 0, 0.9)
+    box(w - 0.2, 0, 0, 0.2, d - 0.2, h - 0.2, brique, 0, 0.9)
+    # Un peu plus basse que le sol de l'étage : à la même hauteur, les deux scintilleraient.
+    box(0, d - 0.25, h - 0.2, w + 0.1, 0.35, 0.17, IVORY, 0.02, 0.9)
+    box(w - 0.25, 0, h - 0.2, 0.35, d - 0.25, 0.17, IVORY, 0.02, 0.9)
+    for k in range(5):  # rangs de briques
+        z = 0.42 + k * 0.42
+        box(0, d, z, w, 0.006, 0.02, joint, 0, 99)
+        box(w, 0, z, 0.006, d, 0.02, joint, 0, 99)
+    for i in range(6):
+        if bas and i == 5:
+            continue
+        x = 0.6 + i * 2.22
+        box(x, d - 0.02, 0.7, 1.6, 0.08, 1.35, IVORY, 0, 0.8)
+        for k in range(2):
+            box(x + 0.1 + k * 0.72, d + 0.05, 0.8, 0.68, 0.02, 1.15, '#a9d3e6', 0, 0.7)
+        box(x - 0.08, d - 0.02, 0.6, 1.76, 0.16, 0.1, IVORY, 0, 9)
+    for i in range(5):
+        if bas and i == 2:
+            continue
+        y = 0.35 + i * 2.18
+        box(w - 0.02, y, 0.7, 0.08, 1.6, 1.35, IVORY, 0, 0.8)
+        for k in range(2):
+            box(w + 0.05, y + 0.1 + k * 0.72, 0.8, 0.02, 0.68, 1.15, '#a9d3e6', 0, 0.7)
+        box(w - 0.02, y - 0.08, 0.6, 0.16, 1.76, 0.1, IVORY, 0, 9)
+    if bas:  # entrée sur la rue, et porte vers la halle
+        box(11.5, d - 0.02, 0, 1.9, 0.08, 2.1, IVORY, 0, 0.8)
+        for k in range(2):
+            box(11.6 + k * 0.87, d + 0.05, 0.05, 0.83, 0.03, 1.9, NUIT, 0, 0.8)
+            box(11.7 + k * 0.87, d + 0.08, 0.75, 0.63, 0.01, 1.05, '#a9d3e6', 0, 9)
+        box(11.3, d - 0.02, 2.14, 2.3, 0.3, 0.1, NUIT, 0.02, 9)
+        box(w - 0.02, 4.6, 0, 0.08, 1.8, 2.1, IVORY, 0, 0.8)
+        for k in range(2):
+            box(w + 0.05, 4.7 + k * 0.82, 0.05, 0.03, 0.78, 1.9, NUIT, 0, 0.8)
+            box(w + 0.08, 4.8 + k * 0.82, 0.75, 0.01, 0.58, 1.05, '#a9d3e6', 0, 9)
 
 
 def bureau_etudes():
     w, d = 6, 5
-    salle(w, d, PARQUET, '#dfe8f0', '#eef4f8', '#5f86a8')
+    salle(w, d, PARQUET, '#dfe8f0', '#eef4f8', '#5f86a8', cote=False)
     for i in range(4):  # plans au mur
         a = 0.5 + i * 1.3
         box(a, 0, 1, 1.1, 0.04, 0.8, BLEU, 0.008, 9)
@@ -1234,13 +1298,13 @@ def labo_rd():
 
 def centre_design():
     w, d = 6, 5
-    salle(w, d, PARQUET, '#f3ddd2', '#faeae2', '#d97f63')
+    salle(w, d, PARQUET, '#f3ddd2', '#faeae2', '#d97f63', fond=False)
     for i in range(7):  # nuancier
         for j in range(3):
-            box(0.6 + i * 0.36, 0, 0.98 + j * 0.34, 0.3, 0.03, 0.28, TEINTES[(i + j * 2) % 7], 0.006, 9)
-    box(3.6, 0, 0.98, 1.9, 0.04, 1, WHITE, 0.01, 9)
+            box(0, 0.35 + i * 0.32, 1.02 + j * 0.34, 0.03, 0.27, 0.28, TEINTES[(i + j * 2) % 7], 0.006, 9)
+    box(0, 2.85, 1.02, 0.04, 1.8, 0.96, WHITE, 0.01, 9)
     for i in range(4):
-        ball(3.95 + i * 0.4, 0.05, 1.5 + 0.12 * (i % 2), 0.15, TEINTES[i], (1, 0.15, 1), 12)
+        ball(0.05, 3.15 + i * 0.4, 1.45 + 0.12 * (i % 2), 0.15, TEINTES[i], (0.15, 1, 1), 12)
     tapis(1.4, 1.5, 3.2, 2.2, '#f2d7c9', '#d97f63')
     box(1.9, 1.95, 0.48, 2.2, 1.2, 0.06, FRENE, 0.02, 0.4)
     for a in (2, 3.95):
@@ -1259,8 +1323,8 @@ def centre_design():
 
 def reunion():
     w, d = 6, 5
-    salle(w, d, CLAIR, '#e9ebe9', '#f6f6f2', FRENE)
-    ecran_mural(1.6, 0.85, 2.7, 1.2)
+    salle(w, d, CLAIR, '#e9ebe9', '#f6f6f2', FRENE, fond=False, cote=False)
+    ecran_mural(1.6, 0.32, 2.7, 0.92)
     tapis(1, 1.2, 4, 2.9, '#e7dcc8', '#c9a77c')
     box(1.6, 2.1, 0.5, 2.8, 1.1, 0.06, FRENE, 0.03, 0.4)
     box(2.4, 2.45, 0, 1.2, 0.4, 0.5, SLATE, 0.02, 9)
@@ -1272,19 +1336,18 @@ def reunion():
             box(a - 0.2, b + back - 0.03, 0.36, 0.4, 0.06, 0.38, ORANGE, 0.02, 9)
             box(a - 0.12, papier, 0.56, 0.24, 0.17, 0.012, WHITE, 0, 9)
     credence(0.3, 0.9)
-    plante(5.45, 0.55, 1.1)
+    plante(5.4, 0.6)
     plante(5.45, 4.4, 1.1)
 
 
 def cafeteria():
     w, d = 6, 5
-    salle(w, d, ('#e9dcc6', '#d8c4a4', '#efe4d2'), '#f5e3c4', '#fbeed6', '#c8443a')
+    salle(w, d, ('#e9dcc6', '#d8c4a4', '#efe4d2'), '#f5e3c4', '#fbeed6', '#c8443a', fond=False, cote=False)
     box(0.3, 0.75, 0, 3.6, 0.55, 0.62, '#c8443a', 0.02, 0.6)
     box(0.25, 0.7, 0.62, 3.7, 0.65, 0.06, FRENE, 0.015, 0.4)
-    box(0.3, 0, 1.05, 3.6, 0.05, 0.85, '#2f3a35', 0.01, 9)  # ardoise
-    for i in range(3):
-        for k in range(4):
-            box(0.5 + i * 1.15, 0.05, 1.2 + k * 0.16, 0.8 - 0.15 * ((i + k) % 3), 0.004, 0.05, IVORY, 0, 9)
+    box(4.25, 0.02, 0.1, 0.85, 0.05, 1.05, '#2f3a35', 0.01, 9)  # ardoise
+    for k in range(5):
+        box(4.35, 0.07, 0.3 + k * 0.16, 0.62 - 0.12 * (k % 3), 0.004, 0.05, IVORY, 0, 9)
     box(0.5, 0.85, 0.68, 0.5, 0.36, 0.42, METAL, 0.03, 9)  # machine à café
     box(0.56, 1.21, 0.86, 0.38, 0.03, 0.16, DARK, 0.01, 9)
     for i in range(5):
@@ -1310,7 +1373,7 @@ def console():
 
 
 def musee():
-    w, d = 8, 5
+    w, d = 7.6, 5
     salle(w, d, ('#e8e2d6', '#ddd6c8', '#efeadf'), '#ece4d3', '#f7f1e4', '#b99a5b')
     box(0.8, 1.9, 0, w - 1, 1.3, 0.012, '#b0412d', 0, 0.6)
     objets = ((ecran_vert, dalle_vert), (ecran_couleur, dalle_couleur), (ecran_plat, dalle_plat), (console,), (tel_cadran,))
@@ -1342,9 +1405,9 @@ def musee():
 
 def boutique():
     w, d = 5.4, 4
-    salle(w, d, CLAIR, '#e9ebe9', '#f6f6f2', NUIT)
-    for k in range(3):
-        z = 0.55 + k * 0.45
+    salle(w, d, CLAIR, '#e9ebe9', '#f6f6f2', NUIT, fond=False)
+    for k in range(2):
+        z = 0.45 + k * 0.5
         box(0.4, 0, z, 4.4, 0.32, 0.04, FRENE, 0, 0.6)
         for i in range(9):
             box(0.52 + i * 0.48, 0.06, z + 0.04, 0.26 + 0.05 * ((i + k) % 2), 0.2, 0.18 + 0.05 * ((i * 2 + k) % 3), (WHITE, '#2f8fd0', '#e85d4a', DARK, JAUNE)[(i * 2 + k) % 5], 0.01, 9)
@@ -1362,7 +1425,7 @@ def boutique():
 def siege():
     """Hall d'accueil. Le jeu pose le logo de l'entreprise au mur, au-dessus du comptoir."""
     w, d = 6, 5
-    salle(w, d, ('#e9e6de', '#dfdbd1', '#f2efe8'), '#e9ebe9', '#f6f6f2', NUIT)
+    salle(w, d, ('#e9e6de', '#dfdbd1', '#f2efe8'), '#e9ebe9', '#f6f6f2', NUIT, cote=False)
     lattes(1.2, 4.85, 0.9, 2.1)
     for x in (0.25, 5.15):
         box(x, 0, 0.95, 0.6, 0.05, 1.05, JAUNE, 0.01, 9)  # bannières
@@ -1384,7 +1447,7 @@ def siege():
 
 
 def dalle():
-    """Une case de couloir, étirée et teintée par le jeu."""
+    """Une case du passage, étirée et teintée par le jeu."""
     box(0.012, 0.012, 0, 0.976, 0.976, 0.014, WHITE, 0, 9)
 
 
@@ -1928,6 +1991,7 @@ FICHIERS = {
     'campus': lambda: [asset('piece', campus, None), asset('production', production_campus, None, pas=0.8), asset('etabli', lambda: etabli(2.4))],
     'annexes': lambda: [
         *(asset(nom, build, None, pas=0.45) for nom, build in ANNEXES.items()),
+        asset('etage', etage, None, pas=0.8), asset('facade', facade), asset('facade-bas', lambda: facade(True)),
         *(asset(f.__name__, f) for f in (dalle, arbre, lampadaire, banc)),
         asset('plante', lambda: plante(0, 0, 1.3)),
     ],
