@@ -64,7 +64,7 @@ it('chaque étape a une marque et un style, sans pulse sur un bouton désactivé
   const dir = join(process.cwd(), 'src/ui/game');
   const tsx = readdirSync(dir).filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
   const marks = [...tsx.matchAll(/data-guide="([^"]+)"/g)].flatMap((m) => m[1].split(' '));
-  const css = readFileSync(join(dir, 'game.css'), 'utf8');
+  const css = readFileSync(join(dir, 'css/guide.css'), 'utf8');
   for (const { id } of GUIDE_STEPS) {
     expect(marks, id).toContain(id);
     expect(css, id).toContain(`[data-guide~="${id}"]:not(:disabled)`);
@@ -74,7 +74,7 @@ it('chaque étape a une marque et un style, sans pulse sur un bouton désactivé
 it('mouvement réduit : le pulse passe par une variable coupée par les deux réglages', () => {
   // Les règles du pulse sont plus spécifiques que celles du mouvement réduit :
   // seule une variable héritée les coupe sans course à la spécificité.
-  const css = readFileSync(join(process.cwd(), 'src/ui/game/game.css'), 'utf8');
+  const css = readFileSync(join(process.cwd(), 'src/ui/game/css/guide.css'), 'utf8');
   const lot = css.slice(css.indexOf('Premiers pas (lot 43)'));
   expect(lot).toMatch(/animation: var\(--g-guide-anim, g-guide-pulse [^)]*\);/);
   expect(lot).toMatch(/\.g-root\.is-reduced \{\s*--g-guide-anim: none;\s*\}/);

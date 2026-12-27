@@ -1,0 +1,141 @@
+/* Lot 8 : l'aperçu reste visible pendant qu'on fait défiler les options. */
+@media (min-width: 621px) {
+  .g-style-preview {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* Lot 9 : corrections d'interface. */
+.nowrap {
+  white-space: nowrap;
+}
+.g-h3-sub {
+  display: block;
+  font-weight: 400;
+  margin-top: 0.15rem;
+}
+.g-list.is-dense {
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+@media (max-width: 620px) {
+  /* Onglets du Bureau : grille de 4, icône au-dessus du libellé, sans défilement. */
+  .g-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 0.5rem;
+  }
+  .g-tab {
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.35rem 0.1rem;
+    font-size: 0.72rem;
+    min-width: 0;
+  }
+  .g-opts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .g-archs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.g-arch strong {
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+/* Lot 11 : générations (successeur, soldes, retrait). */
+.g-product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.g-product-actions .btn {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+}
+.g-tag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.g-tag-warn {
+  margin: 0 0 0.4rem;
+  border-color: var(--warn);
+  white-space: normal;
+}
+
+/* Boîtes de confirmation (ConfirmDialog) : marges propres dans le jeu. */
+.g-root .dialog:not(.g-dialog):not(.g-bureau) {
+  width: min(440px, calc(100vw - 32px));
+  padding: 1.25rem;
+}
+.g-root .dialog:not(.g-dialog):not(.g-bureau) h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+.g-root .dialog:not(.g-dialog):not(.g-bureau) p {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.g-root .dialog:not(.g-dialog):not(.g-bureau) .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Lot 15 : scène 3D (canvas plein cadre derrière les panneaux). */
+.g-scene3d {
+  position: absolute;
+  inset: 0;
+}
+.g-scene3d canvas {
+  display: block;
+  touch-action: none;
+}
+.g-scene3d-art {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* Cibles de la scène 3D au clavier : cachées, sauf celle qui a le focus (étiquette lisible). */
+.g-scene3d-target {
+  position: absolute;
+  left: 16px;
+  bottom: 84px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.g-scene3d-target:focus-visible {
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  clip: auto;
+  white-space: normal;
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid var(--g-line, #e2d6c3);
+  background: var(--g-panel, #fffaf1);
+  color: inherit;
+  font: inherit;
+}

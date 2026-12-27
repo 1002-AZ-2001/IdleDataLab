@@ -99,7 +99,7 @@ describe('Icône de l’application (lot 66)', () => {
 describe('Raccourci sur téléphone (lot 66)', () => {
   const manifest = () => JSON.parse(text('public/manifest.json'));
   const html = text('index.html');
-  const css = text('src/ui/game/game.css');
+  const css = text('src/ui/game/css/theme.css');
   const bg = /--bg: (#\w{6});/.exec(css)![1];
 
   it('chaque image annoncée existe, à la taille annoncée, avec une adresse relative', () => {

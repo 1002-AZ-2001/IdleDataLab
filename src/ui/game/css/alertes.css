@@ -1,0 +1,134 @@
+/* ------------------------------------------------------------------ Argent à court (lot 50) */
+.g-cash .btn {
+  flex: none;
+  min-height: 44px;
+}
+.g-costs {
+  margin: 0;
+}
+.g-costs > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+}
+.g-costs > div:last-child {
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+.g-costs dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.g-advice {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+.g-advice li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.g-advice span {
+  flex: 1 1 14rem;
+}
+.g-terms {
+  display: grid;
+  gap: 1rem;
+}
+.g-terms p {
+  margin: 0;
+}
+
+/* Jalons proches (lot 51) : le gain reste à droite, même au téléphone. */
+.g-near .g-row {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+.g-near .g-row > .g-sub {
+  flex-shrink: 0;
+}
+
+/* Lot 52 : panneau à la place de la scène (chargement, 3D arrêtée, système sans 3D). */
+.g-scene-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow: auto;
+}
+/* Chargement rapide : rien ne clignote à l'écran. */
+.g-scene-panel.is-loading {
+  animation: g-late 0.2s 0.4s both;
+}
+@keyframes g-late {
+  from {
+    opacity: 0;
+  }
+}
+.g-scene-panel > .g-card {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+  padding: 1rem;
+}
+.g-scene-panel h2,
+.g-scene-panel p {
+  margin: 0;
+}
+.g-scene-panel .btn-primary {
+  justify-self: start;
+}
+.g-scene-panel-targets {
+  display: grid;
+  gap: 0.5rem;
+}
+.g-scene-panel-targets .btn {
+  text-align: left;
+}
+.g-scene-wait {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+/* Bouton avec une icône devant son texte. */
+.btn.btn-row {
+  flex-direction: row;
+  align-items: center;
+}
+
+/* Panneau et « Premiers pas » l'un sous l'autre : sur un petit écran, la carte cachait « Relancer la 3D ». */
+@media (max-width: 1080px) {
+  .g-stage:has(.g-guide):has(.g-scene-panel:not(.is-loading)) {
+    overflow: auto;
+  }
+  .g-stage:has(.g-scene-panel:not(.is-loading)) > .g-guide {
+    position: static;
+    margin: 0.5rem auto 0;
+    width: auto;
+    max-width: 28rem;
+  }
+  .g-stage > .g-guide ~ .g-scene-panel:not(.is-loading) {
+    position: static;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+/* Les cartes de produits gardent leur place à droite. */
+@media (min-width: 641px) and (max-width: 1080px) {
+  .g-stage:has(.g-products):has(.g-scene-panel:not(.is-loading)) > .g-guide {
+    margin-inline: 0;
+    max-width: min(28rem, calc(100% - 15.5rem));
+  }
+}

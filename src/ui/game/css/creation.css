@@ -1,0 +1,381 @@
+/* ------------------------------------------------------------------ Jeu hardware */
+.g-root {
+  --tech: #2f6fb3;
+  --tech-bg: #dde9f6;
+  --design: #d9792b;
+  --design-bg: #fbe6d3;
+  --research: #7a4fc4;
+  --research-bg: #ece3f8;
+}
+.g-tech {
+  color: var(--tech);
+}
+.g-design {
+  color: var(--design);
+}
+
+/* Barre de développement découpée en trois phases. */
+.g-devbar {
+  position: relative;
+  height: 10px;
+  margin: 0.5rem 0;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+}
+.g-devbar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+  border-radius: 5px;
+  transition: width var(--g-week, 4s) linear;
+}
+.g-devbar b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--panel);
+}
+.g-stat-tech {
+  background: var(--tech-bg);
+  color: var(--tech);
+}
+.g-stat-design {
+  background: var(--design-bg);
+  color: #8a4a12;
+}
+.g-stat-research {
+  background: var(--research-bg);
+  color: #5d3a9c;
+}
+
+/* Fil de la semaine en cours, sous la date. */
+.g-weekbar {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.g-weekbar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: g-week var(--g-week, 4s) linear forwards;
+}
+.is-paused .g-weekbar i {
+  animation-play-state: paused;
+}
+@keyframes g-week {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Bulles Technique (bleues) et Design (orange) qui sortent de l'écran. */
+/* Chaîne de montage (usine) : les cartons avancent sur le tapis, les bras s'activent. */
+.is-reduced .g-weekbar i,
+.is-reduced .g-devbar i {
+  animation: none;
+  transition: none;
+}
+.g-state {
+  margin-left: 0.5rem;
+  align-self: center;
+  white-space: nowrap;
+}
+.g-pill-icon {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.5rem;
+}
+
+/* Réglages du son (lot 65) : le nom, le curseur et sa valeur sur une ligne de 44 px. */
+.g-volume {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 16rem) 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+}
+.g-volume input {
+  width: 100%;
+  min-height: 1.5rem;
+  accent-color: var(--accent);
+}
+
+/* Fenêtre « Nouveau produit ». */
+.g-step {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.9rem;
+}
+.g-step:first-child {
+  margin-top: 0;
+}
+.g-archs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.g-arch {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+.g-arch[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: #e3f1f1;
+}
+.g-arch:disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.g-arch-cost,
+.g-arch-share {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+.g-auds {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.g-aff {
+  font-weight: 600;
+  min-width: 2.5rem;
+  text-align: right;
+  color: var(--muted);
+}
+
+/* Fenêtre « Composants ». */
+.g-slots {
+  display: grid;
+  gap: 0.75rem;
+}
+.g-slot {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem;
+}
+.g-slot h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+.g-parts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.g-part,
+.g-opt {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+.g-part span,
+.g-opt span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.g-part[aria-pressed='true'],
+.g-opt[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: #e3f1f1;
+}
+.g-part:disabled,
+.g-opt:disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.g-effort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.g-effort .g-pips {
+  flex-direction: row;
+}
+
+/* Fenêtre « Esthétique ». */
+.g-style-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.g-style-preview {
+  text-align: center;
+}
+.g-preview {
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  background: var(--panel-2);
+  border-radius: 12px;
+}
+.g-tastes {
+  color: var(--muted);
+  text-align: left;
+}
+.g-style-opts {
+  display: grid;
+  gap: 0.5rem;
+}
+.g-opts {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.g-opts legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.g-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.g-swatch {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.g-swatch i {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  border: 1px solid #00000033;
+}
+.g-swatch[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+/* Testeurs et sortie. */
+.g-reviews {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.g-review {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  animation: g-pop 300ms ease-out both;
+}
+.g-review > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.g-review .g-note {
+  font-size: 1.4rem;
+  min-width: 2.6rem;
+  text-align: center;
+}
+@keyframes g-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.is-reduced .g-review {
+  animation: none;
+}
+.g-avg {
+  margin: 0.75rem 0;
+  text-align: center;
+}
+.g-prices legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.g-done {
+  text-align: center;
+  color: var(--warn);
+  margin: 0;
+}
+.g-done .icon {
+  margin: 0 auto;
+}
+.g-lines {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+@media (max-width: 620px) {
+  .g-style-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-preview {
+    max-width: 160px;
+  }
+  .g-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g-reviews,
+  .g-auds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-state {
+    display: none;
+  }
+}

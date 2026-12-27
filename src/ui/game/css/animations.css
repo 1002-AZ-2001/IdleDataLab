@@ -1,0 +1,62 @@
+/* ------------------------------------------------------------------ Animations (lot 4) */
+/* Bulles : petit « pop » à la sortie de l'écran, puis montée en arc. */
+/* Têtes qui bougent un peu pendant le travail ; clavier décalé pour chacun. */
+@keyframes g-nod {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-1px) rotate(2deg);
+  }
+}
+/* Prototype qui se monte sur l'établi. */
+/* Sortie d'un produit : l'affiche arrive, confettis et fans gagnés. */
+/* Ventes de la semaine : une pièce monte de l'affiche. */
+/* Nouvelle année : grand bandeau sur la scène. */
+.g-era {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  z-index: 2;
+  pointer-events: none;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: g-era 3.2s ease-out both;
+}
+.g-era strong {
+  display: block;
+  font-size: clamp(2.5rem, 9vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  text-shadow:
+    0 2px 0 #fffaf1,
+    0 6px 18px #00000022;
+}
+.g-era span {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+@keyframes g-era {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.92);
+  }
+  12%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(1);
+  }
+}
+.is-reduced .g-era {
+  animation: none;
+}
+.is-reduced .g-era {
+  display: none;
+}
