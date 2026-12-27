@@ -1,6 +1,6 @@
 # Lot 68 : imprimantes (0.75.0)
 
-Statut : en attente de validation. Suite du lot 67.
+Statut : validé et réalisé. Suite du lot 67.
 
 ## But
 
@@ -126,29 +126,54 @@ Prototype jetable, hors du dépôt. Un robot, une sortie par trimestre, clientè
 
 ### Tâche 1 : le produit
 
-- [ ] Tests, en échec d'abord (`tests/printer.test.ts`) : année, lieu, composants, catégorie, vie du marché en 1984, 1992, 2007, 2019 et 2090 ; verrou avant 1984 ; deux concurrents ; texte du succès. Étendre les listes de `game`, `preview` et `garage`.
-- [ ] `hardware.ts`, `rivals.ts`, `achievements.ts` ; commit.
+- [x] Tests, en échec d'abord (`tests/printer.test.ts`) : année, lieu, composants, catégorie, vie du marché en 1984, 1992, 2007, 2019 et 2090 ; verrou avant 1984 ; deux concurrents ; texte du succès. Étendre les listes de `game`, `preview` et `garage`.
+- [x] `hardware.ts`, `rivals.ts`, `achievements.ts` ; commit.
 
 ### Tâche 2 : le dessin
 
-- [ ] Tests, en échec d'abord : cinq formes différentes, en dessin et en volumes, dans les limites de l'établi ; une feuille visible dans chacune.
-- [ ] `Preview.tsx`, `protoVolumes.ts`, `iconArt.tsx` ; captures relues ; commit.
+- [x] Tests, en échec d'abord : cinq formes différentes, en dessin et en volumes, dans les limites de l'établi ; une feuille visible dans chacune.
+- [x] `Preview.tsx`, `protoVolumes.ts`, `iconArt.tsx` ; captures relues ; commit.
 
 ### Tâche 3 : l'encre
 
-- [ ] Tests, en échec d'abord : les trois lignes du tableau, début la semaine suivante, fin à 4 ans, retrait, fans, écriture au grand livre et archivage, origine des recettes, bénéfice, choix refusé pour un autre produit ; conversion v22 vers v23, valeurs invalides refusées.
-- [ ] `ink.ts` (contenu et moteur), `engine.ts`, `save.ts`, `sales.ts` ; commit.
-- [ ] Tests, en échec d'abord : groupe présent pour une imprimante seulement, montants affichés, choix transmis ; fiche et rapport.
-- [ ] `Dialogs.tsx`, `GameApp.tsx`, `Stats.tsx`, `ProductCards.tsx` ; commit.
+- [x] Tests, en échec d'abord : les trois lignes du tableau, début la semaine suivante, fin à 4 ans, retrait, fans, écriture au grand livre et archivage, origine des recettes, bénéfice, choix refusé pour un autre produit ; conversion v22 vers v23, valeurs invalides refusées.
+- [x] `ink.ts` (contenu et moteur), `engine.ts`, `save.ts`, `sales.ts` ; commit.
+- [x] Tests, en échec d'abord : groupe présent pour une imprimante seulement, montants affichés, choix transmis ; fiche et rapport.
+- [x] `Dialogs.tsx`, `GameApp.tsx`, `Stats.tsx`, `ProductCards.tsx` ; commit.
 
 ### Tâche 4 : le lien avec les ordinateurs
 
-- [ ] Tests, en échec d'abord : 0 sans ordinateur, 15 % pour 100 000 unités, jamais plus de 30 %, fenêtre de 3 ans, micro-ordinateurs et portables additionnés, écouteurs inchangés, phrase affichée.
-- [ ] `companion.ts` (contenu et moteur), `Dialogs.tsx` ; commit.
+- [x] Tests, en échec d'abord : 0 sans ordinateur, 15 % pour 100 000 unités, jamais plus de 30 %, fenêtre de 3 ans, micro-ordinateurs et portables additionnés, écouteurs inchangés, phrase affichée.
+- [x] `companion.ts` (contenu et moteur), `Dialogs.tsx` ; commit.
 
 ### Tâche 5 : équilibre et livraison
 
-- [ ] Mêmes mesures avec le vrai code. Cibles : en 1984, au-dessus du micro-ordinateur sans dépasser une fois et demie sa marge à prix juste ; en 2019, sous les écouteurs ; aucune encre gagnante aux trois prix de vente. Temps de calcul comparé à la 0.74.
-- [ ] Navigateur à 375 et 1 280 px, partie en 1983, 1984, 2010 et 2026 : Nouveau produit, Composants, Esthétique, Sortie, établi, Marché, Statistiques. Aucune erreur ni avertissement.
+- [x] Mêmes mesures avec le vrai code. Cibles : en 1984, au-dessus du micro-ordinateur sans dépasser une fois et demie sa marge à prix juste ; en 2019, sous les écouteurs ; aucune encre gagnante aux trois prix de vente. Temps de calcul comparé à la 0.74.
+- [x] Navigateur à 375 et 1 280 px, partie en 1983, 1984, 2010 et 2026 : Nouveau produit, Composants, Esthétique, Sortie, établi, Marché, Statistiques. Aucune erreur ni avertissement.
 - [ ] Résultat montré à l'utilisateur avant la PR.
-- [ ] Version 0.75.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Version 0.75.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+
+## Résultats
+
+Vrai code, dix ans, même robot que le prototype, bonus d'ordinateurs à 15 %. Marge moyenne par imprimante, encre comprise.
+
+| Prix de vente | Encre bon marché | Encre normale | Encre chère |
+| --- | --- | --- | --- |
+| **1984** : bas | 5,2 M€ | 5,7 M€ | **6,1 M€** |
+| Juste | 5,3 M€ | **5,5 M€** | 5,4 M€ |
+| Premium | **4,6 M€** | 4,5 M€ | 4,2 M€ |
+| **2019** : bas | 137 M€ | **145 M€** | 143 M€ |
+| Juste | 133 M€ | **134 M€** | 128 M€ |
+| Premium | **147 M€** | 143 M€ | 130 M€ |
+
+- Comparaisons avec le même robot : en 1984, micro-ordinateur 5,3 M€ et portable 2,9 M€ ; en 2019, écouteurs 186 M€ et micro-ordinateur 36 M€. Les trois cibles sont tenues.
+- Les marges sont plus basses que dans le prototype : il n'avait pas les deux nouveaux concurrents.
+- Sans aucun ordinateur vendu, une imprimante de 1984 rapporte 4,9 M€ (mesuré sur quatre ans), un peu moins qu'un micro-ordinateur.
+- Calcul d'une semaine, comparé à la 0.74 sur trois parties de 2019, 2060 et 2090 : de 1,8 à 3,6 % de plus. Avec un tiers d'imprimantes dans le catalogue, un cas forcé : de 7 à 10 %, soit 0,07 ms.
+
+## Écarts avec le plan
+
+- **Somme cumulée.** La première version refaisait la somme de 212 semaines par imprimante : jusqu'à 9 ms pour les statistiques d'un catalogue rempli d'imprimantes. La table cumulée demande 0,5 ms.
+- **Euros entiers.** L'encre s'arrondit à l'euro, comme les prix de vente.
+- **Description raccourcie.** La première dépassait 200 caractères : le message d'annonce rendait la partie impossible à enregistrer. Un test vérifie maintenant tous les produits.
+- **Drapeaux des filiales** : 0,66 case de large au lieu de 0,72, pour que seize entreprises tiennent devant l'usine.

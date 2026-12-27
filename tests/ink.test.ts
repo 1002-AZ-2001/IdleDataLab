@@ -51,6 +51,12 @@ describe('lot 68 : encre, calculs', () => {
     expect(inkTotal(p, 12_300, WEEK + 5_000)).toBe(inkTotal(p, 12_300, WEEK + 249));
   });
 
+  it('tombe toujours sur des euros entiers, comme les prix', () => {
+    const p = printer({ ink: 'cher' }, [[WEEK, 3_333], [WEEK + 2, 777]]);
+    const amounts = [...IDS.map((id) => inkPerUnit(48_300, id)), ...Array.from({ length: 200 }, (_, i) => inkWeek(p, 48_300, WEEK + i))];
+    expect(amounts.filter((x) => x % 100 !== 0 || x < 0)).toEqual([]);
+  });
+
   it('rien pour un autre produit, ni pour une imprimante sans vente', () => {
     expect(inkWeek(printer({}, [[WEEK, 10_000]], 'pc'), 10_000, WEEK + 1)).toBe(0);
     expect(inkTotal(printer({ status: 'retired' }), 10_000, WEEK + 50)).toBe(0);

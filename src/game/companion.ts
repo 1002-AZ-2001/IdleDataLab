@@ -1,5 +1,5 @@
 /**
- * Liens entre produits de l'entreprise (lots 63 et 68), lu dans les ventes déjà enregistrées : rien de plus dans la sauvegarde.
+ * Liens entre produits de l'entreprise (lots 63 et 68), lus dans les ventes déjà enregistrées : rien de plus dans la sauvegarde.
  * Types seulement depuis `engine` : pas d'import circulaire.
  */
 import { COMPANION, COMPANIONS, type CompanionDef } from '../content/companion';

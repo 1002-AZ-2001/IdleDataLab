@@ -845,13 +845,13 @@ export function ReleaseDialog({
       {product.arch === INK.arch && (
         <fieldset className="g-choices g-prices">
           <legend>Prix de l’encre</legend>
+          <p className="g-sub">Montant d’encre vendu en {INK.years} ans pour chaque imprimante. Ce choix est définitif.</p>
           {INKS.map((x) => (
             <Choice key={x.id} selected={ink === x.id} title={x.label} meta={`${eur(inkPerUnit(inkCostOf(product), x.id))}/u`} onPick={() => setInk(x.id)}>
               {x.sales ? `Ventes ${x.sales > 0 ? '+' : '−'}${Math.round(Math.abs(x.sales) * 100)} % · ` : ''}
               {Math.round(x.leave * 100)} % de clients perdus par an
             </Choice>
           ))}
-          <p className="g-sub">Encre vendue en {INK.years} ans pour chaque imprimante. Ce choix est définitif.</p>
         </fieldset>
       )}
       <fieldset className="g-choices g-prices">

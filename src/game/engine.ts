@@ -73,7 +73,7 @@ import { EXCLUSIVE, STUDIOS, TITLES } from '../content/exclusives';
 import { currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, noOffers, scoreBoost, studioDef, yearlyMargin } from './exclusives';
 import { companionSales } from './companion';
 import { INK, INKS, type InkId } from '../content/ink';
-import { inkDef, inkTotal, inkWeek } from './ink';
+import { inkClients, inkDef, inkTotal, inkWeek } from './ink';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, DISTRESS, HYPE, ROUTES, SHOWS, STANDS, TOUR, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -1984,7 +1984,7 @@ export function tick(s: GameState): Result {
     n.fans += f;
     if (age + 1 >= SALES_CURVE.length) retire(n, q);
   }
-  const ink = n.products.reduce((t, p) => (p.arch === INK.arch ? t + inkWeek(p, inkCostOf(p), n.week) : t), 0);
+  const ink = n.products.reduce((t, p) => (inkClients(p, n.week) ? t + inkWeek(p, inkCostOf(p), n.week) : t), 0);
   if (ink > 0) post(n, `encre:${n.week}`, ink, 'vente', 'Encre');
   advanceFlaws(n);
   const subs = n.subsidiaries.reduce((t, x) => t + subsidiaryIncome(n, x.company, n.week), 0);
