@@ -211,6 +211,13 @@ describe.each(SITES.flatMap((id) => ROUTES.map((routes) => [id, routes.length, r
     expect(hiding(all(o), m.desks)).toEqual([]);
   });
 
+  it('aucune personne immobile n’en cache une autre', () => {
+    // La vue est en diagonale : sur une même ligne, une personne debout en cache une autre jusqu'à sa taille de recul.
+    const still = all(o).filter((p) => !p.walk);
+    const behind = still.flatMap((p) => still.filter((q) => q !== p && Math.abs(q.x - q.y - p.x + p.y) < 0.6 && q.x + q.y > p.x + p.y && q.x + q.y - p.x - p.y < 1.72 * LIFT * 0.8).map((q) => `${q.id} devant ${p.id}`));
+    expect(behind).toEqual([]);
+  });
+
   it('le mur de la halle ne cache personne', () => {
     // Le regard va vers le coin avant : il monte de 0,82 case par case, et le mur gauche s'arrête à y = 0.
     for (const p of [...o.visitors, ...o.resting]) expect(p.y + (factory!.x - p.x), p.id).toBeGreaterThan(factory!.y + factory!.d);

@@ -48,7 +48,7 @@ const PLACES: Record<'garage' | 'atelier', { client: Place; driver: Place }> = {
 /** À l'usine et au campus, dans le passage dallé, depuis le coin avant droit des bureaux : les visiteurs côté rue, la pause près du banc. */
 const PASSAGE: { visitors: Place[]; resting: Place[] } = {
   visitors: [[3.05, -0.6, E], [3.9, -0.6, O]],
-  resting: [[2.05, -3.5, S], [1.3, -2.7, E], [2.8, -2.7, O]],
+  resting: [[1.95, -3, S], [1.2, -2.85, E], [2.95, -2.7, O]],
 };
 /** Un curieux de plus à chaque palier de fans. */
 const FANS = [50_000, 200_000, 1_000_000, 5_000_000, 20_000_000, 50_000_000];
