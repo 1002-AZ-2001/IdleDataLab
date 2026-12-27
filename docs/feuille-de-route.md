@@ -1,3 +1,12 @@
+## Lot 65 — Sons et ambiance (0.72)
+
+- `src/audio/synth.ts` (pur) calcule six sons et quatre boucles de 16 s, sans fichier audio. Les tests mesurent durée, niveau, raccord et absence de saturation.
+- `src/audio/cues.ts` (pur) : `cueOf` compare la partie avant et après une action ou une semaine, et donne un seul son, le plus important. Appelé par `useGameSession.run`, donc jamais au chargement ni à l'import.
+- `src/audio/player.ts` : contexte audio créé au premier geste, volumes, fondus, silence en onglet caché ou en lecture seule. Réglages dans `soundPrefs.ts`, hors de la sauvegarde (v22 inchangée).
+- Son enregistré à la sortie d'une carte son virtuelle avec l'AppImage : silence avant le premier clic, ambiance ensuite.
+- Site : +3 Ko compressés. AppImage : 94,2 Mo au lieu de 84,7.
+- Suite : à choisir (icône de l'application, encore celle de l'ancien jeu ; découpage de `engine.ts` et de `game.css`).
+
 ## Lot 64 — Du monde aux étages (0.71)
 
 - `people.ts` (pur) : `activityOf` lit la partie, `headcount` donne le nombre par pièce, `peopleOf` les places de l'étage ouvert, `walkAt` la position d'un marcheur. Rien n'est enregistré ; format de sauvegarde inchangé (v22).

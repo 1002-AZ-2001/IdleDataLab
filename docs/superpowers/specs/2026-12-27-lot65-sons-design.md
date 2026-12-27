@@ -1,6 +1,6 @@
 # Lot 65 : sons et ambiance (0.72.0)
 
-Statut : en attente de validation. Suite du lot 64.
+Statut : validé et réalisé. Suite du lot 64.
 
 ## But
 
@@ -50,7 +50,7 @@ Un seul son par action ou par semaine : le premier de cette liste qui s'applique
 ## Réglages
 
 - **Bouton muet** dans la barre du bas, à côté des vitesses, toujours visible.
-- **Deux curseurs** dans l'onglet Partie : « Sons » (50 % au départ) et « Ambiance » (30 %). Bouger le premier joue un son d'essai.
+- **Deux curseurs** dans l'onglet Partie : « Sons courts » (50 % au départ) et « Ambiance » (30 %). Bouger le premier joue un son d'essai.
 - Gardés sur l'appareil, hors de la sauvegarde. Un seul onglet joue : celui qui fait avancer la partie.
 
 ## Contraintes vérifiées
@@ -87,27 +87,42 @@ Musique, voix, sons de clic, sons selon l'époque, et son placé dans l'espace d
 
 ### Tâche 1 : les sons
 
-- [ ] Tests, en échec d'abord : durée, niveau, début et fin à zéro, boucle sans saut, quatre ambiances différentes, temps de calcul.
-- [ ] `src/audio/synth.ts` (pur) : `renderSound(id, rate)` et `renderAmbience(lieu, rate)` ; commit.
+- [x] Tests, en échec d'abord : durée, niveau, début et fin à zéro, boucle sans saut, quatre ambiances différentes, temps de calcul.
+- [x] `src/audio/synth.ts` (pur) : `renderSound(id, rate)` et `renderAmbience(lieu, rate)` ; commit.
 
 ### Tâche 2 : quand sonner
 
-- [ ] Tests, en échec d'abord : chaque déclencheur, priorité, délai des ventes, rien au chargement ni à l'import.
-- [ ] `src/audio/cues.ts` (pur) : `cueOf(avant, après, succès)` ; appel depuis `useGameSession.run` ; commit.
+- [x] Tests, en échec d'abord : chaque déclencheur, priorité, délai des ventes, rien au chargement ni à l'import.
+- [x] `src/audio/cues.ts` (pur) : `cueOf(avant, après, succès)` ; appel depuis `useGameSession.run` ; commit.
 
 ### Tâche 3 : lecture et réglages
 
-- [ ] Tests, en échec d'abord, avec un faux contexte audio : création au premier geste, muet, volumes, onglet caché, onglet lecteur, déménagement, audio absent.
-- [ ] `src/audio/player.ts`, `soundPrefs.ts`, bouton de la barre du bas et curseurs de l'onglet Partie ; commit.
+- [x] Tests, en échec d'abord, avec un faux contexte audio : création au premier geste, muet, volumes, onglet caché, onglet lecteur, déménagement, audio absent.
+- [x] `src/audio/player.ts`, `soundPrefs.ts`, bouton de la barre du bas et curseurs de l'onglet Partie ; commit.
 
 ### Tâche 4 : Linux
 
-- [ ] Tests, en échec d'abord : option `bundleMediaFramework` et dépendance `gst-plugins-good` présentes.
-- [ ] `tauri.conf.json`, `PKGBUILD` ; `build.sh` vérifie que la sortie audio existe après installation. Taille de l'AppImage comparée à la 0.71.
+- [x] Tests, en échec d'abord : option `bundleMediaFramework` et dépendance `gst-plugins-good` présentes.
+- [x] `tauri.conf.json`, `PKGBUILD` ; `build.sh` vérifie que la sortie audio existe après installation. Taille de l'AppImage comparée à la 0.71.
 
 ### Tâche 5 : écoute et livraison
 
-- [ ] Son réellement capté dans Chromium : niveau, saturation, silence en muet. Essai avec WebKitGTK, le moteur de l'application Linux.
-- [ ] Navigateur à 375 et 1 280 px : barre du bas sans débordement, clavier, lecteur d'écran. Aucune erreur ni avertissement.
-- [ ] MP3 des sons définitifs envoyés ; tes retouches faites.
-- [ ] Version 0.72.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Son réellement capté dans Chromium : niveau, saturation, silence en muet. Essai avec WebKitGTK, le moteur de l'application Linux.
+- [x] Navigateur à 375 et 1 280 px : barre du bas sans débordement, clavier, lecteur d'écran. Aucune erreur ni avertissement.
+- [x] MP3 des sons définitifs envoyés ; tes retouches faites.
+- [x] Version 0.72.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+
+## Résultats
+
+| Mesure | Limite | Obtenu |
+| --- | --- | --- |
+| Calcul d'un son | 20 ms | 2 à 14 ms |
+| Calcul d'une ambiance | 50 ms | 27 à 45 ms |
+| Site compressé | +10 Ko | +3,2 Ko |
+| AppImage | +20 Mo | +9,6 Mo (94,2 au lieu de 84,7) |
+
+- **Essai réel** avec l'AppImage, un vrai clic et une carte son virtuelle : silence complet avant le clic (−91 dB), ambiance ensuite (−46 dB en moyenne, temps arrêté). Même résultat avec le navigateur de WebKitGTK ; dans Chromium, sons et ambiance sont mesurés avant la carte son.
+- **Pas essayé** : l'application Windows et le paquet Arch, faute de machine. La construction du paquet Arch vérifie que la sortie audio est installée.
+- **Défaut trouvé à la mesure** : un pic au démarrage, cinq fois plus fort que l'ambiance. Le volume était relu juste après avoir été programmé, et [cette lecture donne encore l'ancienne valeur](https://developer.mozilla.org/en-US/docs/Web/API/AudioParam/value). Première idée : mettre la valeur à zéro directement. Solution gardée : [`setTargetAtTime`](https://developer.mozilla.org/en-US/docs/Web/API/AudioParam/setTargetAtTime), qui part du niveau en cours sans le relire. Un test vérifie que tout part du silence.
+- Les notes les plus graves du garage et de l'usine ont été montées : un petit haut-parleur les rend mal.
+- Sons et ambiances écoutés et validés par l'utilisateur avant la PR.

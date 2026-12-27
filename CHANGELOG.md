@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.72.0]
+
+- **Le jeu a du son** : six sons courts pour les moments importants. Un produit sort, une décision t'attend, une recherche est faite, un succès ou un grand chantier est terminé, les ventes tombent, l'argent manque.
+- **Une ambiance par lieu**, très discrète : garage, atelier, usine et campus. Elle baisse de moitié quand le temps est arrêté et se tait quand l'onglet est caché.
+- **Un bouton muet** en bas de l'écran, et deux volumes séparés dans l'onglet Partie. Tes choix sont gardés sur ton appareil.
+- Le son commence à ton premier clic, comme l'exigent les navigateurs. Tout ce qui s'entend est aussi écrit à l'écran.
+- Linux : l'AppImage embarque de quoi jouer le son et grossit d'environ 10 Mo. Le paquet Arch installe `gst-plugins-good`, et sa description parle enfin du bon jeu.
+
 ## [0.71.0]
 
 - **Du monde aux étages** : chercheurs, dessinateurs, visiteurs, clients, techniciens, élèves… Chaque pièce du bâtiment a maintenant ses occupants, jusqu'à 30 personnes par étage.
