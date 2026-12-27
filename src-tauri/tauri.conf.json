@@ -32,7 +32,8 @@
     "category": "Game",
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
       }
     },
     "linux": {
@@ -41,10 +42,10 @@
       }
     },
     "shortDescription": "Jeu de gestion : concevoir et vendre du hardware",
-    "longDescription": "IdleDataLab : pars d'un garage, conçois des PC, serveurs et systèmes d'exploitation, choisis composants et esthétique, sors-les et suis leurs ventes. Le temps s'arrête quand le jeu est fermé.",
+    "longDescription": "IdleDataLab : pars d'un garage, conçois du hardware de 1970 à nos jours, choisis composants et esthétique, sors-le et suis ses ventes. Le temps s'arrête quand le jeu est fermé.",
     "icon": [
-      "icons/32x32.png",
       "icons/128x128.png",
+      "icons/32x32.png",
       "icons/128x128@2x.png",
       "icons/icon.png",
       "icons/icon.ico"

@@ -15,6 +15,20 @@ describe('Configuration de l’application de bureau', () => {
     for (const i of icons) expect(existsSync(new URL(`../src-tauri/${i}`, import.meta.url)), i).toBe(true);
   });
 
+  it('l’installateur et la fenêtre Linux ont l’icône du jeu, en taille nette (lot 66)', () => {
+    expect(conf.bundle.windows.nsis.installerIcon).toBe('icons/icon.ico');
+    // Sous Linux, Tauri donne à la fenêtre le premier PNG de la liste.
+    expect(icons.find((i) => i.endsWith('.png'))).toBe('icons/128x128.png');
+  });
+
+  it('les descriptions parlent du jeu actuel (lot 66)', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    for (const d of [conf.bundle.longDescription, html]) {
+      expect(d).toContain('de 1970 à nos jours');
+      expect(d).not.toMatch(/serveurs et systèmes/);
+    }
+  });
+
   it('le son est livré avec chaque paquet Linux (lot 65)', () => {
     // AppImage : les composants audio ne sont inclus que sur demande. Arch : la sortie audio est dans gst-plugins-good.
     expect(conf.bundle.linux.appimage.bundleMediaFramework).toBe(true);

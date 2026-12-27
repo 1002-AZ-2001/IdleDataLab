@@ -1,3 +1,10 @@
+## Lot 66 — Une icône pour le jeu (0.73)
+
+- `public/favicon.svg` est le seul dessin. `node packaging/icon/build.mjs` en tire toutes les images avec `tauri icon` : bureau (`src-tauri/icons`) et site (`public`).
+- Les images de téléphone ont un fond plein et un dessin réduit à 78 %, pour tenir dans le cercle que le système ne coupe jamais. `tests/app-icon.test.ts` lit chaque image, pixel par pixel.
+- `manifest.json` garde `display: browser` : en application séparée, l'iPhone donnerait au jeu son propre stockage, donc une partie vide.
+- Suite : à choisir (vie au garage et à l'atelier, découpage de `engine.ts` et de `game.css`).
+
 ## Lot 65 — Sons et ambiance (0.72)
 
 - `src/audio/synth.ts` (pur) calcule six sons et quatre boucles de 16 s, sans fichier audio. Les tests mesurent durée, niveau, raccord et absence de saturation.

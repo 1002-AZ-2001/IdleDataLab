@@ -325,6 +325,7 @@ Les parties sont conservées **dans le navigateur** (IndexedDB, clé `hardware-v
 - Si la sauvegarde est illisible ou incohérente, l’horloge et l’enregistrement automatique restent suspendus. Exporte les données d’origine si elles sont lisibles. Tu peux réessayer, restaurer une copie valide si elle existe, importer un fichier JSON ou confirmer un nouveau départ. La copie de secours se trouve dans le même navigateur. Exporte aussi un fichier avant de supprimer les données du site.
 - Un seul onglet fait avancer le temps ; les autres sont en lecture seule et prennent le relais quand le premier se ferme.
 - Export et import JSON depuis le bouton **Partie** en haut de l'écran. L’import vérifie le format, la version, les produits, les quantités et l’historique des ventes. Les recettes, les coûts de fabrication et la trésorerie doivent correspondre au grand livre.
+- **Sur téléphone**, le jeu ajouté à l'écran d'accueil a son icône et s'ouvre dans le navigateur, avec la même partie. **Sur iPhone, depuis iOS 26**, un site ajouté s'ouvre par défaut comme une application, avec son propre stockage : tu y trouverais une partie vide. Au moment de l'ajout, désactive l'option qui l'ouvre comme une application ; ou exporte ta partie dans Safari, puis importe-la dans l'application.
 - Les sauvegardes des anciens modes (carrière idle, « Ton hébergeur ») ne sont plus lues depuis la version qui recentre le jeu sur le hardware. Elles restent dans le navigateur, sans être effacées.
 
 ## Mises à jour
@@ -380,7 +381,7 @@ Les prochaines fonctionnalités prévues sont décrites dans [`docs/feuille-de-r
 | `src/ui/` | Interface React : pièces SVG isométriques (garage, atelier, usine), fenêtres de décision, bureau (statistiques, entreprise, journal, partie), bannière de mise à jour. |
 | `tests/` | Tests Vitest : moteur, sauvegardes, stockage, mises à jour. |
 | `src-tauri/` | Application de bureau Tauri. |
-| `packaging/` | Icône source et paquet Arch Linux. |
+| `packaging/` | Paquet Arch Linux, et script qui tire toutes les icônes de `public/favicon.svg`. |
 | `docker/` | Configuration nginx de l'image. |
 
 Le moteur ne dépend ni de React ni du navigateur. Chaque semaine n'est traitée qu'une fois et chaque écriture du grand livre a un identifiant unique : une vente ne peut pas être comptée deux fois. Le hasard (notes des testeurs) est tiré d'une graine fixe : la même partie donne les mêmes notes.
