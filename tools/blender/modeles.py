@@ -784,6 +784,42 @@ def voiture_details():
         box(x, 2.08, 0.72, 0.1, 0.09, 0.09, DARK, 0.015, 9)
 
 
+def fourgonnette():
+    """Fourgon de livraison de 4,07 × 1,78 m (lot 67), avant vers la rue. Le jeu pose le logo sur le flanc droit de l'image."""
+    w, bas = 1.62, '#d9634b'
+    box(0.03, 0.05, 0.22, w - 0.06, 3.58, 0.66, bas, 0.1, 0.5)  # bas de caisse
+    box(0.04, 0.05, 0.84, w - 0.08, 2.32, 0.89, '#f5f1e8', 0.09, 0.4)  # caisse
+    box(0.02, 0.12, 0.84, w - 0.04, 2.2, 0.05, METAL, 0.01, 0.6)  # jonc
+    cabine(0.06, 2.3, 0.86, w - 0.12, 1.24, 0.72, '#bfe3f2', 0.09, 0, 0.36, 0.03)
+    box(0.14, 2.2, 1.55, w - 0.28, 1.04, 0.17, '#f5f1e8', 0.06, 0.5)  # toit de la cabine
+    for x, inside in ((0.08, 0.17), (w - 0.08, w - 0.17)):  # montants
+        limb((x, 3.5, 0.86), (inside, 3.17, 1.6), 0.035, '#f5f1e8', (False, False), 6)
+        limb((x, 2.72, 0.86), (inside, 2.72, 1.6), 0.03, '#f5f1e8', (False, False), 6)
+    for x in (0.1, w - 0.1):
+        for y in (0.72, 2.9):
+            cylinder(x, y, 0.27 - 0.1, 0.27, 0.2, DARK, seg=16, turn=UP_X)
+            cylinder(x, y, 0.27 - 0.105, 0.14, 0.205, '#d5d9de', seg=10, turn=UP_X)
+    # Portes arrière : joint, vitres, poignée.
+    box(w / 2 - 0.01, 0.04, 0.32, 0.02, 0.02, 1.3, SLATE, 0, 9)
+    for x in (0.24, w / 2 + 0.1):
+        box(x, 0.035, 1.16, 0.47, 0.02, 0.34, '#bfe3f2', 0, 9)
+        box(x + 0.02, 0.03, 0.36, 0.2, 0.03, 0.12, '#c8443a', 0.01, 9)  # feux
+    box(w / 2 + 0.05, 0.02, 0.96, 0.16, 0.03, 0.04, DARK, 0, 9)
+    for x in (w - 0.05, 0.03):  # portes de la cabine et poignées
+        box(x, 2.36, 0.4, 0.02, 0.015, 0.46, SLATE, 0, 9)
+        box(x, 3.2, 0.62, 0.02, 0.015, 0.24, SLATE, 0, 9)
+        box(x - 0.005, 2.44, 0.74, 0.03, 0.14, 0.035, METAL, 0, 9)
+    for x in (0.2, w - 0.2):
+        cylinder(x, 3.63, 0.62, 0.11, 0.05, '#fff3c4', seg=14, turn=UP_Y)  # phares ronds
+        cylinder(x, 3.62, 0.62, 0.13, 0.04, METAL, seg=14, turn=UP_Y)
+    box(0.42, 3.62, 0.56, w - 0.84, 0.025, 0.14, DARK, 0.008, 9)  # calandre
+    for y in (0.0, 3.62):
+        box(0.08, y, 0.26, w - 0.16, 0.08, 0.12, SLATE, 0.02, 9)  # pare-chocs
+    box(w / 2 - 0.25, 3.695, 0.28, 0.5, 0.01, 0.09, '#ffffff', 0, 9)  # plaque
+    for x in (0.0, w - 0.1):  # rétroviseurs
+        box(x, 3.3, 1.0, 0.1, 0.06, 0.16, DARK, 0.015, 9)
+
+
 # --- Usine : bureaux de 12 × 9 cases et bâtiment de production de 8 × 6 cases ------------------------
 
 BRIQUES = ('#b8654a', '#c0704f', '#ad5b43', '#c67a58')
@@ -2466,7 +2502,7 @@ def postes():
         asset('dossier', dossier, TOP),
         asset('assise', assise), asset('buste', buste, None), asset('bras', bras, None), asset('mains', mains, None, 0.3), asset('tete', tete, None, 0.4),
         asset('coiffure-0', coiffure_courte, None), asset('coiffure-1', coiffure_longue, None), asset('coiffure-2', coiffure_chignon, None),
-        asset('etabli', etabli), asset('outils', outils, TOP), asset('voiture-caisse', voiture_caisse), asset('voiture-details', voiture_details),
+        asset('etabli', etabli), asset('outils', outils, TOP), asset('voiture-caisse', voiture_caisse), asset('voiture-details', voiture_details), asset('fourgonnette', fourgonnette),
         asset('jambes', lambda: jambes(WHITE, 8, 0)), asset('jambe', jambe), asset('bras-long', bras_long, None), asset('main', main, None, 0.3),
     ]
 

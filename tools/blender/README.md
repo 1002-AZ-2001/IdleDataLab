@@ -2,7 +2,7 @@
 
 `modeles.py` fabrique les modèles du jeu avec Blender et les écrit dans `src/ui/game/scene/models/` :
 
-- `postes.glb` : objets communs à plusieurs lieux (bureaux, écrans, téléphones, personnages, établi, voiture) ;
+- `postes.glb` : objets communs à plusieurs lieux (bureaux, écrans, téléphones, personnages, établi, voiture, fourgonnette) ;
 - `atelier.glb` et `garage.glb` : une pièce chacun, avec son décor fixe ;
 - `usine.glb` : les bureaux (`piece`) et le bâtiment de production (`production`), une halle logistique, sans les machines ;
 - `campus.glb` : comme `usine.glb`, avec le long établi (`etabli`) ;

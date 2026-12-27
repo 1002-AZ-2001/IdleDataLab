@@ -15,6 +15,7 @@ export const CASE = 0.91;
 export const REAL = {
   voiture: { long: 3.4, wide: 1.5 },
   place: { long: 4.6, wide: 2.1 },
+  fourgonnette: { long: 3.7, wide: 1.62, high: 1.75 },
   semi: { long: 15, wide: 2.3 },
   conteneur: { long: 5.5, wide: 2.2 },
   peniche: { long: 35, wide: 4.6 },
