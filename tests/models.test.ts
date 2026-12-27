@@ -93,7 +93,7 @@ describe('modèles 3D', () => {
     expect(17 * (person + t('plateau', 'pieds', 'caisson') + tool)).toBeLessThanOrEqual(250_000);
   });
 
-  it('personnages des étages : pieds au sol, jambe et bras centrés sur leur axe, 3 000 triangles au plus par personne', () => {
+  it('personnages des étages : pieds au sol, jambe et bras centrés sur leur axe, 2 300 triangles au plus par personne', () => {
     const g = read('postes.glb');
     const box = (name: string) => part(g, name).box;
     for (const name of ['jambes', 'jambe']) expect(Math.abs(box(name).min![1]), name).toBeLessThan(0.01);
@@ -111,8 +111,8 @@ describe('modèles 3D', () => {
     expect(box('jambes').min![0]).toBeCloseTo(box('assise').min![0], 1);
     const t = (...names: string[]) => names.reduce((n, x) => n + part(g, x).triangles, 0);
     const top = t('buste', 'tete') + Math.max(t('coiffure-0'), t('coiffure-1'), t('coiffure-2'));
-    expect(top + t('jambes', 'bras', 'mains')).toBeLessThanOrEqual(3_000);
-    expect(top + 2 * t('jambe', 'bras-long', 'main')).toBeLessThanOrEqual(3_000);
+    expect(top + t('jambes', 'bras', 'mains')).toBeLessThanOrEqual(2_300);
+    expect(top + 2 * t('jambe', 'bras-long', 'main')).toBeLessThanOrEqual(2_300);
   });
 
   it('les mains atteignent le clavier à toutes les époques', () => {

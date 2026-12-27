@@ -106,6 +106,11 @@ const PLACES: Record<RoomKind, Place[]> = {
 /** Ouvriers d'un chantier, une fois les murs montés. */
 const SITE: Place[] = [[2.6, 2, N], [4.2, 3.4, O]];
 
+/** Hauts de ville, avec leurs manches : huit, comme le plus grand nombre de personnes d'une pièce. */
+const TOPS = [
+  ['#e85d4a', '#c94a39'], ['#2f8fd0', '#2276ad'], ['#f0ece2', '#d8d2c6'], ['#4f9d69', '#3d8155'],
+  ['#e0a63a', '#c08a27'], ['#7a5bd1', '#6247b3'], ['#5b6b80', '#495768'], ['#d45a91', '#b6477a'],
+];
 const TROUSERS = ['#3c5a86', '#4b5364', '#6b4f3a', '#2f3a4a', '#7a7568'];
 const COAT = { hoodie: '#f4f1ea', shade: '#d8d2c6' };
 const APRON = { hoodie: '#35566e', shade: '#2a4658' };
@@ -119,10 +124,12 @@ function outfit(room: Person['room'], i: number, site: boolean): Partial<Look> {
 
 function person(room: Person['room'], i: number, x: number, y: number, turn: number, pose: Person['pose'], site = false): Person {
   const id = `${room}:${i}`;
+  // Les hauts se suivent dans l'ordre : deux voisins n'ont jamais le même.
+  const [hoodie, shade] = TOPS[(Math.floor(seeded(`top:${room}`) * TOPS.length) + i) % TOPS.length];
   const child = room === 'fondation' && !site && i > 0;
   return {
     id, room, x, y, turn, pose,
-    look: { ...lookOf(id), ...outfit(room, i, site) },
+    look: { ...lookOf(id), hoodie, shade, ...outfit(room, i, site) },
     trousers: TROUSERS[Math.floor(seeded(`trousers:${id}`) * TROUSERS.length)],
     scale: child ? 0.75 : 1,
     lift: child ? 0.07 : 0,

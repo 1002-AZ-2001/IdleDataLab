@@ -3,8 +3,8 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createGame, type Contract, type GameState, type Product } from '../src/game/engine';
 import { PROJECT_ROOMS, ROOMS, TOWER, type RoomKind } from '../src/ui/game/scene/map';
-import { activityOf, headcount, peopleOf, walkAt, type Activity, type Person } from '../src/ui/game/scene/people';
-import { crowd, placePart } from '../src/ui/game/scene/parts/crowd';
+import { activityOf, crowdText, headcount, peopleOf, walkAt, type Activity, type Person } from '../src/ui/game/scene/people';
+import { castsShadow, crowd, placePart } from '../src/ui/game/scene/parts/crowd';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
 
 /** Campus où tout est acheté et construit. */
@@ -99,6 +99,20 @@ describe('qui est là', () => {
     const more = inRoom(full({ week: 500, fans: 80e6 }), 'musee');
     expect(more.length).toBeGreaterThan(few.length);
     expect(more.slice(0, few.length)).toEqual(few);
+  });
+
+  it('deux voisins n’ont pas la même tenue, hors tenue de travail', () => {
+    const w = full({ fans: 1e9, products: [product({ history: [{ week: 0, units: 1e9 } as Product['history'][number]] })], week: 1 });
+    for (const kind of ['musee', 'campus-monumental', 'boutiques', 'cafeteria', 'satellites', 'bureau-etudes'] as const) {
+      const worn = inRoom(w, kind).map((p) => p.look.hoodie);
+      expect(new Set(worn).size, kind).toBe(worn.length);
+    }
+    const walkers = people(w, 1).filter((p) => p.pose === 'marche').map((p) => p.look.hoodie);
+    expect(new Set(walkers).size).toBe(3);
+  });
+
+  it('la description de la scène donne leur nombre', () => {
+    expect([0, 1, 30].map(crowdText)).toEqual(['', ' 1 personne à cet étage.', ' 30 personnes à cet étage.']);
   });
 
   it('ne change pas la partie', () => {
@@ -226,6 +240,17 @@ describe('le dessin', () => {
     expect(count('coiffure-0') + count('coiffure-1') + count('coiffure-2')).toBe(some.length);
     for (const part of ['jambes', 'bras', 'mains']) expect(count(part)).toBe(seated);
     for (const part of ['jambe', 'bras-long', 'main']) expect(count(part)).toBe(2 * (some.length - seated));
+  });
+
+  it('étage le plus rempli, ombres comprises : 20 appels de dessin et 90 000 triangles au plus', () => {
+    const w = full({ fans: 1e9, contracts: [{ status: 'active' } as Contract], products: [product({ history: [{ week: 0, units: 1e9 } as Product['history'][number]] })], week: 1 });
+    const file = readFileSync(new URL('../src/ui/game/scene/models/postes.glb', import.meta.url));
+    const g = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
+    const triangles = (part: string) => g.accessors[g.meshes[g.nodes.find((n: { name: string }) => n.name === part).mesh].primitives[0].indices].count / 3;
+    const batches = crowd(people(w, 2));
+    const passes = (part: (typeof batches)[number]['part']) => (castsShadow(part) ? 2 : 1);
+    expect(batches.reduce((n, b) => n + passes(b.part), 0)).toBeLessThanOrEqual(20);
+    expect(batches.reduce((n, b) => n + passes(b.part) * b.spots.length * triangles(b.part), 0)).toBeLessThanOrEqual(90_000);
   });
 
   const spot = (patch: Partial<Person>) => ({ person: { ...some[0], x: 3, y: 4, turn: 0, scale: 1, lift: 0, ...patch }, side: 1 as const, color: '#ffffff' });

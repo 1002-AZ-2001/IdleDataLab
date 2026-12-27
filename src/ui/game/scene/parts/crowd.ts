@@ -39,6 +39,9 @@ export function crowd(people: Person[]): CrowdBatch[] {
   return [...batches].map(([part, spots]) => ({ part, spots }));
 }
 
+/** Une ombre redessine la partie : seuls le buste et les jambes en ont une, les bras et la tête se perdent dans le reste. */
+export const castsShadow = (part: ModelPart) => part === 'buste' || part === 'jambes' || part === 'jambe';
+
 /** Milieu d'une personne assise, dans les modèles des postes. */
 const SEAT = [1.28, 0.8] as const;
 /** Debout, le haut du corps est celui d'une personne assise, plus haut. */
@@ -50,8 +53,6 @@ const APART = { leg: 0.095, arm: 0.235 };
 const AHEAD = 0.03;
 
 const isHead = (part: ModelPart) => part === 'tete' || part.startsWith('coiffure-');
-/** Parties qui bougent : les autres ne sont replacées que pour un marcheur. */
-export const moves = (part: ModelPart, person: Person) => person.pose === 'marche' || (part !== 'jambes' && part !== 'jambe' && part !== 'buste');
 
 const [turn, tilt, step] = [new Matrix4(), new Matrix4(), new Matrix4()];
 /** Place d'une partie après `t` secondes ; `null` sans mouvement. Le résultat sert jusqu'à l'appel suivant. */
