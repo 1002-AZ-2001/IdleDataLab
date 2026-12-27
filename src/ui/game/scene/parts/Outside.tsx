@@ -1,8 +1,8 @@
-/** Extérieur (lots 20, 57, 58 et 60) : sols, rue, passage, voitures, drapeaux, étages, chantiers, port et aéroport. */
+/** Extérieur (lots 20, 57, 58, 60 et 61) : sols, rue, passage, voitures, drapeaux, étages et leurs chantiers, port et aéroport. */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, Matrix4, type BufferGeometry, type InstancedMesh } from 'three';
 import { PX } from '../iso3d';
-import { FLAG, LEVEL_H, WALL, type FloorKind, type SceneLevel, type SceneOutside, type SceneRoom, type SceneSite } from '../map';
+import { FLAG, LEVEL_H, WALL, type FloorKind, type SceneLevel, type SceneOutside, type SceneRoom } from '../map';
 import type { FlowBox } from '../sceneModel';
 import { rivalLogoSvg } from '../../../common/logoArt';
 import { Block, BlockBatch, FlatBatch } from './Block';
@@ -13,7 +13,6 @@ import { MAP_PARTS, TRANSPORT_PARTS, type AnnexPart } from './modelNames';
 import { annexModels, solid, transportModels } from './models';
 import { useParts } from './useParts';
 import { parked } from './workstations';
-import { GLOWING, siteBoxes } from '../siteBoxes';
 
 /** Couleur et hauteur de chaque sol, en cases. L'eau est plus bas que le quai. */
 const FLOORS: Record<FloorKind, [string, number]> = {
@@ -29,25 +28,34 @@ const FLOORS: Record<FloorKind, [string, number]> = {
 };
 const PAVING = ['#e9e2d3', '#dfd6c4', '#efe9dc'];
 
-/** Grand chantier (lot 39) : structure qui monte, puis bâtiment fini. */
-function Site({ s }: { s: SceneSite }) {
-  const boxes = siteBoxes(s);
-  return (
-    <group>
-      <BlockBatch boxes={boxes.filter((b) => !GLOWING.has(b.color))} />
-      {boxes.filter((b) => GLOWING.has(b.color)).map((b, i) => (
-        <Block key={i} {...b} emissive={b.color} intensity={0.3} />
-      ))}
-    </group>
-  );
-}
-
-/** Pièce d'un étage ; le hall du siège porte le logo du joueur au mur, au-dessus du comptoir. */
-function Annex({ r, shape, logo }: { r: SceneRoom; shape: BufferGeometry; logo: string }) {
+/**
+ * Pièce d'un étage, ou chantier : sol de béton et grue, puis murs et échafaudage, puis la pièce meublée.
+ * Le logo du joueur est au mur du siège, au-dessus du comptoir, et au sol du campus monumental, sur son médaillon.
+ */
+function Annex({ r, parts, logo }: { r: SceneRoom; parts: Record<AnnexPart, BufferGeometry>; logo: string }) {
+  const built = r.stage === 'fini';
   return (
     <group position={[r.x, FLOOR, r.y]}>
-      <ModeledRoom room={shape} />
+      {r.stage === 'terrain' ? (
+        <>
+          <Block x={0} y={0} w={r.w} d={r.d} h={0.6} color="#b5b2aa" />
+          {/* Le grand hall a deux grues, une par moitié. */}
+          {(r.w > 8 ? [0.4, 7.6] : [0]).map((x) => (
+            <group key={x} position={[x, 0.6 * PX, 0]}>
+              <ModeledRoom room={parts.chantier} />
+            </group>
+          ))}
+        </>
+      ) : (
+        <ModeledRoom room={parts[built ? r.kind : (`${r.kind}-murs` as AnnexPart)]} />
+      )}
+      {r.paused && (
+        <group position={[r.w / 2, 0.6 * PX, r.d - 0.5]}>
+          <ModeledRoom room={parts.pause} />
+        </group>
+      )}
       {r.kind === 'siege' && <LogoFace svg={logo} size={1.05} position={[r.w / 2, 1.52, 0.08]} />}
+      {r.kind === 'campus-monumental' && built && <LogoFace svg={logo} size={1.7} position={[10.9, 0.03, 2.5]} flat />}
     </group>
   );
 }
@@ -83,7 +91,7 @@ function Tower({ tower: t, levels, level, rooms, parts, logo }: { tower: FlowBox
         <group position={[t.x, 0, t.y]}>
           <ModeledRoom room={parts.etage} />
         </group>
-        {rooms.map((r) => r.level === level && <Annex key={r.kind} r={r} shape={parts[r.kind]} logo={logo} />)}
+        {rooms.map((r) => r.level === level && <Annex key={r.kind} r={r} parts={parts} logo={logo} />)}
       </group>
     </group>
   );
@@ -165,9 +173,6 @@ export function Outside({ o, levels, level, logo }: { o: SceneOutside; levels: S
       {annexes && tiles.length > 0 && <Repeated key={`dalle:${tiles.length}`} shape={annexes.dalle} spots={tiles} />}
       {annexes && decor.map(([part, spots]) => <Repeated key={`${part}:${spots.length}`} shape={annexes[part]} spots={spots} />)}
       {transports && traffic.map(([part, spots]) => <Repeated key={`${part}:${spots.length}`} shape={transports[part]} spots={spots} />)}
-      {o.sites.map((x) => (
-        <Site key={x.kind} s={x} />
-      ))}
     </group>
   );
 }

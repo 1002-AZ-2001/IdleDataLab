@@ -8,6 +8,7 @@ import math
 import random
 import struct
 import sys
+from functools import partial
 from pathlib import Path
 
 import bpy  # avant bmesh et mathutils, qu'il fournit
@@ -1145,7 +1146,7 @@ def production_campus():
     bacs((BLEU, VERT, JAUNE))
 
 
-# --- Étages du bâtiment et leurs pièces (lots 57 et 60) -------------------------------------------------
+# --- Étages du bâtiment et leurs pièces (lots 57, 60 et 61) ------------------------------------------------
 
 ANNEXE_H = 2.25  # comme `WALL` dans `map.ts`
 ETAGE, ETAGE_H = (14, 11), 2.7  # comme `TOWER` et `LEVEL_H`
@@ -1172,17 +1173,18 @@ def chaise(x, y):
     box(x + 0.2, y - 0.19, 0.44, 0.06, 0.38, 0.42, SLATE, 0.02, 9)
 
 
-def salle(w, d, sol, right, left, bas, fond=True, cote=True):
+def salle(w, d, sol, right, left, bas, fond=True, cote=True, passage=None, carreau=1.5):
     """Sol et murs d'une pièce. `fond` et `cote` : le mur extérieur de l'étage est derrière, à gauche ; la pièce l'habille.
-    Sinon une cloison basse, ouverte devant à gauche, laisse voir la pièce de derrière."""
-    dalles(w, d, 1.5, sol)
+    Sinon une cloison basse, ouverte devant à gauche, laisse voir la pièce de derrière. `passage` : ouverture dans celle du fond."""
+    dalles(w, d, carreau, sol)
     if fond:
         box(0, 0, 0, w, 0.014, ANNEXE_H - 0.08, right, 0, 0.75)
         box(0, 0, 0.14, w, 0.03, 0.75, bas, 0, 0.75)
     else:
         a = 0 if cote else -0.2
-        box(a, -0.2, -0.04, w - a, 0.2, CLOISON - 0.04, bas, 0, 0.6)
-        box(a, -0.21, CLOISON - 0.08, w - a, 0.22, 0.06, IVORY, 0.01, 0.6)
+        for x0, x1 in ((a, passage[0]), (passage[1], w)) if passage else ((a, w),):
+            box(x0, -0.2, -0.04, x1 - x0, 0.2, CLOISON - 0.04, bas, 0, 0.6)
+            box(x0, -0.21, CLOISON - 0.08, x1 - x0, 0.22, 0.06, IVORY, 0.01, 0.6)
     if cote:
         box(0, 0, 0, 0.014, d, ANNEXE_H - 0.08, left, 0, 0.75)
         box(0, 0, 0.14, 0.03, d, 0.75, bas, 0, 0.75)
@@ -1444,6 +1446,468 @@ def siege():
     plante(0.55, 0.6, 1.25)
     plante(5.45, 0.6, 1.25)
     plante(5.5, 4.5, 1.1)
+
+
+# Grands chantiers (lot 61) : taille, sol, murs du fond et de gauche, bas des murs, puis les options de `salle`.
+VIOLET, OR, BETON = '#7a5bd1', '#e0b23c', ('#b9b6ae', '#b1aea6', '#c1beb6')
+COQUES = {
+    'fonderie': (6, 5, ('#f1f5f7', '#e7edf0', '#f6f9fa'), '#eef4f7', '#f6fafb', '#a9c4d2', {}),
+    'satellites': (6, 5, ('#4d5870', '#465167', '#546079'), '#2c3a55', '#c3cad6', '#3d4f78', {'cote': False}),
+    'labo-ia': (6, 5, ('#e6e2ee', '#dcd7e8', '#eeebf4'), '#e3dcf3', '#efeaf8', VIOLET, {'fond': False}),
+    'datacenter': (6, 5, ('#cfd6db', '#c5cdd3', '#d9dfe3'), '#e9ebe9', '#f6f6f2', '#3f6f8f', {'fond': False, 'cote': False}),
+    'fondation': (6, 5, PARQUET, '#fbe6b8', '#fdf0d2', '#3aa676', {}),
+    'campus-monumental': (14, 5, ('#efe9dc', '#e4dccb', '#f6f1e6'), '#efe9dc', '#f5efe0', NUIT, {'fond': False, 'passage': (6, 8)}),
+}
+
+
+def coque(nom, chantier=False):
+    """Sol et murs d'un grand chantier ; en travaux, le sol reste en béton."""
+    w, d, sol, right, left, bas, options = COQUES[nom]
+    salle(w, d, BETON if chantier else sol, right, left, bas, **options, **({'carreau': 3} if chantier else {}))
+    return w, d
+
+
+def echafaudage(x, y, w, h):
+    tube = '#c9cdd2'
+    for a in (x, x + w / 2, x + w):
+        for b in (y, y + 0.6):
+            box(a - 0.02, b - 0.02, 0, 0.04, 0.04, h, tube, 0, 9)
+    for z in (h * 0.45, h * 0.82):
+        box(x - 0.08, y - 0.04, z, w + 0.16, 0.68, 0.05, '#c9a25b', 0, 0.9)
+        for b in (y, y + 0.6):
+            box(x, b - 0.015, z + 0.2, w, 0.03, 0.03, tube, 0, 9)
+    for k in range(2):
+        a = x + k * w / 2
+        limb((a, y + 0.6, 0.05), (a + w / 2, y + 0.6, h * 0.45), 0.018, tube, (False, False), 5)
+
+
+def pot(x, y, color):
+    cylinder(x, y, 0, 0.13, 0.22, '#e6e8ea', seg=12)
+    cylinder(x, y, 0.2, 0.115, 0.03, color, seg=12)
+
+
+def en_travaux(nom):
+    """Murs et cloisons posés, échafaudage et pots de peinture."""
+    w, d = coque(nom, True)
+    bas = COQUES[nom][5]
+    haut = 1.9 if COQUES[nom][6].get('fond', True) else 1.45
+    for x in (0.7, 9.6) if w > 8 else (0.7,):
+        echafaudage(x, 0.35, 2.6, haut)
+    for i, (x, y) in enumerate(((3.9, 1.1), (4.25, 1.3), (4, 1.5))):
+        pot(x, y, (bas, WHITE, OR)[i])
+    box(4.6, 2.2, 0, 1, 0.5, 0.012, '#dfe7ec', 0, 9)  # bâche et rouleau
+    limb((4.8, 2.45, 0.05), (5.4, 2.4, 0.05), 0.045, bas, (False, False), 8)
+    box(1, 3.1, 0, 1.3, 0.7, 0.1, '#a87a4a', 0, 9)  # meubles encore emballés
+    for a, b, h in ((1.05, 3.15, 0.5), (1.65, 3.2, 0.36)):
+        box(a, b, 0.1, 0.52, 0.5, h, CARTON, 0.01, 9)
+        box(a + 0.22, b - 0.004, 0.1, 0.08, 0.508, h + 0.004, '#ecd9b0', 0, 9)
+
+
+def barriere(x, y):
+    for a in (x + 0.1, x + 1.05):
+        box(a, y - 0.14, 0, 0.06, 0.34, 0.05, SLATE, 0, 9)
+        box(a, y, 0, 0.06, 0.06, 0.62, SLATE, 0, 9)
+    for z in (0.26, 0.46):
+        for k in range(6):
+            box(x + k * 0.2, y + 0.06, z, 0.2, 0.03, 0.13, ('#c8443a', '#fdfdfb')[k % 2], 0, 9)
+
+
+def chantier():
+    """Sol nu : petite grue, barrières, palettes. Le jeu dessine le béton dessous."""
+    x, y, h = 3.1, 1.9, 1.95
+    box(x - 0.45, y - 0.45, 0, 1.1, 1.1, 0.14, '#8d8a83', 0.02, 9)
+    for a in (x, x + 0.16):
+        for b in (y, y + 0.16):
+            box(a, b, 0.14, 0.04, 0.04, h - 0.14, JAUNE, 0, 9)
+    for k in range(7):
+        z = 0.2 + k * 0.24
+        box(x, y + 0.165, z, 0.2, 0.03, 0.03, JAUNE, 0, 9)
+        box(x + 0.165, y, z, 0.03, 0.2, 0.03, JAUNE, 0, 9)
+        if k < 6:
+            limb((x + 0.02, y + 0.19, z), (x + 0.18, y + 0.19, z + 0.24), 0.012, JAUNE, (False, False), 4)
+    box(x - 0.08, y + 0.2, h - 0.42, 0.32, 0.26, 0.32, '#2f6fb3', 0.02, 9)  # cabine
+    box(x - 0.03, y + 0.46, h - 0.34, 0.22, 0.01, 0.18, '#a9d3e6', 0, 9)
+    for b in (y, y + 0.16):  # flèche
+        box(x - 2.4, b, h, 3.5, 0.04, 0.04, JAUNE, 0, 9)
+    box(x - 2.4, y + 0.08, h + 0.2, 3.1, 0.04, 0.04, JAUNE, 0, 9)
+    for k in range(9):
+        a = x - 2.35 + k * 0.34
+        limb((a, y + 0.18, h + 0.03), (a + 0.17, y + 0.1, h + 0.2), 0.012, JAUNE, (False, False), 4)
+        limb((a + 0.17, y + 0.1, h + 0.2), (a + 0.34, y + 0.18, h + 0.03), 0.012, JAUNE, (False, False), 4)
+    box(x + 0.7, y - 0.06, h - 0.22, 0.36, 0.32, 0.28, '#8d8a83', 0.02, 9)  # contrepoids
+    limb((x - 1.9, y + 0.1, 1.05), (x - 1.9, y + 0.1, h), 0.012, DARK, (False, False), 4)
+    box(x - 2.35, y + 0.04, 0.6, 0.9, 0.12, 0.4, '#d8d3c6', 0.01, 9)  # panneau levé
+    for s in (-0.4, 0.4):
+        limb((x - 1.9 + s, y + 0.1, 1), (x - 1.9, y + 0.1, 1.2), 0.01, DARK, (False, False), 4)
+    for a, b in ((0.4, 0.4), (4.3, 0.5)):  # briques et sacs
+        box(a, b, 0, 1.2, 0.8, 0.1, '#a87a4a', 0, 9)
+        for i in range(3):
+            for j in range(2):
+                if a < 1:
+                    box(a + 0.05 + i * 0.37, b + 0.05 + j * 0.36, 0.1, 0.35, 0.33, 0.42 - 0.13 * ((i + j) % 2), BRIQUES[(i + j) % 4], 0.01, 9)
+                else:
+                    box(a + 0.05 + i * 0.37, b + 0.05 + j * 0.36, 0.1, 0.35, 0.34, 0.28 + 0.12 * (i % 2), ('#d9d4c5', '#cbc5b4')[(i + j) % 2], 0.06, 9)
+    for k in range(5):  # poutres
+        box(0.5 + (k % 3) * 0.16, 2.9, 0.12 * (k // 3), 0.13, 1.3, 0.11, METAL, 0, 9)
+    for a in (0.5, 4.2):
+        barriere(a, 4.4)
+    for a, b in ((4.6, 2.9), (5.1, 3.3)):
+        box(a - 0.15, b - 0.15, 0, 0.3, 0.3, 0.03, ORANGE, 0, 9)
+        cylinder(a, b, 0.03, 0.11, 0.36, ORANGE, 0.03, seg=10)
+        cylinder(a, b, 0.14, 0.085, 0.09, WHITE, 0.065, seg=10)
+
+
+def pause():
+    """Panneau rouge posé à l'avant d'un chantier arrêté."""
+    for a in (-0.62, 0.56):
+        box(a, -0.2, 0, 0.06, 0.4, 0.05, SLATE, 0, 9)
+        box(a, -0.03, 0, 0.06, 0.06, 1.2, SLATE, 0, 9)
+    box(-0.72, 0.03, 0.42, 1.44, 0.06, 0.9, '#fdfdfb', 0.03, 9)
+    box(-0.66, 0.09, 0.48, 1.32, 0.02, 0.78, '#c8443a', 0.01, 9)
+    for a in (-0.26, 0.08):
+        box(a, 0.11, 0.62, 0.18, 0.02, 0.5, WHITE, 0, 9)
+
+
+def machine_blanche(x, y, w, vitre):
+    """Machine de salle blanche : façade à hublot et colonne à voyants."""
+    box(x, y, 0, w, 0.95, 1.35, '#f7f9fa', 0.03, 0.6)
+    box(x + 0.05, y + 0.95, 0.1, w - 0.1, 0.02, 0.32, '#cdd8de', 0, 9)
+    box(x + 0.12, y + 0.95, 0.55, w - 0.55, 0.03, 0.6, SLATE, 0.01, 9)
+    box(x + 0.17, y + 0.98, 0.6, w - 0.65, 0.01, 0.5, vitre, 0, 9)
+    box(x + w - 0.34, y + 0.95, 0.75, 0.24, 0.05, 0.3, DARK, 0.01, 9)
+    box(x + w - 0.31, y + 1, 0.79, 0.18, 0.006, 0.22, '#3adf8a', 0, 9)
+    box(x + 0.15, y + 0.15, 1.35, w - 0.3, 0.55, 0.12, '#dbe3e7', 0.02, 9)
+    for k, c in enumerate(('#3aa676', JAUNE, '#c8443a')):
+        cylinder(x + w - 0.15, y + 0.78, 1.35 + k * 0.09, 0.045, 0.085, c, seg=8)
+
+
+def tranche(x, y, z, r, teinte):
+    """Tranche de silicium debout, face au joueur, avec ses puces."""
+    cylinder(x, y, z - 0.02, r, 0.04, '#7d8798', turn=UP_Y, seg=28)
+    n = 7
+    pas = 2 * r / n
+    for i in range(n):
+        for j in range(n):
+            a, b = (i + 0.5) * pas - r, (j + 0.5) * pas - r
+            if math.hypot(abs(a) + pas / 2, abs(b) + pas / 2) < r * 1.02:
+                box(x + a - pas * 0.42, y + 0.02, z + b - pas * 0.42, pas * 0.84, 0.008, pas * 0.84, teinte[(i + j) % len(teinte)], 0, 9)
+
+
+def fonderie():
+    w, d = coque('fonderie')
+    for i, vitre in enumerate(('#8fd3f0', '#b9a4ee', '#8fe0c0')):
+        machine_blanche(1.15 + i * 1.6, 0.25, 1.35, vitre)
+    # Lithographie : lumière jaune, qui ne marque pas la résine des tranches.
+    box(0.03, 1.9, 0, 2.7, 2.9, 0.012, '#ffe27a', 0, 0.7)
+    box(0.03, 1.95, 0.95, 0.02, 2.75, 1.15, '#ffd84a', 0, 0.7)
+    for k in range(3):
+        box(0.05, 2.12 + k * 0.88, 1.15, 0.03, 0.72, 0.75, '#fff3b0', 0, 9)
+    box(0.55, 2.35, 0, 1.15, 1.6, 0.95, '#fbf3cf', 0.03, 0.6)
+    box(0.7, 2.5, 0.95, 0.8, 0.9, 0.42, '#f3e6ae', 0.03, 9)
+    cylinder(1.1, 2.95, 1.37, 0.2, 0.3, SLATE, seg=16)
+    box(1.7, 2.55, 0.3, 0.03, 1.2, 0.5, '#5b4b12', 0.01, 9)
+    box(1.73, 2.6, 0.35, 0.01, 1.1, 0.4, '#ffcf33', 0, 9)
+    box(0.75, 3.95, 0.35, 0.75, 0.03, 0.4, '#5b4b12', 0.01, 9)
+    box(0.8, 3.98, 0.4, 0.65, 0.01, 0.3, '#ffcf33', 0, 9)
+    for k in range(3):  # bord de la zone
+        box(2.62, 2 + k * 0.95, 0, 0.05, 0.05, 0.9, OR, 0, 9)
+        if k < 2:
+            box(2.63, 2.05 + k * 0.95, 0.82, 0.03, 0.9, 0.05, OR, 0, 9)
+    # Présentoir de tranches.
+    box(3.35, 3.3, 0, 2.2, 0.75, 0.5, WHITE, 0.03, 0.5)
+    box(3.3, 3.25, 0.5, 2.3, 0.85, 0.04, SLATE, 0.01, 9)
+    for i, t in enumerate((('#5bc0de', '#7a5bd1', '#e086b0'), ('#e8a13a', '#e86a8a', '#7a5bd1'), ('#3aa676', '#5bc0de', '#c9e265'))):
+        a = 3.72 + i * 0.73
+        box(a - 0.14, 3.55, 0.54, 0.28, 0.2, 0.05, METAL, 0, 9)
+        tranche(a, 3.65, 0.9, 0.33, t)
+    chariot_boites(3.6, 2)
+
+
+def chariot_boites(x, y):
+    """Boîtes à tranches sur un chariot."""
+    for z in (0.12, 0.5):
+        box(x, y, z, 1.1, 0.5, 0.04, METAL, 0, 9)
+    for a in (x + 0.02, x + 1.04):
+        for b in (y + 0.02, y + 0.44):
+            box(a, b, 0.04, 0.04, 0.04, 0.6, METAL, 0, 9)
+            ball(a + 0.02, b + 0.02, 0.05, 0.05, DARK, seg=6)
+    for i in range(2):
+        box(x + 0.1 + i * 0.5, y + 0.06, 0.54, 0.4, 0.38, 0.32, ('#f29d52', '#9bd0ff')[i], 0.03, 9)
+        box(x + 0.18 + i * 0.5, y + 0.44, 0.6, 0.24, 0.01, 0.2, WHITE, 0, 9)
+
+
+def armoire(x, y, face, k):
+    """Armoire de serveurs. `face` : ses voyants se montrent au joueur ; sinon on voit ses ventilateurs."""
+    box(x, y, 0, 0.6, 0.85, 1.28, '#2b313c', 0.015, 0.7)
+    front = y + 0.85
+    if face:
+        box(x + 0.04, front, 0.06, 0.52, 0.015, 1.16, '#1a1f28', 0, 9)
+        for i in range(7):
+            z = 0.12 + i * 0.155
+            box(x + 0.07, front + 0.015, z, 0.46, 0.01, 0.12, ('#3b4453', '#465165')[(i + k) % 2], 0, 9)
+            for j in range(3):
+                box(x + 0.1 + j * 0.08, front + 0.025, z + 0.04, 0.05, 0.006, 0.04, ('#3adf8a', '#4fb4ff', '#ffb347', '#3adf8a')[(i * 2 + j + k) % 4], 0, 9)
+    else:
+        for i in range(3):
+            box(x + 0.08, front, 0.12 + i * 0.38, 0.44, 0.012, 0.32, '#414a5a', 0, 9)
+            cylinder(x + 0.3, front + 0.012, 0.27 + i * 0.38, 0.13, 0.02, '#8a93a3', turn=UP_Y, seg=12)
+
+
+def datacenter():
+    w, d = coque('datacenter')
+    box(0.95, 1.55, 0, 4.3, 1.5, 0.012, '#9fd4ee', 0, 0.7)  # allée froide, entre les façades des deux rangées
+    for i in range(7):
+        for j in range(2):
+            box(1.08 + i * 0.6, 1.75 + j * 0.65, 0.012, 0.44, 0.44, 0.004, '#cdeaf7', 0, 9)
+    for k in range(7):
+        armoire(1 + k * 0.61, 0.65, True, k)
+        armoire(1 + k * 0.61, 3.05, False, k)
+    for y in (0.95, 3.35):  # chemins de câbles
+        for b in (y, y + 0.28):
+            box(0.95, b, 1.46, 4.4, 0.03, 0.06, METAL, 0, 9)
+        for i, c in enumerate(('#2f8fd0', JAUNE, '#c8443a')):
+            box(0.95, y + 0.06 + i * 0.075, 1.47, 4.4, 0.05, 0.04, c, 0, 9)
+        for k in range(4):
+            box(1.02 + k * 1.41, y + 0.13, 1.27, 0.04, 0.04, 0.2, METAL, 0, 9)
+    for k in range(2):
+        box(1.35 + k * 3.3, 0.95, 1.52, 0.3, 2.7, 0.04, METAL, 0, 0.9)
+    # Climatiseur au bout de l'allée, qui souffle le froid.
+    box(0.2, 1.5, 0, 0.55, 1.6, 1.2, '#eef2f4', 0.03, 0.6)
+    for i in range(7):
+        box(0.75, 1.62, 0.18 + i * 0.12, 0.015, 1.36, 0.06, '#8fb4c6', 0, 9)
+    box(0.75, 2.6, 1.05, 0.02, 0.36, 0.1, '#3adf8a', 0, 9)
+    box(4.75, 4.35, 0, 0.7, 0.4, 0.55, FRENE, 0.02, 9)  # poste de contrôle
+    box(4.9, 4.45, 0.55, 0.42, 0.05, 0.32, DARK, 0.01, 9)
+    box(4.93, 4.5, 0.58, 0.36, 0.006, 0.26, '#4fb4ff', 0, 9)
+
+
+def labo_ia():
+    w, d = coque('labo-ia')
+    tapis(1.75, 1.05, 2.8, 2.8, '#d5caf0', VIOLET)
+    x, y = 3.15, 2.45
+    cylinder(x, y, 0.01, 0.95, 0.2, SLATE, seg=32)
+    cylinder(x, y, 0.21, 0.86, 0.05, '#c9b8f4', seg=32)
+    cylinder(x, y, 0.26, 0.42, 1.25, '#4d35a0', seg=24)
+    for k in range(6):  # anneaux de calcul
+        cylinder(x, y, 0.34 + k * 0.2, 0.5, 0.09, ('#b79cff', '#8f6bf0')[k % 2], seg=24)
+    for k in range(12):
+        a = k * math.tau / 12
+        box(x + 0.5 * math.cos(a) - 0.03, y + 0.5 * math.sin(a) - 0.03, 0.36 + 0.2 * (k % 5), 0.06, 0.06, 0.05, '#ffffff', 0, 9)
+    for k in range(8):  # cage de verre : seuls ses montants se voient
+        a = (k + 0.5) * math.tau / 8
+        box(x + 0.8 * math.cos(a) - 0.02, y + 0.8 * math.sin(a) - 0.02, 0.26, 0.04, 0.04, 1.4, '#d8ecf6', 0, 9)
+    ring(x, y, 1.66, 0.8, 0.03, '#d8ecf6', 24, True)
+    cylinder(x, y, 1.51, 0.3, 0.12, SLATE, 0.2, seg=20)
+    for a, b in ((0.35, 0.35), (4.55, 0.35), (4.55, 2.9)):
+        pose(a, b, plateau, pieds, ecran_plat_haut)
+        chaise(a + 1.2, b + 0.8) if a < 4 else None
+    # Tableau : un réseau de neurones.
+    box(0.014, 2.35, 0.95, 0.05, 2.3, 1.05, WHITE, 0.01, 9)
+    couches = ((2.6, 3), (3.2, 4), (3.8, 4), (4.4, 2))
+    noeuds = [[(0.075, b, 1.475 + (i - (n - 1) / 2) * 0.23) for i in range(n)] for b, n in couches]
+    for c, suite in zip(noeuds, noeuds[1:]):
+        for i, p in enumerate(c):
+            for j, q in enumerate(suite):
+                if (i + j) % 2 == 0 or abs(i - j) < 2:
+                    limb(p, q, 0.008, '#a7a0c4', (False, False), 4)
+    for i, c in enumerate(noeuds):
+        for p in c:
+            ball(*p, 0.055, (VIOLET, '#2f8fd0', '#e086b0', '#3aa676')[i], (0.4, 1, 1), 8)
+    plante(0.5, 4.5)
+
+
+def ecran_plat_haut():
+    """Grand écran d'atelier de calcul, courbes et réseau."""
+    box(0.12, 0.62, TOP, 0.26, 0.36, 0.02, DARK, 0.008, 9)
+    box(0.2, 0.76, TOP + 0.02, 0.05, 0.08, 0.16, DARK, 0, 9)
+    box(0.22, 0.12, TOP + 0.14, 0.05, 1.36, 0.6, DARK, 0.015, 9)
+    box(0.27, 0.16, TOP + 0.18, 0.006, 1.28, 0.52, '#2a2050', 0, 9)
+    for i, h in enumerate((0.1, 0.16, 0.14, 0.24, 0.3, 0.38)):
+        box(0.276, 0.24 + i * 0.1, TOP + 0.24, 0.004, 0.06, h, '#b79cff', 0, 9)
+    for i, long in enumerate((0.42, 0.3, 0.38, 0.22)):
+        box(0.276, 0.95, TOP + 0.6 - i * 0.1, 0.004, long, 0.04, ('#3adf8a', '#ffb347', '#4fb4ff', '#e086b0')[i], 0, 9)
+    clavier('#d9dbe0', ('#fafafa', '#c3c7ce'))
+
+
+def fauteuil(x, y, color):
+    """Siège tourné vers le fond : on voit son dossier."""
+    cylinder(x, y, 0, 0.16, 0.02, SLATE, seg=10)
+    cylinder(x, y, 0.02, 0.025, 0.3, ACIER, seg=6)
+    box(x - 0.2, y - 0.2, 0.32, 0.4, 0.4, 0.07, color, 0.03, 9)
+    box(x - 0.19, y + 0.16, 0.4, 0.38, 0.06, 0.36, color, 0.02, 9)
+
+
+def pupitres(x, y, n):
+    """Rangée de la salle de contrôle : les écrans se montrent au joueur, comme aux opérateurs."""
+    w = n * 0.95
+    box(x, y, 0, w, 0.55, 0.5, '#6b7893', 0.02, 0.7)
+    box(x - 0.04, y - 0.04, 0.5, w + 0.08, 0.68, 0.05, '#e4e8ee', 0.01, 0.7)
+    for i in range(n):
+        a = x + 0.12 + i * 0.95
+        box(a, y + 0.06, 0.55, 0.7, 0.05, 0.36, DARK, 0.01, 9)
+        box(a + 0.03, y + 0.11, 0.58, 0.64, 0.006, 0.3, ('#16405f', '#1d4b3e', '#3d2f63')[i % 3], 0, 9)
+        for k in range(3):
+            box(a + 0.08, y + 0.116, 0.64 + k * 0.08, 0.2 + 0.1 * ((i + k) % 3), 0.004, 0.035, ('#4fb4ff', '#3adf8a', '#ffb347')[(i + k) % 3], 0, 9)
+        box(a + 0.1, y + 0.32, 0.55, 0.45, 0.16, 0.02, '#aab3c4', 0, 9)
+        fauteuil(a + 0.35, y + 0.95, '#c8443a' if i == n // 2 else SLATE)
+
+
+def satellites():
+    w, d = coque('satellites')
+    # Carte du monde et orbites.
+    box(0.35, 0, 0.72, 3.5, 0.06, 1.38, DARK, 0.02, 0.9)
+    box(0.41, 0.06, 0.78, 3.38, 0.01, 1.26, '#123a5c', 0, 9)
+    for k in range(1, 6):
+        box(0.41 + k * 0.565, 0.07, 0.78, 0.008, 0.002, 1.26, '#2b5c82', 0, 9)
+    for k in range(1, 4):
+        box(0.41, 0.07, 0.78 + k * 0.315, 3.38, 0.002, 0.008, '#2b5c82', 0, 9)
+    terres = ((0.55, 1.62, 0.62, 0.26), (0.72, 1.42, 0.38, 0.22), (0.98, 1.05, 0.3, 0.36), (1.06, 0.92, 0.16, 0.16), (1.2, 1.82, 0.28, 0.12),
+              (1.86, 1.62, 0.36, 0.2), (1.82, 1.2, 0.46, 0.34), (1.98, 0.98, 0.24, 0.26), (2.22, 1.58, 0.94, 0.32), (2.4, 1.36, 0.3, 0.24), (2.75, 1.38, 0.34, 0.24), (3.02, 1.0, 0.4, 0.2), (3.1, 1.7, 0.3, 0.14))
+    for a, z, l, h in terres:
+        box(a, 0.072, z, l, 0.006, h, '#4fb98a', 0, 9)
+    for phase, color in ((0, '#ffd24a'), (2.1, '#ff7a6b')):
+        trace = [(0.45 + i * 0.165, 0.09, 1.41 + 0.46 * math.sin(phase + i * 0.33)) for i in range(21)]
+        for p, q in zip(trace, trace[1:]):
+            limb(p, q, 0.011, color, (False, False), 4)
+        ball(*trace[13], 0.05, color, seg=8)
+    for j in range(2):  # écrans de mesures
+        z = 0.72 + j * 0.71
+        box(4, 0, z, 1.1, 0.06, 0.66, DARK, 0.015, 9)
+        box(4.04, 0.06, z + 0.04, 1.02, 0.008, 0.58, ('#1d2f55', '#2f2350')[j], 0, 9)
+        for i in range(6):
+            box(4.12 + i * 0.15, 0.068, z + 0.1, 0.09, 0.005, 0.1 + 0.07 * ((i * 2 + j) % 5), ('#3adf8a', '#4fb4ff')[j], 0, 9)
+    pupitres(0.7, 1.25, 3)
+    pupitres(0.7, 3.05, 4)
+    # Maquette de satellite.
+    x, y = 4.95, 1.45
+    cylinder(x, y, 0, 0.42, 0.24, WHITE, seg=24)
+    cylinder(x, y, 0.24, 0.03, 0.42, METAL, seg=8)
+    box(x - 0.2, y - 0.2, 0.62, 0.4, 0.4, 0.5, OR, 0.02, 9)
+    for s in (-1, 1):
+        box(x - 0.03, y + s * 0.2 - (0.12 if s < 0 else 0), 0.84, 0.06, 0.12, 0.05, METAL, 0, 9)
+        for k in range(2):
+            b = y + s * (0.32 + k * 0.32) - (0.3 if s < 0 else 0)
+            box(x - 0.02, b, 0.68, 0.04, 0.3, 0.38, '#2f56a8', 0, 9)
+            for j in range(2):
+                box(x + 0.02, b + 0.02, 0.7 + j * 0.18, 0.006, 0.26, 0.15, '#4f7fd8', 0, 9)
+    cylinder(x, y, 1.12, 0.05, 0.12, METAL, 0.05, seg=8)
+    cylinder(x, y, 1.2, 0.05, 0.14, '#f3f5f7', 0.26, seg=18)
+    limb((x, y, 1.24), (x, y, 1.5), 0.014, SLATE, seg=5)
+
+
+def fondation():
+    w, d = coque('fondation')
+    box(1.1, 0, 0.8, 2.7, 0.05, 1.15, OAK, 0.01, 9)  # tableau
+    box(1.17, 0.05, 0.87, 2.56, 0.01, 1.01, '#2f6b52', 0, 9)
+    for i, (a, z, l) in enumerate(((1.35, 1.65, 0.9), (1.35, 1.45, 0.6), (1.35, 1.25, 0.75), (2.6, 1.7, 0.5))):
+        box(a, 0.06, z, l, 0.004, 0.04, ('#fdf6e3', '#ffd24a', '#fdf6e3', '#ff9b8a')[i], 0, 9)
+    ring(3.1, 0.065, 1.25, 0.2, 0.012, '#fdf6e3', 16, sides=4)
+    box(1.3, 0.05, 0.74, 2.3, 0.1, 0.04, OAK, 0, 9)
+    dessins = ((4.1, 1.55), (4.75, 1.6), (5.35, 1.5), (4.15, 0.95), (4.8, 1), (5.4, 0.9))  # dessins d'enfants
+    for i, (a, z) in enumerate(dessins):
+        box(a, 0.014, z, 0.5, 0.015, 0.42, '#fffdf6', 0, 9)
+        c = TEINTES[i % 7]
+        if i % 3 == 0:  # soleil et maison
+            box(a + 0.1, 0.029, z + 0.06, 0.2, 0.004, 0.16, c, 0, 9)
+            cylinder(a + 0.38, 0.029, z + 0.3, 0.05, 0.006, JAUNE, turn=UP_Y, seg=10)
+        elif i % 3 == 1:  # bonhomme
+            cylinder(a + 0.25, 0.029, z + 0.28, 0.06, 0.006, c, turn=UP_Y, seg=10)
+            box(a + 0.22, 0.029, z + 0.08, 0.06, 0.004, 0.15, c, 0, 9)
+            box(a + 0.13, 0.029, z + 0.16, 0.24, 0.004, 0.03, c, 0, 9)
+        else:  # fleurs
+            for k in range(3):
+                box(a + 0.1 + k * 0.14, 0.029, z + 0.05, 0.02, 0.004, 0.14, '#3aa676', 0, 9)
+                cylinder(a + 0.11 + k * 0.14, 0.029, z + 0.22, 0.05, 0.006, TEINTES[(i + k * 2) % 7], turn=UP_Y, seg=8)
+    etagere(0.75, 1.4)
+    for i in range(3):  # affiches de l'alphabet
+        box(0.014, 2.5 + i * 0.75, 1.15, 0.02, 0.6, 0.7, TEINTES[(i * 2 + 1) % 7], 0, 9)
+        box(0.034, 2.58 + i * 0.75, 1.23, 0.006, 0.44, 0.54, '#fffdf6', 0, 9)
+        limb((0.045, 2.68 + i * 0.75, 1.32), (0.045, 2.8 + i * 0.75, 1.68), 0.022, SLATE, seg=5)
+        limb((0.045, 2.92 + i * 0.75, 1.32), (0.045, 2.8 + i * 0.75, 1.68), 0.022, SLATE, seg=5)
+    box(4.35, 0.75, 0, 1.1, 0.5, 0.5, FRENE, 0.02, 9)  # bureau et globe
+    cylinder(4.65, 1, 0.5, 0.08, 0.05, WALNUT, seg=10)
+    ball(4.65, 1, 0.72, 0.17, '#4fb4ff')
+    ball(4.7, 1.06, 0.76, 0.13, '#3aa676', seg=8)
+    for i in range(3):
+        box(5.05, 0.85, 0.5 + i * 0.06, 0.3, 0.22, 0.055, TEINTES[i * 2], 0.01, 9)
+    for j in range(2):
+        for i in range(3):
+            a, b = 1.35 + i * 1.45, 1.75 + j * 1.35
+            box(a, b, 0.38, 1, 0.5, 0.05, (FRENE, '#f6e3c0')[(i + j) % 2], 0.02, 9)
+            for p in (a + 0.05, a + 0.89):
+                for q in (b + 0.04, b + 0.4):
+                    box(p, q, 0, 0.05, 0.05, 0.38, ACIER, 0, 9)
+            box(a + 0.12, b + 0.12, 0.43, 0.3, 0.22, 0.02, TEINTES[(i + j * 3) % 7], 0, 9)
+            box(a + 0.55, b + 0.08, 0.43, 0.32, 0.05, 0.24, DARK, 0.01, 9)
+            box(a + 0.57, b + 0.13, 0.45, 0.28, 0.005, 0.19, '#9bd0ff', 0, 9)
+            tabouret(a + 0.5, b + 0.78, TEINTES[(i * 2 + j) % 7], 0.17)
+    plante(5.5, 4.5)
+
+
+def arbre_en_bac(x, y, k):
+    box(x - 0.34, y - 0.34, 0, 0.68, 0.68, 0.42, ('#f6f1e6', NUIT)[k % 2], 0.03, 9)
+    box(x - 0.28, y - 0.28, 0.41, 0.56, 0.56, 0.02, '#4a2d1c', 0, 9)
+    cylinder(x, y, 0.42, 0.06, 0.7, '#7a5230', 0.045, seg=8)
+    for a, b, z, r, c in ((0, 0, 1.5, 0.45, '#3f9e63'), (0.24, 0.12, 1.28, 0.3, '#4bb072'), (-0.22, 0.14, 1.3, 0.3, '#378d57')):
+        ball(x + a, y + b, z, r, c, seg=10)
+
+
+def banquette(x, y, w, d, color):
+    box(x + 0.05, y + 0.05, 0, w - 0.1, d - 0.1, 0.2, FRENE, 0, 9)
+    box(x, y, 0.2, w, d, 0.16, color, 0.06, 0.7)
+
+
+def monumental():
+    """Atrium du campus monumental. Le jeu pose le logo de l'entreprise sur le médaillon, à droite."""
+    w, d = coque('campus-monumental')
+    # Fontaine.
+    x, y = 7, 2.5
+    cylinder(x, y, 0, 1.45, 0.03, '#d8cdb6', seg=40)
+    cylinder(x, y, 0.03, 1.2, 0.32, '#f6f1e6', seg=40)
+    cylinder(x, y, 0.33, 1.06, 0.035, '#5aa9c9', seg=40)
+    cylinder(x, y, 0.36, 0.2, 0.42, '#f6f1e6', 0.14, seg=20)
+    cylinder(x, y, 0.72, 0.2, 0.14, '#f6f1e6', 0.58, seg=30)
+    cylinder(x, y, 0.85, 0.52, 0.03, '#7cc4de', seg=30)
+    cylinder(x, y, 0.87, 0.1, 0.32, '#f6f1e6', 0.07, seg=14)
+    ball(x, y, 1.27, 0.15, OR)
+    for k in range(10):  # jets
+        a = k * math.tau / 10
+        c, s = math.cos(a), math.sin(a)
+        arc = [(x + c * r, y + s * r, z) for r, z in ((0.5, 0.88), (0.68, 1), (0.82, 0.82), (0.9, 0.37))]
+        for p, q in zip(arc, arc[1:]):
+            limb(p, q, 0.022, '#cdeaf5', (False, True), 5)
+    # Maquette géante du site.
+    box(1.5, 1.35, 0, 3, 1.9, 0.42, NUIT, 0.03, 0.8)
+    box(1.4, 1.25, 0.42, 3.2, 2.1, 0.06, FRENE, 0.02, 0.8)
+    box(1.55, 1.4, 0.48, 2.9, 1.8, 0.02, '#9cc47a', 0, 9)
+    box(1.55, 2.55, 0.5, 2.9, 0.22, 0.006, '#6b717a', 0, 9)
+    box(1.55, 1.4, 0.5, 0.4, 1.15, 0.006, '#5aa9c9', 0, 9)
+    for k in range(4):
+        box(2.15, 1.6, 0.5 + k * 0.15, 0.7, 0.55, 0.13, '#ad5b43', 0, 9)
+        box(2.13, 1.58, 0.63 + k * 0.15, 0.74, 0.59, 0.02, ('#3aa676', '#e07b39', VIOLET, OR)[k], 0, 9)
+    box(3.05, 1.5, 0.5, 1.2, 0.8, 0.28, '#e9ebe9', 0.01, 9)
+    for k in range(4):
+        box(3.1 + k * 0.29, 1.52, 0.78, 0.2, 0.76, 0.05, '#7fb2e5', 0, 9)
+    for k in range(9):
+        a = 1.7 + (k * 0.71) % 2.6
+        ball(a, 2.95 + 0.12 * (k % 2), 0.58, 0.09, ('#3f9e63', '#4bb072')[k % 2], seg=6)
+    for k in range(5):
+        box(1.75 + k * 0.5, 2.6, 0.506, 0.17, 0.09, 0.06, TEINTES[k], 0.01, 9)
+    # Médaillon du logo.
+    cylinder(10.9, 2.5, 0, 1.4, 0.012, OR, seg=48)
+    cylinder(10.9, 2.5, 0.012, 1.3, 0.006, '#fdf6e3', seg=48)
+    for k, (a, b) in enumerate(((0.6, 0.6), (5.3, 0.6), (8.7, 0.6), (13.4, 0.6), (0.6, 4.4), (10.9, 4.45))):
+        arbre_en_bac(a, b, k)
+    for a, b in ((1.6, 0.25), (3.3, 0.25), (10, 0.25), (11.6, 0.25)):
+        banquette(a, b, 1.4, 0.5, OR if b < 1 else ORANGE)
+    for a in (1.8, 3.6, 12):
+        banquette(a, 4.25, 1.4, 0.5, ORANGE)
+    for k in range(3):  # bannières
+        box(0.014, 1.15 + k * 1.05, 1, 0.03, 0.6, 1.1, (OR, NUIT, OR)[k], 0, 9)
+        box(0.044, 1.27 + k * 1.05, 1.15, 0.006, 0.36, 0.8, (NUIT, OR, NUIT)[k], 0, 9)
+
+
+PROJETS = {'fonderie': fonderie, 'datacenter': datacenter, 'labo-ia': labo_ia, 'satellites': satellites, 'fondation': fondation, 'campus-monumental': monumental}
 
 
 def dalle():
@@ -1991,6 +2455,9 @@ FICHIERS = {
     'campus': lambda: [asset('piece', campus, None), asset('production', production_campus, None, pas=0.8), asset('etabli', lambda: etabli(2.4))],
     'annexes': lambda: [
         *(asset(nom, build, None, pas=0.45) for nom, build in ANNEXES.items()),
+        *(asset(nom, build, None, pas=0.7) for nom, build in PROJETS.items()),
+        *(asset(f'{nom}-murs', partial(en_travaux, nom), None, pas=1.2) for nom in PROJETS),
+        asset('chantier', chantier), asset('pause', pause),
         asset('etage', etage, None, pas=0.8), asset('facade', facade), asset('facade-bas', lambda: facade(True)),
         *(asset(f.__name__, f) for f in (dalle, arbre, lampadaire, banc)),
         asset('plante', lambda: plante(0, 0, 1.3)),

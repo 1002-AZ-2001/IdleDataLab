@@ -6,7 +6,7 @@ import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/h
 import { activeContracts, calYear, devProducts, locationDef, logoOf, seeded, type GameState, type Product } from '../../../game/engine';
 import type { Logo } from '../../../content/logos';
 import { EQUIPMENT, equipmentOf, flowOf, type Equipment } from './equipment';
-import { ROOMS, levelsOf, outsideOf, type SceneOutside } from './map';
+import { levelsOf, outsideOf, type SceneOutside } from './map';
 
 /** Couleurs de l'affiche murale par décennie (fond, motif). */
 export const DECADE: Record<SceneProps['poster'], [string, string]> = {
@@ -282,7 +282,11 @@ export function sceneOf(world: GameState): SceneModel {
   const label = locationDef(world.location).label;
   const owned = layout.flow ? equipmentOf(world) : [];
   const outside = outsideOf(world, layout, owned);
-  const floors = levelsOf(world).slice(1).map((l, i) => ` Étage ${i + 1}, ${l.label.toLowerCase()} : ${l.rooms.map((k) => ROOMS[k].label).join(', ')}.`).join('');
+  const state = (kind: string) => {
+    const r = outside.rooms.find((x) => x.kind === kind)!;
+    return r.stage === 'fini' ? r.label : `${r.label} (${r.paused ? 'en pause' : 'en chantier'})`;
+  };
+  const floors = levelsOf(world).slice(1).map((l, i) => ` Étage ${i + 1}, ${l.label.toLowerCase()} : ${l.rooms.map(state).join(', ')}.`).join('');
   const seen = [...(outside.vehicles.some((v) => v.part === 'peniche') ? ['port'] : []), ...(outside.vehicles.some((v) => v.part === 'avion') ? ['aéroport'] : [])];
   const around = seen.length ? ` Autour : ${seen.join(', ')}.` : '';
   const inside = owned.filter((id) => id !== 'conteneurs').map((id) => EQUIPMENT[id]);

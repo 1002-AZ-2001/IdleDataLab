@@ -11,7 +11,7 @@ import { levelsOf } from '../src/ui/game/scene/map';
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 afterEach(() => document.body.replaceChildren());
-const at = (location: GameState['location'], investments: string[] = []): GameState => ({ ...createGame(), location, investments });
+const at = (location: GameState['location'], investments: string[] = [], megaprojects: GameState['megaprojects'] = []): GameState => ({ ...createGame(), location, investments, megaprojects });
 
 /** Les flèches branchées sur l'état de l'interface, comme dans le jeu. */
 function Probe({ world }: { world: GameState }) {
@@ -85,5 +85,23 @@ it('ouverture d’une partie et déménagement : rez-de-chaussée ; un étage di
   // Un déménagement qui ajoute deux pièces n'ouvre pas leur étage.
   v.show(at('campus', ['musee', 'siege']));
   expect(v.name()).toBe('Rez-de-chaussée · Bureaux');
+  v.end();
+});
+
+it('lancer un grand chantier ouvre son étage ; ses versements, sa pause et sa fin n’y changent rien (lot 61)', () => {
+  const v = start(at('usine'));
+  const site = (id: string, paid: number, status: 'building' | 'paused' | 'done' = 'building') => ({ id, paid, status });
+  v.show(at('usine', [], [site('fondation', 0)]));
+  expect(v.name()).toBe('Étage 1 · Prestige');
+  v.press(v.down);
+  for (const s of [site('fondation', 5), site('fondation', 5, 'paused'), site('fondation', 9, 'done')]) {
+    v.show(at('usine', [], [s]));
+    expect(v.name(), s.status).toBe('Rez-de-chaussée · Bureaux');
+  }
+  v.press(v.up);
+  v.show(at('usine', [], [site('fondation', 9, 'done'), site('fonderie', 0)]));
+  expect(v.name()).toBe('Étage 1 · Technologie');
+  v.press(v.up);
+  expect(v.name()).toBe('Étage 2 · Prestige');
   v.end();
 });

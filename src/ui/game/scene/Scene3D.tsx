@@ -160,7 +160,7 @@ function ContextWatch({ onLost, onRestored }: { onLost(): void; onRestored(): vo
 export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, shot, level, onLevel, calm, lightweight }: Scene3DProps) {
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
-  const levels = useMemo(() => levelsOf({ location: world.location, investments: world.investments }), [world.location, world.investments]);
+  const levels = useMemo(() => levelsOf({ location: world.location, investments: world.investments, megaprojects: world.megaprojects }), [world.location, world.investments, world.megaprojects]);
   const tower = m.outside.tower;
   // Un seul niveau se dessine en entier : aux étages, les bureaux sont derrière leur façade.
   const inOffice = level === 0 || !tower;

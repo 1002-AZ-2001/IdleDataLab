@@ -1,10 +1,9 @@
 /**
- * Carte à l'échelle (lots 20, 57, 58 et 60) : bâtiment à étages, passage vers la halle, rue, parking, cour, port, aéroport,
+ * Carte à l'échelle (lots 20, 57, 58, 60 et 61) : bâtiment à étages, passage vers la halle, rue, parking, cour, port, aéroport,
  * et ce que la caméra et les ombres doivent couvrir. Pur et testé ; `Outside.tsx` et `Scene3D.tsx` dessinent le résultat.
  */
 import type { LocationId } from '../../../content/hardware';
-import { MEGAPROJECTS } from '../../../content/career';
-import { companyDef, seeded, type GameState } from '../../../game/engine';
+import { companyDef, megaprojectDef, seeded, type GameState } from '../../../game/engine';
 import type { Equipment } from './equipment';
 import type { FlowBox, Layout } from './sceneModel';
 import type { MapPart, TransportPart } from './parts/modelNames';
@@ -22,7 +21,9 @@ export const REAL = {
   avion: { long: 24.8, wide: 24.7 },
 } as const;
 
-export type RoomKind = 'bureau-etudes' | 'labo-rd' | 'centre-design' | 'musee' | 'boutiques' | 'bureaux' | 'cafeteria' | 'siege';
+/** Grands chantiers (lots 39 et 61) : des pièces qui se construisent sous les yeux du joueur. */
+export const PROJECT_ROOMS = ['fonderie', 'datacenter', 'labo-ia', 'satellites', 'fondation', 'campus-monumental'] as const;
+export type RoomKind = 'bureau-etudes' | 'labo-rd' | 'centre-design' | 'musee' | 'boutiques' | 'bureaux' | 'cafeteria' | 'siege' | (typeof PROJECT_ROOMS)[number];
 /** Hauteur des murs extérieurs d'un étage, puis d'un étage entier, en pixels du modèle. */
 export const WALL = 135;
 export const LEVEL_H = 162;
@@ -38,9 +39,15 @@ export const ROOMS: Record<RoomKind, { label: string; at: [number, number]; w: n
   siege: { label: 'siège', at: [8, 0], w: 6, d: 5 },
   boutiques: { label: 'boutique', at: [0, 6], w: 5.4, d: 4 },
   cafeteria: { label: 'cafétéria', at: [8, 6], w: 6, d: 5 },
+  fonderie: { label: 'fonderie de puces', at: [0, 0], w: 6, d: 5 },
+  satellites: { label: 'satellites', at: [8, 0], w: 6, d: 5 },
+  'labo-ia': { label: 'laboratoire d’IA', at: [0, 6], w: 6, d: 5 },
+  datacenter: { label: 'centre de données', at: [8, 6], w: 6, d: 5 },
+  fondation: { label: 'fondation', at: [0, 0], w: 6, d: 5 },
+  'campus-monumental': { label: 'campus monumental', at: [0, 6], w: 14, d: 5 },
 };
 
-export type LevelId = 'equipe' | 'recherche' | 'public';
+export type LevelId = 'equipe' | 'recherche' | 'public' | 'technologie' | 'prestige';
 export interface SceneLevel {
   id: LevelId;
   label: string;
@@ -52,12 +59,16 @@ const LEVELS: SceneLevel[] = [
   { id: 'equipe', label: 'Bureaux', color: '#35566e', rooms: [] },
   { id: 'recherche', label: 'Recherche', color: '#3aa676', rooms: ['labo-rd', 'bureau-etudes', 'centre-design', 'bureaux'] },
   { id: 'public', label: 'Public', color: '#e07b39', rooms: ['musee', 'siege', 'boutiques', 'cafeteria'] },
+  { id: 'technologie', label: 'Technologie', color: '#7a5bd1', rooms: ['fonderie', 'datacenter', 'labo-ia', 'satellites'] },
+  { id: 'prestige', label: 'Prestige', color: '#e0b23c', rooms: ['fondation', 'campus-monumental'] },
 ];
 
+/** Ce qui décide des étages. */
+export type LevelWorld = Pick<GameState, 'location' | 'investments' | 'megaprojects'>;
 /** Niveaux du bâtiment, de bas en haut : les bureaux, puis un étage par spécialité dès sa première pièce. */
-export function levelsOf({ location, investments }: Pick<GameState, 'location' | 'investments'>): SceneLevel[] {
-  // La réunion et la cafétéria viennent avec le campus.
-  const here = (kind: RoomKind) => (kind === 'bureaux' || kind === 'cafeteria' ? location === 'campus' : investments.includes(kind));
+export function levelsOf({ location, investments, megaprojects }: LevelWorld): SceneLevel[] {
+  // La réunion et la cafétéria viennent avec le campus ; un grand chantier, dès son lancement.
+  const here = (kind: RoomKind) => (kind === 'bureaux' || kind === 'cafeteria' ? location === 'campus' : investments.includes(kind) || megaprojects.some((m) => m.id === kind));
   return LEVELS.map((l) => ({ ...l, rooms: location === 'garage' ? [] : l.rooms.filter(here) })).filter((l) => l.id === 'equipe' || l.rooms.length);
 }
 
@@ -65,20 +76,16 @@ export function levelName(levels: SceneLevel[], k: number): string {
   return `${k ? `Étage ${k}` : 'Rez-de-chaussée'} · ${levels[k].label}`;
 }
 
+/** Étape d'une pièce : sol nu et grue, puis murs et échafaudage, puis meublée. */
+export type Stage = 'terrain' | 'murs' | 'fini';
 export interface SceneRoom extends FlowBox {
   kind: RoomKind;
   label: string;
   /** Rang dans `levelsOf` : 1 pour le premier étage. */
   level: number;
-}
-/** Grand chantier (lot 39) : bâtiment qui monte avec l'avancement, fini à 1. */
-export interface SceneSite extends FlowBox {
-  kind: string;
-  label: string;
-  /** Hauteur du bâtiment fini. */
-  h: number;
-  progress: number;
-  status: 'building' | 'paused' | 'done';
+  stage: Stage;
+  /** Chantier arrêté par le joueur. */
+  paused: boolean;
 }
 export interface SceneCar extends FlowBox {
   color: string;
@@ -124,10 +131,8 @@ export interface SceneOutside {
   flags: SceneFlag[];
   /** Emprise des étages, dès le premier. */
   tower: FlowBox | null;
-  /** Pièces des étages : investissements, réunion et cafétéria du campus. */
+  /** Pièces des étages : investissements, grands chantiers, réunion et cafétéria du campus. */
   rooms: SceneRoom[];
-  /** Grands chantiers, en construction ou finis (lot 39). */
-  sites: SceneSite[];
   /** Routes d'export ouvertes (lots 24 et 58). */
   vehicles: SceneVehicle[];
   decor: SceneDecor[];
@@ -225,32 +230,11 @@ export function shadowFrame({ left, right, back, front }: Frame) {
 
 // ------------------------------------------------------------------ Contenu
 
-/** Emprise des grands chantiers (lot 39) : une case fixe par chantier, sur deux rangées derrière les pièces. */
-const SITES: Record<string, { w: number; d: number; h: number }> = {
-  fonderie: { w: 3.2, d: 2.8, h: 150 },
-  fondation: { w: 3.2, d: 2.8, h: 100 },
-  datacenter: { w: 3.8, d: 2.4, h: 110 },
-  'labo-ia': { w: 2.8, d: 2.8, h: 190 },
-  'campus-monumental': { w: 4, d: 4, h: 120 },
-  satellites: { w: 3.2, d: 3.2, h: 240 },
-};
-const SITE_SLOT = 4.2;
-/** La grue dépasse le bâtiment fini. */
-const CRANE = 60;
-
-function sitesOf(world: GameState): SceneSite[] {
-  const sites = MEGAPROJECTS.flatMap((def, i): SceneSite[] => {
-    const m = world.megaprojects.find((x) => x.id === def.id);
-    const box = SITES[def.id];
-    if (!m || !box) return [];
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = 0.5 + col * SITE_SLOT + (SITE_SLOT - 0.2 - box.w) / 2;
-    const y = -12.4 - (row + 1) * SITE_SLOT + (SITE_SLOT - 0.2 - box.d) / 2;
-    return [{ kind: def.id, label: def.label, x, y, w: box.w, d: box.d, h: box.h, progress: Math.min(1, m.paid / def.cost), status: m.status }];
-  });
-  // De l'arrière vers l'avant.
-  return sites.sort((a, b) => a.x + a.y - (b.x + b.y));
+/** Étape d'une pièce : une pièce achetée est finie, un grand chantier avance avec ce qui est payé. */
+function stageOf({ megaprojects }: GameState, kind: RoomKind): Pick<SceneRoom, 'stage' | 'paused'> {
+  const m = megaprojects.find((x) => x.id === kind);
+  if (!m || m.status === 'done') return { stage: 'fini', paused: false };
+  return { stage: m.paid * 3 < megaprojectDef(m.id)!.cost ? 'terrain' : 'murs', paused: m.status === 'paused' };
 }
 
 /** Rectangle donné par ses bords. */
@@ -326,10 +310,9 @@ export function outsideOf(world: GameState, layout: Layout, owned: readonly Equi
   const rooms = levels.flatMap((l, level) =>
     l.rooms.map((kind): SceneRoom => {
       const { label, at, w: rw, d: rd } = ROOMS[kind];
-      return { kind, label, level, x: w - TOWER.w + at[0], y: d - TOWER.d + at[1], w: rw, d: rd };
+      return { kind, label, level, x: w - TOWER.w + at[0], y: d - TOWER.d + at[1], w: rw, d: rd, ...stageOf(world, kind) };
     }),
   );
-  const sites = sitesOf(world);
   const galleries = galleriesOf(layout, tower);
   const route = (id: string) => !!F && world.routes.includes(id);
   const [road, ship, air] = [route('camion'), route('bateau'), route('avion')];
@@ -341,7 +324,7 @@ export function outsideOf(world: GameState, layout: Layout, owned: readonly Equi
   const yard = F ? F.x + (road ? YARD.long : YARD.short) : 0;
   const lane = F && air ? F.x + YARD.long : null;
   const east = lane === null ? Math.max(w + 5, parkEnd + 2, yard) : lane + LANE;
-  const north = Math.min(-5, ...(F ? [F.y - 3] : []), ...(tower ? [tower.y - 2.6] : []), ...sites.map((s) => s.y - 1.4));
+  const north = Math.min(-5, ...(F ? [F.y - 3] : []), ...(tower ? [tower.y - 2.6] : []));
   const south = d + STREET.end;
 
   const curb = F ? F.x + F.w : east; // la cour des camions coupe le trottoir et le parking
@@ -395,7 +378,6 @@ export function outsideOf(world: GameState, layout: Layout, owned: readonly Equi
     { x: park.x, y: d, w: (layout.seats.length + 1) * REAL.place.wide, d: STREET.road },
     ...galleries,
     ...(tower ? [{ ...tower, h: (levels.length - 1) * LEVEL_H + WALL + SIGN_TOP }] : []),
-    ...sites.map((s) => ({ ...s, h: s.h + CRANE })),
     ...(F && flow ? [F, { ...flow.truck, x: F.x + flow.truck.x, y: F.y + flow.truck.y, h: 204 }] : []),
     ...vehicles.filter((v) => v.part === 'semi'),
   ];
@@ -404,7 +386,7 @@ export function outsideOf(world: GameState, layout: Layout, owned: readonly Equi
 
   const edge = (of: (f: FlowBox) => number, pick: (...n: number[]) => number) => pick(...floors.map(of));
   const ground = span(edge((f) => f.x, Math.min), edge((f) => f.y, Math.min), edge((f) => f.x + f.w, Math.max), edge((f) => f.y + f.d, Math.max));
-  const outside = { ground, floors, marks, galleries, cars, flags, tower, rooms, sites, vehicles, frames };
+  const outside = { ground, floors, marks, galleries, cars, flags, tower, rooms, vehicles, frames };
   return { ...outside, decor: decorOf(layout, outside) };
 }
 
@@ -426,7 +408,7 @@ function decorOf(layout: Layout, o: Omit<SceneOutside, 'decor'>): SceneDecor[] {
       ...[-11.6, -6.4, -1].map((x) => [x, lawn.y + 1.6]),
     ].map(([x, y]) => ({ part: 'arbre' as const, x, y })),
   ];
-  const buildings = [o.tower ?? { x: 0, y: 0, w, d }, ...(F ? [F] : []), ...o.sites].map((b) => ({ x: b.x - 0.3, y: b.y - 0.3, w: b.w + 0.3, d: b.d + 0.3 }));
+  const buildings = [o.tower ?? { x: 0, y: 0, w, d }, ...(F ? [F] : [])].map((b) => ({ x: b.x - 0.3, y: b.y - 0.3, w: b.w + 0.3, d: b.d + 0.3 }));
   const ways = o.floors.filter((f) => f.kind !== 'herbe' && f.kind !== 'trottoir');
   const taken = [...buildings, ...ways];
   const walks = o.floors.filter((f) => f.kind === 'trottoir');
