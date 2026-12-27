@@ -99,21 +99,38 @@ Prototype jetable, hors du dépôt. Même partie de fin 2019, dix ans de jeu, un
 
 ### Tâche 1 : le produit
 
-- [ ] Tests, en échec d'abord : année, lieu, composants, catégorie, vie du marché, verrou avant 2016 ; trois concurrents à leur date ; produit créé, enregistré puis rechargé. Étendre les listes de produits de `game`, `preview` et `garage`.
-- [ ] `hardware.ts`, `rivals.ts` ; commit.
+- [x] Tests, en échec d'abord : année, lieu, composants, catégorie, vie du marché, verrou avant 2016 ; trois concurrents à leur date ; produit créé, enregistré puis rechargé. Étendre les listes de produits de `game`, `preview` et `garage`.
+- [x] `hardware.ts`, `rivals.ts` ; commit.
 
 ### Tâche 2 : le dessin
 
-- [ ] Tests, en échec d'abord : cinq formes différentes, en dessin et en volumes, dans les limites de l'établi ; deux écouteurs et un couvercle dans chaque volume.
-- [ ] `Preview.tsx`, `protoVolumes.ts`, `iconArt.tsx` ; captures relues ; commit.
+- [x] Tests, en échec d'abord : cinq formes différentes, en dessin et en volumes, dans les limites de l'établi ; deux écouteurs et un couvercle dans chaque volume.
+- [x] `Preview.tsx`, `protoVolumes.ts`, `iconArt.tsx` ; captures relues ; commit.
 
 ### Tâche 3 : le lien avec les smartphones
 
-- [ ] Tests, en échec d'abord : 0 sans smartphone, 15 % pour un million d'unités, jamais plus de 30 %, fenêtre de trois ans, aucun effet sur les autres produits, phrase affichée à la sortie.
-- [ ] `companion.ts` (contenu et moteur), `engine.ts`, `Dialogs.tsx` ; commit.
+- [x] Tests, en échec d'abord : 0 sans smartphone, 15 % pour un million d'unités, jamais plus de 30 %, fenêtre de trois ans, aucun effet sur les autres produits, phrase affichée à la sortie.
+- [x] `companion.ts` (contenu et moteur), `engine.ts`, `Dialogs.tsx` ; commit.
 
 ### Tâche 4 : équilibre et livraison
 
-- [ ] Mêmes mesures avec le vrai code. Cible : au-dessus de la montre et sous le smartphone, avec et sans bonus. Temps de calcul comparé à la 0.69.
-- [ ] Navigateur à 375 et 1 280 px, partie en 2015, 2016 et 2026 : Nouveau produit, Composants, Esthétique, Sortie, établi, Marché. Aucune erreur ni avertissement.
-- [ ] Version 0.70.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Mêmes mesures avec le vrai code. Cible : au-dessus de la montre et sous le smartphone, avec et sans bonus. Temps de calcul comparé à la 0.69.
+- [x] Navigateur à 375 et 1 280 px, partie en 2015, 2016 et 2026 : Nouveau produit, Composants, Esthétique, Sortie, établi, Marché. Aucune erreur ni avertissement.
+- [x] Version 0.70.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+
+## Résultats avec le vrai code
+
+Dix ans de jeu depuis 2019, en alternance avec un smartphone ; marge moyenne par produit.
+
+| Second produit | Marge | Smartphone de la même partie |
+| --- | --- | --- |
+| Appareil photo | 70 M€ | 485 M€ |
+| Montre | 206 M€ | 481 M€ |
+| Tablette | 321 M€ | 469 M€ |
+| **Écouteurs, avec bonus** | **328 M€** | 497 M€ |
+
+- Écouteurs seuls : 290 M€ par produit, sans bonus. Smartphone seul : 621 M€.
+- Coût du bonus : 0,084 ms par modèle en vente en 2090 dans la première version, soit 8 % d'une semaine de jeu. Lecture depuis la dernière vente : 0,012 ms, environ 1 %.
+- Deux défauts d'affichage plus anciens, trouvés aux captures et corrigés :
+  - Fenêtre Esthétique : le prix d'une option ne pouvait pas passer à la ligne. La coupure entre deux groupes insécables dépend de leur élément parent ([CSS Text](https://www.w3.org/TR/css-text-3/)) : l'espace est maintenant entre les deux.
+  - Onglet Marché : colonne des pourcentages trop étroite. La [sous-grille CSS](https://web.dev/articles/css-subgrid) demanderait d'imbriquer des listes séparées ; une colonne plus large suffit.

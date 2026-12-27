@@ -1,3 +1,11 @@
+## Lot 63 — Écouteurs sans fil (0.70)
+
+- Produit `earbuds` (2016, atelier, catégorie Image et son) : son marché monte en 5 ans puis reste plein. Dessin et volumes : `Preview.tsx` et `protoVolumes.ts`.
+- `companion.ts` (contenu et moteur) : bonus de 30 % × S ÷ (S + 1 000 000), S étant les smartphones vendus par l'entreprise en 3 ans. Calculé à partir des ventes enregistrées ; format de sauvegarde inchangé (v22).
+- Mesuré avec le vrai code, sur dix ans, en alternance avec un smartphone : 328 M€ de marge par produit, contre 206 pour une montre, 321 pour une tablette et 497 pour le smartphone de la même partie. Un seul robot, une seule partie de départ.
+- Le bonus se calcule en 0,01 ms en 2090, soit environ 1 % d'une semaine de jeu par modèle d'écouteurs en vente : on lit les ventes depuis la dernière et on s'arrête à trois ans.
+- Suite : à choisir (personnages dans les étages, icône de l'application, découpage de `engine.ts` et de `game.css`).
+
 ## Lot 62 — Après 2020, sans fin (0.69)
 
 - Contenu daté et sourcé dans la spec : 20 composants, 5 recherches, 5 événements, 3 concurrents. Les textes de 2021 et 2026 citent des prévisions, et le disent.
