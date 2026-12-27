@@ -1,6 +1,6 @@
 /** Achats visibles dans la halle de production (lot 59) : ce qu'ils ajoutent, et où. Pur, sans three.js. */
 import type { GameState } from '../../../game/engine';
-import type { FlowBox, FlowLayout } from './sceneModel';
+import type { FlowLayout } from './sceneModel';
 
 /** Améliorations et investissement qui se voient à l'usine, dans l'ordre de leur sortie, avec leur nom lu par un lecteur d'écran. */
 export const EQUIPMENT = {
@@ -39,7 +39,7 @@ export const PLACE = {
   borne: { at: [2.6, 3.8, 5], y: 12.2, w: 0.8, d: 0.5 },
   /** Trajet des robots mobiles, autour des îlots. */
   tour: { x: 3, y: 5.9, w: 10.4, d: 5.75 },
-} satisfies Record<string, FlowBox | object>;
+};
 
 /** Robots de montage le long de la chaîne, courte puis longue ; ils laissent sa place à la machine de pose. */
 export const ARMS = { short: [8.5, 9.4, 12, 13.2], long: [3.4, 6, 8.6, 12.6] };

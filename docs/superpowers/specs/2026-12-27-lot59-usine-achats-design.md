@@ -25,7 +25,7 @@ Le lot 58 a construit une grande halle, mais elle est déjà pleine le premier j
 | --- | --- | --- | --- |
 | Chaîne optimisée | 1970 | La chaîne double de longueur ; la réception recule au bout | 12 × 0,8 |
 | Contrôle qualité statistique | 1976 | Cabine de mesure vitrée : marbre, instruments et carte de contrôle au mur | 2,6 × 2 |
-| Entrepôts régionaux | 1978 | Un second rayonnage contre le mur et trois îlots doubles | 0,7 × 4,4 et 8,3 × 3,4 |
+| Entrepôts régionaux | 1978 | Un second rayonnage contre le mur et trois îlots doubles | 0,7 × 3,4 et 8,3 × 3,4 |
 | Composants montés en surface | 1981 | Machine de pose au-dessus du tapis : les cartons passent dessous | 1,25 × 1,7 × 1,3 |
 | Production juste-à-temps | 1985 | Rayon à bacs, tableau d'étiquettes et petit train de trois wagons | 5,6 × 1,5 |
 | Conteneurs optimisés | 1985 | Quatre conteneurs en deux piles dans la cour ; si le port est ouvert, une deuxième couche sur la péniche | 4,7 × 5,5 |
@@ -33,6 +33,13 @@ Le lot 58 a construit une grande halle, mais elle est déjà pleine le premier j
 | Tests automatisés | 2000 | Cellule fermée où un bras robot teste un produit | 2,4 × 1,8 |
 | Usine automatisée | (investissement) | Quatre bras robots le long de la chaîne, à la place des postes manuels | 0,3 de profondeur |
 | Usine autonome | 2019 | Trois robots mobiles qui font le tour des îlots, et leurs bornes de recharge | 0,73 × 0,53 chacun |
+
+**Ajusté pendant l'exécution**, après relecture des images :
+
+- La cellule de test passe devant l'emballage : au fond, le camion la cachait.
+- La cabine de mesure et le rayon à bacs échangent leurs places : la cabine masquait la machine de pose.
+- Les conteneurs sont plus loin dans la cour, élargie d'une case, pour laisser voir le musée. Dans la vue « Usine », le bas des piles sort du cadre ; « Ensemble » les montre entiers.
+- Tous les rayonnages ont la même longueur, 3,4 cases : un seul modèle, donc un seul appel de dessin.
 
 Un achat fait avant l'usine n'est pas perdu : son élément est là dès l'arrivée.
 
@@ -77,21 +84,21 @@ Un achat fait avant l'usine n'est pas perdu : son élément est là dès l'arriv
 
 ### Tâche 1 : achats et places
 
-- [ ] `tests/garage.test.ts` et `tests/game.test.ts`, en échec d'abord : halle de départ, effet de chaque achat seul, tous les achats, achats faits avant l'usine, aucun recouvrement, boucle des robots mobiles, description.
-- [ ] `sceneModel.ts` et `production.ts` : liste des achats, chaîne courte ou longue, places et trajets ; commit.
+- [x] `tests/garage.test.ts` et `tests/game.test.ts`, en échec d'abord : halle de départ, effet de chaque achat seul, tous les achats, achats faits avant l'usine, aucun recouvrement, boucle des robots mobiles, description.
+- [x] `sceneModel.ts` et `production.ts` : liste des achats, chaîne courte ou longue, places et trajets ; commit.
 
 ### Tâche 2 : modèles
 
-- [ ] `tests/models.test.ts`, en échec d'abord : chaque nouvelle partie à sa place et à sa taille, passage des cartons sous la machine de pose et dans le portique, halle de départ dégagée, plafonds.
-- [ ] `modeles.py` : décor allégé, rayonnage sorti du décor, poste manuel, cabine, machine de pose, rayon à bacs, petit train, portique, cellule de test, robot mobile et borne ; images relues, commit.
+- [x] `tests/models.test.ts`, en échec d'abord : chaque nouvelle partie à sa place et à sa taille, passage des cartons sous la machine de pose et dans le portique, halle de départ dégagée, plafonds.
+- [x] `modeles.py` : décor allégé, rayonnage sorti du décor, poste manuel, cabine, machine de pose, rayon à bacs, petit train, portique, cellule de test, robot mobile et borne ; images relues, commit.
 
 ### Tâche 3 : dessin et cour
 
-- [ ] Tests en échec d'abord : conteneurs dans la cour et sur la péniche, `transports.glb` attendu avec cet achat, camions libres de sortir.
-- [ ] `Machines.tsx`, `map.ts` et `SceneView.tsx` ; commit.
+- [x] Tests en échec d'abord : conteneurs dans la cour et sur la péniche, `transports.glb` attendu avec cet achat, camions libres de sortir.
+- [x] `Machines.tsx`, `map.ts` et `SceneView.tsx` ; commit.
 
 ### Tâche 4 : vérifications et livraison
 
-- [ ] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : halle de départ, chaque achat fait en jeu, tout acheté avec les trois routes et les six chantiers, animation et pause, animations réduites, 3D allégée, déménagements, modèle absent puis relance.
-- [ ] Relevé des appels de dessin et des triangles, comparé à la 0.65.
-- [ ] Version 0.66.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : halle de départ, chaque achat fait en jeu, tout acheté avec les trois routes et les six chantiers, animation et pause, animations réduites, 3D allégée, déménagements, modèle absent puis relance.
+- [x] Relevé des appels de dessin et des triangles, comparé à la 0.65.
+- [x] Version 0.66.0, CHANGELOG, feuille de route, README, relecture complète, PR.

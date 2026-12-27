@@ -7,7 +7,7 @@
 - `usine.glb` : les bureaux (`piece`) et le bâtiment de production (`production`), une halle logistique, sans les machines ;
 - `campus.glb` : comme `usine.glb`, avec le long établi (`etabli`) ;
 - `annexes.glb` : pièces ouvertes autour des bureaux, hall du siège, dalle de couloir, arbre, lampadaire, banc et plante ;
-- `machines.glb` : tapis roulant, robots, cartons, banc de test, quai et camion, communs à l'usine et au campus ;
+- `machines.glb` : tapis roulant, robots, cartons, banc de test, quai, camion, et un élément par achat d'usine (rayonnages, cabine de mesure, machine de pose, petit train, portique, cellule de test, robots mobiles), communs à l'usine et au campus ;
 - `transports.glb` : semi-remorque, conteneurs, péniche, portique, avion et mât d'éclairage, à l'échelle.
 
 Les fichiers `.glb` sont enregistrés dans le dépôt. Relance le script seulement après l'avoir modifié : le calcul des ombres varie un peu, donc les fichiers changent à chaque fois. La CI n'a pas besoin de Blender ; `tests/models.test.ts` contrôle les fichiers.

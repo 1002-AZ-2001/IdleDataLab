@@ -2,10 +2,10 @@
  * Carte à l'échelle (lots 20, 57 et 58) : bâtiment relié par des galeries, rue, parking, cour, port, aéroport,
  * et ce que la caméra et les ombres doivent couvrir. Pur et testé ; `Outside.tsx` et `Scene3D.tsx` dessinent le résultat.
  */
-import type { Equipment } from './equipment';
 import type { LocationId } from '../../../content/hardware';
 import { MEGAPROJECTS } from '../../../content/career';
 import { companyDef, seeded, type GameState } from '../../../game/engine';
+import type { Equipment } from './equipment';
 import type { FlowBox, Layout } from './sceneModel';
 import type { MapPart, TransportPart } from './parts/modelNames';
 import { PX } from './iso3d';

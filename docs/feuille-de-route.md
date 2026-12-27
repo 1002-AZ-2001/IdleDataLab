@@ -1,3 +1,12 @@
+## Lot 59 — Un élément d'usine par achat (0.66)
+
+- `equipment.ts` (pur) porte la liste des dix achats visibles, leur place dans la halle et la chaîne courte ou longue. `production.ts` en tire les objets à dessiner, et sait maintenant faire suivre une boucle aux robots mobiles.
+- Dix nouvelles parties dans `machines.glb`. Les rayonnages quittent le décor fixe et deviennent des objets répétés. Total des modèles : 7,8 Mo sur 20 Mo permis.
+- Les conteneurs de la cour viennent de `transports.glb`, attendu aussi quand cet achat est fait.
+- Des tests vérifient les 1 024 combinaisons d'achats (rien ne se touche), et qu'aucun véhicule ne cache un achat ou une pièce.
+- Par image à 1 280 px, tout acheté : campus complet 203 appels de dessin au lieu de 185 et 776 000 triangles au lieu de 739 000 (plafonds : 230 et 850 000), usine complète 187 au lieu de 169 et 554 000 au lieu de 519 000.
+- Suite : lot 60, les six grands chantiers en pièces ouvertes.
+
 ## Lot 58 — Carte à l'échelle 1:1, bâtiment relié par des couloirs (0.65)
 
 - `map.ts` porte l'échelle (`CASE` = 0,91 case par mètre) et les dimensions réelles des véhicules (`REAL`). Les couloirs se calculent d'après les pièces présentes ; le terrain est une liste de rectangles.
