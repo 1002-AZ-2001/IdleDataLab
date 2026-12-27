@@ -9,7 +9,7 @@ import { lookOf, type Look } from './sceneModel';
 export interface Person {
   /** Pièce et rang dans la pièce : la tenue en dépend, pas la semaine. */
   id: string;
-  room: RoomKind | 'passage';
+  room: RoomKind | 'passage' | 'rue';
   x: number;
   y: number;
   /** Angle : 0 vers −x, π/2 vers +y. */
@@ -122,7 +122,7 @@ function outfit(room: Person['room'], i: number, site: boolean): Partial<Look> {
   return !i && (room === 'boutiques' || room === 'cafeteria' || room === 'siege') ? APRON : {};
 }
 
-function person(room: Person['room'], i: number, x: number, y: number, turn: number, pose: Person['pose'], site = false): Person {
+export function person(room: Person['room'], i: number, x: number, y: number, turn: number, pose: Person['pose'], site = false): Person {
   const id = `${room}:${i}`;
   // Les hauts se suivent dans l'ordre : deux voisins n'ont jamais le même.
   const [hoodie, shade] = TOPS[(Math.floor(seeded(`top:${room}`) * TOPS.length) + i) % TOPS.length];
