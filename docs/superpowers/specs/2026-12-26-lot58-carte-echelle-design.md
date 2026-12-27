@@ -68,6 +68,7 @@ La maquette n'est pas optimisée et ne dessine pas les grands chantiers. À 375 
 - Les couleurs unies du port et de l'aéroport passent par les modèles existants : aucune texture, aucun décodeur.
 - Ombres : leur cadre suit la vue choisie, et non plus toute la carte, pour rester nettes sur le bâtiment.
 - Plafonds : 20 Mo pour tous les modèles ; 30 000 triangles pour la halle, 40 000 pour les transports ; 850 000 triangles affichés au campus avec tout débloqué, hors chantiers. La vue « Ensemble » doit en dessiner moins que « Carte ».
+  - Constaté à la livraison : cette dernière règle n'est pas tenue quand le port et l'aéroport sont ouverts. Un bout de chacun reste visible dans « Ensemble », donc les deux vues dessinent autant : 739 000 triangles au campus complet, sous le plafond. Tous les véhicules réunis en pèsent environ 5 %.
 - Moteur, équilibrage et sauvegarde inchangés (v22). Aucune dépendance ajoutée.
 
 ## Hors du lot
@@ -89,26 +90,26 @@ La maquette n'est pas optimisée et ne dessine pas les grands chantiers. À 375 
 
 ### Tâche 1 : plan de la carte
 
-- [ ] `tests/map.test.ts`, en échec d'abord : tailles du tableau d'échelle, aucune collision dans les quatre lieux avec les combinaisons utiles, chaque pièce touche une galerie reliée aux bureaux et à la halle, port et aéroport selon les routes, cadrages « Ensemble » et « Carte ».
-- [ ] `scene/map.ts` : galeries, rue, parking, cour, port, aéroport, terrain par zones ; commit.
+- [x] `tests/map.test.ts`, en échec d'abord : tailles du tableau d'échelle, aucune collision dans les quatre lieux avec les combinaisons utiles, chaque pièce touche une galerie reliée aux bureaux et à la halle, port et aéroport selon les routes, cadrages « Ensemble » et « Carte ».
+- [x] `scene/map.ts` : galeries, rue, parking, cour, port, aéroport, terrain par zones ; commit.
 
 ### Tâche 2 : bâtiment
 
-- [ ] Tests de modèles en échec d'abord : halles, hall d'accueil, plafonds, place libre devant les machines.
-- [ ] Halles, hall d'accueil et mobilier de galerie dans `modeles.py` ; disposition des machines dans la nouvelle halle ; galeries dans `Outside.tsx` ; retrait de la tour ; texte du siège ; images relues, commit.
+- [x] Tests de modèles en échec d'abord : halles, hall d'accueil, plafonds, place libre devant les machines.
+- [x] Halles, hall d'accueil et mobilier de galerie dans `modeles.py` ; disposition des machines dans la nouvelle halle ; galeries dans `Outside.tsx` ; retrait de la tour ; texte du siège ; images relues, commit.
 
 ### Tâche 3 : rue, véhicules, port et aéroport
 
-- [ ] Tests en échec d'abord : dimensions réelles de chaque véhicule, chargement de `transports.glb` selon les routes.
-- [ ] Voiture, camion, semi-remorque, conteneurs, péniche, portique et avion ; rue, parking et marquages ; images relues, commit.
+- [x] Tests en échec d'abord : dimensions réelles de chaque véhicule, chargement de `transports.glb` selon les routes.
+- [x] Voiture, camion, semi-remorque, conteneurs, péniche, portique et avion ; rue, parking et marquages ; images relues, commit.
 
 ### Tâche 4 : vues et ombres
 
-- [ ] Tests en échec d'abord : bouton « Carte », cadre des ombres selon la vue, limites du zoom.
-- [ ] Vues, ombres, disposition des boutons à 375 px ; commit.
+- [x] Tests en échec d'abord : bouton « Carte », cadre des ombres selon la vue, limites du zoom.
+- [x] Vues, ombres, disposition des boutons à 375 px ; commit.
 
 ### Tâche 5 : vérifications et livraison
 
-- [ ] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, campus et usine avec tout débloqué et les six chantiers, achat d'une pièce et ouverture d'une route en jeu, clics, zoom, déplacement, pincement, 3D allégée, animation et pause, déménagements, nouvelle partie, modèle absent puis relance.
-- [ ] Relevé des appels de dessin et des triangles, comparé à la 0.64.
-- [ ] Version 0.65.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Navigateur, sous la règle de sécurité de l'application, à 375 et 1 280 px : quatre lieux, campus et usine avec tout débloqué et les six chantiers, achat d'une pièce et ouverture d'une route en jeu, clics, zoom, déplacement, pincement, 3D allégée, animation et pause, déménagements, nouvelle partie, modèle absent puis relance.
+- [x] Relevé des appels de dessin et des triangles, comparé à la 0.64.
+- [x] Version 0.65.0, CHANGELOG, feuille de route, README, relecture complète, PR.

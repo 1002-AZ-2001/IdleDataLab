@@ -1,3 +1,13 @@
+## Lot 58 — Carte à l'échelle 1:1, bâtiment relié par des couloirs (0.65)
+
+- `map.ts` porte l'échelle (`CASE` = 0,91 case par mètre) et les dimensions réelles des véhicules (`REAL`). Les couloirs se calculent d'après les pièces présentes ; le terrain est une liste de rectangles.
+- Nouveau fichier `transports.glb` : semi-remorque, conteneurs, péniche, portique, avion et mât. Il n'est attendu que si une route d'export est ouverte. Total des modèles : 7,9 Mo sur 20 Mo permis.
+- Halle de 20 × 13 cases dans `usine.glb` et `campus.glb`, hall du siège dans `annexes.glb` ; la tour est retirée.
+- Vue « Carte » si le port ou l'aéroport existe. Le cadre des ombres suit la vue choisie.
+- Appels de dessin par image à 1 280 px : campus complet 185 au lieu de 217, usine complète 169 au lieu de 197. Triangles, ombres comprises : 739 000 au lieu de 613 000 et 519 000 au lieu de 417 000 (plafond : 850 000).
+- Écart avec la spec : « Ensemble » dessine autant que « Carte » quand le port et l'aéroport sont ouverts, car un bout de chacun reste visible. Tous les véhicules réunis pèsent environ 5 % de l'image.
+- Suite : lot 59, un élément d'usine par achat ; lot 60, les six grands chantiers en pièces ouvertes.
+
 ## Lot 57 — Campus avec Blender et grande carte à pièces ouvertes (0.64)
 
 - `campus.glb` : bureaux, production et long établi. `annexes.glb` : sept pièces ouvertes, la tour du siège, allées, arbres, bancs et lampadaires. Total des modèles : 6,7 Mo sur 20 Mo permis.
