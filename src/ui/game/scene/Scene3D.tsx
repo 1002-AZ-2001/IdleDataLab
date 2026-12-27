@@ -240,7 +240,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
           <group position={[m.factory.x, 0, m.factory.y]}>
             {room && <ModeledRoom room={room.production} />}
-            <Machines layout={L.flow!} cartons={m.flow.cartons} shipping={m.flow.shipping} robots={m.outside.robots} logo={logo} working={working} running={animate} />
+            <Machines flow={m.flow} logo={logo} working={working} running={animate} />
           </group>
         )}
         <DecadePoster poster={m.props.poster} />

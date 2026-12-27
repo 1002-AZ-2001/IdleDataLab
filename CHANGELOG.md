@@ -2,6 +2,16 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.66.0]
+
+- **Chaque achat d'usine se voit** : dix achats ajoutent maintenant leur propre élément à l'usine et au campus.
+- **Production** : chaîne deux fois plus longue, cabine de mesure pour le contrôle qualité, machine de pose pour les composants en surface, rayon à bacs et petit train pour le juste-à-temps, cellule robotisée pour les tests automatisés.
+- **Usine automatisée et usine autonome** : quatre bras robots remplacent les postes manuels, puis trois robots mobiles font le tour des rayonnages et ont leurs bornes de recharge.
+- **Logistique** : sept rayonnages de plus avec les entrepôts régionaux, deux piles de conteneurs dans la cour (et une péniche mieux remplie si le port est ouvert), un portique de lecture avant le quai pour le suivi des colis.
+- **L'usine commence simplement** : chaîne courte, deux postes de montage manuels et un seul rayonnage. Dans une partie en cours, les robots et les grands rayonnages disparaissent si tu n'as pas l'achat correspondant. Ventes, coûts et sauvegarde ne changent pas.
+- Un achat fait avant l'usine n'est pas perdu : son élément est là dès l'arrivée.
+- La prochaine version ouvrira les grands chantiers comme de vraies pièces.
+
 ## [0.65.0]
 
 - **La carte est à l'échelle 1:1** : voitures, camions, conteneurs, péniche et avion ont leur vraie taille par rapport aux personnages et aux pièces.

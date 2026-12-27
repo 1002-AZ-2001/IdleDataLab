@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { styleOf, type ArchId } from '../src/content/hardware';
-import { BELT, TABLE, production, spotAt } from '../src/ui/game/scene/parts/production';
+import { BELT, TABLE, production, spotAt, turnAt } from '../src/ui/game/scene/parts/production';
 import { parked, workstations } from '../src/ui/game/scene/parts/workstations';
+import { EQUIPMENT, PLACE, flowOf, type Equipment } from '../src/ui/game/scene/equipment';
 import { FOUNDER, LAYOUT, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
@@ -108,31 +109,125 @@ describe('voitures garées (lot 55)', () => {
   });
 });
 
-describe('machines de production (lot 56)', () => {
-  const at = (loc: 'usine' | 'campus', o: Partial<Parameters<typeof production>[1]> = {}) => {
-    const batches = production(LAYOUT[loc].flow!, { cartons: 0, shipping: false, robots: false, ...o });
+describe('machines de production (lots 56 et 59)', () => {
+  const ALL = Object.keys(EQUIPMENT) as Equipment[];
+  const at = (owned: Equipment[] = [], o: Partial<{ cartons: 0 | 1 | 2 | 3; shipping: boolean }> = {}, loc: 'usine' | 'campus' = 'usine') => {
+    const batches = production({ ...flowOf(LAYOUT[loc].flow!, owned), cartons: 0, shipping: false, owned, ...o });
     expect(new Set(batches.map((b) => b.part)).size).toBe(batches.length); // une partie = un seul appel de dessin
     for (const b of batches) expect(b.spots.length, b.part).toBeGreaterThan(0);
     return (part: string) => batches.find((b) => b.part === part)?.spots ?? [];
   };
+  const parts = (owned: Equipment[]) => production({ ...flowOf(LAYOUT.usine.flow!, owned), cartons: 0, shipping: false, owned }).map((b) => b.part);
 
-  it.each(['usine', 'campus'] as const)('%s : le tapis couvre toute la chaîne, un rouleau à chaque bout', (loc) => {
-    expect(at(loc)('tapis').map((s) => s.x)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-    expect(at(loc)('tapis-bout').map((s) => s.x)).toEqual([...LAYOUT[loc].flow!.line]);
+  it.each(['usine', 'campus'] as const)('%s : chaîne courte au départ, deux fois plus longue une fois optimisée', (loc) => {
+    expect(at([], {}, loc)('tapis').map((s) => s.x)).toEqual([8, 9, 10, 11, 12, 13]);
+    expect(at(['chaine'], {}, loc)('tapis').map((s) => s.x)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    for (const owned of [[], ['chaine']] as Equipment[][]) {
+      const f = flowOf(LAYOUT[loc].flow!, owned);
+      expect(at(owned, {}, loc)('tapis-bout').map((s) => s.x)).toEqual([...f.line]);
+      // La réception reste juste avant la chaîne.
+      expect(f.line[0] - f.reception.x - f.reception.w).toBeCloseTo(0.2, 5);
+    }
   });
 
-  it('deux robots, quatre avec l’usine automatisée, chacun sur son socle', () => {
-    for (const [robots, n] of [[false, 2], [true, 4]] as const) {
-      const arms = at('usine', { robots })('robot-bras');
-      expect(arms).toHaveLength(n);
-      expect(at('usine', { robots })('robot-socle').map((s) => [s.x, s.y])).toEqual(arms.map((s) => [s.x, s.y]));
-      for (const s of arms) expect(s.x > 2.3 && s.x < 13.7).toBe(true);
+  it('halle de départ : deux postes manuels, un rayonnage, aucun robot', () => {
+    expect(at()('poste-manuel')).toHaveLength(2);
+    expect(at()('rayonnage')).toHaveLength(1);
+    for (const p of ['robot-bras', 'robot-socle', 'machine-pose', 'cabine', 'rayon-bacs', 'petit-train', 'portique-lecture', 'cellule', 'robot-mobile', 'borne']) expect(at()(p), p).toEqual([]);
+  });
+
+  it('chaque achat de la halle change ce qu’on y voit ; les conteneurs vont dans la cour', () => {
+    const start = JSON.stringify(production({ ...flowOf(LAYOUT.usine.flow!, []), cartons: 0, shipping: false, owned: [] }));
+    for (const id of ALL) {
+      const now = JSON.stringify(production({ ...flowOf(LAYOUT.usine.flow!, [id]), cartons: 0, shipping: false, owned: [id] }));
+      if (id === 'conteneurs') expect(now, id).toBe(start);
+      else expect(now, id).not.toBe(start);
     }
+    expect(parts(['cms'])).toContain('machine-pose');
+    expect(parts(['qualite'])).toContain('cabine');
+    expect(parts(['jat'])).toEqual(expect.arrayContaining(['rayon-bacs', 'petit-train']));
+    expect(parts(['suivi'])).toContain('portique-lecture');
+    expect(parts(['tests'])).toEqual(expect.arrayContaining(['cellule', 'robot-bras']));
+    expect(parts(['autonome'])).toEqual(expect.arrayContaining(['robot-mobile', 'borne']));
+    expect(at(['entrepots'])('rayonnage')).toHaveLength(8);
+  });
+
+  it('usine automatisée : quatre robots sur leur socle, à la place des postes manuels', () => {
+    for (const owned of [['usine-auto'], ['usine-auto', 'chaine'], ['usine-auto', 'chaine', 'cms']] as Equipment[][]) {
+      const [x0, x1] = flowOf(LAYOUT.usine.flow!, owned).line;
+      const arms = at(owned)('robot-bras');
+      expect(arms).toHaveLength(4);
+      expect(at(owned)('robot-socle').map((s) => [s.x, s.y])).toEqual(arms.map((s) => [s.x, s.y]));
+      expect(at(owned)('poste-manuel')).toEqual([]);
+      for (const s of arms) {
+        expect(s.x > x0 + 0.3 && s.x < x1 - 0.3).toBe(true);
+        // Un bras tourne : il lui faut 0,45 case de chaque côté, machine de pose comprise.
+        expect(s.x + 0.45 < PLACE.cms.x || s.x - 0.45 > PLACE.cms.x + PLACE.cms.w).toBe(true);
+      }
+      arms.slice(1).forEach((s, i) => expect(s.x - arms[i].x).toBeGreaterThan(0.85));
+    }
+  });
+
+  it.each(['usine', 'campus'] as const)('%s : rien ne se touche dans la halle, quels que soient les achats', (loc) => {
+    type Box = { x: number; y: number; w: number; d: number };
+    const hit = (a: Box, b: Box) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.d - 1e-9 && b.y < a.y + a.d - 1e-9;
+    for (let k = 0; k < 2 ** ALL.length; k++) {
+      const owned = ALL.filter((_, i) => k & (1 << i));
+      const f = flowOf(LAYOUT[loc].flow!, owned);
+      const list: [string, Box][] = [
+        ['chaîne', { x: f.line[0], y: 0.3, w: f.line[1] - f.line[0], d: 0.8 }], ['réception', f.reception], ['test', f.test], ['emballage', f.packing], ['quai', f.dock],
+        ['rayonnage', { ...PLACE.rayonnage, x: 0, y: 2.2 }],
+      ];
+      if (!owned.includes('usine-auto')) for (const x of PLACE.manuel.at) list.push([`poste ${x}`, { x, y: PLACE.manuel.y, w: PLACE.manuel.w, d: PLACE.manuel.d }]);
+      for (const id of ['cabine', 'jat', 'cellule', 'portique'] as const) if (owned.includes(({ cabine: 'qualite', jat: 'jat', cellule: 'tests', portique: 'suivi' } as const)[id])) list.push([id, PLACE[id]]);
+      if (owned.includes('entrepots')) for (const [x, y] of PLACE.rayonnage.more) list.push([`rayonnage ${x}`, { x, y, w: PLACE.rayonnage.w, d: PLACE.rayonnage.d }]);
+      if (owned.includes('autonome')) {
+        for (const x of PLACE.borne.at) list.push([`borne ${x}`, { x, y: PLACE.borne.y, w: PLACE.borne.w, d: PLACE.borne.d }]);
+        const { x, y, w, d } = PLACE.tour;
+        const m = 0.45; // demi-diagonale d'un robot mobile
+        for (const [side, b] of Object.entries({ haut: { x: x - m, y: y - m, w: w + 2 * m, d: 2 * m }, bas: { x: x - m, y: y + d - m, w: w + 2 * m, d: 2 * m } })) list.push([side, b]);
+        for (const [side, b] of Object.entries({ gauche: { x: x - m, y: y + m, w: 2 * m, d: d - 2 * m }, droite: { x: x + w - m, y: y + m, w: 2 * m, d: d - 2 * m } })) list.push([side, b]);
+      }
+      list.forEach(([a, box], i) => {
+        expect(box.x >= 0 && box.y >= 0 && box.x + box.w <= 20 && box.y + box.d <= 13, `${a} dans la halle`).toBe(true);
+        list.slice(i + 1).forEach(([b, other]) => { if (hit(box, other)) expect.fail(`${a} / ${b} avec ${owned.join()}`); });
+      });
+      // La machine de pose enjambe la chaîne, et rien d'autre.
+      if (owned.includes('cms')) for (const [a, box] of list) if (a !== 'chaîne' && hit(PLACE.cms, box)) expect.fail(`machine de pose / ${a} avec ${owned.join()}`);
+    }
+  });
+
+  it('les robots mobiles font le tour des îlots sans sauter, et se tiennent à distance', () => {
+    const robots = at(['autonome'])('robot-mobile');
+    expect(robots).toHaveLength(3);
+    const { x, y, w, d } = PLACE.tour;
+    let before = robots.map((s) => spotAt(s, 0));
+    let turn = robots.map((s) => turnAt(s, 0));
+    const seen = new Set<string>();
+    for (let t = 0.05; t < robots[0].loop!.seconds + 1; t += 0.05) {
+      const now = robots.map((s) => spotAt(s, t));
+      now.forEach(([a, b], i) => {
+        expect(Math.hypot(a - before[i][0], b - before[i][1])).toBeLessThan(0.1);
+        const edge = Math.min(Math.abs(a - x), Math.abs(a - x - w), Math.abs(b - y), Math.abs(b - y - d));
+        expect(edge).toBeLessThan(1e-6);
+        const da = Math.abs(turnAt(robots[i], t) - turn[i]) % (2 * Math.PI);
+        expect(Math.min(da, 2 * Math.PI - da)).toBeLessThan(0.3);
+        seen.add(`${Math.round(a)},${Math.round(b)}`);
+      });
+      now.forEach((p, i) => now.slice(i + 1).forEach((q) => expect(Math.hypot(p[0] - q[0], p[1] - q[1])).toBeGreaterThan(3)));
+      before = now;
+      turn = robots.map((s) => turnAt(s, t));
+    }
+    expect(seen.size).toBeGreaterThan(25);
+    // Tour complet : retour au départ.
+    const last = spotAt(robots[0], robots[0].loop!.seconds);
+    expect(Math.hypot(last[0] - spotAt(robots[0], 0)[0], last[1] - spotAt(robots[0], 0)[1])).toBeLessThan(1e-6);
+    expect(turnAt(at()('tapis')[0], 3)).toBe(0);
   });
 
   it('cartons : trois sur le tapis, puis ceux de la table selon les ventes', () => {
     for (const cartons of [0, 1, 2, 3] as const) {
-      const all = at('usine', { cartons })('carton');
+      const all = at([], { cartons })('carton');
       expect(all.filter((s) => s.z === BELT)).toHaveLength(3);
       const ready = all.filter((s) => s.z === TABLE);
       expect(ready).toHaveLength(cartons);
@@ -143,8 +238,8 @@ describe('machines de production (lot 56)', () => {
   });
 
   it('des ventes : camion au quai, voyant vert et un carton qui part ; sinon voyant rouge', () => {
-    const idle = at('campus');
-    const busy = at('campus', { shipping: true });
+    const idle = at([], {}, 'campus');
+    const busy = at([], { shipping: true }, 'campus');
     expect(idle('camion')).toEqual([]);
     expect(busy('camion').map((s) => [s.x, s.y])).toEqual([[20.4, 2.05]]);
     expect([idle('voyant')[0].color, busy('voyant')[0].color]).toEqual(['#c8443a', '#3ddc84']);
@@ -152,23 +247,28 @@ describe('machines de production (lot 56)', () => {
   });
 
   it('les cartons avancent à la même vitesse que sur l’ancienne petite chaîne', () => {
-    const { path } = at('usine')('carton')[0];
+    const { path } = at(['chaine'])('carton')[0];
     expect(path!.dx / path!.seconds).toBeCloseTo(0.6, 1);
   });
 
-  it('les cartons restent sur la chaîne, et celui du quai va de la table au camion', () => {
-    const f = LAYOUT.usine.flow!;
-    const all = at('usine', { shipping: true, cartons: 1 })('carton');
-    for (let t = 0; t < 30; t += 0.7) {
-      for (const s of all.filter((c) => c.z === BELT)) {
-        const [x, y] = spotAt(s, t);
-        expect(x - 0.19 >= f.line[0] && x + 0.19 <= f.line[1] && y === 0.7).toBe(true);
+  it('les cartons restent sur la chaîne, et celui du quai va de la table au camion par le portique', () => {
+    for (const owned of [[], ['chaine', 'suivi']] as Equipment[][]) {
+      const f = flowOf(LAYOUT.usine.flow!, owned);
+      const all = at(owned, { shipping: true, cartons: 1 })('carton');
+      for (let t = 0; t < 30; t += 0.7) {
+        const belt = all.filter((c) => c.z === BELT).map((s) => spotAt(s, t));
+        for (const [x, y] of belt) expect(x - 0.19 >= f.line[0] && x + 0.19 <= f.line[1] && y === 0.7).toBe(true);
+        const ready = all.find((c) => c.z === TABLE)!;
+        expect(spotAt(ready, t)).toEqual([ready.x, ready.y]);
       }
-      const ready = all.find((c) => c.z === TABLE)!;
-      expect(spotAt(ready, t)).toEqual([ready.x, ready.y]);
+      const parcel = all.find((c) => c.z === 0)!;
+      expect(spotAt(parcel, 0)).toEqual([parcel.x, parcel.y]);
+      expect(spotAt(parcel, 3.999)[0]).toBeGreaterThan(f.truck.x);
+      // Entre les montants du portique : 0,25 case de chaque côté au moins.
+      for (let t = 0; t < 4; t += 0.02) {
+        const [x, y] = spotAt(parcel, t);
+        if (x > PLACE.portique.x - 0.2 && x < PLACE.portique.x + PLACE.portique.w + 0.2) expect(y - 0.19 > PLACE.portique.y + 0.25 && y + 0.19 < PLACE.portique.y + PLACE.portique.d - 0.25).toBe(true);
+      }
     }
-    const parcel = all.find((c) => c.z === 0)!;
-    expect(spotAt(parcel, 0)).toEqual([parcel.x, parcel.y]);
-    expect(spotAt(parcel, 3.999)[0]).toBeGreaterThan(f.truck.x);
   });
 });

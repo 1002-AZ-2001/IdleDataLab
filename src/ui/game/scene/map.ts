@@ -5,6 +5,7 @@
 import type { LocationId } from '../../../content/hardware';
 import { MEGAPROJECTS } from '../../../content/career';
 import { companyDef, seeded, type GameState } from '../../../game/engine';
+import type { Equipment } from './equipment';
 import type { FlowBox, Layout } from './sceneModel';
 import type { MapPart, TransportPart } from './parts/modelNames';
 import { PX } from './iso3d';
@@ -113,8 +114,6 @@ export interface SceneOutside {
   rooms: SceneRoom[];
   /** Grands chantiers, en construction ou finis (lot 39). */
   sites: SceneSite[];
-  /** Usine automatisée : bras robotisés en plus sur la chaîne. */
-  robots: boolean;
   /** Routes d'export ouvertes (lots 24 et 58). */
   vehicles: SceneVehicle[];
   decor: SceneDecor[];
@@ -264,7 +263,7 @@ const STREET = { walk: 2, road: 6.6, far: 12.1, verge: 13.7, end: 17 };
 /** Bord de la zone du port le plus proche des bureaux : quai, puis canal. */
 const PORT = { quay: -13, water: -22, end: -34 };
 /** Cour et aéroport, depuis le coin arrière gauche de la halle. */
-const YARD = { short: 29.4, long: 38.4 };
+const YARD = { short: 30.4, long: 38.4 };
 const APRON = { x: 5.4, y: -35, w: 33, d: 32 };
 const LANE = 5.5;
 /** Places de parking, et abscisse de la première. */
@@ -284,21 +283,26 @@ function dashes(r: FlowBox): SceneMark[] {
   );
 }
 
-function portOf(y: number): SceneVehicle[] {
-  const box = (x: number, dy: number, z: number, color: string, turned = false): SceneVehicle => {
-    const { long, wide } = REAL.conteneur;
-    return { part: turned ? 'conteneur-long' : 'conteneur', x, y: y + dy, w: turned ? wide : long, d: turned ? long : wide, h: 144, color, ...(z ? { z } : {}) };
-  };
+function container(x: number, y: number, z: number, color: string, turned = false): SceneVehicle {
+  const { long, wide } = REAL.conteneur;
+  return { part: turned ? 'conteneur-long' : 'conteneur', x, y, w: turned ? wide : long, d: turned ? long : wide, h: 144, color, ...(z ? { z } : {}) };
+}
+
+/** Conteneurs optimisés : une deuxième couche sur la péniche. */
+function portOf(y: number, more: boolean): SceneVehicle[] {
+  const box = (x: number, dy: number, z: number, color: string, turned = false) => container(x, y + dy, z, color, turned);
   return [
     { part: 'peniche', x: -27.2, y, w: REAL.peniche.wide, d: REAL.peniche.long, h: 145 },
     box(-26, 4, 0.92, '#c8443a', true), box(-26, 10, 0.92, '#2f6fb3', true), box(-26, 16, 0.92, '#3aa676', true),
+    ...(more ? [box(-26, 4, 3.32, '#f2c230', true), box(-26, 10, 3.32, '#e07b39', true)] : []),
     box(-20.5, 2, 0, '#c8443a'), box(-20.5, 2, 2.4, '#3aa676'), box(-20.5, 4.6, 0, '#2f6fb3'),
     box(-20.5, 7.2, 0, '#e07b39'), box(-20.5, 7.2, 2.4, '#f2c230'), box(-20.5, 9.8, 0, '#3aa676'),
     { part: 'portique', x: -21, y: y + 16, w: 5, d: 5, h: 490 },
   ];
 }
 
-export function outsideOf(world: GameState, layout: Layout): SceneOutside {
+export function outsideOf(world: GameState, layout: Layout, owned: readonly Equipment[]): SceneOutside {
+  const stacked = owned.includes('conteneurs');
   const { w, d, h, factory: F, flow } = layout;
   const places = PLACES[world.location];
   const rooms = (Object.keys(ROOMS) as RoomKind[]).flatMap((kind): SceneRoom[] => {
@@ -338,11 +342,16 @@ export function outsideOf(world: GameState, layout: Layout): SceneOutside {
   if (F) floors.push({ kind: 'cour', ...span(F.x + F.w, F.y, yard, d + STREET.road) });
   if (F) for (let i = 0; i < (road ? 4 : 2); i++) marks.push({ x: F.x + F.w + 0.6, y: F.y + 1.7 + i * 3.45, w: road ? 16 : 8, d: 0.1, color: PAINT });
   if (F && road) vehicles.push({ part: 'semi', x: F.x + F.w + 0.8, y: F.y + 9, w: REAL.semi.long, d: REAL.semi.wide, h: 216 });
+  if (F && stacked) {
+    // Au bout de la cour : ni la halle, ni le camion, ni le musée ne sont cachés, et la sortie reste libre.
+    const [x, y] = [F.x + F.w + 2, F.y + 17.2];
+    vehicles.push(container(x, y, 0, '#2f6fb3', true), container(x + 2.5, y, 0, '#c8443a', true), container(x, y, 2.4, '#f2c230', true), container(x + 2.5, y, 2.4, '#3aa676', true));
+  }
   if (ship) {
     floors.push({ kind: 'quai', ...span(PORT.water, north, PORT.quay, south) }, { kind: 'eau', ...span(PORT.end, north, PORT.water, south) });
     for (let i = 0; i < 22; i++) floors.push({ kind: 'reflet', x: PORT.end + 0.8 + ((i * 3.7) % 9.4), y: north + 1.2 + (i * (south - north - 2)) / 22, w: 0.9 + (i % 3) * 0.4, d: 0.1 });
     marks.push({ x: PORT.water, y: north, w: 0.35, d: south - north, color: YELLOW });
-    vehicles.push(...portOf(-12));
+    vehicles.push(...portOf(-12, stacked));
   }
   if (F && lane !== null) {
     const apron: FlowBox = { x: F.x + APRON.x, y: F.y + APRON.y, w: APRON.w, d: APRON.d };
@@ -376,7 +385,7 @@ export function outsideOf(world: GameState, layout: Layout): SceneOutside {
 
   const edge = (of: (f: FlowBox) => number, pick: (...n: number[]) => number) => pick(...floors.map(of));
   const ground = span(edge((f) => f.x, Math.min), edge((f) => f.y, Math.min), edge((f) => f.x + f.w, Math.max), edge((f) => f.y + f.d, Math.max));
-  const outside = { ground, floors, marks, galleries, cars, flags, rooms, sites, robots: world.investments.includes('usine-auto'), vehicles, frames };
+  const outside = { ground, floors, marks, galleries, cars, flags, rooms, sites, vehicles, frames };
   return { ...outside, decor: decorOf(layout, outside) };
 }
 
