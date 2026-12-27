@@ -150,7 +150,7 @@ Prototype jetable, hors du dépôt. Un robot, une sortie par trimestre, clientè
 
 - [x] Mêmes mesures avec le vrai code. Cibles : en 1984, au-dessus du micro-ordinateur sans dépasser une fois et demie sa marge à prix juste ; en 2019, sous les écouteurs ; aucune encre gagnante aux trois prix de vente. Temps de calcul comparé à la 0.74.
 - [x] Navigateur à 375 et 1 280 px, partie en 1983, 1984, 2010 et 2026 : Nouveau produit, Composants, Esthétique, Sortie, établi, Marché, Statistiques. Aucune erreur ni avertissement.
-- [ ] Résultat montré à l'utilisateur avant la PR.
+- [x] Résultat montré à l'utilisateur avant la PR.
 - [x] Version 0.75.0, CHANGELOG, feuille de route, README, relecture complète, PR.
 
 ## Résultats
