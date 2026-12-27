@@ -1,6 +1,6 @@
 # Lot 64 : du monde aux étages (0.71.0)
 
-Statut : en attente de validation. Suite du lot 63.
+Statut : validé et réalisé. Suite du lot 63.
 
 ## But
 
@@ -44,7 +44,7 @@ Les étages du bâtiment sont meublés mais vides : aucun personnage au laborato
 
 ## Modèles
 
-Trois parties de plus dans `postes.glb`, faites avec Blender : jambes assises sans chaise, une jambe debout et un bras le long du corps. Buste, tête, coiffures, bras au clavier et mains existent déjà. Une personne peut se tourner dans quatre directions. Un ouvrier porte la coiffure courte teintée en jaune, comme un casque.
+Quatre parties de plus dans `postes.glb`, faites avec Blender : jambes assises sans chaise, une jambe debout, un bras le long du corps et sa main. Buste, tête, coiffures, bras au clavier et mains existent déjà. Une personne peut se tourner dans quatre directions. Un ouvrier porte la coiffure courte teintée en jaune, comme un casque.
 
 ## Mouvement
 
@@ -79,21 +79,36 @@ Employés recrutés qui montent dans les étages, clic sur un personnage, person
 
 ### Tâche 1 : les modèles
 
-- [ ] Tests, en échec d'abord : les trois parties existent, tiennent dans l'emprise d'une personne et posent les pieds au sol.
-- [ ] `modeles.py`, `modelNames.ts`, `postes.glb` refait ; commit.
+- [x] Tests, en échec d'abord : les parties existent, sont centrées sur leur axe et posent les pieds au sol.
+- [x] `modeles.py`, `modelNames.ts`, `postes.glb` refait ; commit.
 
 ### Tâche 2 : qui est là
 
-- [ ] Tests, en échec d'abord : chaque ligne du tableau et ses seuils, chantier en pause, pièce non achetée, places stables d'une semaine à l'autre, aucune collision.
-- [ ] `people.ts` : fonction pure `peopleOf(partie, étage)`, avec les places de chaque pièce ; commit.
+- [x] Tests, en échec d'abord : chaque ligne du tableau et ses seuils, chantier en pause, pièce non achetée, places stables d'une semaine à l'autre, aucune collision.
+- [x] `people.ts` : fonction pure `peopleOf(partie, étage)`, avec les places de chaque pièce ; commit.
 
 ### Tâche 3 : le rendu
 
-- [ ] Tests, en échec d'abord : rotation et place de chaque partie, marcheurs dans le passage, arrêt en pause et en animations réduites, rendu continu seulement quand il faut, description de la scène.
-- [ ] `parts/People.tsx`, `Scene3D.tsx`, `animate.ts` ; captures relues ; commit.
+- [x] Tests, en échec d'abord : rotation et place de chaque partie, marcheurs dans le passage, arrêt en pause et en animations réduites, rendu continu seulement quand il faut, description de la scène.
+- [x] `parts/People.tsx`, `Scene3D.tsx`, `animate.ts` ; captures relues ; commit.
 
 ### Tâche 4 : mesures et livraison
 
-- [ ] Appels de dessin, triangles et temps par image avant et après, comparés aux limites.
-- [ ] Navigateur à 375 et 1 280 px, usine et campus, chaque étage, avec et sans produit en développement. Aucune erreur ni avertissement.
-- [ ] Version 0.71.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Appels de dessin, triangles et temps par image avant et après, comparés aux limites.
+- [x] Navigateur à 375 et 1 280 px, usine et campus, chaque étage, avec et sans produit en développement. Aucune erreur ni avertissement.
+- [x] Version 0.71.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+
+## Résultats
+
+Étage Public du campus, 26 personnes, 1 280 px, ombres comprises.
+
+| | Avant | Première version | Version livrée |
+| --- | --- | --- | --- |
+| Appels de dessin | 67 | 89 | 81 |
+| Triangles | 292 280 | 431 208 | 362 864 |
+| Calcul par image, médiane | 1,2 ms | 1,8 ms | 1,8 ms |
+
+- La première version dépassait les deux limites. Correction : moins de facettes aux jambes, aux bras et aux mains, et une ombre pour le buste et les jambes seulement. L'autre idée, une silhouette simplifiée qui ne servirait qu'à l'ombre, demandait des parties et des appels de plus.
+- Mesures faites sans carte graphique : elles comparent les versions, elles ne prédisent pas la fluidité sur un vrai ordinateur.
+- `postes.glb` : 498 740 octets au lieu de 481 156. Total des modèles : 9,7 Mo.
+- Tenues : la première version tirait la couleur au hasard, avec trop de pulls identiques côte à côte. Les couleurs se suivent maintenant dans l'ordre : deux voisins n'ont jamais la même.

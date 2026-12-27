@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.71.0]
+
+- **Du monde aux étages** : chercheurs, dessinateurs, visiteurs, clients, techniciens, élèves… Chaque pièce du bâtiment a maintenant ses occupants, jusqu'à 30 personnes par étage.
+- **Leur nombre montre comment va ton entreprise** : le musée se remplit avec tes fans, la boutique avec tes ventes, la recherche quand un produit est en développement. La salle de réunion est pleine quand un produit attend ta décision, et la cafétéria quand rien n'est en cours.
+- **Ils bougent** : ils travaillent, regardent autour d'eux, et un à trois marcheurs traversent chaque étage. Tout s'arrête en pause ou avec « Réduire les animations ». En **3D allégée**, ils restent immobiles.
+- **Deux ouvriers casqués** travaillent sur chaque grand chantier dès que ses murs sont montés, sauf en pause.
+- Ce sont des figurants : ils ne coûtent rien et ne sont pas tes employés. Ventes, prix et sauvegarde ne changent pas.
+
 ## [0.70.0]
 
 - **Les écouteurs sans fil** : un nouveau produit dès 2016, à fabriquer à partir de l'atelier (3 millions de fans, 150 points de recherche). Cinq formes, une finition en céramique, un boîtier à charge sans fil. À l'établi, le boîtier est ouvert, avec les deux écouteurs dedans.

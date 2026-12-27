@@ -1,3 +1,12 @@
+## Lot 64 — Du monde aux étages (0.71)
+
+- `people.ts` (pur) : `activityOf` lit la partie, `headcount` donne le nombre par pièce, `peopleOf` les places de l'étage ouvert, `walkAt` la position d'un marcheur. Rien n'est enregistré ; format de sauvegarde inchangé (v22).
+- `parts/crowd.ts` et `parts/People.tsx` : onze parties de modèle répétées. Buste, tête et coiffures sont ceux des employés ; jambes, bras long et main s'ajoutent à `postes.glb` (+17 Ko).
+- Des tests lisent les modèles des pièces, triangle par triangle : personne ne touche un meuble, un mur, un échafaudage ni une autre personne.
+- Seuls le buste et les jambes ont une ombre : la première version coûtait 22 appels de dessin et 139 000 triangles, au-dessus des limites. Un test garde le budget de 20 appels et 90 000 triangles.
+- Mesuré à l'étage Public du campus, 26 personnes, 1 280 px : 81 appels au lieu de 67, 363 000 triangles au lieu de 292 000, 1,8 ms de calcul par image au lieu de 1,2.
+- Suite : à choisir (sons et ambiance, icône de l'application, découpage de `engine.ts` et de `game.css`).
+
 ## Lot 63 — Écouteurs sans fil (0.70)
 
 - Produit `earbuds` (2016, atelier, catégorie Image et son) : son marché monte en 5 ans puis reste plein. Dessin et volumes : `Preview.tsx` et `protoVolumes.ts`.
