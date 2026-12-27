@@ -7,6 +7,7 @@ import { UpdateSettings, type Updates } from '../../updates';
 import { CompanyNameDialog } from '../Dialogs';
 import type { GameSession } from '../useGameSession';
 import { SceneSettings } from '../scene/SceneSettings';
+import { SoundSettings } from '../SoundSettings';
 
 export function Game({ session, updates, readOnly }: { session: GameSession; updates: Updates; readOnly: boolean }) {
   const [confirmNew, setConfirmNew] = useState(false);
@@ -79,6 +80,8 @@ export function Game({ session, updates, readOnly }: { session: GameSession; upd
       )}
       <h3>Affichage</h3>
       <SceneSettings />
+      <h3>Son</h3>
+      <SoundSettings />
       <h3>Mises à jour</h3>
       <UpdateSettings updates={updates} />
       {confirmNew && (

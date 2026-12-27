@@ -8,6 +8,8 @@ import type { Logo } from '../../content/logos';
 import { calYear, createGame, type GameState, type Result } from '../../game/engine';
 import { newAchievements, type EarnedAchievements } from '../../game/achievements';
 import { ACHIEVEMENTS } from '../../content/achievements';
+import { cueOf } from '../../audio/cues';
+import { gameSound } from '../../audio/player';
 import { canCheckpoint, makeSave, parseImport, validateSave, type GameSave } from '../../game/save';
 import { openDb, readKey, writeKey } from '../../storage/idb';
 import { electWriter } from '../../storage/writerLock';
@@ -226,22 +228,24 @@ export function useGameSession(): GameSession {
   }, []);
 
   // Lot 41 : succès gardés hors de la sauvegarde, vérifiés après chaque changement de partie.
-  const award = useCallback((w: GameState) => {
-    if (roleRef.current !== 'writer') return;
+  const award = useCallback((w: GameState): boolean => {
+    if (roleRef.current !== 'writer') return false;
     const fresh = newAchievements(w, achievementsRef.current);
-    if (!fresh.length) return;
+    if (!fresh.length) return false;
     const now = Date.now();
     const year = calYear(w);
     achievementsRef.current = { ...achievementsRef.current, ...Object.fromEntries(fresh.map((id) => [id, { at: now, year }])) };
     setAchievements(achievementsRef.current);
     setNotice({ kind: 'info', text: `Succès débloqué : ${fresh.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.label ?? id).join(', ')}.` });
     if (dbRef.current) void writeKey(dbRef.current, ACHIEVEMENTS_KEY, achievementsRef.current).catch(() => {});
+    return true;
   }, []);
 
   const run = useCallback(
     (cmd: (s: GameState) => Result, quiet = false): boolean => {
       if (!guard()) return false;
-      const r = cmd(worldRef.current);
+      const before = worldRef.current;
+      const r = cmd(before);
       if (!r.ok) {
         setNotice({ kind: 'error', text: r.error });
         return false;
@@ -250,7 +254,8 @@ export function useGameSession(): GameSession {
       if (r.message) setNotice({ kind: 'info', text: r.message });
       else if (!quiet) setNotice(null);
       void persist();
-      award(r.state);
+      const cue = cueOf(before, r.state, award(r.state));
+      if (cue) gameSound.play(cue);
       return true;
     },
     [guard, persist, setBoth, award],

@@ -23,5 +23,7 @@ cp "$work"/idledatalab-"${version}"-*-x86_64.pkg.tar.zst "$out/"
 # Vérifie que le paquet s'installe proprement.
 pacman -U --noconfirm "$out"/idledatalab-"${version}"-*-x86_64.pkg.tar.zst >/dev/null
 test -x /usr/bin/idledatalab
+# Le son a besoin de la sortie audio de GStreamer.
+test -f /usr/lib/gstreamer-1.0/libgstautodetect.so
 pacman -Qi idledatalab | sed -n '1,3p'
 ls "$out"

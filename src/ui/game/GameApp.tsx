@@ -60,6 +60,8 @@ import { viewsOf, type CameraView } from './scene/map';
 import { useLevel } from './scene/useLevel';
 import { SceneView } from './scene/SceneView';
 import { useLightweight3D, useMotionPreference } from './scene/scenePrefs';
+import { MuteButton } from './SoundSettings';
+import { useGameSound } from './useGameSound';
 import type { Bubble, GarageTarget } from './scene/types';
 import { Office, type OfficeTab } from './Office';
 import { ProductCards } from './office/ProductCards';
@@ -202,6 +204,7 @@ export function GameApp({ session, updates }: Props) {
                     ? 'En pause'
                     : null;
   const running = stopReason === null;
+  useGameSound({ room: s.location, quiet: !running, hidden, active: !readOnly });
 
   // Horloge : une semaine toutes les WEEK_MS / vitesse.
   // `epoch` relance le fil de la semaine affiché sous la date à chaque redémarrage de l'horloge.
@@ -464,7 +467,7 @@ export function GameApp({ session, updates }: Props) {
       </main>
 
       <footer className="g-bottom">
-        <div className="g-speed" role="group" aria-label="Temps">
+        <div className="g-speed" role="group" aria-label="Temps et son">
           <button
             type="button"
             className="g-pill g-pill-icon"
@@ -478,6 +481,7 @@ export function GameApp({ session, updates }: Props) {
               ×{v}
             </button>
           ))}
+          <MuteButton />
           <span className="g-sub g-state" role="status">
             {stopReason ?? 'Le temps passe'}
           </span>
