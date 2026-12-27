@@ -6,6 +6,9 @@ import type { MachinePart } from './modelNames';
 export const BELT = 0.385;
 export const TABLE = 0.55;
 
+/** Vitesse des cartons, en cases par seconde. */
+const BELT_SPEED = 0.6;
+
 export interface MachineSpot {
   x: number;
   y: number;
@@ -33,7 +36,7 @@ export function production(f: FlowLayout, { cartons, shipping, robots }: Product
   const arms = (robots ? [0.2, 0.4, 0.6, 0.8] : [0.33, 0.66]).map((k) => spot(x0 + (x1 - x0) * k, 0.16));
   const run = x1 - x0 - 2 * HALF - 0.1;
   const boxes: MachineSpot[] = [
-    ...[0, 1, 2].map((i) => ({ ...spot(x0 + HALF + 0.05, 0.7, BELT), path: { dx: run, dy: 0, seconds: 6, start: i / 3 } })),
+    ...[0, 1, 2].map((i) => ({ ...spot(x0 + HALF + 0.05, 0.7, BELT), path: { dx: run, dy: 0, seconds: run / BELT_SPEED, start: i / 3 } })),
     ...Array.from({ length: cartons }, (_, i) => spot(f.packing.x + 0.27 + i * 0.43, f.packing.y + 0.4, TABLE)),
   ];
   if (shipping) {

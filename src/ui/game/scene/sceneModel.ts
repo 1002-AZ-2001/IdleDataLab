@@ -5,7 +5,7 @@
 import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/hardware';
 import { activeContracts, calYear, devProducts, locationDef, logoOf, seeded, type GameState, type Product } from '../../../game/engine';
 import type { Logo } from '../../../content/logos';
-import { outsideOf, type Frame, type SceneOutside } from './map';
+import { outsideOf, type SceneOutside } from './map';
 
 /** Couleurs de l'affiche murale par décennie (fond, motif). */
 export const DECADE: Record<SceneProps['poster'], [string, string]> = {
@@ -56,6 +56,17 @@ export interface FlowLayout {
   truck: FlowBox;
 }
 
+/** Halle de production (lot 58) : 22 × 14 m, la même à l'usine et au campus. */
+const HALL = { w: 20, d: 13 };
+const PRODUCTION: FlowLayout = {
+  line: [2, 14],
+  reception: { x: 0.2, y: 0.2, w: 1.6, d: 1.2 },
+  test: { x: 14.5, y: 0.2, w: 1.4, d: 0.9 },
+  packing: { x: 14.5, y: 1.5, w: 1.4, d: 1 },
+  dock: { x: 19.1, y: 2.2, w: 0.9, d: 2 },
+  truck: { x: 20.4, y: 2.05, w: 7.3, d: 2.3 },
+};
+
 /** Disposition de chaque lieu ; le bureau du fondateur reste sous la fenêtre. */
 export const LAYOUT: Record<LocationId, Layout> = {
   garage: { w: 7, d: 6, h: 150, seats: [], bench: [4.3, 2.2], line: false },
@@ -88,15 +99,8 @@ export const LAYOUT: Record<LocationId, Layout> = {
     ],
     bench: [9.6, 5.4],
     line: true,
-    flow: {
-      line: [2, 6],
-      reception: { x: 0.2, y: 0.2, w: 1.6, d: 1.2 },
-      test: { x: 6.3, y: 0.2, w: 1.4, d: 0.9 },
-      packing: { x: 6.3, y: 1.5, w: 1.4, d: 1 },
-      dock: { x: 7.1, y: 2.8, w: 0.9, d: 2 },
-      truck: { x: 8.3, y: 2.6, w: 2.2, d: 2.4 },
-    },
-    factory: { x: 13.2, y: -7.2, w: 8, d: 6, h: 175 },
+    flow: PRODUCTION,
+    factory: { x: 16.6, y: -13, ...HALL, h: 175 },
   },
   campus: {
     w: 14,
@@ -123,15 +127,8 @@ export const LAYOUT: Record<LocationId, Layout> = {
     ],
     bench: [9.1, 9.5],
     line: true,
-    flow: {
-      line: [2, 7],
-      reception: { x: 0.2, y: 0.2, w: 1.6, d: 1.2 },
-      test: { x: 7.3, y: 0.2, w: 1.4, d: 0.9 },
-      packing: { x: 7.3, y: 1.5, w: 1.4, d: 1 },
-      dock: { x: 8.1, y: 2.8, w: 0.9, d: 2 },
-      truck: { x: 9.3, y: 2.6, w: 2.2, d: 2.4 },
-    },
-    factory: { x: 15.2, y: -8.2, w: 9, d: 7, h: 185 },
+    flow: PRODUCTION,
+    factory: { x: 19.6, y: -13, ...HALL, h: 185 },
   },
 };
 
@@ -247,13 +244,11 @@ export interface SceneModel {
   props: SceneProps;
   /** Usine et campus : de la réception au quai. */
   flow: SceneFlow | null;
-  /** Extérieur : terrain, parking, drapeaux des filiales, pièces annexes (lots 20 et 57). */
+  /** Extérieur : terrain, parking, drapeaux des filiales, pièces annexes (lots 20, 57 et 58). */
   outside: SceneOutside;
   /** Bâtiment d'usine séparé (lot 24) : null au garage et à l'atelier. */
   factory: FactoryBox | null;
   sign: SceneSign;
-  /** Cadrage de l'ensemble. */
-  view: Frame;
   /** Un contrat est en cours : dossier sur le bureau du fondateur. */
   folder: boolean;
   /** Au plus 2 prototypes sur l'établi. */
@@ -282,8 +277,9 @@ export function sceneOf(world: GameState): SceneModel {
   const deal = activeContracts(world)[0];
   const promo = world.ledger.some((e) => e.week >= world.week - 1 && (e.id.includes(':pub:') || e.id.endsWith(':stand')));
   const label = locationDef(world.location).label;
-  const { outside, view } = outsideOf(world, layout);
-  const around = outside.rooms.length ? ` Autour : ${outside.rooms.map((r) => r.label).join(', ')}.` : '';
+  const outside = outsideOf(world, layout);
+  const seen = [...outside.rooms.map((r) => r.label), ...(outside.vehicles.some((v) => v.part === 'peniche') ? ['port'] : []), ...(outside.vehicles.some((v) => v.part === 'avion') ? ['aéroport'] : [])];
+  const around = seen.length ? ` Autour : ${seen.join(', ')}.` : '';
   const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.${around}`;
   const desks: SceneDesk[] = [
     { seat: 0, station: 'bureau' as Station, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur', founder: true },
@@ -344,5 +340,5 @@ export function sceneOf(world: GameState): SceneModel {
     wall: `Mur des produits : ${released.length ? released.map((p) => `« ${p.name} »`).join(', ') : 'aucun produit'}. Ouvrir les statistiques.`,
   };
   const sign: SceneSign = { name: world.companyName, logo: logoOf(world) };
-  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, view, factory: layout.factory ?? null, sign, folder: !!deal, protos, shipment, posters, promo, desc, labels };
+  return { location: world.location, layout, desks, retro: screens === 'vert', screens, props, flow, outside, factory: layout.factory ?? null, sign, folder: !!deal, protos, shipment, posters, promo, desc, labels };
 }

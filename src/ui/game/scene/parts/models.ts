@@ -1,4 +1,4 @@
-/** Chargement des modèles Blender (lots 53 et 55 à 57), une seule fois par fichier. */
+/** Chargement des modèles Blender (lots 53 et 55 à 58), une seule fois par fichier. */
 import { MeshBasicMaterial, MeshStandardMaterial, type BufferGeometry, type Mesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { LocationId } from '../../../../content/hardware';
@@ -8,9 +8,10 @@ import campusUrl from '../models/campus.glb?url';
 import garageUrl from '../models/garage.glb?url';
 import machinesUrl from '../models/machines.glb?url';
 import postesUrl from '../models/postes.glb?url';
+import transportsUrl from '../models/transports.glb?url';
 import usineUrl from '../models/usine.glb?url';
 import { LAYOUT } from '../sceneModel';
-import type { AnnexPart, MachinePart, ModelPart, RoomPart } from './modelNames';
+import type { AnnexPart, MachinePart, ModelPart, RoomPart, TransportPart } from './modelNames';
 
 type Parts<K extends string> = Record<K, BufferGeometry>;
 export interface ModelFile<K extends string> {
@@ -41,8 +42,10 @@ function modelFile<K extends string>(url: string): ModelFile<K> {
 export const stationModels = modelFile<ModelPart>(postesUrl);
 /** Machines de l'usine et du campus. */
 export const machineModels = modelFile<MachinePart>(machinesUrl);
-/** Pièces annexes, tour du siège, allées et arbres. */
+/** Pièces annexes, dalle des couloirs, arbres et bancs. */
 export const annexModels = modelFile<AnnexPart>(annexesUrl);
+/** Semi-remorque, port et aéroport. */
+export const transportModels = modelFile<TransportPart>(transportsUrl);
 export const roomModels: Record<LocationId, ModelFile<RoomPart>> = {
   garage: modelFile(garageUrl),
   atelier: modelFile(atelierUrl),
@@ -51,7 +54,7 @@ export const roomModels: Record<LocationId, ModelFile<RoomPart>> = {
 };
 
 /** À attendre avant d'afficher la scène. Ce que la partie ne montre pas encore se charge en arrière-plan. */
-export async function prepareScene(location: LocationId, annexes: boolean): Promise<void> {
+export async function prepareScene(location: LocationId, shown: { annexes?: boolean; transports?: boolean } = {}): Promise<void> {
   const needed: Promise<unknown>[] = [stationModels.load()];
   const want = (file: ModelFile<string>, here: boolean) => {
     const loading = file.load();
@@ -60,7 +63,8 @@ export async function prepareScene(location: LocationId, annexes: boolean): Prom
   };
   for (const [id, file] of Object.entries(roomModels)) want(file, id === location);
   want(machineModels, !!LAYOUT[location].flow);
-  want(annexModels, annexes);
+  want(annexModels, !!shown.annexes);
+  want(transportModels, !!shown.transports);
   await Promise.all(needed);
 }
 

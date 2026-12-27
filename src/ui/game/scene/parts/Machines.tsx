@@ -40,7 +40,7 @@ export function Machines({ layout, cartons, shipping, robots, logo, working, run
         // Le nombre d'exemplaires est fixé à la création du maillage : la clé le recrée quand il change.
         <Machine key={`${b.part}:${b.spots.length}`} {...b} geometry={models[b.part]} clocks={clocks} running={running} />
       ))}
-      {shipping && <LogoFace svg={logo} size={0.9} position={[truck.x + truck.w * 0.34, 1.1, truck.y + truck.d - 0.19]} />}
+      {shipping && <LogoFace svg={logo} size={1.5} position={[truck.x + 2.55, 2.05, truck.y + truck.d + 0.005]} />}
     </group>
   );
 }

@@ -1,4 +1,4 @@
-"""Modèles 3D du jeu (lots 53 et 55 à 57), fabriqués avec Blender 5.3. Voir README.md.
+"""Modèles 3D du jeu (lots 53 et 55 à 58), fabriqués avec Blender 5.3. Voir README.md.
 
 Repère du jeu : x et y au sol, z en hauteur, en cases. Un poste part du coin arrière de son bureau et
 son occupant regarde vers -x. Blender a l'axe y inversé ; le fichier produit suit three.js (x, hauteur, y).
@@ -133,7 +133,7 @@ def asset(name, build, ground=0.0, shade=0.62, pas=0):
     support = None
     if ground is not None:
         plane = bpy.data.meshes.new('support')
-        plane.from_pydata([(-20, -20, ground - 0.002), (20, -20, ground - 0.002), (20, 20, ground - 0.002), (-20, 20, ground - 0.002)], [], [(0, 1, 2, 3)])
+        plane.from_pydata([(-60, -60, ground - 0.002), (60, -60, ground - 0.002), (60, 60, ground - 0.002), (-60, 60, ground - 0.002)], [], [(0, 1, 2, 3)])
         support = bpy.data.objects.new('support', plane)
         bpy.context.collection.objects.link(support)
     bpy.ops.object.bake(type='AO')
@@ -732,28 +732,32 @@ def cabine(x, y, z, w, d, h, color, side, back, front, bevel):
 
 
 def voiture_caisse():
-    box(0.02, 0.02, 0.1, 0.86, 1.46, 0.2, WHITE, 0.07, 0.4)
-    box(0.08, 1.02, 0.27, 0.74, 0.42, 0.055, WHITE, 0.025, 0.4)  # capot
-    box(0.08, 0.06, 0.27, 0.74, 0.22, 0.055, WHITE, 0.025, 0.4)  # coffre
-    box(0.16, 0.38, 0.5, 0.58, 0.5, 0.05, WHITE, 0.022, 0.4)  # toit
-    for x, inside in ((0.1, 0.17), (0.8, 0.73)):  # montants
-        for y, up in ((0.26, 0.4), (1.04, 0.86)):
-            limb((x, y, 0.3), (inside, up, 0.52), 0.02, WHITE, (False, False), 6)
-        limb((x, 0.66, 0.3), (inside, 0.64, 0.52), 0.016, WHITE, (False, False), 6)
+    """Berline compacte de 3,71 × 1,61 m, avant vers la rue."""
+    box(0.03, 0.05, 0.2, 1.44, 3.3, 0.5, WHITE, 0.11, 0.6)
+    box(0.12, 2.42, 0.66, 1.26, 0.86, 0.08, WHITE, 0.035, 0.5)  # capot
+    box(0.12, 0.1, 0.66, 1.26, 0.2, 0.06, WHITE, 0.025, 0.5)  # coffre
+    box(0.25, 0.52, 1.205, 1, 1.2, 0.07, WHITE, 0.03, 0.5)  # toit
+    for x, inside in ((0.14, 0.29), (1.36, 1.21)):  # montants
+        for y, up in ((0.2, 0.55), (2.44, 1.68)):
+            limb((x, y, 0.7), (inside, up, 1.23), 0.035, WHITE, (False, False), 6)
+        limb((x, 1.2, 0.7), (inside, 1.15, 1.23), 0.028, WHITE, (False, False), 6)
 
 
 def voiture_details():
-    cabine(0.09, 0.24, 0.27, 0.72, 0.82, 0.25, '#bfe3f2', 0.075, 0.15, 0.19, 0.02)
-    for x in (0.0, 0.8):
-        for y in (0.33, 1.17):
-            cylinder(x + 0.05, y, 0.09, 0.14, 0.1, DARK, seg=16, turn=UP_X)
-            cylinder(x + 0.05, y, 0.085, 0.075, 0.11, '#d5d9de', seg=10, turn=UP_X)
-    for x in (0.12, 0.65):
-        box(x, 1.455, 0.2, 0.13, 0.03, 0.07, '#fff3c4', 0.012)  # phares
-        box(x, 0.01, 0.2, 0.13, 0.03, 0.06, '#c8443a', 0.012)  # feux
-    box(0.3, 1.46, 0.2, 0.3, 0.02, 0.055, DARK, 0.008, 9)  # calandre
-    for y in (0.0, 1.47):
-        box(0.07, y, 0.12, 0.76, 0.03, 0.045, '#d5d9de', 0.012, 9)  # pare-chocs
+    cabine(0.13, 0.18, 0.68, 1.24, 2.28, 0.54, '#bfe3f2', 0.13, 0.33, 0.76, 0.03)
+    for x in (0.1, 1.4):
+        for y in (0.68, 2.74):
+            cylinder(x, y, 0.27 - 0.1, 0.27, 0.2, DARK, seg=16, turn=UP_X)
+            cylinder(x, y, 0.27 - 0.105, 0.14, 0.205, '#d5d9de', seg=10, turn=UP_X)
+    for x in (0.14, 1.12):
+        box(x, 3.33, 0.46, 0.24, 0.04, 0.15, '#fff3c4', 0.012, 9)  # phares
+        box(x, 0.03, 0.46, 0.24, 0.04, 0.13, '#c8443a', 0.012, 9)  # feux
+    box(0.42, 3.34, 0.46, 0.66, 0.03, 0.14, DARK, 0.008, 9)  # calandre
+    for y in (0.0, 3.34):
+        box(0.06, y, 0.26, 1.38, 0.06, 0.12, SLATE, 0.02, 9)  # pare-chocs
+    box(0.5, 3.385, 0.29, 0.5, 0.015, 0.09, '#ffffff', 0, 9)  # plaque
+    for x in (0.0, 1.4):  # rétroviseurs
+        box(x, 2.08, 0.72, 0.1, 0.09, 0.09, DARK, 0.015, 9)
 
 
 # --- Usine : bureaux de 12 × 9 cases et bâtiment de production de 8 × 6 cases ------------------------
@@ -762,9 +766,8 @@ BRIQUES = ('#b8654a', '#c0704f', '#ad5b43', '#c67a58')
 VERT, ACIER, JAUNE, CARTON = '#5b7f6a', '#6d7683', '#f2c230', '#d0a46a'
 
 
-def briques(w, d, z0, z1):
+def briques(w, d, z0, z1, high=0.2, long=0.55):
     """Rangs de briques en quinconce devant les deux murs ; le mur derrière fait le joint."""
-    high, long = 0.2, 0.55
     for k in range(int((z1 - z0) / high + 0.01)):
         z = z0 + k * high
         for side, length in ((0, w), (1, d)):
@@ -909,11 +912,11 @@ def verriere(x, z, w, h):
         box(x + k * w / 4 - 0.015, 0.07, z + 0.06, 0.03, 0.02, h - 0.12, SLATE, 0, 9)
 
 
-def rayonnages(y, d):
-    """Grand rayonnage à palettes contre le mur gauche."""
+def rayonnages(y, d, arete=0.012):
+    """Grand rayonnage à palettes, contre le mur gauche ou en îlot (`arete` nulle : moins de triangles)."""
     for a in (0.06, 0.6):
         for b in (y, y + d / 2 - 0.03, y + d - 0.06):
-            box(a, b, 0, 0.06, 0.06, 1.95, '#c8443a', 0.008, 9)
+            box(a, b, 0, 0.06, 0.06, 1.95, '#c8443a', min(0.008, arete), 9)
     for k in range(3):
         z = 0.1 + k * 0.62
         for a in (0.06, 0.6):
@@ -924,7 +927,7 @@ def rayonnages(y, d):
             wide = (0.42, 0.34, 0.5)[(i + k) % 3]
             if at + wide > y + d - 0.06:
                 break
-            box(0.12, at, z + 0.1, 0.46, wide, (0.3, 0.4, 0.24)[(i * 2 + k) % 3], (CARTON, '#dcb680', '#7fb2e5', '#c99a5e')[(i + k * 2) % 4], 0.012, 9)
+            box(0.12, at, z + 0.1, 0.46, wide, (0.3, 0.4, 0.24)[(i * 2 + k) % 3], (CARTON, '#dcb680', '#7fb2e5', '#c99a5e')[(i + k * 2) % 4], arete, 9)
             at += wide + 0.06
             i += 1
 
@@ -957,33 +960,55 @@ def roue(x, y, r, wide):
     cylinder(x, y, r - wide / 2 - 0.005, r * 0.5, wide + 0.01, '#d5d9de', seg=12, turn=UP_Y)
 
 
+HALLE = (20, 13)  # comme `HALL` dans `sceneModel.ts`
+
+
+def logistique(trait):
+    """Commun aux deux halles : allées, îlots de rayonnages et palettes. Les places de machines restent libres."""
+    for x, y, a, b in ((1.95, 1.7, 11.8, 0.07), (1.95, 11.6, 16.8, 0.07), (1.95, 1.77, 0.07, 9.83), (2.02, 6.6, 16.7, 0.07), (18.7, 4.6, 0.07, 7.07)):
+        box(x, y, 0, a, b, 0.006, trait, 0, 2)
+    rayonnages(2, 4.4, 0)
+    rayonnages(6.9, 4.4, 0)
+    for x in (4, 7.4, 10.8):
+        pose(x, 0, lambda: rayonnages(7.6, 3.4, 0))
+        pose(x + 0.72, 0, lambda: rayonnages(7.6, 3.4, 0))
+    for x, y, high in ((6.2, 3.4, True), (11.6, 3.5, False), (15, 7.8, True), (15, 9.2, False), (16.6, 7.8, False), (16.6, 9.2, True)):
+        palette(x, y, high)
+
+
 def production():
     """Décor fixe du bâtiment ; les machines sont dans leur propre fichier."""
-    w, d, h = 8, 6, 175 / 60
+    (w, d), h = HALLE, 175 / 60
     dalles(w, d, 2, ('#c3c0b8', '#bdbab2', '#c8c5bd'))
     murs(w, d, h, '#cbb7a4', '#d6c4b2', SLATE, '#8f8a80')
-    briques(w, d, 0.14, h - 0.17)
-    for i in range(3):
-        verriere(0.7 + i * 2.3, 1.75, 1.9, 0.85)
-    for x, y, a, b in ((1.95, 1.45, 4.2, 0.06), (1.95, 5.1, 5, 0.06), (1.95, 1.51, 0.06, 3.59)):  # allées
-        box(x, y, 0, a, b, 0.006, JAUNE, 0, 0.5)
+    briques(w, d, 0.14, h - 0.17, 0.26, 0.8)
+    for i in range(7):
+        verriere(0.7 + i * 2.7, 1.75, 2.2, 0.85)
+    logistique(JAUNE)
+    pose(0, 6.95, porte_service)
+    chariot(4.6, 4.6)
+    chariot(15.6, 10.6)
+    cylinder(1.75, 0.12, 0.5, 0.075, 0.34, '#c8443a', seg=12)  # extincteur
+    cylinder(1.75, 0.12, 0.84, 0.03, 0.07, DARK, seg=8)
+    bacs(('#2f6fb3', VERT))
+
+
+def porte_service():
+    """Porte vers les couloirs, sur le mur gauche."""
     box(0, 4.75, 0, 0.07, 1.02, 1.86, SLATE)
     box(0.04, 4.82, 0, 0.05, 0.88, 1.77, '#3d5a6c')
     for z in (0.2, 0.98):
         box(0.085, 4.93, z, 0.02, 0.66, 0.62, '#324b5b', 0.01)
     ball(0.13, 4.94, 0.92, 0.04, JAUNE)
-    rayonnages(1.9, 2.4)
-    chariot(3, 3)
-    palette(4.15, 2.98, True)
-    palette(2.5, 4.3, False)
-    cylinder(1.75, 0.12, 0.5, 0.075, 0.34, '#c8443a', seg=12)  # extincteur
-    cylinder(1.75, 0.12, 0.84, 0.03, 0.07, DARK, seg=8)
-    for i, color in enumerate(('#2f6fb3', VERT)):  # bacs de tri
-        box(4.9 + i * 0.55, 5.35, 0, 0.45, 0.42, 0.5, color, 0.03, 9)
-        box(4.88 + i * 0.55, 5.33, 0.5, 0.49, 0.46, 0.06, SLATE, 0.02, 9)
 
 
-# --- Campus : bureaux de 14 × 11 cases et bâtiment de production de 9 × 7 cases ------------------------
+def bacs(couleurs):
+    for i, color in enumerate(couleurs):  # bacs de tri
+        box(17 + i * 0.55, 12.2, 0, 0.45, 0.42, 0.5, color, 0.03, 9)
+        box(16.98 + i * 0.55, 12.18, 0.5, 0.49, 0.46, 0.06, SLATE, 0.02, 9)
+
+
+# --- Campus : bureaux de 14 × 11 cases et halle de production de 20 × 13 cases ------------------------
 
 FRENE, NUIT, ORANGE, BLEU = '#dcb98a', '#35566e', '#e08a4a', '#2f6fb3'
 CLAIR = ('#d3d8da', '#cdd3d6', '#d9dddf')
@@ -1122,26 +1147,20 @@ def chariot_autonome(x, y):
 
 
 def production_campus():
-    w, d = 9, 7
-    dalles(w, d, 1.5, ('#dfe4e7', '#d8dee2', '#e4e8eb'))
+    w, d = HALLE
+    dalles(w, d, 2, ('#dfe4e7', '#d8dee2', '#e4e8eb'))
     murs_campus(w, d)
     lattes(0, w, 0.14, 0.95)
     box(0, 0, 0.95, w, 0.05, 0.05, BLEU, 0, 0.6)
     box(0, 0, 0.95, 0.05, d, 0.05, BLEU, 0, 0.6)
-    baie(0.6, 1.5, 7.8, 1.15, 7)
-    for x, y, a, b in ((1.95, 1.45, 5.2, 0.06), (1.95, 6.1, 6, 0.06), (1.95, 1.51, 0.06, 4.59)):  # allées
-        box(x, y, 0, a, b, 0.006, BLEU, 0, 0.5)
-    box(0, 5.7, 0, 0.07, 1.02, 1.86, SLATE)
-    box(0.04, 5.78, 0, 0.05, 0.88, 1.77, NUIT)
-    ball(0.13, 5.9, 0.92, 0.04, JAUNE)
-    rayonnages(1.9, 3.4)
-    chariot_autonome(3, 2.7)
-    chariot_autonome(5.2, 4.4)
-    palette(3.1, 4.6, True)
-    palette(4.6, 2.75, False)
-    for i, color in enumerate((BLEU, VERT, JAUNE)):  # bacs de tri
-        box(5 + i * 0.55, 6.35, 0, 0.45, 0.42, 0.5, color, 0.03, 9)
-        box(4.98 + i * 0.55, 6.33, 0.5, 0.49, 0.46, 0.06, SLATE, 0.02, 9)
+    baie(0.6, 1.5, 9.2, 1.15, 8)
+    baie(10.2, 1.5, 9.2, 1.15, 8)
+    logistique(BLEU)
+    pose(0, 6.95, porte_service)
+    chariot_autonome(4.4, 4)
+    chariot_autonome(9, 4.9)
+    chariot_autonome(15.4, 10.6)
+    bacs((BLEU, VERT, JAUNE))
 
 
 # --- Pièces annexes, ouvertes comme les bureaux (lot 57) ------------------------------------------------
@@ -1359,26 +1378,32 @@ def boutique():
 
 
 def siege():
-    w, d, h = 4, 4, 6.4
-    box(0, 0, 0, w, d, 0.35, '#e8ebed', 0.03, 1)
-    box(0.2, 0.2, 0.35, w - 0.4, d - 0.4, h, NUIT, 0.04, 0.8)
-    for f in range(8):
-        z = 0.65 + f * 0.75
-        for i in range(5):
-            a = 0.36 + i * 0.665
-            box(a, d - 0.21, z, 0.6, 0.03, 0.6, '#ffe9a8' if (f * 3 + i * 5) % 7 == 0 else '#bfe0f0', 0, 9)
-            box(w - 0.21, a, z, 0.03, 0.6, 0.6, '#ffe9a8' if (f + i) % 6 == 0 else '#cfeaf6', 0, 9)
-    box(1.3, d - 0.25, 0.35, 1.4, 0.25, 1, '#2b475c', 0.02, 9)  # entrée
-    box(1.2, d - 0.3, 1.35, 1.6, 0.3, 0.08, FRENE, 0, 9)
-    box(0.6, 0.6, h + 0.35, w - 1.2, d - 1.2, 0.35, SLATE, 0.03, 0.8)
-    for x in (1, 2.2):
-        box(x, 1, h + 0.7, 0.8, 1.6, 0.07, METAL, 0.01, 9)
+    """Hall d'accueil. Le jeu pose le logo de l'entreprise au mur, au-dessus du comptoir."""
+    w, d = 6, 5
+    salle(w, d, ('#e9e6de', '#dfdbd1', '#f2efe8'), '#e9ebe9', '#f6f6f2', NUIT)
+    lattes(1.2, 4.85, 0.9, 2.1)
+    for x in (0.25, 5.15):
+        box(x, 0, 0.95, 0.6, 0.05, 1.05, JAUNE, 0.01, 9)  # bannières
+        box(x + 0.12, 0.05, 1.1, 0.36, 0.006, 0.75, NUIT, 0, 9)
+    box(1.6, 1.55, 0, 2.8, 0.8, 0.62, FRENE, 0.03, 0.5)  # comptoir
+    box(1.5, 1.45, 0.62, 3, 1, 0.06, '#ffffff', 0.02, 0.5)
+    box(1.6, 2.35, 0.1, 2.8, 0.02, 0.06, JAUNE, 0, 9)
+    box(2.2, 1.7, 0.68, 0.5, 0.08, 0.34, SLATE, 0.015, 9)
+    box(3.5, 1.7, 0.68, 0.5, 0.08, 0.34, SLATE, 0.015, 9)
+    chaise(3, 1.05)
+    tapis(1.1, 2.95, 3.7, 1.7, '#e7dcc8', '#c9a77c')
+    canape(1.4, 3.1, 1.8, ORANGE)
+    table_basse(1.9, 4.05)
+    cylinder(4.9, 3.7, 0, 0.42, 0.3, '#ffffff', seg=24)  # premier ordinateur, en vitrine
+    pose(4.42, 2.6, lambda: box(0.12, 0.85, 0.3, 0.7, 0.5, 0.34, IVORY, 0.05, 9), lambda: box(0.2, 1.35, 0.38, 0.4, 0.02, 0.2, '#3adf8a', 0, 9))
+    plante(0.55, 0.6, 1.25)
+    plante(5.45, 0.6, 1.25)
+    plante(5.5, 4.5, 1.1)
 
 
-def allee():
-    for i in range(2):
-        for j in range(2):
-            box(i * 0.8 + 0.02, j * 0.8 + 0.02, 0, 0.76, 0.76, 0.014, ('#d9d3c6', '#cfc9bb', '#e0dacd')[i * 2 - j], 0, 9)
+def dalle():
+    """Une case de couloir, étirée et teintée par le jeu."""
+    box(0.012, 0.012, 0, 0.976, 0.976, 0.014, WHITE, 0, 9)
 
 
 def arbre():
@@ -1401,7 +1426,7 @@ def banc():
 
 ANNEXES = {
     'bureau-etudes': bureau_etudes, 'labo-rd': labo_rd, 'centre-design': centre_design, 'musee': musee,
-    'boutiques': boutique, 'bureaux': reunion, 'cafeteria': cafeteria,
+    'boutiques': boutique, 'bureaux': reunion, 'cafeteria': cafeteria, 'siege': siege,
 }
 
 
@@ -1500,21 +1525,176 @@ def quai():
 
 
 def camion():
-    """Arrière contre le quai, avant vers +x. Le jeu pose le logo de l'entreprise sur le flanc."""
-    w, d = 2.2, 2.4
-    box(0, 0.2, 0.32, w * 0.68, d - 0.4, 1.4, '#f5f1e8', 0.05, 0.5)
-    box(0.04, 0.4, 0.22, w * 0.72, d - 0.8, 0.12, SLATE, 0, 9)
-    box(0.05, d - 0.21, 0.4, w * 0.68 - 0.1, 0.02, 0.1, '#c8443a', 0, 9)
-    blue = '#2f6fb3'
-    box(w * 0.7, 0.3, 0.26, w * 0.3, d - 0.6, 0.5, blue, 0.08, 0.5)
-    cabine(w * 0.7, 0.32, 0.74, w * 0.27, d - 0.64, 0.5, '#bfe3f2', 0.04, 0.06, 0.06, 0.02)
-    box(w * 0.72, 0.38, 1.22, w * 0.23, d - 0.76, 0.06, blue, 0.025, 9)
-    for y in (0.42, d - 0.62):
-        box(w - 0.01, y, 0.42, 0.03, 0.2, 0.1, '#fff3c4', 0.01, 9)
-    box(w - 0.03, 0.3, 0.2, 0.06, d - 0.6, 0.1, METAL, 0.02, 9)
-    for x in (0.35, w * 0.52, w * 0.84):
-        for y in (0.24, d - 0.24):
-            roue(x, y, 0.2, 0.18)
+    """Porteur de 8 m, arrière contre le quai, avant vers +x. Le jeu pose le logo de l'entreprise sur le flanc."""
+    w, d = 7.3, 2.3
+    box(0, 0.02, 0.75, 5.1, d - 0.04, 2.4, '#f5f1e8', 0.05, 0.8)
+    box(0.05, 0.35, 0.55, 5.6, d - 0.7, 0.2, SLATE, 0, 9)
+    box(0.1, d - 0.03, 0.95, 4.9, 0.02, 0.14, '#c8443a', 0, 9)
+    tracteur(5.3, w - 5.35, d, 0.5, 0.95, 0.95, BLEU)
+    for x in (1, 2.05, 6.4):
+        for y in (0.17, d - 0.17):
+            roue(x, y, 0.46, 0.32)
+
+
+def tracteur(x, w, d, z, bas, haut, color):
+    """Cabine de camion : caisse, vitres, toit, phares et pare-chocs."""
+    box(x, 0.06, z, w, d - 0.12, bas, color, 0.09, 0.6)
+    cabine(x + 0.03, 0.09, z + bas, w - 0.1, d - 0.18, haut, '#bfe3f2', 0.06, 0.05, 0.05, 0.03)
+    box(x + 0.06, 0.13, z + bas + haut - 0.05, w - 0.24, d - 0.26, 0.14, color, 0.05, 9)
+    for y in (0.2, d - 0.55):
+        box(x + w - 0.01, y, z + 0.2, 0.05, 0.35, 0.18, '#fff3c4', 0.015, 9)
+    box(x + w - 0.04, 0.1, z - 0.12, 0.09, d - 0.2, 0.2, METAL, 0.02, 9)
+
+
+# --- Transports : route, port et aéroport, à l'échelle (lot 58). Chacun part du coin de sa place ---------
+
+def semi():
+    """Semi-remorque de 16,50 m, avant vers +x."""
+    w, d = 15, 2.3
+    box(0, 0, 0.95, 12.2, d, 2.6, '#2f6fb3', 0.05, 99)  # sans découpe : un sommet sous une nervure serait noir
+    box(0.1, 0.3, 0.72, 12, d - 0.6, 0.2, SLATE, 0, 9)
+    for i in range(20):
+        box(0.4 + i * 0.6, d - 0.015, 1.1, 0.06, 0.03, 2.3, '#2a639f', 0, 9)
+    box(0.05, d - 0.01, 2.9, 12.1, 0.03, 0.16, '#f5f1e8', 0, 9)
+    box(9.8, 0.35, 0.5, 4.7, d - 0.7, 0.25, SLATE, 0, 9)
+    tracteur(12.6, 2.35, d, 0.5, 1.1, 1.2, '#e9e4d8')
+    box(12.75, 0.2, 2.86, 1.5, d - 0.4, 0.45, '#e9e4d8', 0.08, 9)  # déflecteur
+    for x in (1.2, 2.35, 3.5, 10.6, 13.9):
+        for y in (0.18, d - 0.18):
+            roue(x, y, 0.46, 0.34)
+
+
+def conteneur(long=5.5, wide=2.2, turned=False):
+    """Conteneur de 20 pieds, blanc : le jeu lui donne sa couleur."""
+    w, d = (wide, long) if turned else (long, wide)
+    box(0, 0, 0, w, d, 2.36, WHITE, 0.02, 99)
+    for i in range(13):
+        if turned:
+            box(w - 0.01, 0.25 + i * 0.4, 0.15, 0.03, 0.12, 2.06, WHITE, 0, 9)
+        else:
+            box(0.25 + i * 0.4, d - 0.01, 0.15, 0.12, 0.03, 2.06, WHITE, 0, 9)
+    for i in range(4):  # barres des portes
+        if turned:
+            box(0.25 + i * 0.5, d - 0.01, 0.12, 0.05, 0.03, 2.1, '#d5d9de', 0, 9)
+        else:
+            box(w - 0.01, 0.25 + i * 0.5, 0.12, 0.03, 0.05, 2.1, '#d5d9de', 0, 9)
+
+
+def peniche():
+    """Péniche au gabarit Freycinet, 38,50 × 5,05 m, le long de y ; l'eau est 0,3 case sous le quai."""
+    w, d = 4.6, 35
+    box(0, 2.2, -0.34, w, d - 4.4, 0.98, '#2b3d52', 0.06, 2)
+    for y in (2.3, d - 2.3):
+        cylinder(w / 2, y, -0.34, 2.3, 0.98, '#2b3d52', seg=28)
+        cylinder(w / 2, y, 0.64, 2.2, 0.04, '#b8ab93', seg=28)
+    box(0.25, 2.6, 0.6, w - 0.5, d - 5.2, 0.12, '#b8ab93', 0, 2)  # pont
+    box(0.5, 3.2, 0.7, w - 1, 23.2, 0.22, '#c8443a', 0.02, 2)  # cale
+    for i in range(24):
+        box(0.55, 3.45 + i * 0.97, 0.91, w - 1.1, 0.05, 0.01, '#a4372f', 0, 9)
+    box(0.7, d - 6.9, 0.7, w - 1.4, 3.9, 1.4, '#f5f1e8', 0.06, 0.8)  # timonerie
+    box(0.55, d - 7.05, 2.08, w - 1.1, 4.2, 0.12, NUIT, 0.03, 9)
+    for i in range(4):
+        box(w - 0.71, d - 6.6 + i * 0.9, 1.2, 0.03, 0.6, 0.6, '#bfe3f2', 0, 9)
+    for i in range(3):
+        box(1 + i * 0.95, d - 3.01, 1.2, 0.7, 0.03, 0.6, '#bfe3f2', 0, 9)
+    limb((w / 2, 1.2, 0.68), (w / 2, 1.2, 2.3), 0.05, '#ffffff', seg=8)
+    for x in (0.7, w - 0.7):
+        cylinder(x, 1.9, 0.68, 0.12, 0.25, SLATE, seg=10)
+
+
+def portique():
+    """Portique de quai, bras au-dessus de l'eau (vers -x)."""
+    jaune = '#e8a51e'
+    for y in (0.2, 4.8):
+        for x, top in ((0.2, 0.9), (4.8, 4.1)):
+            limb((x, y, 0.2), (top, y, 7.5), 0.17, jaune, (False, False), 8)
+            box(x - 0.2, y - 0.2, 0, 0.4, 0.4, 0.3, SLATE, 0.02, 9)
+        limb((0.55, y, 3.6), (4.45, y, 3.6), 0.1, jaune, (False, False), 6)
+    box(-8.5, 2, 7.45, 15, 0.25, 0.55, jaune, 0.03, 1.5)
+    box(-8.5, 2.75, 7.45, 15, 0.25, 0.55, jaune, 0.03, 1.5)
+    for i in range(11):
+        box(-8.3 + i * 1.45, 2.2, 7.5, 0.1, 0.6, 0.1, jaune, 0, 9)
+    for x in (0.65, 3.85):
+        box(x, 0.05, 7.35, 0.5, 4.9, 0.4, jaune, 0.03, 1.5)
+    box(-5.2, 1.85, 6.8, 1.7, 1.3, 0.65, SLATE, 0.04, 9)
+    box(-3.5, 2.05, 6.75, 0.9, 0.9, 0.75, '#bfe3f2', 0.04, 9)
+    for y in (2, 3):
+        limb((-4.9, y, 6.8), (-4.9, y, 4.2), 0.025, DARK, (False, False), 5)
+        limb((-3.8, y, 6.8), (-3.8, y, 4.2), 0.025, DARK, (False, False), 5)
+    box(-5.45, 1.8, 4.05, 2.2, 1.4, 0.16, '#c8443a', 0.02, 9)
+
+
+def fuseau(y, sections, color, plus=0.0, de=0, a=360, seg=28):
+    """Coque ronde le long de x, d'après des coupes (x, hauteur du centre, rayon) ; `de` et `a` n'en gardent qu'une bande."""
+    bm = bmesh.new()
+    plein = a - de >= 360
+    n = seg if plein else max(2, round(seg * (a - de) / 360))
+    angles = [math.radians(de + (a - de) * k / n) for k in range(n if plein else n + 1)]
+    rangs = [[bm.verts.new((x, -(y + (r + plus) * math.cos(t)), z + (r + plus) * math.sin(t))) for t in angles] for x, z, r in sections]
+    for u, v in zip(rangs, rangs[1:]):
+        for k in range(n):
+            j = (k + 1) % len(angles)
+            bm.faces.new([u[k], v[k], v[j], u[j]])
+    if plein:
+        bm.faces.new(rangs[0])
+        bm.faces.new(rangs[-1][::-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    add(bm, color, True)
+
+
+def avion():
+    """Avion-cargo à hélices de 27,17 × 27,05 m (ATR 72-600F), nez vers +x."""
+    c, z, blanc, gris, rouge = 12.35, 1.95, '#f7f4ec', '#dfe4e9', '#c8443a'
+
+    def tube(x0, x1, r0, r1, color, seg=28, y=c, h=z):
+        cylinder((x0 + x1) / 2, y, h - (x1 - x0) / 2, r0, x1 - x0, color, r1, seg, UP_X)
+    nez = [(21.2, z, 1.3), (22, z - 0.02, 1.27), (22.7, z - 0.07, 1.15), (23.4, z - 0.16, 0.95), (24.1, z - 0.28, 0.66), (24.6, z - 0.36, 0.34), (24.8, z - 0.4, 0.08)]
+    fuseau(c, [(0.3, z + 1.05, 0.12), (0.7, z + 0.98, 0.34), (2, z + 0.72, 0.68), (3.6, z + 0.38, 1.02), (5.2, z + 0.1, 1.24), (6.6, z, 1.3), (11, z, 1.3), (16, z, 1.3), *nez], blanc)
+    fuseau(c, [(22.35, z - 0.045, 1.21), (22.7, z - 0.07, 1.15), (23.15, z - 0.125, 1.02)], '#2b3d52', 0.02, 18, 162)  # poste de pilotage
+    for de in (-24, 196):  # bande
+        fuseau(c, [(3.6, z + 0.38, 1.02), (5.2, z + 0.1, 1.24), (6.6, z, 1.3), (14, z, 1.3), (21.2, z, 1.3), (22, z - 0.02, 1.27), (22.7, z - 0.07, 1.15), (23.4, z - 0.16, 0.95)], rouge, 0.015, de, de + 8)
+    for y in (c - 1.31, c + 1.27):  # hublots
+        for i in range(3):
+            box(17.8 + i * 0.8, y, z + 0.12, 0.3, 0.04, 0.4, '#7fb2d8', 0, 9)
+    box(8, c + 1.28, z - 0.2, 2.6, 0.05, 1.05, gris, 0.01, 9)  # porte cargo
+    # Aile haute, dièdre nul, moteurs et hélices à six pales.
+    box(11.1, 0, z + 1.3, 2.2, 24.7, 0.26, gris, 0.1, 99)
+    box(10.8, c - 4.6, z + 1.27, 2.8, 9.2, 0.31, gris, 0.12, 99)
+    box(10.6, c - 1.25, z + 0.95, 3.4, 2.5, 0.68, blanc, 0.2, 99)
+    for y in (c - 4.1, c + 4.1):
+        tube(10.4, 14.6, 0.3, 0.52, blanc, 18, y, z + 1.0)
+        tube(14.6, 15.1, 0.5, 0.3, rouge, 18, y, z + 1.0)
+        ball(15.15, y, z + 1.0, 0.24, SLATE, seg=10)
+        for t in range(6):
+            a = t * math.pi / 3 + 0.3
+            limb((15.15, y, z + 1.0), (15.15, y + 1.78 * math.cos(a), z + 1.0 + 1.78 * math.sin(a)), 0.08, DARK, (False, False), 6)
+    # Dérive et empennage en T.
+    bm = bmesh.new()
+    fin = [(0.35, 6.55), (1.95, 6.55), (5.2, z + 1.1), (0.75, z + 1.1)]
+    faces = [bm.faces.new([bm.verts.new((x, -(c + s), h)) for x, h in fin]) for s in (-0.1, 0.1)]
+    for i in range(4):
+        a, b = faces[0].verts[i], faces[0].verts[(i + 1) % 4]
+        bm.faces.new([a, b, faces[1].verts[(i + 1) % 4], faces[1].verts[i]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    add(bm, rouge, False)
+    box(0, c - 3.3, 6.5, 1.9, 6.6, 0.2, gris, 0.08, 2)
+    box(0.1, c - 0.16, 6.42, 2.2, 0.32, 0.56, rouge, 0.12, 9)
+    # Train : une roue double à l'avant, deux sur les côtés.
+    for x, y in ((20.6, c), (12.2, c - 1.85), (12.2, c + 1.85)):
+        for k in (-0.17, 0.17):
+            roue(x, y + k, 0.38, 0.22)
+        limb((x, y, 0.4), (x, y if y == c else c + (0.8 if y > c else -0.8), 1.1), 0.09, METAL, (False, False), 8)
+    for y in (c - 1.5, c + 0.7):
+        box(10.6, y, 0.72, 3.4, 0.8, 0.7, blanc, 0.25, 9)
+
+
+def mat():
+    """Mât d'éclairage de l'aire de stationnement."""
+    cylinder(0.2, 0.2, 0, 0.2, 0.4, SLATE, seg=10)
+    cylinder(0.2, 0.2, 0.4, 0.08, 6.7, METAL, 0.05, seg=8)
+    box(-0.35, 0.1, 7, 1.1, 0.2, 0.12, SLATE, 0.01, 9)
+    for x in (-0.32, 0.06, 0.44):
+        box(x, 0.08, 7.08, 0.28, 0.3, 0.22, '#fff3c4', 0.02, 9)
 
 
 def postes():
@@ -1536,16 +1716,21 @@ FICHIERS = {
     'postes': postes,
     'atelier': lambda: [asset('piece', atelier, None)],
     'garage': lambda: [asset('piece', garage, None)],
-    'usine': lambda: [asset('piece', usine, None), asset('production', production, None)],
-    'campus': lambda: [asset('piece', campus, None), asset('production', production_campus, None), asset('etabli', lambda: etabli(2.4))],
+    'usine': lambda: [asset('piece', usine, None), asset('production', production, None, pas=0.8)],
+    'campus': lambda: [asset('piece', campus, None), asset('production', production_campus, None, pas=0.8), asset('etabli', lambda: etabli(2.4))],
     'annexes': lambda: [
         *(asset(nom, build, None, pas=0.45) for nom, build in ANNEXES.items()),
-        *(asset(f.__name__, f) for f in (siege, allee, arbre, lampadaire, banc)),
+        *(asset(f.__name__, f) for f in (dalle, arbre, lampadaire, banc)),
+        asset('plante', lambda: plante(0, 0, 1.3)),
     ],
     'machines': lambda: [
         asset('tapis', tapis_roulant), asset('tapis-bout', tapis_bout, None), asset('robot-socle', robot_socle), asset('robot-bras', robot_bras, None),
         asset('carton', carton), asset('palettes', palettes), asset('banc-test', banc_test), asset('voyant', voyant, None, 0),
         asset('emballage', emballage), asset('quai', quai), asset('camion', camion),
+    ],
+    'transports': lambda: [
+        asset('semi', semi), asset('conteneur', conteneur), asset('conteneur-long', lambda: conteneur(turned=True)),
+        asset('peniche', peniche, -0.34), asset('portique', portique), asset('avion', avion), asset('mat', mat),
     ],
 }
 OUT.mkdir(parents=True, exist_ok=True)

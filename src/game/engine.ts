@@ -2868,7 +2868,7 @@ export function openRoute(s: GameState, id: string): Result {
   post(n, `route:${id}:${k}`, -r.setup, 'investissement', `Logistique · ${r.label}`);
   n.routes.push(id);
   log(n, `${r.label} : ouverte (${eur(r.setup)}, ${eur(r.weekly)} par semaine).`);
-  return done(n, `${r.label} ouverte : ventes +${Math.round(r.bonus * 100)} %.`);
+  return done(n, `Route ouverte · ${r.label} : ventes +${Math.round(r.bonus * 100)} %.`);
 }
 
 export function closeRoute(s: GameState, id: string): Result {
@@ -2877,7 +2877,7 @@ export function closeRoute(s: GameState, id: string): Result {
   const n = clone(s);
   n.routes = n.routes.filter((x) => x !== id);
   log(n, `${r.label} : fermée.`);
-  return done(n, `${r.label} fermée.`);
+  return done(n, `Route fermée · ${r.label}.`);
 }
 
 /** Entretien hebdomadaire des routes ouvertes. */

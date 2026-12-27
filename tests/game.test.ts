@@ -2486,9 +2486,9 @@ describe('lot 20 : extérieur', () => {
 describe('correctif : caméra stable', () => {
   it('le cadrage ne change pas d’une semaine à l’autre (la caméra ne se recentre pas)', () => {
     let s = ok(hire({ ...newGame(), location: 'atelier' }, 0));
-    const a = viewKey(sceneOf(s).view);
+    const a = viewKey(sceneOf(s).outside.frames.all);
     s = ticks(s, 3);
-    expect(viewKey(sceneOf(s).view)).toBe(a);
+    expect(viewKey(sceneOf(s).outside.frames.all)).toBe(a);
   });
 });
 
@@ -2590,6 +2590,9 @@ describe('lot 22 : logistique', () => {
     expect(s.ledger.filter((e) => e.id.startsWith('route:camion')).length).toBe(1);
     expect(sum(s)).toBe(s.cash);
     expect(openRoute(s, 'camion').ok).toBe(false);
+    // « ouverte » s'accorde avec « route », pas avec le nom de la route.
+    const messages = [openRoute(s0, 'camion'), closeRoute(s, 'camion')].map((r) => (r.ok ? r.message : r.error));
+    expect(messages).toEqual(['Route ouverte · Export par camion : ventes +10 %.', 'Route fermée · Export par camion.']);
   });
 
   it('entretien chaque semaine et fermeture sans remboursement', () => {
@@ -2715,8 +2718,8 @@ describe('lot 24 : usine séparée et véhicules', () => {
 
   it('à l’usine et au campus, l’usine est un bâtiment à part, derrière à droite des bureaux', () => {
     // Derrière à droite des bureaux : elle ne cache jamais leur intérieur.
-    expect(sceneOf(at('usine')).factory).toEqual({ x: 13.2, y: -7.2, w: 8, d: 6, h: 175 });
-    expect(sceneOf(at('campus')).factory).toEqual({ x: 15.2, y: -8.2, w: 9, d: 7, h: 185 });
+    expect(sceneOf(at('usine')).factory).toEqual({ x: 16.6, y: -13, w: 20, d: 13, h: 175 });
+    expect(sceneOf(at('campus')).factory).toEqual({ x: 19.6, y: -13, w: 20, d: 13, h: 185 });
     for (const loc of ['usine', 'campus'] as const) {
       const m = sceneOf(at(loc));
       expect(hit(m.factory!, { x: 0, y: 0, w: m.layout.w, d: m.layout.d }), loc).toBe(false);
@@ -2728,7 +2731,7 @@ describe('lot 24 : usine séparée et véhicules', () => {
     for (const loc of ['usine', 'campus'] as const) {
       const m = sceneOf(at(loc, 16, { routes: ['camion', 'bateau', 'avion'], investments: ['boutiques'] }));
       const v = m.outside.vehicles;
-      expect(v.map((x) => x.kind)).toEqual(['semi', 'containers', 'plane']);
+      expect(v.filter((x) => ['semi', 'peniche', 'avion'].includes(x.part)).map((x) => x.part)).toEqual(['semi', 'peniche', 'avion']);
     }
   });
 });

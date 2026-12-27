@@ -2,6 +2,17 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.65.0]
+
+- **La carte est à l'échelle 1:1** : voitures, camions, conteneurs, péniche et avion ont leur vraie taille par rapport aux personnages et aux pièces.
+- **Un seul grand bâtiment** : des couloirs dallés, avec des bancs et des plantes, relient les bureaux, les pièces annexes et l'usine. L'usine devient une grande halle avec des rayonnages, des palettes et une chaîne plus longue.
+- **Le siège n'est plus une tour** : c'est un hall d'accueil à ton nom, avec un comptoir et un salon.
+- **Une vraie rue devant chaque lieu** : chaussée, trottoirs, lampadaires et parking marqué, avec la voiture de chaque membre de l'équipe.
+- **Un port et un aéroport** : la route par bateau ouvre un quai avec une péniche, un portique et des conteneurs ; le fret aérien ouvre une aire de stationnement avec un avion-cargo. La route par camion amène un semi-remorque dans la cour.
+- **Nouveau bouton « Carte »** à côté d'« Ensemble » : il montre tout, port et aéroport compris.
+- Les messages d'ouverture et de fermeture d'une route d'export sont mieux écrits.
+- Les prochaines versions ajouteront un élément visible à chaque achat d'usine, puis les grands chantiers en pièces ouvertes.
+
 ## [0.64.0]
 
 - **Le campus est entièrement redessiné** avec Blender, en verre et bois clair : baies vitrées, claustra en bois, mur végétal, écran de suivi et coin salon. Tous les lieux du jeu sont maintenant modelés.
