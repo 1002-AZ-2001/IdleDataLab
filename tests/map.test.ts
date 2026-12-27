@@ -7,7 +7,7 @@ import { CASE, LEVEL_H, LIFT, REAL, TOWER, frameScene, levelName, levelsOf, shad
 import { EQUIPMENT, PLACE } from '../src/ui/game/scene/equipment';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
 
-type Box = { x: number; y: number; w: number; d: number; h?: number };
+type Box = { x: number; y: number; z?: number; w: number; d: number; h?: number };
 const hit = (a: Box, b: Box) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.d - 1e-9 && b.y < a.y + a.d - 1e-9;
 const at = (location: LocationId, patch: Partial<GameState> = {}): GameState => ({ ...createGame(), location, ...patch });
 const order = LOCATIONS.map((l) => l.id);
@@ -34,9 +34,9 @@ const touch = (a: Box, b: Box) => {
   return (x >= 1 && y >= -0.3) || (y >= 1 && x >= -0.3);
 };
 /** Un point est caché quand le regard vers la caméra (1 ; 0,82 ; 1) entre dans la boîte sous son sommet (hauteurs en pixels). */
-const hides = (t: Box, x: number, y: number) => {
+const hides = (t: Box, x: number, y: number, z = 0) => {
   const enter = Math.max(t.x - x, t.y - y, 0);
-  return enter < Math.min(t.x + t.w - x, t.y + t.d - y) && enter * 0.82 < t.h! / 60;
+  return enter < Math.min(t.x + t.w - x, t.y + t.d - y) && enter * 0.82 + z < t.h! / 60;
 };
 const grid = (b: Box) => [0, 0.25, 0.5, 0.75, 1].flatMap((i) => [0, 0.25, 0.5, 0.75, 1].map((j) => [b.x + b.w * i, b.y + b.d * j]));
 const metres = (n: number) => n * CASE;
@@ -166,6 +166,19 @@ describe('bâtiment à étages (lot 60)', () => {
     expect(ids(at('usine', { investments: ['usine-auto'] }))).toEqual(['equipe']);
   });
 
+  it('lot 61 : un grand chantier ouvre son étage dès son lancement, dans un ordre fixe', () => {
+    const with_ = (id: LocationId, sites: string[], investments: string[] = []) => ids(at(id, { investments, megaprojects: sites.map((x) => ({ id: x, paid: 0, status: 'building' })) } as unknown as Partial<GameState>));
+    for (const kind of ['fonderie', 'datacenter', 'labo-ia', 'satellites']) expect(with_('usine', [kind]), kind).toEqual(['equipe', 'technologie']);
+    for (const kind of ['fondation', 'campus-monumental']) expect(with_('usine', [kind]), kind).toEqual(['equipe', 'prestige']);
+    expect(with_('usine', ['fondation', 'fonderie'], ['musee'])).toEqual(['equipe', 'public', 'technologie', 'prestige']);
+    expect(ids(full('campus'))).toEqual(['equipe', 'recherche', 'public', 'technologie', 'prestige']);
+    // L'étage Prestige seul est le premier étage.
+    const alone = at('usine', { megaprojects: [{ id: 'fondation', paid: 0, status: 'building' }] });
+    expect(levelName(levelsOf(alone), 1)).toBe('Étage 1 · Prestige');
+    expect(sceneOf(alone).outside.rooms).toMatchObject([{ kind: 'fondation', level: 1 }]);
+    expect(new Set(levelsOf(full('campus')).map((l) => l.color)).size).toBe(5);
+  });
+
   it('nom de chaque étage', () => {
     const levels = levelsOf(at('usine', { investments: ['musee'] }));
     expect(levels.map((_, i) => levelName(levels, i))).toEqual(['Rez-de-chaussée · Bureaux', 'Étage 1 · Public']);
@@ -198,12 +211,16 @@ describe('bâtiment à étages (lot 60)', () => {
     }
   });
 
-  it('le bâtiment ne cache ni la halle, ni un véhicule, ni le pied des chantiers', () => {
+  it('le bâtiment ne cache ni la halle ni un véhicule, sauf un bout de quelques conteneurs du port', () => {
     for (const id of ['usine', 'campus'] as const) {
       const m = sceneOf(full(id));
       const tower = { ...m.outside.tower!, h: levelsOf(full(id)).length * LEVEL_H };
-      for (const [name, b] of [['halle', m.factory!], ...m.outside.vehicles.map((v) => [v.part, v]), ...m.outside.sites.map((x) => [x.kind, x])] as [string, Box][])
-        for (const [x, y] of grid(b)) expect(hides(tower, x, y), `${id} ${name}`).toBe(false);
+      for (const [name, b] of [['halle', m.factory!], ...m.outside.vehicles.map((v) => [v.part, v])] as [string, Box][]) {
+        // Autant de points au pied qu'au sommet.
+        const fine = Array.from({ length: 338 }, (_, i) => [b.x + (b.w * (i % 13)) / 12, b.y + (b.d * (Math.floor(i / 13) % 13)) / 12, (b.z ?? 0) + (i < 169 ? 0 : b.h! / 60)]);
+        const hidden = fine.filter(([x, y, z]) => hides(tower, x, y, z)).length / fine.length;
+        expect(hidden, `${id} ${name}`).toBeLessThanOrEqual(name.startsWith('conteneur') ? 0.4 : 0);
+      }
     }
   });
 
@@ -224,10 +241,8 @@ describe('bâtiment à étages (lot 60)', () => {
         expect(f.left <= t.x - t.y - t.d && f.right >= t.x + t.w - t.y && f.back <= t.x + t.y - top - 2 && f.front >= t.x + t.w + t.y + t.d - floor, `${id} ${k}`).toBe(true);
       });
       // Un étage de plus décale la vue, sans changer le zoom.
-      if (levels.length > 2) {
-        const [a, b] = [1, 2].map((k) => frameScene(m.layout, m.outside.frames, 'office', k));
-        expect([b.right - b.left, b.front - b.back], id).toEqual([expect.closeTo(a.right - a.left), expect.closeTo(a.front - a.back)]);
-      }
+      const [a, ...others] = levels.slice(1).map((_, k) => frameScene(m.layout, m.outside.frames, 'office', k + 1));
+      for (const b of others) expect([b.right - b.left, b.front - b.back], id).toEqual([expect.closeTo(a.right - a.left), expect.closeTo(a.front - a.back)]);
       // Un étage qui n'existe plus : retour aux bureaux.
       expect(frameScene(m.layout, m.outside.frames, 'office', 9)).toEqual(frameScene(m.layout, m.outside.frames, 'office', 0));
     }
@@ -293,7 +308,8 @@ describe('grande carte (lot 57)', () => {
     for (const id of ['atelier', 'usine', 'campus'] as const) {
       const all = sceneOf(full(id)).outside.rooms;
       for (const r of all) {
-        const alone = sceneOf(at(id, { investments: [r.kind] })).outside.rooms.find((x) => x.kind === r.kind)!;
+        const megaprojects = MEGAPROJECTS.filter((d) => d.id === r.kind).map((d) => ({ id: d.id, paid: 0, status: 'building' as const }));
+        const alone = sceneOf(at(id, megaprojects.length ? { megaprojects } : { investments: [r.kind] })).outside.rooms.find((x) => x.kind === r.kind)!;
         expect([alone.x, alone.y], `${id} ${r.kind}`).toEqual([r.x, r.y]);
       }
     }
@@ -305,7 +321,6 @@ describe('grande carte (lot 57)', () => {
     const wall = (b: Box): Box => ({ x: b.x - 0.27, y: b.y - 0.27, w: b.w + 0.27, d: b.d + 0.27, h: b.h });
     const list: [string, Box][] = [
       ['bâtiment', wall({ ...o.tower!, h: levelsOf(full(id)).length * LEVEL_H })],
-      ...o.sites.map((s): [string, Box] => [s.kind, { ...s, h: s.h + 60 }]),
       ...o.vehicles.filter((v) => !v.z && v.part !== 'portique').map((v, i): [string, Box] => [`${v.part} ${i}`, v]),
       ...o.cars.map((c, i): [string, Box] => [`voiture ${i}`, c]),
       ...o.flags.map((f): [string, Box] => [f.company, { x: f.x, y: f.y, w: 0.1, d: 0.1 }]),
@@ -326,7 +341,7 @@ describe('grande carte (lot 57)', () => {
     for (const [a, { x, y, w, d, h = 0 }] of list)
       expect(x - y - d >= f.left && x + w - y <= f.right && x + w + y + d <= f.front && x + y - (h / 60) * LIFT >= f.back, `${a} dans le cadre`).toBe(true);
     // Le passage ne va sous aucun mur ; une voie ne passe sous aucun bâtiment ni aucun arbre.
-    const solid = list.filter(([a]) => a === 'bâtiment' || a === 'production' || o.sites.some((x) => x.kind === a));
+    const solid = list.filter(([a]) => a === 'bâtiment' || a === 'production');
     for (const [a, box] of solid) for (const c of m.factory ? o.galleries.slice(0, 1) : []) expect(hit(c, box), `passage / ${a}`).toBe(false);
     const roads = o.floors.filter((z) => ['route', 'parking', 'cour', 'tarmac', 'eau', 'quai'].includes(z.kind));
     for (const [a, box] of [...solid, ...decor]) for (const z of roads) expect(hit(z, box), `${z.kind} / ${a}`).toBe(false);
@@ -374,7 +389,7 @@ describe('grande carte (lot 57)', () => {
     // Le centre de chaque vue proposée est sur la carte : les boutons ne sont jamais corrigés.
     for (const id of order)
       for (const s of [at(id), full(id)])
-        for (const [focus, level] of [['all', 0], ['map', 0], ['office', 0], ['office', 1], ['office', 2], ['factory', 0]] as const) {
+        for (const [focus, level] of [['all', 0], ['map', 0], ['office', 0], ['office', 1], ['office', 2], ['office', 3], ['office', 4], ['factory', 0]] as const) {
           const m = sceneOf(s);
           const f = frameScene(m.layout, m.outside.frames, focus, level);
           const [across, depth] = [(f.left + f.right) / 2, (f.back + f.front) / 2];

@@ -4,7 +4,7 @@ import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, 
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
 import { BELT, TABLE, production } from '../src/ui/game/scene/parts/production';
 import { EQUIPMENT, PLACE, flowOf, type Equipment } from '../src/ui/game/scene/equipment';
-import { LEVEL_H, REAL, ROOMS, TOWER, WALL, type RoomKind } from '../src/ui/game/scene/map';
+import { LEVEL_H, PROJECT_ROOMS, REAL, ROOMS, TOWER, WALL, type RoomKind } from '../src/ui/game/scene/map';
 import { createGame } from '../src/game/engine';
 import { LAYOUT, benchWidth, sceneOf } from '../src/ui/game/scene/sceneModel';
 
@@ -216,10 +216,12 @@ describe('modèles 3D', () => {
     }
   });
 
-  it.each(Object.keys(ROOMS) as RoomKind[])('pièce %s : à ses dimensions, en 12 000 triangles au plus, cloisons basses', (kind) => {
-    const { box, triangles } = part(read('annexes.glb'), kind);
+  it.each([...Object.keys(ROOMS), ...PROJECT_ROOMS.map((k) => `${k}-murs`)])('pièce %s : à ses dimensions, dans son budget de triangles, cloisons basses', (name) => {
+    const kind = name.replace('-murs', '') as RoomKind;
+    const { box, triangles } = part(read('annexes.glb'), name);
     const { w, d, at } = ROOMS[kind];
-    expect(triangles).toBeLessThanOrEqual(12_000);
+    // Le grand hall fait plus du double d'une pièce.
+    expect(triangles).toBeLessThanOrEqual(name !== kind ? 3_000 : w > 8 ? 18_000 : 12_000);
     expect(box.max![1]).toBeLessThanOrEqual(WALL / 60 + 0.01);
     for (const [axis, size] of [[0, w], [2, d]] as const) {
       // Contre un mur extérieur, rien ne dépasse derrière ; sinon la cloison a 0,2 case.
@@ -228,7 +230,24 @@ describe('modèles 3D', () => {
     }
     // Ce qui touche une cloison intérieure reste bas : la pièce de derrière se voit. Le coin d'un mur extérieur ne compte pas.
     const outer = (x: number, y: number) => (!at[0] && x < 0.12) || (!at[1] && y < 0.12);
-    for (const [x, h, y] of points('annexes.glb', kind)) if (!outer(x, y) && ((at[0] && x < 0.12) || (at[1] && y < 0.12))) expect(h, kind).toBeLessThanOrEqual(1.3);
+    for (const [x, h, y] of points('annexes.glb', name)) if (!outer(x, y) && ((at[0] && x < 0.12) || (at[1] && y < 0.12))) expect(h, kind).toBeLessThanOrEqual(1.3);
+  });
+
+  it('décor de chantier et panneau de pause : dans une pièce, posés au sol, en 3 000 triangles au plus', () => {
+    const g = read('annexes.glb');
+    for (const [name, x0, x1, y0, y1] of [['chantier', 0, 6, 0, 5], ['pause', -0.8, 0.8, -0.3, 0.3]] as const) {
+      const { box, triangles } = part(g, name);
+      expect(triangles, name).toBeLessThanOrEqual(3_000);
+      expect(box.min![0] >= x0 && box.max![0] <= x1 && box.min![2] >= y0 && box.max![2] <= y1, name).toBe(true);
+      expect(box.min![1], name).toBeCloseTo(0, 2);
+      expect(box.max![1], name).toBeLessThanOrEqual(WALL / 60 + 0.01);
+    }
+    // Le panneau se pose devant la pièce : rien du décor ni de l'échafaudage n'y est.
+    for (const name of ['chantier', ...PROJECT_ROOMS.map((k) => `${k}-murs`)]) {
+      const w = name === 'campus-monumental-murs' ? 14 : 6;
+      const under = points('annexes.glb', name).filter(([x, h, y]) => h > 0.02 && Math.abs(x - w / 2) < 0.8 && y > 4.2 && y < 4.8);
+      expect(under, name).toEqual([]);
+    }
   });
 
   it('un étage et ses façades : à l’emprise du bâtiment, d’un étage à l’autre sans trou', () => {
@@ -250,9 +269,9 @@ describe('modèles 3D', () => {
     }
   });
 
-  it('toutes les annexes : 100 000 triangles au plus ; dalle, arbre, banc, plante et lampadaire à leur taille', () => {
+  it('toutes les annexes : 150 000 triangles au plus ; dalle, arbre, banc, plante et lampadaire à leur taille', () => {
     const g = read('annexes.glb');
-    expect(ANNEX_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(100_000);
+    expect(ANNEX_PARTS.reduce((n, name) => n + part(g, name).triangles, 0)).toBeLessThanOrEqual(150_000);
     const box = (name: string) => part(g, name).box;
     // Une dalle d'une case, étirée par le jeu.
     expect([box('dalle').min![0], box('dalle').max![0], box('dalle').max![2]]).toEqual([expect.closeTo(0, 1), expect.closeTo(1, 1), expect.closeTo(1, 1)]);
