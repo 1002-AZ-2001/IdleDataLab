@@ -41,7 +41,7 @@ describe('lot 10 : dessin réutilisable', () => {
 });
 
 describe('lot 18 : aperçus des nouveaux produits', () => {
-  const NEW = ['handheld', 'camera', 'player', 'tablet', 'watch', 'vr'] as const;
+  const NEW = ['handheld', 'camera', 'player', 'tablet', 'watch', 'vr', 'earbuds'] as const;
   const svg = (arch: (typeof NEW)[number], shape: string) =>
     renderToStaticMarkup(createElement(PreviewArt, { arch, style: { shape, finish: 'plastique', color: 'gris', detail: 'aucun' } as never }));
 
@@ -57,6 +57,16 @@ describe('lot 18 : aperçus des nouveaux produits', () => {
       }
       expect(new Set(all).size, a).toBe(all.length);
     }
+  });
+
+  it('écouteurs : chaque détail se voit sur chaque forme (lot 63)', () => {
+    const st = styleOf('earbuds');
+    const draw = (shape: string, detail: string) => renderToStaticMarkup(createElement(PreviewArt, { arch: 'earbuds', style: { shape, finish: 'plastique', color: 'noir', detail } as never }));
+    for (const sh of st.shapes.filter((o) => !o.hidden)) {
+      const all = st.details.filter((o) => !o.hidden).map((o) => draw(sh.id, o.id));
+      expect(new Set(all).size, sh.id).toBe(all.length);
+    }
+    expect(draw('tour', 'bandes')).toContain('stroke="#d9822b"');
   });
 
   it('forme inconnue : repli générique, sans erreur', () => {

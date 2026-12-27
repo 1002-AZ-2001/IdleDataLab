@@ -59,6 +59,7 @@ export const COMPANIES: CompanyDef[] = [
       { arch: 'player', from: 2001, model: 'jePod' },
       { arch: 'tablet', from: 2010, model: 'jePad' },
       { arch: 'watch', from: 2015, model: 'jeMontre' },
+      { arch: 'earbuds', from: 2016, model: 'jePods' },
     ],
     quality: 7.5,
     every: 40,
@@ -96,6 +97,7 @@ export const COMPANIES: CompanyDef[] = [
     archs: [
       { arch: 'console', from: 1994, model: 'JouStation' },
       { arch: 'camera', from: 1996, model: 'Sonix Clic' },
+      { arch: 'earbuds', from: 2017, model: 'Sonix Bulle' },
     ],
     quality: 7.5,
     every: 60,
@@ -108,6 +110,7 @@ export const COMPANIES: CompanyDef[] = [
     archs: [
       { arch: 'mobile', from: 2009, model: 'Galaxie' },
       { arch: 'tablet', from: 2011, model: 'Galaxie Tab' },
+      { arch: 'earbuds', from: 2019, model: 'Galaxie Boutons' },
     ],
     quality: 7,
     every: 30,

@@ -1383,7 +1383,7 @@ describe('lot 8 : atelier', () => {
 });
 
 describe('lot 9 : vitrine', () => {
-  const HW = ['calc', 'server', 'console', 'pc', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr'] as const;
+  const HW = ['calc', 'server', 'console', 'pc', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr', 'earbuds'] as const;
   const BASE = {
     shapes: { tour: [15, 3_000], compact: [22, 4_500], rack: [18, 6_000] },
     finishes: { plastique: [10, 0], metal: [20, 4_000], alu: [32, 11_000] },
@@ -2286,6 +2286,7 @@ describe('lot 18 : nouveaux produits', () => {
     tablet: { year: 2010, location: 'usine', slots: ['cpu', 'ram', 'board', 'storage', 'screen', 'battery'] },
     watch: { year: 2013, location: 'atelier', slots: ['cpu', 'ram', 'board', 'screen', 'battery', 'io'] },
     vr: { year: 2016, location: 'campus', slots: ['cpu', 'ram', 'board', 'gpu', 'screen', 'sound'] },
+    earbuds: { year: 2016, location: 'atelier', slots: ['cpu', 'ram', 'board', 'sound', 'battery', 'io'] },
   } as const;
   type NewId = keyof typeof NEW;
   const IDS = Object.keys(NEW) as NewId[];
@@ -2514,7 +2515,7 @@ describe('lot 21 : marché vivant', () => {
     const by = (c: string) => ARCHS.filter((a) => a.category === c).map((a) => a.id).sort();
     expect(by('jeu')).toEqual(['console', 'handheld', 'vr']);
     expect(by('mobile')).toEqual(['mobile', 'tablet', 'watch']);
-    expect(by('image')).toEqual(['camera', 'player']);
+    expect(by('image')).toEqual(['camera', 'earbuds', 'player']);
   });
 
   it('courbe de vie : 0,85 à l’apparition (1 si déjà là en 1970), 1 au plein, plancher ensuite', () => {

@@ -71,6 +71,7 @@ import { CANNIBAL, COMPANIES, LINE, RIVAL, SUB } from '../content/rivals';
 import { EVENT_DRAW, EVENT_LIMITS, EVENT_NAMES, FLAW, HISTORIC_EVENTS, type EventKind, type EventTarget } from '../content/events';
 import { EXCLUSIVE, STUDIOS, TITLES } from '../content/exclusives';
 import { currentExclusive, exclusivePrice, exclusiveSales, exclusiveScore, noOffers, scoreBoost, studioDef, yearlyMargin } from './exclusives';
+import { companionSales } from './companion';
 import { catalogueTarget, closedPlatforms, nextCatalogue, platformBase, platformDef, platformSales, weeklyCommission } from './platforms';
 import { CAMPAIGNS, CLIENTS, CONTRACT, CONTRACT_SIZES, DISTRESS, HYPE, ROUTES, SHOWS, STANDS, TOUR, type CampaignDef, type ContractSize, type StandDef, type StandId } from '../content/business';
 
@@ -1944,7 +1945,7 @@ export function tick(s: GameState): Result {
     const cannibal = cannibalizedBy(n, q) ? CANNIBAL : 1;
     const exclu = exclusiveSales(n, q.arch);
     const platform = 1 + platformSales(n, q.arch) + exclu;
-    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1) * seasonFactor(n.week) * (1 + warrantyDef(q.warranty).sales) * platform;
+    q.acc += a.market * MARKET.boost * marketCurve(q.arch, calYear(n)) * audienceSize(q.arch, q.audience) * marketMult(n, q.arch) * ((q.score ?? 1) / 6) ** 2 * demand * cannibal * boost * (SALES_CURVE[age] ?? 0) * hypeBoost(q, age) * exportBoost(n, age) * (1 + bonusFor(n, 'audience', q.audience) + bonusFor(n, 'catSales', a.category)) * rivalPressure(n, q, n.week) * q.lineBonus * (q.flaw === 'scandal' ? FLAW.scandalSales : 1) * seasonFactor(n.week) * (1 + warrantyDef(q.warranty).sales) * platform * (1 + companionSales(n, q.arch));
     const base = Math.floor(q.acc + 1e-9);
     q.acc = Math.max(0, q.acc - base);
     const fan = fanBuyers(n, q, age);

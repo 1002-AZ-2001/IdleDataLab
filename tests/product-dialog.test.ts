@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createGame, startProduct } from '../src/game/engine';
-import { NewProductDialog } from '../src/ui/game/Dialogs';
+import { NewProductDialog, StyleDialog } from '../src/ui/game/Dialogs';
 
 function openDialog() {
   const result = startProduct(createGame(), 'calc', 'bureau', 'Atlas');
@@ -76,4 +76,17 @@ it('affiche et exige le coût de l’année, et prévient tant qu’il monte', (
   expect(show(2000, 8_000_000).text).toContain('coûte plus cher chaque année, jusqu’en 2015');
   expect(show(2016, 8_000_000).text).not.toContain('plus cher chaque année');
   expect(show(1975, 8_000_000).text).not.toContain('plus cher chaque année');
+});
+
+it('esthétique : le prix d’une option peut passer à la ligne au lieu de dépasser (lot 63)', () => {
+  const started = startProduct(createGame(), 'calc', 'bureau', 'Atlas');
+  if (!started.ok) throw new Error(started.error);
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  flushSync(() => root.render(createElement(StyleDialog, { world: started.state, product: started.state.products[0], readOnly: false, onClose: vi.fn(), onConfirm: vi.fn() })));
+  const groups = [...host.querySelectorAll('.g-opt')].map((b) => b.querySelectorAll<HTMLElement>('.nowrap')).filter((g) => g.length === 2);
+  expect(groups.length).toBeGreaterThan(0);
+  // La coupure n'est permise que par une espace placée entre les deux groupes insécables.
+  for (const [first] of groups.map((g) => [...g])) expect(first.nextSibling?.nodeType === Node.TEXT_NODE && first.nextSibling.textContent).toBe(' ');
+  root.unmount();
 });

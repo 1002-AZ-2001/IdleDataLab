@@ -6,7 +6,7 @@ import { EQUIPMENT, PLACE, flowOf, type Equipment } from '../src/ui/game/scene/e
 import { FOUNDER, LAYOUT, lookOf, type SceneDesk } from '../src/ui/game/scene/sceneModel';
 import { PROTO_LIMIT, faceColors, protoVolumes } from '../src/ui/game/protoVolumes';
 
-const HW: ArchId[] = ['calc', 'pc', 'console', 'server', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr'];
+const HW: ArchId[] = ['calc', 'pc', 'console', 'server', 'supercalc', 'portable', 'mobile', 'handheld', 'camera', 'player', 'tablet', 'watch', 'vr', 'earbuds'];
 
 describe('lot 10 : prototype en volumes', () => {
   it('chaque forme visible a une recette qui tient sur l’établi', () => {

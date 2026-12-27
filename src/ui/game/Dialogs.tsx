@@ -61,6 +61,8 @@ import {
   type Style,
 } from '../../game/engine';
 import { HYPE, type StandId } from '../../content/business';
+import { COMPANION } from '../../content/companion';
+import { companionSales } from '../../game/companion';
 import { useModal } from '../common/ConfirmDialog';
 import { LOGO_COLORS, LOGO_SHAPES, autoLogo, type Logo } from '../../content/logos';
 import { CompanyLogo, RivalLogo } from '../common/Logo';
@@ -709,8 +711,8 @@ export function StyleDialog({ world, product, readOnly, onClose, onConfirm }: { 
                 <button key={o.id} type="button" className="g-opt" aria-pressed={style[key] === o.id} disabled={readOnly} onClick={() => setStyle({ ...style, [key]: o.id })}>
                   <strong>{o.label}</strong>
                   <span>
-                    <span className="nowrap">Design {o.design}</span>
-                    {o.cost ? <span className="nowrap"> · {eur(o.cost)}/u</span> : null}
+                    <span className="nowrap">Design {o.design}{o.cost ? ' ·' : ''}</span>
+                    {o.cost ? <> <span className="nowrap">{eur(o.cost)}/u</span></> : null}
                   </span>
                 </button>
               ))}
@@ -774,6 +776,7 @@ export function ReleaseDialog({
   const season = seasonFactor(world.week);
   const prior = world.products.find(p => p.id === product.prev);
   const advice = reviewAdvice(world, product);
+  const companion = companionSales(world, product.arch);
   return (
     <Modal
       kicker={`${archDef(product.arch).label} · ${audienceDef(product.audience).label}`}
@@ -813,6 +816,13 @@ export function ReleaseDialog({
       {prior && <p className="g-sub">Comparaison avec {prior.name} · {prior.score?.toLocaleString('fr-FR')}/10 et {eur(prior.unitPrice - prior.unitCost)} de marge initiale par unité. Ce modèle atteint {score.toLocaleString('fr-FR')}/10 et {eur(unitPriceOf(product, price) - draftCost)} par unité au prix choisi.</p>}
       {shortageFactor(world, product) > 1 && <p className="g-tag g-tag-warn">Les marges incluent la pénurie actuelle.</p>}
       <p className="g-sub">{rivals.length ? `En vente face à toi : ${rivals.join(', ')}.` : 'Aucun concurrent récent sur cette architecture.'}</p>
+      {product.arch === COMPANION.arch && (
+        <p className="g-sub">
+          {companion >= 0.005
+            ? `Tes smartphones des 3 dernières années : ventes +${Math.round(companion * 100)} %.`
+            : `Vends aussi des smartphones : jusqu’à +${Math.round(COMPANION.max * 100)} % de ventes pour tes écouteurs.`}
+        </p>
+      )}
       <p className="g-sub">
         Saison : {MONTH_NAMES[month - 1]} · ventes ×{season.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}. Les fêtes (novembre et décembre) font vendre davantage, janvier moins.
       </p>
