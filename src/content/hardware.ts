@@ -144,6 +144,8 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'impression3d', label: 'Impression 3D des prototypes', blurb: 'Un boîtier d’essai en une nuit : développement +10 %.', cost: 3400, effect: 'dev', value: 0.1, year: 2014 },
   { id: 'ia', label: 'Conception assistée par IA', blurb: 'Une IA propose les meilleurs schémas : développement +15 %.', cost: 3800, effect: 'dev', value: 0.15, year: 2017 },
   { id: 'autonome', label: 'Usine autonome', blurb: 'Des lignes qui tournent jour et nuit sans arrêt : fabrication −5 %.', cost: 4200, effect: 'fab', value: -0.05, year: 2019 },
+  { id: 'reparabilite', label: 'Indice de réparabilité', blurb: 'Une note affichée en rayon, et des produits qui se réparent : fans +10 % à chaque sortie.', cost: 4500, effect: 'fans', value: 0.1, year: 2021 },
+  { id: 'ia-generative', label: 'IA générative', blurb: 'Un assistant écrit le code et les plans avec tes équipes : développement +10 %.', cost: 5200, effect: 'dev', value: 0.1, year: 2023 },
   // Lot 23 : logistique et export.
   { id: 'entrepots', label: 'Entrepôts régionaux', blurb: 'Des stocks près des clients : entretien des routes d’export −25 %.', cost: 900, effect: 'routeCost', value: -0.25, year: 1978 },
   { id: 'conteneurs', label: 'Conteneurs optimisés', blurb: 'Des bateaux remplis plus vite : l’export par bateau agit 3 semaines plus tôt.', cost: 1200, effect: 'shipDelay', value: -3, year: 1985 },
@@ -159,6 +161,7 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'optique', label: 'Optique numérique', blurb: 'Des capteurs et des sons plus fidèles : notes Image et son +0,3.', cost: 1400, effect: 'catReview', value: 0.3, year: 1998, target: 'image' },
   { id: 'virtualisation', label: 'Virtualisation', blurb: 'Plusieurs systèmes sur une seule machine : ventes Calcul et pro +10 %.', cost: 1500, effect: 'catSales', value: 0.1, year: 1999, target: 'calcul' },
   { id: 'miniaturisation', label: 'Miniaturisation', blurb: 'Des circuits plus petits et moins chers : fabrication Mobile −10 %.', cost: 1800, effect: 'catFab', value: -0.1, year: 2005, target: 'mobile' },
+  { id: 'maj-longues', label: 'Sept ans de mises à jour', blurb: 'Des téléphones suivis bien plus longtemps : notes des produits Mobile +0,3.', cost: 5000, effect: 'catReview', value: 0.3, year: 2023, target: 'mobile' },
   // Lot 23 : brevets (redevance par unité vendue par les concurrents de la catégorie, en centimes).
   // Lot 30 : technologies matériel, bonus de Technique (slotTech) ou baisse du coût par unité (slotCost) d'un type de composant.
   { id: 'raid', label: 'Disques en RAID', blurb: 'Plusieurs disques bon marché travaillent ensemble : stockage, Technique +10 %.', cost: 1450, effect: 'slotTech', value: 0.1, year: 1988, target: 'storage' },
@@ -171,6 +174,8 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'calcul-gpu', label: 'Calcul sur GPU', blurb: 'La carte graphique calcule aussi pour le reste : graphique, Technique +15 %.', cost: 3100, effect: 'slotTech', value: 0.15, year: 2007, target: 'gpu' },
   { id: 'verre-renforce', label: 'Verre renforcé', blurb: 'Un verre fin qui résiste aux rayures : écran, Technique +10 %.', cost: 3100, effect: 'slotTech', value: 0.1, year: 2007, target: 'screen' },
   { id: 'transistors-3d', label: 'Transistors 3D', blurb: 'Des transistors en relief, plus denses : processeur, coût par unité −10 %.', cost: 3550, effect: 'slotCost', value: -0.1, year: 2012, target: 'cpu' },
+  { id: 'chiplets', label: 'Puces en chiplets', blurb: 'Plusieurs petites puces assemblées au lieu d’une grande : processeur, coût par unité −10 %.', cost: 4000, effect: 'slotCost', value: -0.1, year: 2019, target: 'cpu' },
+  { id: 'euv', label: 'Gravure EUV', blurb: 'Une lumière extrême dessine des circuits plus fins : processeur, Technique +10 %.', cost: 4300, effect: 'slotTech', value: 0.1, year: 2019, target: 'cpu' },
   { id: 'brevet-ordinateurs', label: 'Brevets : ordinateurs', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par ordinateur vendu.', cost: 2000, effect: 'patent', value: 150_000, year: 1985, target: 'ordinateurs' },
   { id: 'brevet-jeu', label: 'Brevets : jeu', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Jeu vendu.', cost: 2200, effect: 'patent', value: 150_000, year: 1990, target: 'jeu' },
   { id: 'brevet-mobile', label: 'Brevets : mobile', blurb: 'Tes inventions sous licence : les concurrents te versent 1 500 € par produit Mobile vendu.', cost: 2600, effect: 'patent', value: 150_000, year: 2010, target: 'mobile' },
@@ -578,7 +583,10 @@ export interface SlotDef {
   id: string;
   label: string;
   icon: string;
+  /** Composants écrits d'avance ; les générations suivantes viennent de `partsOf`. */
   parts: ComponentDef[];
+  /** Fabrique de la famille : même formule de coût pour les générations à venir. */
+  make(id: string, label: string, year: number, tech: number): ComponentDef;
 }
 
 /** Fabrique d'un composant matériel : le coût unitaire monte moins vite que la Technique. */
@@ -601,12 +609,14 @@ const gui = sw(30_000, 22);
  * Processeurs : 4004 (1971), 8080 (1974), Z80 (1976), 68000 (1979), 386 (1985), Pentium (1993), Athlon (1999),
  * Core 2 (2006), Core i7 (2008), Ryzen (2017), M1 (2020). Mémoire et cartes : capacités et bus typiques de l'époque.
  * Lot 30 : 80286 (1982), 486 à cache intégré (1989), Athlon 64 (2003), Sandy Bridge (2011), Skylake (2015).
+ * Lot 62 : composants de 2020 à 2025, dates sourcées dans docs/superpowers/specs/2026-12-27-lot62-apres-2020-design.md.
  */
 const CORE_SLOTS: SlotDef[] = [
   {
     id: 'cpu',
     label: 'Processeur',
     icon: 'cpu',
+    make: cpu,
     parts: [
       cpu('cpu1', 'Logique TTL câblée', 1970, 20),
       cpu('cpu2', 'Carte logique MSI', 1970, 35),
@@ -626,12 +636,16 @@ const CORE_SLOTS: SlotDef[] = [
       cpu('cpu11c', 'Intol Core (Skylac)', 2015, 430),
       cpu('cpu12', 'AMB Ryzan', 2017, 450),
       cpu('cpu13', 'Pomme M1', 2020, 540),
+      cpu('cpu13b', 'Intol Core hybride', 2021, 575),
+      cpu('cpu13c', 'Intol Core Ultro (puce IA)', 2023, 620),
+      cpu('cpu13d', 'Pomme M5', 2025, 670),
     ],
   },
   {
     id: 'ram',
     label: 'Mémoire',
     icon: 'ram',
+    make: ram,
     parts: [
       ram('ram1', 'Tores magnétiques 4 Ko', 1970, 15),
       ram('ram2', 'Tores magnétiques 16 Ko', 1970, 28),
@@ -648,12 +662,15 @@ const CORE_SLOTS: SlotDef[] = [
       ram('ram11', '8 Go', 2013, 300),
       ram('ram11b', '16 Go', 2016, 340),
       ram('ram12', '32 Go', 2020, 380),
+      ram('ram12b', '32 Go DDR5', 2021, 410),
+      ram('ram12c', '64 Go LPCAMM2', 2024, 440),
     ],
   },
   {
     id: 'board',
     label: 'Carte mère',
     icon: 'board',
+    make: mb,
     parts: [
       mb('mb1', 'Câblage wrapping', 1970, 12),
       mb('mb2', 'Fond de panier', 1970, 22),
@@ -666,6 +683,8 @@ const CORE_SLOTS: SlotDef[] = [
       mb('mb9', 'Contrôleur mémoire intégré', 2008, 175),
       mb('mb10', 'Carte multi-cœurs', 2017, 230),
       mb('mb11', 'Puce système unifiée', 2020, 280),
+      mb('mb11b', 'Bus PCI Express 5', 2021, 310),
+      mb('mb11c', 'Chipset à USB4', 2024, 340),
     ],
   },
 ];
@@ -690,6 +709,7 @@ const EXTRA_SLOTS: SlotDef[] = [
     id: 'storage',
     label: 'Stockage',
     icon: 'storage',
+    make: sto,
     parts: [
       sto('st1', 'Bande magnétique', 1970, 26),
       sto('st2', 'Disquette 8 pouces', 1971, 34),
@@ -702,12 +722,14 @@ const EXTRA_SLOTS: SlotDef[] = [
       sto('st8', 'SSD 32 Go', 2007, 230),
       sto('st9', 'SSD rapide', 2013, 280),
       sto('st10', 'SSD 1 To', 2020, 400),
+      sto('st10b', 'SSD PCI Express 5', 2023, 460),
     ],
   },
   {
     id: 'gpu',
     label: 'Graphique',
     icon: 'gpu',
+    make: gfx,
     parts: [
       gfx('g1', 'Sortie texte', 1970, 26),
       gfx('g2', 'Graphismes couleur', 1977, 52),
@@ -718,12 +740,15 @@ const EXTRA_SLOTS: SlotDef[] = [
       gfx('g6', 'Shaders programmables', 2001, 180),
       gfx('g7', 'GPU de calcul', 2006, 215),
       gfx('g8', 'Tracé de rayons', 2018, 360),
+      gfx('g8b', 'Images créées par IA', 2022, 420),
+      gfx('g8c', 'Multi-images par IA', 2025, 480),
     ],
   },
   {
     id: 'sound',
     label: 'Son',
     icon: 'speaker',
+    make: snd,
     parts: [
       snd('so1', 'Bip haut-parleur', 1970, 26),
       snd('so2', 'Puce SOD 3 voix', 1982, 68),
@@ -733,12 +758,14 @@ const EXTRA_SLOTS: SlotDef[] = [
       snd('so6', 'Son 3D', 1998, 150),
       snd('so7', 'Audio HD', 2004, 190),
       snd('so8', 'Audio spatial', 2016, 320),
+      snd('so8b', 'Bluetooth LE Audio', 2022, 390),
     ],
   },
   {
     id: 'psu',
     label: 'Alimentation',
     icon: 'power',
+    make: pwr,
     parts: [
       pwr('ps1', 'Alimentation linéaire', 1970, 26),
       pwr('ps2', 'Alimentation à découpage', 1977, 52),
@@ -746,12 +773,14 @@ const EXTRA_SLOTS: SlotDef[] = [
       pwr('ps3', 'Format ATX', 1995, 130),
       pwr('ps4', 'Haut rendement', 2004, 190),
       pwr('ps5', 'Titane', 2012, 270),
+      pwr('ps5b', 'Format ATX 3.0', 2022, 400),
     ],
   },
   {
     id: 'battery',
     label: 'Batterie',
     icon: 'battery',
+    make: bat,
     parts: [
       bat('b1', 'Piles', 1970, 18),
       bat('b2', 'Accus NiCd', 1970, 28),
@@ -759,12 +788,15 @@ const EXTRA_SLOTS: SlotDef[] = [
       bat('b4', 'Lithium-ion', 1991, 108),
       bat('b5', 'Lithium-polymère', 1997, 150),
       bat('b6', 'Charge rapide', 2013, 280),
+      bat('b6b', 'Charge 120 W', 2020, 370),
+      bat('b6c', 'Silicium-carbone', 2023, 430),
     ],
   },
   {
     id: 'screen',
     label: 'Écran',
     icon: 'screen',
+    make: scr,
     parts: [
       scr('sc1', 'Afficheur LED', 1970, 26),
       scr('sc2', 'LCD monochrome', 1973, 38),
@@ -775,12 +807,14 @@ const EXTRA_SLOTS: SlotDef[] = [
       scr('sc6b', 'Écran haute densité', 2010, 265),
       scr('sc7', 'OLED', 2010, 270),
       scr('sc8', 'Haute fréquence', 2019, 360),
+      scr('sc8b', 'OLED tandem', 2024, 450),
     ],
   },
   {
     id: 'io',
     label: 'Connectique',
     icon: 'port',
+    make: port,
     parts: [
       port('io1', 'Port série', 1970, 26),
       port('io2', 'Port parallèle', 1981, 68),
@@ -791,6 +825,8 @@ const EXTRA_SLOTS: SlotDef[] = [
       port('io6', 'USB 3', 2008, 260),
       port('io6b', 'Thunderbolt', 2011, 275),
       port('io7', 'USB-C', 2014, 290),
+      port('io7b', 'USB4', 2021, 375),
+      port('io7c', 'Wi-Fi 7', 2024, 450),
     ],
   },
 ];
@@ -823,6 +859,7 @@ const OS_SLOTS: SlotDef[] = [
     id: 'kernel',
     label: 'Noyau',
     icon: 'kernel',
+    make: ker,
     parts: [
       ker('k1', 'Moniteur résident', 1970, 20, true),
       ker('k2', 'Traitement par lots', 1970, 35),
@@ -834,12 +871,14 @@ const OS_SLOTS: SlotDef[] = [
       ker('k8', 'Multicœur', 2006, 300),
       ker('k9', 'Virtualisé', 2013, 400),
       ker('k10', 'Micro-noyau sûr', 2020, 540),
+      ker('k10b', 'Lunix en Rouille', 2022, 620),
     ],
   },
   {
     id: 'drivers',
     label: 'Pilotes',
     icon: 'plug',
+    make: drv,
     parts: [
       drv('d1', 'Pilotes câblés', 1970, 15, true),
       drv('d2', 'Pilotes de terminal', 1970, 28),
@@ -851,12 +890,14 @@ const OS_SLOTS: SlotDef[] = [
       drv('d8', 'Écran tactile', 2007, 245),
       drv('d9', 'Mises à jour automatiques', 2013, 300),
       drv('d10', 'Avec IA embarquée', 2020, 380),
+      drv('d10b', 'Accélérateur IA', 2023, 460),
     ],
   },
   {
     id: 'ui',
     label: 'Interface',
     icon: 'sliders',
+    make: gui,
     parts: [
       gui('u1', 'Télétype', 1970, 12, true),
       gui('u2', 'Terminal texte', 1970, 22),
@@ -867,11 +908,12 @@ const OS_SLOTS: SlotDef[] = [
       gui('u7', 'Tactile multipoint', 2007, 175),
       gui('u8', 'Vocale', 2013, 230),
       gui('u9', 'Réalité mixte', 2020, 280),
+      gui('u9b', 'Assistant conversationnel', 2023, 350),
     ],
   },
 ];
 
-/** Tous les composants (matériel et modules logiciels), pour la recherche. */
+/** Tous les composants écrits d'avance (matériel et modules logiciels), sans les générations. */
 export const ALL_PARTS: ComponentDef[] = [...CORE_SLOTS, ...EXTRA_SLOTS, ...OS_SLOTS].flatMap((x) => x.parts);
 
 /** Les trois emplacements historiques (époque des testeurs, anciennes sauvegardes). */
@@ -879,6 +921,44 @@ export const CORE_SLOT_DEFS: SlotDef[] = CORE_SLOTS;
 
 /** Familles affichées dans la recherche : matériel puis modules logiciels. */
 export const RESEARCH_FAMILIES: SlotDef[] = [...CORE_SLOTS, ...EXTRA_SLOTS, ...OS_SLOTS];
+
+/**
+ * Générations sans fin (lot 62) : dès 2029, puis tous les 3 ans, chaque famille reçoit un composant au nom neutre.
+ * `step` : hausse fixe de Technique, en part de celle du dernier composant écrit d'avance.
+ */
+export const GENERATION = { from: 2029, every: 3, step: 0.2 };
+
+const generationYear = (n: number): number => GENERATION.from + (n - 1) * GENERATION.every;
+
+/** Année de la prochaine génération, strictement après `year`. */
+export function nextGenerationYear(year: number): number {
+  return generationYear(Math.max(1, Math.floor((year - GENERATION.from) / GENERATION.every) + 2));
+}
+
+function generation(sl: SlotDef, n: number): ComponentDef {
+  const last = sl.parts[sl.parts.length - 1];
+  const year = generationYear(n);
+  return sl.make(`${sl.id}-g${n}`, `${sl.label} ${year}`, year, last.tech + Math.round(last.tech * GENERATION.step) * n);
+}
+
+/** Listes déjà construites : le moteur les relit plusieurs fois par semaine de jeu. */
+const built = new Map<SlotDef, ComponentDef[]>();
+
+/** Composants d'une famille : ceux écrits d'avance, puis les générations sorties jusqu'à `year` compris. */
+export function partsOf(sl: SlotDef, year: number): ComponentDef[] {
+  const count = Math.max(0, Math.floor((year - GENERATION.from) / GENERATION.every) + 1);
+  const all = built.get(sl) ?? [...sl.parts];
+  built.set(sl, all);
+  while (all.length < sl.parts.length + count) all.push(generation(sl, all.length - sl.parts.length + 1));
+  return all.slice(0, sl.parts.length + count);
+}
+
+/** Composant d'une famille par son identifiant. Une génération (`cpu-g1` : Processeur 2029) doit être sortie à `year`. */
+export function partFor(sl: SlotDef, id: string, year = Infinity): ComponentDef | undefined {
+  const n = id.startsWith(`${sl.id}-g`) ? id.slice(sl.id.length + 2) : '';
+  if (!/^[1-9]\d{0,3}$/.test(n)) return sl.parts.find((c) => c.id === id);
+  return generationYear(Number(n)) <= year ? generation(sl, Number(n)) : undefined;
+}
 
 export function slotsOf(arch: ArchId): SlotDef[] {
   return arch === 'os' ? OS_SLOTS : ARCH_SLOTS[arch].map((id) => SLOT_DEFS[id]);

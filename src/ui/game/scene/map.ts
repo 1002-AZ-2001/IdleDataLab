@@ -369,7 +369,9 @@ export function outsideOf(world: GameState, layout: Layout, owned: readonly Equi
     x: park.x + 0.3 + i * REAL.place.wide, y: d + STREET.walk + 0.6, w: REAL.voiture.wide, d: REAL.voiture.long,
     color: CAR_COLORS[Math.floor(seeded(`car:${name}`) * CAR_COLORS.length)],
   }));
-  const flags: SceneFlag[] = world.subsidiaries.map((s, i) => ({ company: s.company, label: companyDef(s.company).label, x: 0.4 + i * 0.85, y: d + 0.3 }));
+  // Mâts resserrés quand toutes les filiales sont là : le dernier drapeau reste devant la façade (lot 62).
+  const gap = Math.min(0.85, (w - 0.5 - FLAG.w) / Math.max(1, world.subsidiaries.length - 1));
+  const flags: SceneFlag[] = world.subsidiaries.map((s, i) => ({ company: s.company, label: companyDef(s.company).label, x: 0.4 + i * gap, y: d + 0.3 }));
 
   // « Ensemble » : le bâtiment, sa place de camion, le parking et le bord de la rue. Rien n'y dépend de la semaine.
   const near: Solid[] = [

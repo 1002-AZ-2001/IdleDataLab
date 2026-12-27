@@ -2,6 +2,7 @@
  * IdleDataLab • Trois carrières reproductibles, en mémoire.
  * Depuis la racine du jeu, avec Node 24 et les dépendances de npm ci,
  * exécuter node scripts/simulate-careers.mjs
+ * Option --until 2090 : poursuivre après 2020, où arrivent les générations de composants.
  * Le script n’ouvre aucun profil de navigateur et n’écrit aucune sauvegarde.
  */
 import { createServer } from 'vite';
@@ -95,18 +96,24 @@ function medianMs(action) {
 }
 
 const benchmark = process.argv.includes('--benchmark');
+const until = process.argv.includes('--until') ? Number(process.argv[process.argv.indexOf('--until') + 1]) : 2020;
+if (!Number.isInteger(until) || until < 1970 || until > 2200) throw new Error('--until attend une année entre 1970 et 2200.');
+const meanScore = (world) => {
+  const last = world.products.filter(p => p.score !== null).slice(-8);
+  return (last.reduce((sum, p) => sum + p.score, 0) / last.length).toFixed(1);
+};
 let withShows = false;
 for (const strategy of ['calc', 'diversification', 'salons']) {
   withShows = strategy === 'salons';
   const diversify = strategy !== 'calc';
   console.log(withShows ? 'Diversification avec gammes et salons' : diversify ? 'Calculatrice, PC et smartphone' : 'Calculatrice uniquement');
   let s = game.createGame();
-  for (let year = 1970; year <= 2020; year++) {
+  for (let year = 1970; year <= until; year++) {
     for (let i = 0; i < 4; i++) s = quarter(s, diversify);
     const check = validateSave(makeSave(s, year));
     if (!check.ok) throw new Error(`${strategy} en ${year} · ${check.error}`);
     s = check.save.world;
-    if (year % 10 === 0) console.log(year, s.location, s.products.length, game.eur(s.cash), s.fans);
+    if (year % 10 === 0) console.log(year, s.location, s.products.length, game.eur(s.cash), s.fans, 'note', meanScore(s));
   }
   if (benchmark) {
     console.log('Médianes du moteur sur 31 essais en ms', {
@@ -120,7 +127,7 @@ for (const strategy of ['calc', 'diversification', 'salons']) {
   console.log({
     jalons: s.milestones.length, salons: s.ledger.filter(e => e.id.endsWith(':stand')).length, semaine: s.week, ecritures: s.ledger.length,
     produits: Object.fromEntries(['calc','pc','mobile'].map(id => [id, s.products.filter(p => p.arch === id).length])),
-    ventes2020: game.eur(income.products),
-    brevets2020: game.eur(income.patents),
+    ventes: game.eur(income.products),
+    brevets: game.eur(income.patents),
   });
 }

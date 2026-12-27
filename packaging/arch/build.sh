@@ -12,12 +12,15 @@ sum="$(sha256sum "$deb" | cut -d' ' -f1)"
 sed -i -e "s/^pkgver=.*/pkgver=${version}/" -e "s/^sha256sums=.*/sha256sums=('${sum}')/" "$work/PKGBUILD"
 id builder >/dev/null 2>&1 || useradd -m builder
 chown -R builder "$work"
-# makepkg refuse de tourner en root ; -d : les dépendances sont vérifiées à l'installation ci-dessous.
-su builder -c "cd '$work' && makepkg -f -d --noconfirm"
+# Installe d'abord les dépendances déclarées dans le PKGBUILD : makepkg les vérifie, et le système reste à jour en entier.
+# shellcheck disable=SC1091
+mapfile -t deps < <(. "$work/PKGBUILD" && printf '%s\n' "${depends[@]}")
+pacman -Syu --noconfirm --needed "${deps[@]}" >/dev/null
+# makepkg refuse de tourner en root.
+su builder -c "cd '$work' && makepkg -f --noconfirm"
 mkdir -p "$out"
 cp "$work"/idledatalab-"${version}"-*-x86_64.pkg.tar.zst "$out/"
-# Vérifie que les dépendances se résolvent et que le paquet s'installe proprement.
-pacman -Sy --noconfirm >/dev/null
+# Vérifie que le paquet s'installe proprement.
 pacman -U --noconfirm "$out"/idledatalab-"${version}"-*-x86_64.pkg.tar.zst >/dev/null
 test -x /usr/bin/idledatalab
 pacman -Qi idledatalab | sed -n '1,3p'

@@ -1670,7 +1670,7 @@ describe('lot 12 : événements du marché', () => {
     expect(validateSave(makeSave(good, 1)).ok).toBe(true);
   });
 
-  it('calendrier historique : 7 événements, années et valeurs de la spec', () => {
+  it('calendrier historique : 12 événements, années et valeurs de la spec', () => {
     expect(HISTORIC_EVENTS.map((e) => [e.year, e.kind, e.target, e.value, e.weeks])).toEqual([
       [1977, 'market', 'pc', 1.25, 48],
       [1983, 'market', 'console', 0.5, 96],
@@ -1679,6 +1679,12 @@ describe('lot 12 : événements du marché', () => {
       [2001, 'market', 'all', 0.9, 48],
       [2009, 'market', 'all', 0.9, 48],
       [2011, 'shortage', 'storage', 1, 24],
+      // Lot 62.
+      [2020, 'market', 'portable', 1.25, 48],
+      [2021, 'shortage', 'cpu', 0.6, 48],
+      [2022, 'market', 'pc', 0.8, 48],
+      [2023, 'market', 'server', 1.4, 96],
+      [2026, 'shortage', 'ram', 1, 72],
     ]);
   });
 
@@ -1898,11 +1904,11 @@ describe('lot 12 : événements du marché', () => {
 describe('lot 14 : technologies', () => {
   const inYear = (s: GameState, y: number): GameState => ({ ...s, week: (y - s.startYear) * WEEKS_PER_YEAR + 1, lastEventYear: y });
 
-  it('19 technologies datées, sans marque, avec des effets connus', () => {
-    // Lot 23 et lot 30 : les nouvelles recherches (logistique, études, catégories, brevets, matériel) ont leurs propres effets ; on garde ici les 19 du lot 14.
+  it('21 technologies datées, sans marque, avec des effets connus', () => {
+    // Lot 23 et lot 30 : les nouvelles recherches (logistique, études, catégories, brevets, matériel) ont leurs propres effets ; on garde ici les 19 du lot 14 et 2 du lot 62.
     const LOT23 = ['routeCost', 'shipDelay', 'export', 'audience', 'catReview', 'catSales', 'catFab', 'patent', 'slotTech', 'slotCost'];
     const dated = UPGRADES.filter((u) => u.year && !LOT23.includes(u.effect));
-    expect(dated).toHaveLength(19);
+    expect(dated).toHaveLength(21);
     expect(dated.map((u) => u.year)).toEqual(dated.map((u) => u.year).sort((a, b) => a! - b!));
     expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
     for (const u of dated) expect(['dev', 'fab', 'sales', 'fans', 'rp', 'review']).toContain(u.effect);
@@ -2035,7 +2041,7 @@ describe('lot 15 : détection de la 3D', () => {
 
 describe('lot 15 : affiches 3D', () => {
   it('affiche : data URL SVG sans blob, avec le dessin et la note', () => {
-    const art = renderToStaticMarkup(createElement(PreviewArt, { arch: 'pc', style: { shape: 'tour', finish: 'metal', color: 'noir' } }));
+    const art = renderToStaticMarkup(createElement('svg', null, createElement(PreviewArt, { arch: 'pc', style: { shape: 'tour', finish: 'metal', color: 'noir' } }))).slice(5, -6);
     const u = posterDataUrl(art, 8);
     expect(u.startsWith('data:image/svg+xml')).toBe(true);
     expect(u).not.toContain('blob:');

@@ -2,7 +2,7 @@
 import { createElement, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGame } from '../src/game/engine';
 import { ScenePanel } from '../src/ui/game/scene/ScenePanel';
 import { SceneSettings } from '../src/ui/game/scene/SceneSettings';
@@ -11,7 +11,10 @@ import { useParts } from '../src/ui/game/scene/parts/useParts';
 import { SceneBoundary } from '../src/ui/game/scene/SceneBoundary';
 import { waitVisible } from '../src/ui/game/scene/waitVisible';
 
+// jsdom ne dessine pas : comme un système sans WebGL, le canvas ne donne aucun contexte.
+beforeEach(() => void vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null));
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.replaceChildren();
   vi.useRealTimers();
 });

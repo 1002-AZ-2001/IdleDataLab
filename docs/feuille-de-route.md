@@ -1,3 +1,13 @@
+## Lot 62 — Après 2020, sans fin (0.69)
+
+- Contenu daté et sourcé dans la spec : 20 composants, 5 recherches, 5 événements, 3 concurrents. Les textes de 2021 et 2026 citent des prévisions, et le disent.
+- `hardware.ts` : `GENERATION`, `partsOf(famille, année)` et `partFor(famille, identifiant, année)`. `SlotDef.parts` ne contient que les composants écrits d'avance. Tout calcul qui dépend de l'année passe par `partsOf`.
+- Une sauvegarde n'accepte une génération que si elle est sortie. Format inchangé (v22).
+- Équilibre mesuré jusqu'en 2090 : un joueur qui recherche tout garde environ 8 de moyenne, un joueur prudent passe sous 7 vers 2040 et autour de 6 vers 2060. Une hausse fixe, et non en pourcentage : avec un pourcentage, la note tombait sans fin.
+- Une semaine de jeu se calcule en 4 % de temps de plus en 2060 et 16 % en 2090.
+- Avertissements : il en reste deux qui viennent de l'extérieur, `THREE.Clock` dans `@react-three/fiber` 9 et `Buffer()` dans `actions/download-artifact`. À revoir à leur prochaine version.
+- Suite : lot 63, les écouteurs sans fil (2016) : dessin, modèle 3D à l'établi, styles et concurrents.
+
 ## Lot 61 — Les grands chantiers en pièces (0.68)
 
 - `map.ts` : deux niveaux de plus, Technologie et Prestige. `levelsOf` lit aussi les grands chantiers, et `SceneRoom` porte l'étape (`terrain`, `murs`, `fini`) et la pause. Les blocs dehors et `siteBoxes.ts` disparaissent.

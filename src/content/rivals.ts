@@ -113,6 +113,21 @@ export const COMPANIES: CompanyDef[] = [
     every: 30,
   },
   { id: 'oculeux', label: 'Oculeux', from: 2016, to: null, archs: [{ arch: 'vr', from: 2016, model: 'Oculeux Faille' }], quality: 7.5, every: 60 },
+  // Lot 62.
+  { id: 'xiaomiam', label: 'Xiaomiam', from: 2018, to: null, archs: [{ arch: 'mobile', from: 2018, model: 'Xiaomiam Mi' }], quality: 6.5, every: 26 },
+  {
+    id: 'nvidion',
+    label: 'Nvidion',
+    from: 2020,
+    to: null,
+    archs: [
+      { arch: 'server', from: 2020, model: 'Nvidion DGZ' },
+      { arch: 'supercalc', from: 2020, model: 'Nvidion Pod' },
+    ],
+    quality: 8,
+    every: 40,
+  },
+  { id: 'valvo', label: 'Valvo', from: 2022, to: null, archs: [{ arch: 'handheld', from: 2022, model: 'Valvo Pont' }], quality: 7.5, every: 60 },
 ];
 
 /**

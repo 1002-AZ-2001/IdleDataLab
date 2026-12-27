@@ -2,7 +2,7 @@
  * Sauvegarde : format et version vérifiés avant toute écriture.
  * La trésorerie doit correspondre au grand livre : impossible d'encaisser deux fois la même vente.
  */
-import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SCALE, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, slotsOf, styleOf } from '../content/hardware';
+import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SCALE, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, partFor, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
 import { COMPANIES, LINE } from '../content/rivals';
 import { BOURSE } from '../content/finance';
@@ -12,7 +12,7 @@ import { STUDIOS } from '../content/exclusives';
 import { INVESTMENTS, MEGAPROJECT_SLOTS, MEGAPROJECTS, MILESTONES } from '../content/career';
 import { closedPlatforms } from './platforms';
 import { noOffers } from './exclusives';
-import { OPENING_MESSAGE, RESEARCH_IDS, retroMilestones, salePrice, type FlawState, type GameState } from './engine';
+import { OPENING_MESSAGE, RESEARCH_IDS, dateOf, knownResearch, retroMilestones, salePrice, type FlawState, type GameState } from './engine';
 
 const FLAWS: readonly FlawState[] = ['none', 'hidden', 'found', 'recalled', 'ignored', 'scandal'];
 const EVENT_TARGETS = ['all', ...ARCHS.map((a) => a.id), ...Object.keys(SLOT_DEFS)];
@@ -203,10 +203,11 @@ function checkWorld(raw: unknown): GameState {
   const loc = LOCATIONS.find((l) => l.id === oneOf(w.location, 'Le lieu', LOCATIONS.map((x) => x.id)))!;
   int(w.hires, 'Les embauches', 0);
   int(w.rp, 'Les points de recherche', 0);
-  int(w.startYear, 'L’année de départ', 1900, 2100);
+  const startYear = int(w.startYear, 'L’année de départ', 1900, 2100);
+  const year = startYear + dateOf(int(w.week, 'La semaine', 1, 100_000)).year - 1;
   // Recherches connues, plus les niveaux de recherche fondamentale `fond:1` à `fond:N` (lot 14).
   const researched = list(w.researched, 'Les recherches').map((x) =>
-    typeof x === 'string' && /^fond:[1-9]\d*$/.test(x) ? x : oneOf(x, 'Une recherche', RESEARCH_IDS),
+    typeof x === 'string' && (/^fond:[1-9]\d*$/.test(x) || knownResearch(x, year)) ? x : oneOf(x, 'Une recherche', RESEARCH_IDS),
   );
   unique(researched, 'Les recherches');
   const levels = researched.filter((x) => x.startsWith('fond:')).map((x) => Number(x.slice(5)));
@@ -226,7 +227,6 @@ function checkWorld(raw: unknown): GameState {
   });
   unique(staff, 'L’équipe');
   if (staff.length > loc.seats) throw new E('Trop d’employés pour ce lieu');
-  int(w.week, 'La semaine', 1, 100_000);
   const company = str(w.companyName, 'Le nom de l’entreprise', 30);
   if (!company.trim() || company !== company.trim() || /[\r\n]/.test(company)) throw new E('Le nom de l’entreprise invalide');
   if (w.logo !== null) {
@@ -288,7 +288,7 @@ function checkWorld(raw: unknown): GameState {
       const parts = list(p.parts, 'Les composants');
       // Un produit matériel d'avant le lot 8 garde ses trois pièces (processeur, mémoire, carte mère).
       const legacy = arch !== 'os' && parts.length === 3;
-      if ((parts.length !== slots.length && !legacy) || parts.some((id, i) => !slots[i].parts.some((c) => c.id === id))) throw new E('Un composant est inconnu');
+      if ((parts.length !== slots.length && !legacy) || parts.some((id, i) => typeof id !== 'string' || !partFor(slots[i], id, year))) throw new E('Un composant est inconnu');
       const tune = list(p.tune, 'Le réglage');
       if (tune.length !== parts.length) throw new E('Le réglage est invalide');
       for (const v of tune) oneOf(v, 'Le réglage', TUNES);
