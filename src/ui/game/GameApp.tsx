@@ -132,6 +132,8 @@ function progressOf(p: Product): number {
   return Math.min(1, (ph + inPhase) / PHASES.length);
 }
 
+const FIRST_PROJECT = 'Lance un premier projet';
+
 export function GameApp({ session, updates }: Props) {
   const s = session.world;
   const readOnly = session.role !== 'writer';
@@ -197,13 +199,15 @@ export function GameApp({ session, updates }: Props) {
             : decision
               ? 'Décision à prendre'
               : firstProjectPending(s)
-                ? 'Lance un premier projet'
+                ? FIRST_PROJECT
                 : hidden
                   ? 'Onglet masqué'
                   : paused
                     ? 'En pause'
                     : null;
   const running = stopReason === null;
+  // Avant le premier projet, le temps attend mais la rue vit déjà (lot 67) ; le bouton pause l'arrête.
+  const streetAlive = running || (stopReason === FIRST_PROJECT && !paused && !hidden);
   useGameSound({ room: s.location, quiet: !running, hidden, active: !readOnly });
 
   // Horloge : une semaine toutes les WEEK_MS / vitesse.
@@ -456,7 +460,7 @@ export function GameApp({ session, updates }: Props) {
 
       <main className="g-stage">
         {!session.guideHidden && <GuideCard world={s} onHide={() => session.setGuideHidden(true)} />}
-        <SceneView world={s} lightweight={lightweight} focus={focus} shot={shot} level={level} onLevel={setLevel} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} speed={speed} onOpen={onGarage} />
+        <SceneView world={s} lightweight={lightweight} focus={focus} shot={shot} level={level} onLevel={setLevel} calm={reduced} bubbles={running ? bubbles : []} working={working && running && !reduced} running={running} streetAlive={streetAlive} speed={speed} onOpen={onGarage} />
         {era !== null && !reduced && (
           <div className="g-era" key={era} aria-hidden="true" onAnimationEnd={() => setEra(null)}>
             <strong>{era}</strong>

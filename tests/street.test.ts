@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, type Contract, type GameState, type Product } from '../src/game/engine';
-import { PROJECT_ROOMS, REAL } from '../src/ui/game/scene/map';
+import { LIFT, PROJECT_ROOMS, REAL } from '../src/ui/game/scene/map';
 import { walkAt, type Person } from '../src/ui/game/scene/people';
 import { castsShadow, crowd } from '../src/ui/game/scene/parts/crowd';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
@@ -51,6 +51,9 @@ describe.each(PLACES)('%s : qui est là', (id) => {
   it('deux personnes n’ont pas la même tenue', () => {
     const tops = who(street(busy(id))).map((p) => p.look.hoodie);
     expect(new Set(tops).size).toBe(tops.length);
+    // Les curieux sont côte à côte : pas les mêmes cheveux non plus.
+    const hair = street(busy(id)).outdoors.filter((p) => !p.walk).map((p) => p.look.hair);
+    expect(new Set(hair).size).toBe(4);
   });
 
   it('la description dit qui est là', () => {
@@ -103,6 +106,18 @@ describe.each(PLACES)('%s : rien ne se touche', (id) => {
       const now = who(o).map((p) => ({ id: p.id, x: walkAt(p, t).x, y: p.y }));
       now.forEach((p, i) => now.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y), `${p.id} et ${q.id} à ${t} s`).toBeGreaterThan(0.6)));
     }
+  });
+
+  it('personne ne cache le visage d’un membre de l’équipe', () => {
+    for (const p of who(o)) for (const d of m.desks) {
+      // Milieu de la personne assise ; la vue est en diagonale, et une personne debout dépasse d'environ 0,7 case.
+      const [dx, dy] = [p.x - d.x - 1.28, p.y - d.y - 0.8];
+      if (!p.walk && dx + dy > 0 && dx + dy < 0.7 * LIFT) expect(Math.abs(dx - dy), `${p.id} devant ${d.name}`).toBeGreaterThan(0.6);
+    }
+  });
+
+  it('la première voiture qui passe n’a pas la couleur de celle du fondateur', () => {
+    expect(passing(o.road, 5)!.color).not.toBe(m.outside.cars[0].color);
   });
 
   it('dehors, chacun reste sur un trottoir ; dedans, dans la pièce', () => {

@@ -150,7 +150,7 @@ const HOODIES = [
   ['#e08a2e', '#c2741f'],
   ['#d45a91', '#b6477a'],
 ];
-const HAIRS = ['#4a3020', '#1f1a17', '#a0642b', '#d9b26a', '#6b3a2a'];
+export const HAIRS = ['#4a3020', '#1f1a17', '#a0642b', '#d9b26a', '#6b3a2a'];
 const SKINS = ['#f0c19b', '#d9a07a', '#a8714f', '#7a4e34', '#f5d0b0'];
 export function lookOf(name: string): Look {
   const r = (k: string) => seeded(`look:${name}:${k}`);

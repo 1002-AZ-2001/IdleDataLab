@@ -1,8 +1,8 @@
 /** Vie devant le garage et l'atelier (lot 67) : passants, client, curieux, livraison et voitures. Un décor calculé à partir de la partie, sans effet sur le jeu. */
-import { activeContracts, seeded, type GameState } from '../../../game/engine';
+import { activeContracts, type GameState } from '../../../game/engine';
 import { CAR_COLORS, REAL, type SceneOutside } from './map';
 import { person, type Person } from './people';
-import { LAYOUT } from './sceneModel';
+import { HAIRS, LAYOUT } from './sceneModel';
 
 export interface Street {
   /** Sur les trottoirs. */
@@ -26,8 +26,8 @@ const [O, E, N] = [0, Math.PI, -Math.PI / 2];
 /** Le client regarde le fondateur, le livreur les cartons. Les curieux se tiennent devant le seuil, hors du chemin du colis (x de 1,15 à 1,75). */
 type Place = [x: number, y: number, turn: number];
 const PLACES: Record<'garage' | 'atelier', { client: Place; driver: Place; curious: number[] }> = {
-  garage: { client: [2.35, 3.35, N / 2], driver: [5.15, 4.9, E], curious: [2.7, 3.5, 5.5, 6.4] },
-  atelier: { client: [6.05, 3.4, N / 2], driver: [7.15, 5.9, E], curious: [2.7, 3.5, 5.7, 6.6] },
+  garage: { client: [2.95, 2.5, O], driver: [5.15, 4.9, E], curious: [2.7, 3.5, 5.5, 6.4] },
+  atelier: { client: [6.05, 3.4, O], driver: [7.2, 6.5, E], curious: [2.7, 3.5, 5.7, 6.6] },
 };
 /** Un curieux de plus à chaque palier de fans. */
 const FANS = [50_000, 200_000, 1_000_000];
@@ -41,8 +41,13 @@ export function streetOf(s: GameState, { floors }: Pick<SceneOutside, 'floors'>)
   const { client, driver, curious } = PLACES[s.location];
   const [road, park] = (['route', 'parking'] as const).map((kind) => floors.find((f) => f.kind === kind)!);
   const [far, near] = floors.filter((f) => f.kind === 'trottoir');
-  const still = (i: number, x: number, y: number, turn: number) => person('rue', i, x, y, turn, 'debout');
-  const walker = (i: number, x0: number, x1: number, y: number): Person => ({ ...person('rue', i, (x0 + x1) / 2, y, i % 2 ? E : O, 'marche'), walk: [x0, x1] });
+  const someone = (i: number, x: number, y: number, turn: number, pose: Person['pose']): Person => {
+    const p = person('rue', i, x, y, turn, pose);
+    // Comme les hauts, les cheveux se suivent dans l'ordre : au hasard, la moitié de la rue était rousse.
+    return { ...p, look: { ...p.look, hair: HAIRS[i % HAIRS.length] } };
+  };
+  const still = (i: number, x: number, y: number, turn: number) => someone(i, x, y, turn, 'debout');
+  const walker = (i: number, x0: number, x1: number, y: number): Person => ({ ...someone(i, (x0 + x1) / 2, y, i % 2 ? E : O, 'marche'), walk: [x0, x1] });
 
   const middle = far.x + far.w / 2;
   const outdoors: Person[] = [
@@ -84,14 +89,13 @@ export function passing({ x0, x1, near, far }: Road, t: number): PassingCar | nu
   const length = x1 - x0;
   if (k < 0 || gone <= 0 || gone >= length) return null;
   const east = k % 2 === 1;
-  const first = Math.floor(seeded('rue') * CAR_COLORS.length);
   return {
     x: east ? x0 + gone : x1 - gone,
     y: east ? far : near,
     turn: east ? Math.PI / 2 : -Math.PI / 2,
     scale: Math.min(1, (gone * 2) / long, ((length - gone) * 2) / long),
-    // Les couleurs se suivent : deux voitures de suite n'ont jamais la même.
-    color: CAR_COLORS[(first + k) % CAR_COLORS.length],
+    // Les couleurs se suivent : deux voitures de suite n'ont jamais la même. La première est jaune, celle du fondateur est bleue.
+    color: CAR_COLORS[(k + 2) % CAR_COLORS.length],
   };
 }
 

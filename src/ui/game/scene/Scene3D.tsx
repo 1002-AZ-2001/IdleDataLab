@@ -49,6 +49,8 @@ export interface Scene3DProps {
   working: boolean;
   /** Le temps avance (sinon : pause, fenêtre ouverte ou onglet caché). */
   running?: boolean;
+  /** La rue vit : comme `running`, et aussi en attendant le premier projet. */
+  streetAlive?: boolean;
   speed: number;
   onOpen(t: GarageTarget): void;
   /** Contexte 3D perdu, puis rendu par le navigateur. Fermer la scène ne compte pas. */
@@ -161,7 +163,7 @@ function ContextWatch({ onLost, onRestored }: { onLost(): void; onRestored(): vo
   return null;
 }
 
-export default function Scene3D({ world, bubbles, working, running = working, speed, onOpen, onLost, onRestored, focus, shot, level, onLevel, calm, lightweight }: Scene3DProps) {
+export default function Scene3D({ world, bubbles, working, running = working, streetAlive = running, speed, onOpen, onLost, onRestored, focus, shot, level, onLevel, calm, lightweight }: Scene3DProps) {
   const m = useMemo(() => sceneOf(world), [world]);
   const L = m.layout;
   const levels = useMemo(() => levelsOf({ location: world.location, investments: world.investments, megaprojects: world.megaprojects }), [world.location, world.investments, world.megaprojects]);
@@ -218,7 +220,7 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const strolling = !calm && !lightweight;
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length + passers.length > 0 });
+  const animate = !calm && shouldAnimate({ working, running: running || streetAlive, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length + passers.length > 0 });
   return (
     <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={`${m.desc}${streetText(street)}${tower ? ` Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : ''}`}>
       <Canvas
@@ -258,8 +260,8 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         )}
         {street && (
           <>
-            <Street van={street.van} road={street.road} logo={logo} moving={strolling} running={running} />
-            <People people={passers} moving={strolling} running={running} />
+            <Street van={street.van} road={street.road} logo={logo} moving={strolling} running={streetAlive} />
+            <People people={passers} moving={strolling} running={streetAlive} />
           </>
         )}
         <Sign L={L} sign={m.sign} on={inOffice ? undefined : { x: tower.x + tower.w / 2, y: tower.y, h: level * LEVEL_H + WALL, w: tower.w }} />
