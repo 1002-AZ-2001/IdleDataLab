@@ -96,7 +96,7 @@ Camions qui manœuvrent dans la cour, bus et abribus, avion ou péniche qui boug
 - [x] Appels de dessin, triangles et temps par image, avant et après, comparés aux limites.
 - [x] Navigateur : lieux, tailles et vues des critères ; garage et atelier comparés à avant.
 - [x] Version 0.76.0, CHANGELOG (avec le lot 69), feuille de route, README, relecture complète.
-- [ ] Résultat montré à l'utilisateur, puis PR.
+- [x] Résultat montré à l'utilisateur, puis PR.
 
 ## Résultats
 
