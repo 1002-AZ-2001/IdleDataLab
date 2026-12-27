@@ -1,6 +1,6 @@
 # Lot 70 : rue vivante à l'usine et au campus (0.76.0)
 
-Statut : en attente de validation. Suite du lot 67, qui a animé la rue du garage et de l'atelier.
+Statut : validé, en cours. Suite du lot 67, qui a animé la rue du garage et de l'atelier.
 
 ## But
 
