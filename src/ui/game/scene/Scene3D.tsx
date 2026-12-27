@@ -16,8 +16,10 @@ import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
 import type { Bubble, GarageTarget } from './types';
 import { crowdText, peopleOf } from './people';
+import { streetOf, streetText } from './street';
 import { Outside } from './parts/Outside';
 import { People } from './parts/People';
+import { Street } from './parts/Street';
 import { DecadePoster } from './parts/DecadePoster';
 import { Machines } from './parts/Machines';
 import { Desks } from './parts/Desk';
@@ -209,13 +211,16 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const employees = useMemo(() => m.desks.filter(d => !d.founder), [m.desks]);
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
   const people = useMemo(() => peopleOf(world, m.outside, level), [world, m.outside, level]);
+  const street = useMemo(() => streetOf(world, m.outside), [world, m.outside]);
+  // La pièce est cachée quand un étage est ouvert : ses visiteurs aussi.
+  const passers = useMemo(() => (street ? [...street.outdoors, ...(inOffice ? street.indoors : [])] : []), [street, inOffice]);
   // « 3D allégée » : les personnes sont là, immobiles.
   const strolling = !calm && !lightweight;
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length > 0 });
+  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length + passers.length > 0 });
   return (
-    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={tower ? `${m.desc} Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : m.desc}>
+    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={`${m.desc}${streetText(street)}${tower ? ` Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : ''}`}>
       <Canvas
         orthographic
         shadows={lightweight ? false : 'percentage'}
@@ -250,6 +255,12 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
           <group position={[0, level * LEVEL_H * PX + 0.012, 0]}>
             <People people={people} moving={strolling} running={running} />
           </group>
+        )}
+        {street && (
+          <>
+            <Street van={street.van} road={street.road} logo={logo} moving={strolling} running={running} />
+            <People people={passers} moving={strolling} running={running} />
+          </>
         )}
         <Sign L={L} sign={m.sign} on={inOffice ? undefined : { x: tower.x + tower.w / 2, y: tower.y, h: level * LEVEL_H + WALL, w: tower.w }} />
         {m.factory && m.flow && (
