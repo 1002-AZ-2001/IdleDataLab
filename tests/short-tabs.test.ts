@@ -151,6 +151,28 @@ describe('Statistiques', () => {
     one.end();
   });
 
+  it('imprimante : la fiche montre l’encre, les autres produits non (lot 68)', () => {
+    const facts = (arch: 'printer' | 'calc') => {
+      const v = stats(game([product('Atlas', W - 4, { arch, ink: 'normal', parts: ['cpu1', 'ram1', 'mb1', 'ps1', 'io1'] } as Partial<Product>)]));
+      const rows = Object.fromEntries([...v.host.querySelectorAll('.g-mini div')].map((d) => [clean(d.querySelector('dt')?.textContent), clean(d.querySelector('dd')?.textContent)]));
+      v.end();
+      return rows;
+    };
+    const p = facts('printer');
+    expect(p['Clients d’encre']).toMatch(/^8[0-6]\d$/);
+    expect(p['Encre, dernière semaine']).toMatch(/€$/);
+    expect(p['Encre depuis la sortie']).toMatch(/€$/);
+    expect(Object.keys(facts('calc')).filter((k) => /encre/i.test(k))).toEqual([]);
+  });
+
+  it('l’encre a sa ligne dans l’origine des recettes et dans le bilan (lot 68)', () => {
+    const v = stats(game([product('Atlas', W - 4, { arch: 'printer', ink: 'normal', parts: ['cpu1', 'ram1', 'mb1', 'ps1', 'io1'] } as Partial<Product>)], { ledger: [{ id: `encre:${W - 1}`, week: W - 1, amount: 12_300, kind: 'vente', label: 'Encre' }] }));
+    expect(clean([...v.host.querySelectorAll('.g-income div')].find((d) => d.querySelector('dt')?.textContent === 'Encre')?.textContent)).toContain('100 %');
+    flushSync(() => [...v.host.querySelectorAll('button')].find((b) => b.textContent?.includes('Bilan des ventes'))!.click());
+    expect([...document.querySelectorAll('.g-sales-totals th')].map((x) => x.textContent)).toContain('Encre');
+    v.end();
+  });
+
   it('dit l’essentiel dans le titre, alertes comprises', () => {
     const v = stats(game([product('Vieux', W - 40, { status: 'retired' }), product('Honte', W - 9, { flaw: 'scandal' }), product('Rappel', W - 8, { flaw: 'recalled' }), product('Vega', W - 4)]));
     expect(title(v.fold('Honte'))).toMatch(/Honte.*Scandale.*7[.,]5\/10.*362\/sem.*\+51 720 €/);

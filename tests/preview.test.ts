@@ -41,7 +41,7 @@ describe('lot 10 : dessin réutilisable', () => {
 });
 
 describe('lot 18 : aperçus des nouveaux produits', () => {
-  const NEW = ['handheld', 'camera', 'player', 'tablet', 'watch', 'vr', 'earbuds'] as const;
+  const NEW = ['handheld', 'camera', 'player', 'tablet', 'watch', 'vr', 'earbuds', 'printer'] as const;
   const svg = (arch: (typeof NEW)[number], shape: string) =>
     renderToStaticMarkup(createElement(PreviewArt, { arch, style: { shape, finish: 'plastique', color: 'gris', detail: 'aucun' } as never }));
 
@@ -56,6 +56,16 @@ describe('lot 18 : aperçus des nouveaux produits', () => {
         expect(s, `${a}/${shapes[i]} différent du générique`).not.toBe(fallback);
       }
       expect(new Set(all).size, a).toBe(all.length);
+    }
+  });
+
+  it('imprimante : chaque détail se voit sur chaque forme, et une feuille sort toujours (lot 68)', () => {
+    const st = styleOf('printer');
+    const draw = (shape: string, detail: string) => renderToStaticMarkup(createElement(PreviewArt, { arch: 'printer', style: { shape, finish: 'plastique', color: 'noir', detail } as never }));
+    for (const sh of st.shapes.filter((o) => !o.hidden)) {
+      const all = st.details.filter((o) => !o.hidden).map((o) => draw(sh.id, o.id));
+      expect(new Set(all).size, sh.id).toBe(all.length);
+      expect(all[0], sh.id).toContain('#fffaf1');
     }
   });
 

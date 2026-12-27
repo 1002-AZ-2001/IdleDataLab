@@ -89,6 +89,9 @@ export const COMPANIES: CompanyDef[] = [
     quality: 7.5,
     every: 50,
   },
+  // Lot 68.
+  { id: 'hachepe', label: 'Hache-Pé', from: 1984, to: null, archs: [{ arch: 'printer', from: 1984, model: 'Hache-Pé Jet' }], quality: 7, every: 30 },
+  { id: 'epsonne', label: 'Epsonne', from: 1984, to: null, archs: [{ arch: 'printer', from: 1984, model: 'Epsonne Stylo' }], quality: 6.5, every: 30 },
   {
     id: 'sonix',
     label: 'Sonix',

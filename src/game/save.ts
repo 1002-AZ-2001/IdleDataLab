@@ -4,6 +4,7 @@
  */
 import { ALL_PARTS, ARCHS, AUDIENCES, DISCOUNTS, GAME_VERSION, LOCATIONS, PRICES, SCALE, SLOT_DEFS, TUNES, START_CASH, START_YEAR, STAFF, WEEKS_PER_YEAR, partFor, slotsOf, styleOf } from '../content/hardware';
 import { CAMPAIGNS, CLIENTS, CONTRACT_SIZES, HYPE, ROUTES, STANDS } from '../content/business';
+import { INK, INKS } from '../content/ink';
 import { COMPANIES, LINE } from '../content/rivals';
 import { BOURSE } from '../content/finance';
 import { FEES, PLATFORMS } from '../content/platforms';
@@ -188,6 +189,11 @@ function migrate(raw: unknown): unknown {
     // Lot 54 : logo de l'entreprise, tiré du nom tant que le joueur n'a rien choisi.
     w = { ...w, version: 22, logo: null };
   }
+  if (w.version === 22) {
+    // Lot 68 : prix de l'encre des imprimantes ; aucun produit d'avant n'en vend.
+    const products = Array.isArray(w.products) ? (w.products as Record<string, unknown>[]).map((p) => (p && typeof p === 'object' ? { ...p, ink: 'normal' } : p)) : w.products;
+    w = { ...w, version: 23, products };
+  }
   return w;
 }
 
@@ -282,6 +288,8 @@ function checkWorld(raw: unknown): GameState {
     int(p.fansGained, 'Les fans gagnés', 0);
     int(p.fanUnits, 'Les unités achetées par les fans', 0);
     int(p.warranty, 'La garantie d’un produit', 1, 3);
+    const ink = oneOf(p.ink, 'Le prix de l’encre d’un produit', INKS.map((x) => x.id));
+    if (ink !== 'normal' && arch !== INK.arch) throw new E('Le prix de l’encre d’un produit est invalide');
     real(p.acc, 'Un report de ventes', 0, 1_000);
     const slots = slotsOf(arch);
     if (p.parts !== null) {
@@ -567,7 +575,7 @@ export function validateSave(raw: unknown): Validation {
   try {
     const o = obj(raw, 'Le fichier');
     if (o.format !== SAVE_FORMAT) throw new E('ce n’est pas une partie de cette version du jeu');
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, GAME_VERSION].includes(o.version as number)) throw new E(`version ${String(o.version)} non prise en charge`);
     int(o.savedAt, 'La date', 0);
     const from = obj(o.world, 'La partie').version;
     const world = checkWorld(migrate(o.world));

@@ -1,6 +1,7 @@
 /** Onglet Statistiques : revenus, dépenses et fiche de chaque produit. */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { WEEKS_PER_YEAR, PRICES } from '../../../content/hardware';
+import { INK } from '../../../content/ink';
 import { CANNIBAL, COMPANIES } from '../../../content/rivals';
 import { FLAW } from '../../../content/events';
 import {
@@ -24,10 +25,12 @@ import {
   marketShare,
   num,
   productTotals,
+  inkCostOf,
   weekLedger,
   type GameState,
   type Product,
 } from '../../../game/engine';
+import { inkClients, inkWeek } from '../../../game/ink';
 import { ConfirmDialog } from '../../common/ConfirmDialog';
 import { Icon, type IconName } from '../../common/Icon';
 import { RivalLogo } from '../../common/Logo';
@@ -52,7 +55,7 @@ function SalesHistory({ product, startYear }: { product: Product; startYear: num
 function Income({ world }: { world: GameState }) {
   const sources = useMemo(() => incomeSources(world), [world]);
   const rows = [
-    ['Produits', sources.products], ['Commissions', sources.platforms], ['Brevets', sources.patents], ['Contrats', sources.contracts],
+    ['Produits', sources.products], ['Encre', sources.ink], ['Commissions', sources.platforms], ['Brevets', sources.patents], ['Contrats', sources.contracts],
     ['Filiales', sources.subsidiaries], ['Jalons', sources.milestones],
   ] as const;
   const sum = rows.reduce((a, [, value]) => a + value, 0);
@@ -279,6 +282,22 @@ export function Stats({ session, onNew, onSuccessor, readOnly }: { session: Game
                   <dt>Recettes</dt>
                   <dd className="pos">{eur(t.revenue)}</dd>
                 </div>
+                {p.arch === INK.arch && (
+                  <>
+                    <div>
+                      <dt>Encre depuis la sortie</dt>
+                      <dd className="pos">{eur(t.ink)}</dd>
+                    </div>
+                    <div>
+                      <dt>Encre, dernière semaine</dt>
+                      <dd>{eur(inkWeek(p, inkCostOf(p), world.week - 1))}</dd>
+                    </div>
+                    <div>
+                      <dt>Clients d’encre</dt>
+                      <dd>{num(Math.round(inkClients(p, world.week)))}</dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt>Fabrication + dév.</dt>
                   <dd className="neg">{eur(t.cost + dev)}</dd>

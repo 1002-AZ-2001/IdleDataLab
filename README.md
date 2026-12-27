@@ -98,6 +98,7 @@ Chaque route se paie une fois, puis chaque semaine. Fermée, elle ne coûte plus
 | Micro-ordinateur | 1975 | — | offerte | garage |
 | Supercalculateur | 1976 | 1 000 000 | 200 | usine |
 | Portable | 1981 | 300 000 | 80 | garage |
+| Imprimante | 1984 | 200 000 | 90 | atelier |
 | Smartphone | 2007 | 2 000 000 | 250 | usine |
 | Console portable | 1989 | 800 000 | 120 | usine |
 | Appareil photo numérique | 1995 | 500 000 | 90 | atelier |
@@ -108,6 +109,8 @@ Chaque route se paie une fois, puis chaque semaine. Fermée, elle ne coûte plus
 | Écouteurs sans fil | 2016 | 3 000 000 | 150 | atelier |
 
 Les **écouteurs sans fil** se vendent mieux si tu vends aussi des smartphones : un million de smartphones vendus en trois ans donne 15 % de ventes en plus, et jamais plus de 30 %. La fenêtre de sortie affiche ce bonus.
+
+L'**imprimante** rapporte deux fois : à la vente, puis pendant 4 ans avec son encre. Tu choisis le prix de l'encre à la sortie, une fois pour toutes. Bon marché (×0,55) : 15 % de ventes en plus et 10 % de clients perdus par an. Normal : 20 % de clients perdus par an. Cher (×2) : 20 % de ventes en moins et 35 % de clients perdus par an. Retirer un modèle n'arrête pas son encre. Les imprimantes se vendent aussi mieux si tu vends des micro-ordinateurs ou des portables : 100 000 ordinateurs vendus en trois ans donnent 15 % de ventes en plus, et jamais plus de 30 %.
 
 Les composants suivent les grandes étapes réelles, sous des noms parodiques : logique TTL et mémoire à tores en 1970, Intol 4004 en 1971, Intol 8080 en 1974, Zylog Z80 en 1976, Motorala 68000 en 1979, MS-DOZ en 1981, fenêtres et souris en 1984, Lunix en 1991, Intol Pentiom en 1993… la Pomme M1 en 2020, la Pomme M5 en 2025.
 
@@ -130,7 +133,7 @@ La hype augmente la demande pendant les neuf premières semaines. À 100 de hype
 
 **Les salons** sont annoncés 4 semaines avant : CEX chaque janvier, COMDIX chaque novembre de 1979 à 2003, E4 chaque juin de 1995 à 2021. Un stand (petit au garage, moyen à l'atelier, grand à l'usine) donne de la hype aux produits en cours et des fans.
 
-**Les concurrents** (bureau, onglet Marché) : des entreprises parodiques datées sortent leurs propres produits notés sur les mêmes architectures que toi. Par exemple, IBN et Texas Instrumentos dès 1970, Atarix (1972-1996), Microdur (1975), Pomme (1976), Compac (1982-2002), Nintendou (1983), Sonix (1994), Samsong (2009), Xiaomiam (2018), Nvidion (2020) et Valvo (2022). Chaque sortie est annoncée 4 semaines avant, note cachée. En vente, un produit concurrent prend une part de tes ventes sur la même architecture, plus fort s'il est mieux noté que le tien, mais jamais plus de la moitié. L'onglet Marché montre les parts entre marques, les sorties annoncées et les dernières sorties. Dès l'usine, tu peux racheter un concurrent encore en activité (au moins 20 M€, environ 8 ans de son revenu) : il devient ta filiale, ne prend plus tes ventes avec ses nouveaux produits et te reverse 30 % de sa marge chaque semaine, tant qu'il existe. Ses ventes comptent dans ta part de marché ; la liste des filiales est dans Statistiques.
+**Les concurrents** (bureau, onglet Marché) : des entreprises parodiques datées sortent leurs propres produits notés sur les mêmes architectures que toi. Par exemple, IBN et Texas Instrumentos dès 1970, Atarix (1972-1996), Microdur (1975), Pomme (1976), Compac (1982-2002), Nintendou (1983), Hache-Pé et Epsonne (1984), Sonix (1994), Samsong (2009), Xiaomiam (2018), Nvidion (2020) et Valvo (2022). Chaque sortie est annoncée 4 semaines avant, note cachée. En vente, un produit concurrent prend une part de tes ventes sur la même architecture, plus fort s'il est mieux noté que le tien, mais jamais plus de la moitié. L'onglet Marché montre les parts entre marques, les sorties annoncées et les dernières sorties. Dès l'usine, tu peux racheter un concurrent encore en activité (au moins 20 M€, environ 8 ans de son revenu) : il devient ta filiale, ne prend plus tes ventes avec ses nouveaux produits et te reverse 30 % de sa marge chaque semaine, tant qu'il existe. Ses ventes comptent dans ta part de marché ; la liste des filiales est dans Statistiques.
 
 **Les gammes** : à la création d'un produit, choisis une nouvelle gamme ou une gamme existante de la même architecture (le nom « Atlas 2 » est proposé). La réputation d'une gamme est la moyenne pondérée des notes de ses 3 derniers produits sortis (poids 3, 2, 1). Elle change les ventes de 5 % par point au-dessus ou au-dessous de 6 (entre −20 % et +20 %). À partir de 7, elle donne aussi de la hype de départ (jusqu'à +15). Un produit mal noté abîme la gamme.
 

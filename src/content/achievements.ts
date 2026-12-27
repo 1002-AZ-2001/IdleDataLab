@@ -1,4 +1,6 @@
 /** Succès de carrière (lot 41) : exploits sans récompense, gardés d'une partie à l'autre. */
+import { ARCHS } from './hardware';
+
 export interface AchievementDef {
   id: string;
   label: string;
@@ -11,7 +13,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'milliardaire', label: 'Milliardaire précoce', blurb: 'Avoir 1 Md€ en caisse avant 1990.' },
   { id: 'campus-2000', label: 'Campus avant l’an 2000', blurb: 'S’installer au campus avant 2000.' },
   { id: 'best-seller', label: 'Best-seller', blurb: 'Vendre 10 millions d’unités d’un même produit.' },
-  { id: 'touche-a-tout', label: 'Touche-à-tout absolu', blurb: 'Sortir un produit sur chacune des 14 architectures.' },
+  { id: 'touche-a-tout', label: 'Touche-à-tout absolu', blurb: `Sortir un produit sur chacune des ${ARCHS.length} architectures.` },
   { id: 'saga', label: 'Saga', blurb: 'Sortir 10 produits dans une même gamme.' },
   { id: 'equipe', label: 'Équipe au complet', blurb: 'Compter 16 employés.' },
   { id: 'marches', label: 'Chouchou des marchés', blurb: 'Atteindre 5 objectifs de bourse d’affilée.' },

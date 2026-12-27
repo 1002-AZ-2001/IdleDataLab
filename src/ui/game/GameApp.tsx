@@ -560,8 +560,8 @@ export function GameApp({ session, updates }: Props) {
             .map((r) => `${r.name} (${companyDef(r.company).label}, ${r.score.toLocaleString('fr-FR')}/10)`)}
           readOnly={readOnly}
           onClose={close}
-          onRelease={(price, warranty) => {
-            if (session.run((w) => releaseProduct(w, target.id, price, warranty))) setDialog('none');
+          onRelease={(price, warranty, ink) => {
+            if (session.run((w) => releaseProduct(w, target.id, price, warranty, ink))) setDialog('none');
           }}
         />
       )}

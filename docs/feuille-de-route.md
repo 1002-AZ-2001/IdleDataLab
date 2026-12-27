@@ -1,3 +1,13 @@
+## Lot 68 — Imprimantes (0.75)
+
+- Produit `printer` (1984, atelier, catégorie Ordinateurs) : son marché monte en 8 ans, reste plein jusqu'en 2007, puis perd 2,5 % par an sans passer sous 30 %. Concurrents `hachepe` et `epsonne`.
+- `src/content/ink.ts` et `src/game/ink.ts` (purs) : l'encre se calcule depuis les ventes enregistrées. Une table cumulée donne le total ; la semaine est l'écart entre deux totaux, donc la somme tombe juste.
+- `Product.ink` est la seule donnée ajoutée : sauvegarde **v23**. Le grand livre reçoit `encre:<semaine>`.
+- `COMPANIONS` est maintenant une liste : écouteurs avec smartphones, imprimantes avec ordinateurs.
+- Un texte de message dépasse 200 caractères ? La sauvegarde le refuse : un test vérifie les descriptions de tous les produits.
+- Mesuré avec le vrai code : 5,5 M€ par imprimante en 1984 contre 5,3 pour un micro-ordinateur ; 134 M€ en 2019 contre 186 pour des écouteurs. Un seul robot, une partie de départ par époque.
+- Suite : à choisir (rue de l'usine et du campus, découpage de `engine.ts` et de `game.css`, mise à jour des outils).
+
 ## Lot 67 — Vie au garage et à l'atelier (0.74)
 
 - `street.ts` (pur) : `streetOf` donne passants, client, curieux, livreur et fourgonnette à partir de la partie ; `passing` donne la voiture qui passe. Rien n'est enregistré ; format de sauvegarde inchangé (v22).

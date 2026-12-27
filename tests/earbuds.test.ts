@@ -19,7 +19,7 @@ const at = (year: number, patch: Partial<GameState> = {}): GameState => ({ ...cr
 const onSale = (id: string, arch: ArchId, release: number, sales: [number, number][] = []): Product => ({
   id, name: id, arch, audience: 'bureau', status: 'market', phaseWeek: 0, parts: null, tune: null, style: null, tech: 100, design: 100, dev: [], score: 8, reviews: [],
   price: 'juste', unitPrice: 20_000, unitCost: 10_000, releaseWeek: release, history: sales.map(([week, units]) => ({ week, units })), acc: 0, fansGained: 0, fanUnits: 0,
-  hype: 0, campaigns: [], line: id, prev: null, lineBonus: 1, flaw: 'none', warranty: 1, discount: 0,
+  hype: 0, campaigns: [], line: id, prev: null, lineBonus: 1, flaw: 'none', warranty: 1, discount: 0, ink: 'normal',
 }) as unknown as Product;
 
 describe('lot 63 : écouteurs sans fil', () => {
@@ -71,7 +71,7 @@ describe('lot 63 : lien avec les smartphones', () => {
   });
 
   it('compte les smartphones de l’entreprise sur trois ans, semaines passées seulement', () => {
-    const base = (sales: [number, number][]) => companionBase(at(YEAR, { products: [phone(sales), onSale('tab', 'tablet', WEEK - 10, [[WEEK - 1, 999]])] }));
+    const base = (sales: [number, number][]) => companionBase(at(YEAR, { products: [phone(sales), onSale('tab', 'tablet', WEEK - 10, [[WEEK - 1, 999]])] }), 'earbuds');
     expect(COMPANION.weeks).toBe(3 * WEEKS_PER_YEAR);
     expect(base([[WEEK - 145, 100], [WEEK - 144, 5], [WEEK - 1, 7], [WEEK, 1000]])).toBe(12);
   });

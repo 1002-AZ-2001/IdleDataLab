@@ -2,6 +2,15 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.75.0]
+
+- **Un nouveau produit : l'imprimante** (1984, à l'atelier, 200 000 fans et 90 points de recherche). Cinq formes, dont la multifonction en 1994 et les réservoirs en 2010. Deux concurrents arrivent avec elle : Hache-Pé et Epsonne.
+- **L'encre se vend encore pendant 4 ans** après chaque imprimante. Tu fixes son prix à la sortie : bon marché pour vendre plus d'appareils et garder tes clients, cher pour gagner plus sur chacun.
+- **Tes ordinateurs font vendre tes imprimantes** : jusqu'à 30 % de ventes en plus si tu vends des micro-ordinateurs ou des portables.
+- L'encre a sa ligne dans l'origine des recettes, sur la fiche de l'imprimante et dans son bilan. Le bénéfice la compte.
+- Le succès « Touche-à-tout absolu » annonce le vrai nombre de produits : 16. S'il est déjà débloqué, il le reste.
+- **Sauvegarde** : tes parties sont converties toutes seules (format 23). Une partie enregistrée avec cette version ne s'ouvre pas dans une version plus ancienne.
+
 ## [0.74.0]
 
 - **La rue vit devant le garage et l'atelier** : des passants marchent sur les deux trottoirs et une voiture passe de temps en temps, dès la première image d'une nouvelle partie.

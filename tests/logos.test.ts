@@ -76,7 +76,7 @@ describe('nom et logo de l’entreprise', () => {
     const kept = load({ logo: FUSEE });
     expect(kept.ok && kept.save.world.logo).toEqual(FUSEE);
     const old = load({ logo: undefined }, 21);
-    expect(old.ok && old.save.world).toMatchObject({ version: 22, logo: null, companyName: 'Zénith' });
+    expect(old.ok && old.save.world).toMatchObject({ version: GAME_VERSION, logo: null, companyName: 'Zénith' });
     for (const logo of [undefined, 'rond', {}, { shape: 'licorne', color: 'rouge' }, { shape: 'fusee', color: 'fluo' }]) expect(load({ logo }).ok, JSON.stringify(logo)).toBe(false);
   });
 });
