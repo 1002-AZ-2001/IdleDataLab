@@ -109,7 +109,7 @@ Pas de nouvelle version, comme au lot 49 : le joueur ne verrait aucune différen
 ## Tâche 4 — Livraison
 
 - [x] Feuille de route, résultats et écarts dans ce document, relecture complète.
-- [ ] Bilan montré à l'utilisateur, puis PR.
+- [x] Bilan montré à l'utilisateur, puis PR.
 
 ## Résultats
 
