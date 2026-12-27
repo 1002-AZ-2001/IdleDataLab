@@ -1,6 +1,6 @@
 # Lot 66 : une icône pour le jeu (0.73.0)
 
-Statut : validé, en cours. Suite du lot 65.
+Statut : validé et réalisé, sauf un contrôle qui attend la release. Suite du lot 65.
 
 ## But
 
@@ -49,8 +49,26 @@ Jeu hors connexion, nouvelle icône pour le logo de l'entreprise du joueur, icô
 
 Chaque tâche commence par un test qui échoue.
 
-- [ ] **Tâche 1 : les fichiers.** `public/favicon.svg` (le seul dessin) et `packaging/icon/build.mjs`, qui en tire les fichiers de `src-tauri/icons` et de `public`, à la place de l'ancienne source rangée dans `packaging/icon`. Tests : tailles et transparence de chaque image, six couches du `.ico`, coins transparents pour le bureau et opaques pour le téléphone, dessin dans le cercle central.
-- [ ] **Tâche 2 : le site.** `public/manifest.json`, liens et couleurs dans `index.html`. Tests : chaque image citée existe et a la taille annoncée, adresses relatives (le jeu peut être hébergé dans un sous-dossier), couleurs identiques à celles du jeu.
-- [ ] **Tâche 3 : le bureau.** Icône de l'installateur, image de 128 pixels en premier pour la fenêtre Linux, descriptions. Tests sur la configuration.
-- [ ] **Tâche 4 : contrôle réel.** Planche des fichiers produits aux tailles réelles, fenêtre de l'AppImage, icône lue dans le paquet Linux, page servie par la configuration Docker, poids ajouté. L'installateur Windows est construit par GitHub : j'en extrais l'icône pour la contrôler.
-- [ ] **Tâche 5 : livraison.** Planche finale montrée à l'utilisateur avant la PR, documents, version 0.73.0, relecture, PR.
+- [x] **Tâche 1 : les fichiers.** `public/favicon.svg` (le seul dessin) et `packaging/icon/build.mjs`, qui en tire les fichiers de `src-tauri/icons` et de `public`, à la place de l'ancienne source rangée dans `packaging/icon`. Tests : tailles et transparence de chaque image, six couches du `.ico`, coins transparents pour le bureau et opaques pour le téléphone, dessin dans le cercle central.
+- [x] **Tâche 2 : le site.** `public/manifest.json`, liens et couleurs dans `index.html`. Tests : chaque image citée existe et a la taille annoncée, adresses relatives (le jeu peut être hébergé dans un sous-dossier), couleurs identiques à celles du jeu.
+- [x] **Tâche 3 : le bureau.** Icône de l'installateur, image de 128 pixels en premier pour la fenêtre Linux, descriptions. Tests sur la configuration.
+- [x] **Tâche 4 : contrôle réel.** Planche des fichiers produits aux tailles réelles, fenêtre de l'AppImage, icône lue dans le paquet Linux, page servie par la configuration Docker, poids ajouté. L'installateur Windows est construit par GitHub, qui ne le publie qu'à la release : son icône se contrôle à ce moment.
+- [x] **Tâche 5 : livraison.** Planche finale montrée à l'utilisateur avant la PR, documents, version 0.73.0, relecture, PR.
+
+## Résultats
+
+- **Poids** : 21,5 Ko d'images ajoutées au site (limite : 60). Aucune image de téléphone n'est chargée au démarrage.
+- **Lisible à 16 pixels** sur fond clair et sur fond sombre, vérifié sur les fichiers produits, puis validé par l'utilisateur.
+- **AppImage lancée** : la fenêtre reçoit l'image de 128 pixels, et le fichier `.DirIcon` aussi. Avant, c'était celle de 32 pixels.
+- **Paquet Debian** : quatre tailles, de 32 à 512 pixels.
+- **Site servi avec `docker/nginx.conf`**, à la racine et dans un sous-dossier : Chromium lit le manifeste sans erreur et trouve les trois images.
+- Relancer `packaging/icon/build.mjs` redonne les mêmes fichiers, octet pour octet.
+
+**À contrôler sur la release** : l'icône de l'installateur Windows. Celui de la 0.72.0 n'avait que l'icône générique.
+
+**Pas essayé** : un vrai téléphone, faute d'appareil.
+
+**Écarts avec le plan**
+
+- Le dessin source est `public/favicon.svg`, et non une copie de plus. Le script remplace l'ancienne source oubliée dans `packaging/icon`.
+- La documentation de Tauri conseille de placer la couche de 32 pixels en premier dans le `.ico`. Le générateur met celle de 16 en premier, et c'est sans effet : cette version laisse Windows choisir la taille dans le fichier.
