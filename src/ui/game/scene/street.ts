@@ -17,13 +17,18 @@ export interface Street {
   van: { x: number; y: number } | null;
   road: Road;
 }
-/** Bouts de la rue, et milieu de chaque voie. */
+export type VehicleKind = 'voiture' | 'camion' | 'semi';
+/** Bouts de la rue, milieu de chaque voie, et ce qui y passe. */
 export interface Road {
   x0: number;
   x1: number;
   /** Voie du côté de l'entreprise, où l'on roule vers la gauche. */
   near: number;
   far: number;
+  /** Secondes entre deux départs. */
+  every: number;
+  /** Sortes de véhicules, dans l'ordre ; la série recommence. */
+  series: VehicleKind[];
 }
 
 const [O, S, E, N] = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
@@ -96,7 +101,7 @@ export function streetOf(s: GameState, { floors, frames }: Pick<SceneOutside, 'f
       visitors: [],
       resting: [],
       van: selling ? { x: park.x + park.w - (place.wide + fourgonnette.wide) / 2, y: park.y + (place.long - fourgonnette.long) / 2 } : null,
-      road: way,
+      road: { ...way, every: 12, series: ['voiture'] },
     };
   }
 
@@ -116,37 +121,59 @@ export function streetOf(s: GameState, { floors, frames }: Pick<SceneOutside, 'f
     visitors: contract ? PASSAGE.visitors.map((p, i) => still(13 + i, at(p))) : [],
     resting: PASSAGE.resting.slice(0, devProducts(s).length ? 1 : 3).map((p, i) => still(15 + i, at(p))),
     van: null,
-    road: way,
+    // Cinq véhicules, un nombre impair : d'une série à l'autre, chaque camion change de sens.
+    road: { ...way, every: 8, series: ['voiture', selling ? 'camion' : 'voiture', 'voiture', s.routes.includes('camion') ? 'semi' : 'voiture', 'voiture'] },
   };
 }
 
-/** Une voiture toutes les 12 secondes, à 4 cases par seconde (16 km/h) ; la première après 3 secondes. */
-const TRAFFIC = { every: 12, first: 3, speed: 4 };
-export interface PassingCar {
-  /** Milieu de la voiture. */
+/** Tous à 4 cases par seconde (16 km/h) : aucun ne rattrape l'autre. Le premier part après 3 secondes. */
+const TRAFFIC = { first: 3, speed: 4 };
+export interface Moving {
+  /** Rang depuis le début : 0 pour le premier véhicule. */
+  rank: number;
+  kind: VehicleKind;
+  /** Milieu du véhicule. */
   x: number;
   y: number;
-  turn: number;
+  /** Vers la droite, sur la voie la plus proche du joueur ; sinon vers la gauche. */
+  east: boolean;
   scale: number;
+  /** Carrosserie d'une voiture. */
   color: string;
 }
-/** Voiture dans la rue après `t` secondes. La rue s'arrête au bord du terrain : elle y grandit et y rapetisse. */
-export function passing({ x0, x1, near, far }: Road, t: number): PassingCar | null {
-  const k = Math.floor((t - TRAFFIC.first) / TRAFFIC.every);
-  const gone = (t - TRAFFIC.first - k * TRAFFIC.every) * TRAFFIC.speed;
-  const { long } = REAL.voiture;
+/**
+ * Véhicules dans la rue après `t` secondes. La rue s'arrête au bord du terrain : ils y grandissent et y rapetissent.
+ * `departed` retient la sorte de ceux qui roulent, d'un appel à l'autre : une vente qui commence ne change pas une voiture en camion.
+ */
+export function traffic({ x0, x1, near, far, every, series }: Road, t: number, departed = new Map<number, VehicleKind>()): Moving[] {
   const length = x1 - x0;
-  if (k < 0 || gone <= 0 || gone >= length) return null;
-  const east = k % 2 === 1;
-  return {
-    x: east ? x0 + gone : x1 - gone,
-    y: east ? far : near,
-    turn: east ? Math.PI / 2 : -Math.PI / 2,
-    scale: Math.min(1, (gone * 2) / long, ((length - gone) * 2) / long),
-    // Les couleurs se suivent : deux voitures de suite n'ont jamais la même. La première est jaune, celle du fondateur est bleue.
-    color: CAR_COLORS[(k + 2) % CAR_COLORS.length],
-  };
+  const list: Moving[] = [];
+  const since = t - TRAFFIC.first;
+  for (let rank = Math.max(0, Math.floor((since - length / TRAFFIC.speed) / every)); rank * every < since; rank++) {
+    const gone = (since - rank * every) * TRAFFIC.speed;
+    if (gone >= length) {
+      departed.delete(rank);
+      continue;
+    }
+    const kind = departed.get(rank) ?? series[rank % series.length];
+    departed.set(rank, kind);
+    const { long } = REAL[kind];
+    const east = rank % 2 === 1;
+    list.push({
+      rank,
+      kind,
+      x: east ? x0 + gone : x1 - gone,
+      y: east ? far : near,
+      east,
+      scale: Math.min(1, (gone * 2) / long, ((length - gone) * 2) / long),
+      // Les couleurs se suivent : deux voitures de suite n'ont jamais la même. La première est jaune, celle du fondateur est bleue.
+      color: CAR_COLORS[(rank + 2) % CAR_COLORS.length],
+    });
+  }
+  return list;
 }
+/** Véhicules présents en même temps, au plus. */
+export const fleetSize = ({ x0, x1, every }: Road) => Math.ceil((x1 - x0) / TRAFFIC.speed / every);
 
 /** Phrase de la description de la scène, pour les lecteurs d'écran. `open` : la pièce est visible. */
 export function streetText({ outdoors, indoors, visitors, resting, van }: Street, open = true): string {

@@ -4,7 +4,7 @@ import { LIFT, PROJECT_ROOMS, REAL } from '../src/ui/game/scene/map';
 import { walkAt, type Person } from '../src/ui/game/scene/people';
 import { castsShadow, crowd } from '../src/ui/game/scene/parts/crowd';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
-import { passing, streetOf, streetText, type Street } from '../src/ui/game/scene/street';
+import { fleetSize, streetOf, streetText, traffic, type Moving, type Street, type VehicleKind } from '../src/ui/game/scene/street';
 import { clashes, triangles, type Tri } from './clash';
 
 const PLACES = ['garage', 'atelier'] as const;
@@ -253,7 +253,7 @@ describe.each(PLACES)('%s : rien ne se touche', (id) => {
   });
 
   it('la première voiture qui passe n’a pas la couleur de celle du fondateur', () => {
-    expect(passing(o.road, 5)!.color).not.toBe(m.outside.cars[0].color);
+    expect(traffic(o.road, 5)[0].color).not.toBe(m.outside.cars[0].color);
   });
 
   it('dehors, chacun reste sur un trottoir ; dedans, dans la pièce', () => {
@@ -278,13 +278,16 @@ describe.each(PLACES)('%s : rien ne se touche', (id) => {
   it('une voiture toutes les 12 secondes, un sens puis l’autre, dans sa voie et sur le terrain', () => {
     const road = floors.find((f) => f.kind === 'route')!;
     const middle = road.y + road.d / 2;
-    const starts: { t: number; turn: number; color: string }[] = [];
-    let before = passing(o.road, 0);
-    expect(before).toBeNull();
+    const starts: { t: number; east: boolean; color: string }[] = [];
+    let before: Moving | undefined;
+    expect(traffic(o.road, 0)).toEqual([]);
+    expect(fleetSize(o.road)).toBe(1);
     for (let t = 0.05; t < 120; t += 0.05) {
-      const c = passing(o.road, t);
+      const [c, ...others] = traffic(o.road, t);
+      expect(others).toEqual([]);
       if (c) {
-        const east = c.turn > 0;
+        const { east } = c;
+        expect(c.kind).toBe('voiture');
         // La circulation est à droite : vers la droite de l'image, la voie la plus proche du joueur.
         expect(c.y > middle).toBe(east);
         expect(c.y - 0.75 > road.y && c.y + 0.75 < road.y + road.d && Math.abs(c.y - middle) > 0.8).toBe(true);
@@ -294,17 +297,108 @@ describe.each(PLACES)('%s : rien ne se touche', (id) => {
           expect(Math.sign(c.x - before.x)).toBe(east ? 1 : -1);
           expect(Math.abs(c.x - before.x)).toBeCloseTo(0.2, 5);
           expect(c.color).toBe(before.color);
-        } else starts.push({ t, turn: c.turn, color: c.color });
+        } else starts.push({ t, east, color: c.color });
       }
       before = c;
     }
     expect(starts).toHaveLength(10);
     starts.slice(1).forEach((s, i) => {
       expect(s.t - starts[i].t).toBeCloseTo(12, 0);
-      expect(s.turn).toBe(-starts[i].turn);
+      expect(s.east).toBe(!starts[i].east);
       expect(s.color).not.toBe(starts[i].color);
     });
   });
+});
+
+describe.each(SITES)('%s : véhicules', (id) => {
+  const road = (patch: Partial<GameState>) => street(at(id, patch)).road;
+  /** Sortes des dix premiers véhicules, dans l'ordre. */
+  const series = (patch: Partial<GameState>) => {
+    const seen = new Map<number, Moving>();
+    for (let t = 0; t < 90; t += 0.5) for (const v of traffic(road(patch), t)) seen.set(v.rank, v);
+    return Array.from({ length: 10 }, (_, k) => seen.get(k)!);
+  };
+  const kinds = (patch: Partial<GameState>) => series(patch).map((v) => v.kind[0]).join('');
+
+  it('voitures, camion au logo pendant une vente, semi-remorque si la route par camion est ouverte', () => {
+    expect(kinds({})).toBe('vvvvvvvvvv');
+    expect(kinds(selling)).toBe('vcvvvvcvvv');
+    expect(kinds({ routes: ['camion'] })).toBe('vvvsvvvvsv');
+    expect(kinds({ ...selling, routes: ['camion', 'bateau', 'avion'] })).toBe('vcvsvvcvsv');
+    // Le bateau seul n'envoie aucun camion.
+    expect(kinds({ routes: ['bateau'] })).toBe('vvvvvvvvvv');
+  });
+
+  it('un sens puis l’autre, et chaque camion passe dans les deux', () => {
+    const list = series({ ...selling, routes: ['camion'] });
+    list.forEach((v, k) => expect(v.east).toBe(k % 2 === 1));
+    for (const kind of ['camion', 'semi']) expect(new Set(list.filter((v) => v.kind === kind).map((v) => v.east)).size).toBe(2);
+    // Deux voitures de suite n'ont jamais la même couleur.
+    const cars = list.filter((v) => v.kind === 'voiture');
+    cars.slice(1).forEach((v, i) => expect(v.color).not.toBe(cars[i].color));
+  });
+
+  it('une vente qui commence ou finit ne change pas un véhicule déjà en route', () => {
+    const [calm, busyRoad] = [road({}), road(selling)];
+    const departed = new Map<number, VehicleKind>();
+    // Le deuxième véhicule part à 11 secondes, comme voiture ; la vente commence à 13.
+    expect(traffic(calm, 12, departed).find((v) => v.rank === 1)!.kind).toBe('voiture');
+    expect(traffic(busyRoad, 13, departed).find((v) => v.rank === 1)!.kind).toBe('voiture');
+    // Le suivant de la série, parti pendant la vente, reste un camion quand elle finit.
+    for (let t = 13; t < 52; t += 0.5) traffic(busyRoad, t, departed);
+    expect(traffic(calm, 53, departed).find((v) => v.rank === 6)!.kind).toBe('camion');
+    // Les véhicules arrivés sont oubliés.
+    expect(departed.size).toBeLessThanOrEqual(fleetSize(calm) + 1);
+  });
+
+  it.each(ROUTES.map((routes) => [routes.length, routes] as const))('avec %i route(s) : dans sa voie, sur le terrain, sans toucher un autre véhicule ni une personne', (_, routes) => {
+    const s = crowded(id, routes);
+    const m = sceneOf(s);
+    const o = streetOf(s, m.outside);
+    const way = m.outside.floors.find((f) => f.kind === 'route')!;
+    const middle = way.y + way.d / 2;
+    const most = fleetSize(o.road);
+    let together = 0;
+    const starts = new Map<number, number>();
+    for (let t = 0; t < 90; t += 0.1) {
+      const list = traffic(o.road, t);
+      together = Math.max(together, list.length);
+      // Un seul camion et une seule semi-remorque à la fois : la scène n'en dessine qu'un de chaque.
+      for (const kind of ['camion', 'semi']) expect(list.filter((v) => v.kind === kind).length).toBeLessThanOrEqual(1);
+      // Chaque véhicule garde sa place dans la réserve : jamais deux pour la même.
+      expect(new Set(list.map((v) => v.rank % most)).size).toBe(list.length);
+      const boxes = list.map((v) => {
+        if (!starts.has(v.rank)) starts.set(v.rank, t);
+        const { long, wide } = REAL[v.kind];
+        const [l, h] = [(long * v.scale) / 2, (wide * v.scale) / 2];
+        expect(v.y > middle).toBe(v.east);
+        return { x0: v.x - l, x1: v.x + l, y0: v.y - h, y1: v.y + h };
+      });
+      boxes.forEach((b, i) => {
+        expect(b.x0 >= way.x - 1e-9 && b.x1 <= way.x + way.w + 1e-9).toBe(true);
+        // Ni sur l'autre voie, ni sur le trottoir ou le parking.
+        const v = list[i];
+        expect(v.east ? b.y0 > middle && b.y1 < way.y + way.d : b.y0 > way.y && b.y1 < middle).toBe(true);
+        for (const c of boxes.slice(i + 1)) expect(b.x0 < c.x1 && c.x0 < b.x1 && b.y0 < c.y1 && c.y0 < b.y1).toBe(false);
+      });
+    }
+    expect(together).toBe(most);
+    expect(together >= 2 && together <= 3).toBe(true);
+    // Un départ toutes les 8 secondes, le premier après 3 secondes.
+    for (const [k, t] of starts) expect(t).toBeCloseTo(3.1 + 8 * k, 0);
+    // Personne ne marche sur la route.
+    for (const p of o.outdoors) expect(p.y < way.y - 0.29 || p.y > way.y + way.d + 0.29).toBe(true);
+  });
+});
+
+it('les dimensions des véhicules sont celles des modèles', () => {
+  const size = (file: string, names: string[], axis: 0 | 2) => Math.max(...names.flatMap((n) => triangles(file, n)).flat().map((p) => p[axis]));
+  // Une voiture est modelée dans le sens de y, les camions dans le sens de x.
+  expect(size('postes.glb', ['voiture-caisse', 'voiture-details'], 2)).toBeCloseTo(REAL.voiture.long, 1);
+  expect(size('machines.glb', ['camion'], 0)).toBeCloseTo(REAL.camion.long, 1);
+  expect(size('machines.glb', ['camion'], 2)).toBeCloseTo(REAL.camion.wide, 1);
+  expect(size('transports.glb', ['semi'], 0)).toBeCloseTo(REAL.semi.long, 1);
+  expect(size('transports.glb', ['semi'], 2)).toBeLessThan(REAL.semi.wide + 0.05);
 });
 
 it('scène la plus remplie, ombres comprises : 24 appels de dessin et 45 000 triangles au plus', () => {
@@ -316,6 +410,25 @@ it('scène la plus remplie, ombres comprises : 24 appels de dessin et 45 000 tri
     const passes = (part: (typeof batches)[number]['part']) => (castsShadow(part) ? 2 : 1);
     expect(batches.reduce((n, b) => n + passes(b.part), vehicles.length * 2 + 1)).toBeLessThanOrEqual(24);
     expect(batches.reduce((n, b) => n + passes(b.part) * b.spots.length * count(b.part), vehicles.reduce((n, v) => n + 2 * count(v), 2))).toBeLessThanOrEqual(45_000);
+  }
+});
+
+it('usine et campus les plus remplis, ombres comprises : 32 appels de dessin et 70 000 triangles au plus', () => {
+  const tri = (file: string, names: string[]) => names.reduce((n, p) => n + triangles(file, p).length, 0);
+  const cost = { voiture: tri('postes.glb', ['voiture-caisse', 'voiture-details']), camion: tri('machines.glb', ['camion']), semi: tri('transports.glb', ['semi']) };
+  for (const id of SITES) {
+    const o = street(crowded(id, ['camion', 'bateau', 'avion']));
+    const passes = (part: Parameters<typeof castsShadow>[0]) => (castsShadow(part) ? 2 : 1);
+    const batches = crowd(all(o));
+    // Les logos du camion : deux plans sans ombre.
+    let [calls, faces] = [0, 0];
+    for (let t = 0; t < 90; t += 0.5) {
+      const list = traffic(o.road, t);
+      calls = Math.max(calls, list.reduce((n, v) => n + (v.kind === 'voiture' ? 4 : v.kind === 'camion' ? 4 : 2), 0));
+      faces = Math.max(faces, list.reduce((n, v) => n + 2 * cost[v.kind], 4));
+    }
+    expect(batches.reduce((n, b) => n + passes(b.part), calls)).toBeLessThanOrEqual(32);
+    expect(batches.reduce((n, b) => n + passes(b.part) * b.spots.length * triangles('postes.glb', b.part).length, faces)).toBeLessThanOrEqual(70_000);
   }
 });
 

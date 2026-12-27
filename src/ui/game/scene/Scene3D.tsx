@@ -215,7 +215,7 @@ export default function Scene3D({ world, bubbles, working, running = working, st
   const people = useMemo(() => peopleOf(world, m.outside, level), [world, m.outside, level]);
   const street = useMemo(() => streetOf(world, m.outside), [world, m.outside]);
   // La pièce est cachée quand un étage est ouvert : ses visiteurs aussi.
-  const passers = useMemo(() => (street ? [...street.outdoors, ...(inOffice ? street.indoors : [])] : []), [street, inOffice]);
+  const passers = useMemo(() => [...street.outdoors, ...street.visitors, ...street.resting, ...(inOffice ? street.indoors : [])], [street, inOffice]);
   // « 3D allégée » : les personnes sont là, immobiles.
   const strolling = !calm && !lightweight;
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
@@ -258,12 +258,8 @@ export default function Scene3D({ world, bubbles, working, running = working, st
             <People people={people} moving={strolling} running={running} />
           </group>
         )}
-        {street && (
-          <>
-            <Street van={street.van} road={street.road} logo={logo} moving={strolling} running={streetAlive} />
-            <People people={passers} moving={strolling} running={streetAlive} />
-          </>
-        )}
+        <Street van={street.van} road={street.road} logo={logo} moving={strolling} running={streetAlive} />
+        <People people={passers} moving={strolling} running={streetAlive} />
         <Sign L={L} sign={m.sign} on={inOffice ? undefined : { x: tower.x + tower.w / 2, y: tower.y, h: level * LEVEL_H + WALL, w: tower.w }} />
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).
