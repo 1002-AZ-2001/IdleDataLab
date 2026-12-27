@@ -35,6 +35,11 @@
         "installMode": "currentUser"
       }
     },
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
     "shortDescription": "Jeu de gestion : concevoir et vendre du hardware",
     "longDescription": "IdleDataLab : pars d'un garage, conçois des PC, serveurs et systèmes d'exploitation, choisis composants et esthétique, sors-les et suis leurs ventes. Le temps s'arrête quand le jeu est fermé.",
     "icon": [

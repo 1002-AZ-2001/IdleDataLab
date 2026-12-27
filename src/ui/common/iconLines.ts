@@ -8,5 +8,7 @@ export const LINES = {
   lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
   play: 'M7 4.5l12 7.5-12 7.5z',
   pause: 'M7 4.5h3.5v15H7z M13.5 4.5H17v15h-3.5z',
+  sound: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11',
+  mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z M16 9.5l5 5 M21 9.5l-5 5',
   pencil: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4',
 } as const;

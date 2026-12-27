@@ -27,7 +27,7 @@ describe('icônes en couleur (lot 54)', () => {
   });
 
   it('seuls les signes de commande et d’état restent au trait, dans la couleur du texte', () => {
-    expect(Object.keys(LINES).sort()).toEqual(['alert', 'check', 'down', 'forward', 'lock', 'pause', 'pencil', 'play', 'up']);
+    expect(Object.keys(LINES).sort()).toEqual(['alert', 'check', 'down', 'forward', 'lock', 'mute', 'pause', 'pencil', 'play', 'sound', 'up']);
     for (const n of Object.keys(LINES)) expect(html(n)).toContain('stroke="currentColor"');
     for (const n of Object.keys(ICON_ART)) expect(html(n), n).not.toContain('currentColor');
   });

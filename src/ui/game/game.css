@@ -960,6 +960,21 @@
   min-width: 2.5rem;
 }
 
+/* Réglages du son (lot 65) : le nom, le curseur et sa valeur sur une ligne de 44 px. */
+.g-volume {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 16rem) 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+}
+.g-volume input {
+  width: 100%;
+  min-height: 1.5rem;
+  accent-color: var(--accent);
+}
+
 /* Fenêtre « Nouveau produit ». */
 .g-step {
   margin: 1rem 0 0.5rem;
