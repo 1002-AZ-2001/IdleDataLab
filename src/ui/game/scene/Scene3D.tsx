@@ -222,7 +222,7 @@ export default function Scene3D({ world, bubbles, working, running = working, st
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
   const animate = !calm && shouldAnimate({ working, running: running || streetAlive, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length + passers.length > 0 });
   return (
-    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={`${m.desc}${streetText(street)}${tower ? ` Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : ''}`}>
+    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={`${m.desc}${streetText(street, inOffice)}${tower ? ` Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : ''}`}>
       <Canvas
         orthographic
         shadows={lightweight ? false : 'percentage'}

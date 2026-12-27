@@ -61,6 +61,8 @@ describe.each(PLACES)('%s : qui est là', (id) => {
     expect(streetText(street(at(id, contract)))).toBe(' Dans la rue : 3 passants. Un client est dans la pièce.');
     expect(streetText(street(at(id, selling)))).toBe(' Dans la rue : 3 passants, 1 curieux et la fourgonnette de livraison.');
     expect(streetText(street(busy(id)))).toBe(' Dans la rue : 3 passants, 4 curieux et la fourgonnette de livraison. Un client est dans la pièce.');
+    // Un étage ouvert cache la pièce.
+    expect(streetText(street(at(id, contract)), false)).toBe(' Dans la rue : 3 passants.');
   });
 
   it('ne change pas la partie', () => {
@@ -102,18 +104,21 @@ describe.each(PLACES)('%s : rien ne se touche', (id) => {
   });
 
   it('ni une autre personne, à tout moment', () => {
+    const close: string[] = [];
     for (let t = 0; t < 80; t += 0.25) {
       const now = who(o).map((p) => ({ id: p.id, x: walkAt(p, t).x, y: p.y }));
-      now.forEach((p, i) => now.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y), `${p.id} et ${q.id} à ${t} s`).toBeGreaterThan(0.6)));
+      now.forEach((p, i) => close.push(...now.slice(i + 1).filter((q) => Math.hypot(p.x - q.x, p.y - q.y) <= 0.6).map((q) => `${p.id} et ${q.id} à ${t} s`)));
     }
+    expect(close).toEqual([]);
   });
 
   it('personne ne cache le visage d’un membre de l’équipe', () => {
-    for (const p of who(o)) for (const d of m.desks) {
+    const hidden = who(o).filter((p) => !p.walk).flatMap((p) => m.desks.filter((d) => {
       // Milieu de la personne assise ; la vue est en diagonale, et une personne debout dépasse d'environ 0,7 case.
       const [dx, dy] = [p.x - d.x - 1.28, p.y - d.y - 0.8];
-      if (!p.walk && dx + dy > 0 && dx + dy < 0.7 * LIFT) expect(Math.abs(dx - dy), `${p.id} devant ${d.name}`).toBeGreaterThan(0.6);
-    }
+      return dx + dy > 0 && dx + dy < 0.7 * LIFT && Math.abs(dx - dy) <= 0.6;
+    }).map((d) => `${p.id} devant ${d.name}`));
+    expect(hidden).toEqual([]);
   });
 
   it('la première voiture qui passe n’a pas la couleur de celle du fondateur', () => {
@@ -127,7 +132,8 @@ describe.each(PLACES)('%s : rien ne se touche', (id) => {
 
   it('le colis d’une première vente garde son chemin libre', () => {
     // `Shipment` : de x 1,15 à 1,75, jusqu’à 0,9 case devant le seuil.
-    for (const p of who(o)) if (!p.walk && p.y > m.layout.d - 1.6 && p.y < m.layout.d + 1.2) expect(p.x < 0.85 || p.x > 2.05, p.id).toBe(true);
+    const blocking = who(o).filter((p) => !p.walk && p.y > m.layout.d - 1.6 && p.y < m.layout.d + 1.2 && p.x > 0.85 && p.x < 2.05);
+    expect(blocking).toEqual([]);
   });
 
   it('la fourgonnette tient dans une place de parking libre', () => {

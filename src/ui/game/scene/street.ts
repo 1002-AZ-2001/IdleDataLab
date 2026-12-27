@@ -23,8 +23,8 @@ export interface Road {
 }
 
 const [O, E, N] = [0, Math.PI, -Math.PI / 2];
-/** Le client regarde le fondateur, le livreur les cartons. Les curieux se tiennent devant le seuil, hors du chemin du colis (x de 1,15 à 1,75). */
 type Place = [x: number, y: number, turn: number];
+/** Le client regarde l'équipe, le livreur les cartons. Les curieux se tiennent devant le seuil, hors du chemin du colis (x de 1,15 à 1,75). */
 const PLACES: Record<'garage' | 'atelier', { client: Place; driver: Place; curious: number[] }> = {
   garage: { client: [2.95, 2.5, O], driver: [5.15, 4.9, E], curious: [2.7, 3.5, 5.5, 6.4] },
   atelier: { client: [6.05, 3.4, O], driver: [7.2, 6.5, E], curious: [2.7, 3.5, 5.7, 6.6] },
@@ -99,11 +99,11 @@ export function passing({ x0, x1, near, far }: Road, t: number): PassingCar | nu
   };
 }
 
-/** Phrase de la description de la scène, pour les lecteurs d'écran. */
-export function streetText(o: Street | null): string {
+/** Phrase de la description de la scène, pour les lecteurs d'écran. `open` : la pièce est visible. */
+export function streetText(o: Street | null, open = true): string {
   if (!o) return '';
   const walkers = o.outdoors.filter((p) => p.walk).length;
   const curious = o.outdoors.length - walkers;
-  const client = o.indoors.length > (o.van ? 1 : 0);
+  const client = open && o.indoors.length > (o.van ? 1 : 0);
   return ` Dans la rue : ${walkers} passants${curious ? `, ${curious} curieux et la fourgonnette de livraison` : ''}.${client ? ' Un client est dans la pièce.' : ''}`;
 }

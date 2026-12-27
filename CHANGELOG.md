@@ -2,6 +2,14 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.74.0]
+
+- **La rue vit devant le garage et l'atelier** : des passants marchent sur les deux trottoirs et une voiture passe de temps en temps, dès la première image d'une nouvelle partie.
+- **On voit où en est ton entreprise** : un client vient pendant un contrat. Quand un produit se vend, une fourgonnette à ton logo se gare devant, avec son livreur, et des curieux s'arrêtent. Ils sont plus nombreux à 50 000, 200 000 et 1 million de fans.
+- Le garage a une deuxième place de parking, pour la fourgonnette.
+- Tout s'arrête en pause. Avec « Réduire les animations » ou en **3D allégée**, les personnes restent immobiles et aucune voiture ne passe.
+- C'est un décor : ventes, prix et sauvegarde ne changent pas.
+
 ## [0.73.0]
 
 - **Une nouvelle icône** : un ordinateur rétro avec des ventes qui montent, à la place de la baie de serveurs de l'ancien jeu. Elle change sous Windows (application et installateur), sous Linux et dans l'onglet du navigateur.

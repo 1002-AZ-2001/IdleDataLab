@@ -1,6 +1,6 @@
 # Lot 67 : vie au garage et à l'atelier (0.74.0)
 
-Statut : à valider. Suite du lot 64.
+Statut : validé et réalisé. Suite du lot 64.
 
 ## But
 
@@ -74,22 +74,42 @@ Rue animée à l'usine et au campus, dont la carte est différente (cour des cam
 
 ### Tâche 1 : la fourgonnette
 
-- [ ] Tests, en échec d'abord (`models.test.ts`) : la partie `fourgonnette` existe, a la taille prévue, est posée au sol, 4 000 triangles au plus.
-- [ ] `modeles.py`, `modelNames.ts`, `postes.glb` refait ; les autres parties restent identiques ; commit.
+- [x] Tests, en échec d'abord (`models.test.ts`) : la partie `fourgonnette` existe, a la taille prévue, est posée au sol, 4 000 triangles au plus.
+- [x] `modeles.py`, `modelNames.ts`, `postes.glb` refait ; les autres parties restent identiques ; commit.
 
 ### Tâche 2 : qui est là
 
-- [ ] Tests, en échec d'abord (`tests/street.test.ts`) : chaque ligne du tableau et ses paliers, places stables, liste vide à l'usine et au campus, aucune collision.
-- [ ] `street.ts` : `streetOf(partie, extérieur)` donne les personnes du dehors, celles de la pièce, la fourgonnette et le texte de description. `passing(t, rue)` donne la place, la taille et la couleur de chaque voiture. Deuxième place au garage dans `map.ts` ; commit.
+- [x] Tests, en échec d'abord (`tests/street.test.ts`) : chaque ligne du tableau et ses paliers, places stables, liste vide à l'usine et au campus, aucune collision.
+- [x] `street.ts` : `streetOf(partie, extérieur)` donne les personnes du dehors, celles de la pièce, la fourgonnette et le texte de description. `passing(t, rue)` donne la place, la taille et la couleur de chaque voiture. Deuxième place au garage dans `map.ts` ; commit.
 
 ### Tâche 3 : le rendu
 
-- [ ] Tests, en échec d'abord : les voitures restent dans leur voie et sur le terrain, arrêt en pause, absentes en animations réduites, rendu continu seulement quand il faut, description de la scène.
-- [ ] `parts/Street.tsx`, `Scene3D.tsx`, `animate.ts` ; captures relues ; commit.
+- [x] Tests, en échec d'abord : les voitures restent dans leur voie et sur le terrain, arrêt en pause, absentes en animations réduites, rendu continu seulement quand il faut, description de la scène.
+- [x] `parts/Street.tsx`, `Scene3D.tsx`, `animate.ts` ; captures relues ; commit.
 
 ### Tâche 4 : mesures et livraison
 
-- [ ] Appels de dessin, triangles et temps par image avant et après, comparés aux limites.
-- [ ] Navigateur : tailles, lieux et parties des critères, plus une vérification que l'usine et le campus n'ont pas changé.
+- [x] Appels de dessin, triangles et temps par image avant et après, comparés aux limites.
+- [x] Navigateur : tailles, lieux et parties des critères, plus une vérification que l'usine et le campus n'ont pas changé.
 - [ ] Résultat montré à l'utilisateur avant la PR.
-- [ ] Version 0.74.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+- [x] Version 0.74.0, CHANGELOG, feuille de route, README, relecture complète, PR.
+
+## Résultats
+
+Scène la plus remplie, 1 290 px, à l'arrêt, ombres comprises.
+
+| | Garage avant | Garage après | Atelier avant | Atelier après |
+| --- | --- | --- | --- | --- |
+| Appels de dessin | 62 | 75 | 95 | 108 |
+| Triangles | 116 106 | 146 782 | 176 114 | 206 788 |
+
+- Une voiture qui passe ajoute 4 appels et 4 856 triangles : 17 appels et 35 532 triangles en tout, sous les limites.
+- Calcul par image quand le jeu tourne, médiane : 1,9 ms au lieu de 1,6 au garage, 2,1 au lieu de 1,9 à l'atelier. Mesures faites sans carte graphique : elles comparent les versions, elles ne prédisent pas la fluidité sur un vrai ordinateur.
+- Fourgonnette : 3 076 triangles. `postes.glb` : 569 116 octets au lieu de 498 740.
+- Usine et campus : images identiques au pixel près avant et après.
+
+## Écarts avec le plan
+
+- **Avant le premier projet, la rue vit déjà.** Le temps du jeu attend ce projet : la rue serait restée figée sur la première image, le contraire du but. Le bouton pause l'arrête.
+- **Personne ne cache l'équipe.** Au premier essai, le client cachait le fondateur, et le livreur un employé. Un test le vérifie maintenant.
+- Les cheveux des personnes de la rue se suivent dans l'ordre, comme les hauts : au hasard, la moitié était rousse.
