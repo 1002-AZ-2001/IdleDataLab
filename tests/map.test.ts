@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { INVESTMENTS, MEGAPROJECTS } from '../src/content/career';
-import { LOCATIONS, type LocationId } from '../src/content/hardware';
+import { LOCATIONS, UPGRADES, type LocationId } from '../src/content/hardware';
 import { COMPANIES } from '../src/content/rivals';
 import { createGame, type GameState } from '../src/game/engine';
 import { CASE, LIFT, REAL, frameScene, shadowFrame, stayOnMap, viewKey, viewsOf, zoomRange } from '../src/ui/game/scene/map';
+import { EQUIPMENT, PLACE } from '../src/ui/game/scene/equipment';
 import { sceneOf } from '../src/ui/game/scene/sceneModel';
 
 type Box = { x: number; y: number; w: number; d: number; h?: number };
@@ -18,6 +19,7 @@ const full = (location: LocationId) => {
     investments: INVESTMENTS.filter(open(location)).map((d) => d.id),
     megaprojects: MEGAPROJECTS.filter(open(location)).map((d) => ({ id: d.id, paid: d.cost, status: 'done' })),
     routes: ['camion', 'bateau', 'avion'],
+    researched: UPGRADES.map((u) => `up:${u.id}`),
     subsidiaries: COMPANIES.map((c) => ({ company: c.id, week: 1, price: 1 })),
     staff: Array.from({ length: 16 }, (_, i) => ({ ...worker, id: `e${i}`, name: `Nom${i}` })),
   } as unknown as Partial<GameState>);
@@ -109,6 +111,29 @@ describe('échelle 1:1 (lot 58)', () => {
     }
   });
 
+  it('achats de l’usine : aucun véhicule ne les cache, les conteneurs laissent voir les pièces, rien ne masque la machine de pose', () => {
+    // Un point au sol est caché quand le regard vers la caméra (1 ; 0,82 ; 1) entre dans la boîte sous son sommet.
+    const hides = (t: Box, x: number, y: number) => {
+      const enter = Math.max(t.x - x, t.y - y, 0);
+      return enter < Math.min(t.x + t.w - x, t.y + t.d - y) && enter * 0.82 < t.h! / 60;
+    };
+    const grid = (b: Box) => [0, 0.25, 0.5, 0.75, 1].flatMap((i) => [0, 0.25, 0.5, 0.75, 1].map((j) => [b.x + b.w * i, b.y + b.d * j]));
+    for (const id of ['usine', 'campus'] as const) {
+      const m = sceneOf(full(id));
+      const F = m.factory!;
+      const inHall = (b: Box): Box => ({ ...b, x: b.x + F.x, y: b.y + F.y });
+      const vehicles: Box[] = [...m.outside.vehicles.map((v) => ({ ...v, h: v.h + (v.z ?? 0) * 60 })), inHall({ ...m.flow!.truck, h: 3.4 * 60 })];
+      const { cms, cabine, jat, cellule, portique, borne } = PLACE;
+      for (const [name, b] of Object.entries({ cms, cabine, jat, cellule, portique, borne: { x: 2.6, y: borne.y, w: 3.2, d: borne.d } }))
+        for (const [x, y] of grid(inHall(b))) for (const v of vehicles) expect(hides(v, x, y), `${id} ${name}`).toBe(false);
+      const boxes = vehicles.filter((_, i) => m.outside.vehicles[i]?.part === 'conteneur-long');
+      for (const r of m.outside.rooms) for (const [x, y] of grid(r)) for (const v of boxes) expect(hides(v, x, y), `${id} ${r.kind}`).toBe(false);
+      // Devant de la machine de pose, à mi-hauteur : la cabine est la plus haute, le rayon à bacs vient ensuite.
+      for (const [b, h] of [[cabine, 1.6], [jat, 1.35], [cellule, 1.5]] as const)
+        for (const x of [cms.x, cms.x + cms.w / 2, cms.x + cms.w]) expect(hides({ ...b, h: (h - 0.4) * 60 }, x, cms.y + cms.d), id).toBe(false);
+    }
+  });
+
   it('une place par voiture, et toute l’équipe a la sienne', () => {
     for (const [id, n] of [['garage', 1], ['atelier', 5], ['usine', 9], ['campus', 17]] as const) {
       const { cars } = sceneOf(full(id)).outside;
@@ -147,13 +172,48 @@ describe('grande carte (lot 57)', () => {
         // L'usine automatisée ajoute des robots, pas une pièce.
         expect(got, `${id} ${d.id}`).toEqual(d.id === 'usine-auto' ? [] : [d.id]);
       }
-    expect(sceneOf(at('usine', { investments: ['usine-auto'] })).outside.robots).toBe(true);
   });
 
   it('la description pour lecteur d’écran cite les pièces', () => {
     expect(sceneOf(at('atelier')).desc).not.toContain('Autour');
     expect(sceneOf(at('usine', { investments: ['musee', 'siege'] })).desc).toContain('Autour : musée de l’informatique, siège.');
     expect(sceneOf(at('campus', { routes: ['bateau', 'avion'] } as Partial<GameState>)).desc).toContain('Autour : salle de réunion, cafétéria, port, aéroport.');
+  });
+
+  it('achats de l’usine (lot 59) : lus dans la partie, cités dans la description, gardés d’avance', () => {
+    expect(Object.keys(EQUIPMENT).sort()).toEqual([...UPGRADES.map((u) => u.id), ...INVESTMENTS.map((d) => d.id)].filter((id) => id in EQUIPMENT).sort());
+    const bought = { researched: ['up:cms', 'up:chaine', 'up:web', 'part:x'], investments: ['usine-auto', 'musee'] } as Partial<GameState>;
+    const m = sceneOf(at('usine', bought));
+    expect(m.flow!.owned).toEqual(['chaine', 'cms', 'usine-auto']);
+    expect(m.flow!.line).toEqual([2, 14]);
+    expect(m.desc).toContain('Dans la halle : chaîne longue, machine de pose, robots de montage.');
+    expect(sceneOf(at('usine', { researched: ['up:conteneurs'] })).desc).toMatch(/au mur\. Dans la cour : conteneurs\.$/);
+    expect(sceneOf(at('usine')).flow!.line).toEqual([8, 14]);
+    expect(sceneOf(at('usine')).desc).not.toContain('Dans la halle');
+    // Achetés à l'atelier : rien à montrer, puis tout est là dès l'arrivée.
+    expect(sceneOf(at('atelier', bought)).flow).toBeNull();
+    expect(sceneOf(at('atelier', bought)).desc).not.toContain('Dans la halle');
+  });
+
+  it('conteneurs optimisés : deux piles dans la cour, la péniche mieux remplie, les camions passent', () => {
+    for (const id of ['usine', 'campus'] as const) for (const routes of [[], ['camion'], ['bateau']]) {
+      const o = (researched: string[]) => sceneOf(at(id, { researched, routes } as Partial<GameState>));
+      const [before, m] = [o([]), o(['up:conteneurs'])];
+      const F = m.factory!;
+      const boxes = m.outside.vehicles.filter((v) => v.part === 'conteneur-long' && v.x > F.x);
+      expect(boxes.map((b) => b.z ?? 0), id).toEqual([0, 0, 2.4, 2.4]);
+      const yard = m.outside.floors.find((f) => f.kind === 'cour')!;
+      for (const b of boxes) expect(b.x >= yard.x && b.y >= F.y + F.d && b.x + b.w <= yard.x + yard.w && b.y + b.d <= yard.y + yard.d, id).toBe(true);
+      // Un camion fait 2,3 cases de large : la sortie en garde plus de 3,5.
+      expect(yard.x + yard.w - Math.max(...boxes.map((b) => b.x + b.w)), id).toBeGreaterThan(3.5);
+      const barge = (s: typeof m) => s.outside.vehicles.filter((v) => v.part === 'conteneur-long' && v.x < 0).length;
+      expect(barge(m) - barge(before), id).toBe(routes.includes('bateau') ? 2 : 0);
+      expect(viewsOf(at(id, { routes } as Partial<GameState>))).toEqual(viewsOf(at(id, { routes, researched: ['up:conteneurs'] } as Partial<GameState>)));
+    }
+    expect(sceneOf(at('atelier', { researched: ['up:conteneurs'] })).outside.vehicles).toEqual([]);
+    // Les autres achats ne recadrent pas la vue.
+    const key = (researched: string[]) => viewKey(sceneOf(at('usine', { researched })).outside.frames.all);
+    expect(key(UPGRADES.filter((u) => u.id !== 'conteneurs').map((u) => `up:${u.id}`))).toBe(key([]));
   });
 
   it('une pièce garde sa place quand une autre arrive', () => {

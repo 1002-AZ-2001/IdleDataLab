@@ -2,7 +2,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS, TRANSPORT_PARTS } from '../src/ui/game/scene/parts/modelNames';
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
-import { BELT, TABLE } from '../src/ui/game/scene/parts/production';
+import { BELT, TABLE, production } from '../src/ui/game/scene/parts/production';
+import { EQUIPMENT, PLACE, flowOf, type Equipment } from '../src/ui/game/scene/equipment';
 import { REAL, ROOMS, type RoomKind } from '../src/ui/game/scene/map';
 import { createGame } from '../src/game/engine';
 import { LAYOUT, benchWidth, sceneOf } from '../src/ui/game/scene/sceneModel';
@@ -172,9 +173,9 @@ describe('modèles 3D', () => {
     ['garage.glb', 'piece', 7, 6, 45_000],
     ['atelier.glb', 'piece', 9, 7, 45_000],
     ['usine.glb', 'piece', 12, 9, 45_000],
-    ['usine.glb', 'production', 20, 13, 30_000],
+    ['usine.glb', 'production', 20, 13, 20_000],
     ['campus.glb', 'piece', 14, 11, 45_000],
-    ['campus.glb', 'production', 20, 13, 30_000],
+    ['campus.glb', 'production', 20, 13, 20_000],
   ])('%s, %s : %i × %i cases', (file, name, w, d, triangles) => {
     const { box, triangles: n } = part(read(file), name);
     expect(n).toBeLessThanOrEqual(triangles);
@@ -202,7 +203,14 @@ describe('modèles 3D', () => {
   it.each(['usine', 'campus'] as const)('%s : la halle laisse libres la chaîne, les tables et le quai', (id) => {
     const f = LAYOUT[id].flow!;
     const all = points(`${id}.glb`, 'production');
-    for (const b of [{ x: f.line[0] - 0.2, y: 0.12, w: f.line[1] - f.line[0] + 0.4, d: 1.1 }, f.reception, f.test, f.packing, f.dock]) {
+    const { cms, cabine, jat, cellule, portique, manuel, rayonnage, borne, tour } = PLACE;
+    const equipment = [
+      cms, cabine, jat, cellule, portique, ...manuel.at.map((x) => ({ ...manuel, x })), ...borne.at.map((x) => ({ ...borne, x })),
+      ...[rayonnage.first, ...rayonnage.more].map(([x, y]) => ({ x: x + 0.08, y, w: rayonnage.w - 0.08, d: rayonnage.d })),
+      // Trajet des robots mobiles, à une demi-diagonale près.
+      { x: tour.x - 0.45, y: tour.y - 0.45, w: tour.w + 0.9, d: tour.d + 0.9 },
+    ];
+    for (const b of [{ x: f.line[0] - 0.2, y: 0.12, w: f.line[1] - f.line[0] + 0.4, d: 1.1 }, f.reception, flowOf(f, []).reception, f.test, f.packing, f.dock, ...equipment]) {
       const inside = all.filter(([x, h, y]) => x > b.x + 0.01 && x < b.x + b.w - 0.01 && y > b.y + 0.12 && y < b.y + b.d - 0.01 && h > 0.03);
       expect(inside, JSON.stringify(b)).toEqual([]);
     }
@@ -263,10 +271,59 @@ describe('modèles 3D', () => {
     expect(table.filter(([, h, y]) => h > TABLE + 0.001 && y < 0.65)).toEqual([]);
   });
 
-  it('toutes les machines, quatre robots et le camion : 17 000 triangles au plus', () => {
+  it('les éléments achetés tiennent dans leurs places, posés au sol', () => {
     const g = read('machines.glb');
-    const t = (name: string, n = 1) => part(g, name).triangles * n;
-    const sum = t('tapis', 12) + t('tapis-bout', 2) + t('robot-socle', 4) + t('robot-bras', 4) + t('carton', 7) + t('palettes') + t('banc-test') + t('voyant') + t('emballage') + t('quai') + t('camion');
-    expect(sum).toBeLessThanOrEqual(17_000);
+    const P = PLACE;
+    for (const [name, w, d, h] of [
+      ['rayonnage', P.rayonnage.w, P.rayonnage.d, 2.2], ['poste-manuel', P.manuel.w, P.manuel.d, 1.4], ['machine-pose', P.cms.w, P.cms.d, 1.6],
+      ['cabine', P.cabine.w, P.cabine.d, 1.9], ['rayon-bacs', P.jat.w, 0.6, 1.5], ['petit-train', P.jat.w, P.jat.d - 0.9, 1.2],
+      ['portique-lecture', P.portique.w, P.portique.d, 2], ['cellule', P.cellule.w, P.cellule.d, 1.7], ['borne', P.borne.w, P.borne.d, 1.2],
+    ] as const) {
+      const { box } = part(g, name);
+      expect(Math.min(box.min![0], box.min![2]), name).toBeGreaterThanOrEqual(-0.01);
+      expect(box.max![0], name).toBeLessThanOrEqual(w + 0.01);
+      expect(box.max![0], name).toBeGreaterThan(w * 0.8);
+      expect(box.max![2], name).toBeLessThanOrEqual(d + 0.01);
+      expect(box.max![2], name).toBeGreaterThan(d * 0.75);
+      expect(box.max![1], name).toBeLessThanOrEqual(h);
+      expect(Math.abs(box.min![1]), name).toBeLessThan(0.02);
+    }
+    // MiR250 : 800 × 580 × 300 mm sans sa charge ; il tourne sur lui-même, autour de son centre.
+    const { box } = part(g, 'robot-mobile');
+    expect([box.min![0], box.max![0], box.min![2], box.max![2]]).toEqual([-0.37, 0.37, -0.27, 0.27].map((v) => expect.closeTo(v, 1)));
+    for (const [x, , y] of points('machines.glb', 'robot-mobile')) expect(Math.hypot(x, y)).toBeLessThan(0.45);
+  });
+
+  it('les cartons passent sous la machine de pose et dans le portique ; le robot de test atteint sa table', () => {
+    const inside = (name: string, y0: number, y1: number, top: number) => points('machines.glb', name).filter(([, h, y]) => y > y0 + 0.01 && y < y1 - 0.01 && h < top && h > 0.03);
+    // Le tapis occupe y 0,3 à 1,1 dans la halle.
+    expect(inside('machine-pose', 0.3 - PLACE.cms.y, 1.1 - PLACE.cms.y, BELT + 0.27)).toEqual([]);
+    expect(inside('portique-lecture', 0.25, PLACE.portique.d - 0.25, 0.6)).toEqual([]);
+    const claw = Math.min(...points('machines.glb', 'robot-bras').filter(([, , y]) => y > 0.3).map(([, h]) => h));
+    const under = points('machines.glb', 'cellule').filter(([x, h, y]) => Math.abs(x - 1.2) < 0.35 && y > 0.75 && y < 1.15 && h < 1.2);
+    expect(under.length).toBeGreaterThan(0);
+    expect(Math.max(...under.map(([, h]) => h))).toBeLessThan(claw);
+  });
+
+  it('aucun élément ne cache la chaîne, sauf la machine de pose qui l’enjambe', () => {
+    const f = LAYOUT.usine.flow!;
+    for (const [name, x, y] of [
+      ['cabine', PLACE.cabine.x, PLACE.cabine.y], ['rayon-bacs', PLACE.jat.x, PLACE.jat.y], ['petit-train', PLACE.jat.x, PLACE.jat.y + 0.9],
+      ['portique-lecture', PLACE.portique.x, PLACE.portique.y], ['cellule', PLACE.cellule.x, PLACE.cellule.y],
+    ] as const)
+      for (const [a, h, b] of points('machines.glb', name)) {
+        // Point du tapis que ce sommet cache à la caméra (direction 1 ; 0,82 ; 1).
+        const back = (h - BELT) / 0.82;
+        const [px, py] = [x + a - back, y + b - back];
+        expect(back > 0 && py > 0.35 && py < 1.05 && px > f.line[0] && px < f.line[1], `${name} ${px.toFixed(2)} ${py.toFixed(2)}`).toBe(false);
+      }
+  });
+
+  it('tous les achats, sept cartons et le camion : 45 000 triangles au plus', () => {
+    const g = read('machines.glb');
+    const flow = { ...LAYOUT.campus.flow!, cartons: 3 as const, shipping: true, owned: Object.keys(EQUIPMENT) as Equipment[] };
+    const batches = production(flow);
+    expect(new Set([...batches.map((b) => b.part), 'poste-manuel'])).toEqual(new Set(MACHINE_PARTS));
+    expect(batches.reduce((n, b) => n + part(g, b.part).triangles * b.spots.length, 0)).toBeLessThanOrEqual(45_000);
   });
 });

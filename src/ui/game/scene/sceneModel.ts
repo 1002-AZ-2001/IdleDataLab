@@ -5,6 +5,7 @@
 import { SCALE, styleOf, type ArchId, type LocationId } from '../../../content/hardware';
 import { activeContracts, calYear, devProducts, locationDef, logoOf, seeded, type GameState, type Product } from '../../../game/engine';
 import type { Logo } from '../../../content/logos';
+import { EQUIPMENT, equipmentOf, flowOf, type Equipment } from './equipment';
 import { outsideOf, type SceneOutside } from './map';
 
 /** Couleurs de l'affiche murale par décennie (fond, motif). */
@@ -170,6 +171,8 @@ export interface SceneFlow extends FlowLayout {
   cartons: 0 | 1 | 2 | 3;
   /** Des ventes la semaine précédente : le camion est au quai. */
   shipping: boolean;
+  /** Achats visibles dans la halle et la cour (lot 59). */
+  owned: Equipment[];
 }
 
 /** Écrans verts avant 1984, cathodiques couleur jusqu'en 2003, plats dès 2004 (année où ils dépassent les cathodiques). */
@@ -277,10 +280,13 @@ export function sceneOf(world: GameState): SceneModel {
   const deal = activeContracts(world)[0];
   const promo = world.ledger.some((e) => e.week >= world.week - 1 && (e.id.includes(':pub:') || e.id.endsWith(':stand')));
   const label = locationDef(world.location).label;
-  const outside = outsideOf(world, layout);
+  const owned = layout.flow ? equipmentOf(world) : [];
+  const outside = outsideOf(world, layout, owned);
   const seen = [...outside.rooms.map((r) => r.label), ...(outside.vehicles.some((v) => v.part === 'peniche') ? ['port'] : []), ...(outside.vehicles.some((v) => v.part === 'avion') ? ['aéroport'] : [])];
   const around = seen.length ? ` Autour : ${seen.join(', ')}.` : '';
-  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.${around}`;
+  const inside = owned.filter((id) => id !== 'conteneurs').map((id) => EQUIPMENT[id]);
+  const hall = `${inside.length ? ` Dans la halle : ${inside.join(', ')}.` : ''}${owned.includes('conteneurs') ? ` Dans la cour : ${EQUIPMENT.conteneurs}.` : ''}`;
+  const desc = `${label}. ${devs.length ? devs.map((p) => `« ${p.name} »`).join(' et ') + ' en développement.' : 'Aucun produit en développement.'}${deal ? ' Un contrat en cours sur le bureau.' : ''} ${world.staff.length} employé(s). ${released.length} produit(s) affiché(s) au mur.${hall}${around}`;
   const desks: SceneDesk[] = [
     { seat: 0, station: 'bureau' as Station, x: 0.25, y: 1.8, look: FOUNDER, name: 'Fondateur', founder: true },
     ...world.staff.slice(0, layout.seats.length).map((e, i) => {
@@ -303,7 +309,7 @@ export function sceneOf(world: GameState): SceneModel {
     poster: year < 1980 ? 'd70' : year < 1990 ? 'd80' : year < 2000 ? 'd90' : year < 2010 ? 'd00' : 'd10',
   };
   const units = world.products.reduce((t, p) => t + (p.history.find((h) => h.week === world.week - 1)?.units ?? 0), 0);
-  const flow: SceneFlow | null = layout.flow ? { ...layout.flow, cartons: cartonsFor(units), shipping: units > 0 } : null;
+  const flow: SceneFlow | null = layout.flow ? { ...flowOf(layout.flow, owned), cartons: cartonsFor(units), shipping: units > 0, owned } : null;
   const shipment = units > 0 && world.products.some(p => p.history.find(h => h.units > 0)?.week === world.week - 1);
   const protos: SceneProto[] = devs
     .filter((p) => p.status !== 'conception' && p.status !== 'needHardware')

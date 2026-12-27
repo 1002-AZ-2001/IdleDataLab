@@ -11,10 +11,12 @@ export type StationPart = (typeof STATION_PARTS)[number];
 export const COMMON_PARTS = ['etabli', 'outils', 'voiture-caisse', 'voiture-details'] as const;
 export type ModelPart = StationPart | (typeof COMMON_PARTS)[number];
 
-/** Machines de l'usine et du campus (lot 56), répétées comme les postes. */
+/** Machines de l'usine et du campus (lot 56), répétées comme les postes ; les dernières lignes viennent avec les achats (lot 59). */
 export const MACHINE_PARTS = [
   'tapis', 'tapis-bout', 'robot-socle', 'robot-bras', 'carton',
   'palettes', 'banc-test', 'voyant', 'emballage', 'quai', 'camion',
+  'rayonnage', 'poste-manuel', 'machine-pose', 'cabine', 'rayon-bacs', 'petit-train',
+  'portique-lecture', 'cellule', 'robot-mobile', 'borne',
 ] as const;
 export type MachinePart = (typeof MACHINE_PARTS)[number];
 

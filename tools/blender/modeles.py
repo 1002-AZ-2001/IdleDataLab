@@ -964,15 +964,10 @@ HALLE = (20, 13)  # comme `HALL` dans `sceneModel.ts`
 
 
 def logistique(trait):
-    """Commun aux deux halles : allées, îlots de rayonnages et palettes. Les places de machines restent libres."""
+    """Commun aux deux halles : allées et palettes. Rayonnages et machines viennent avec les achats, dans `machines.glb`."""
     for x, y, a, b in ((1.95, 1.7, 11.8, 0.07), (1.95, 11.6, 16.8, 0.07), (1.95, 1.77, 0.07, 9.83), (2.02, 6.6, 16.7, 0.07), (18.7, 4.6, 0.07, 7.07)):
         box(x, y, 0, a, b, 0.006, trait, 0, 2)
-    rayonnages(2, 4.4, 0)
-    rayonnages(6.9, 4.4, 0)
-    for x in (4, 7.4, 10.8):
-        pose(x, 0, lambda: rayonnages(7.6, 3.4, 0))
-        pose(x + 0.72, 0, lambda: rayonnages(7.6, 3.4, 0))
-    for x, y, high in ((6.2, 3.4, True), (11.6, 3.5, False), (15, 7.8, True), (15, 9.2, False), (16.6, 7.8, False), (16.6, 9.2, True)):
+    for x, y, high in ((15, 7.8, True), (15, 9.2, False), (16.6, 7.8, False), (16.6, 9.2, True)):
         palette(x, y, high)
 
 
@@ -986,7 +981,6 @@ def production():
         verriere(0.7 + i * 2.7, 1.75, 2.2, 0.85)
     logistique(JAUNE)
     pose(0, 6.95, porte_service)
-    chariot(4.6, 4.6)
     chariot(15.6, 10.6)
     cylinder(1.75, 0.12, 0.5, 0.075, 0.34, '#c8443a', seg=12)  # extincteur
     cylinder(1.75, 0.12, 0.84, 0.03, 0.07, DARK, seg=8)
@@ -1136,16 +1130,6 @@ def campus():
     cartons(w, d)
 
 
-def chariot_autonome(x, y):
-    box(x, y, 0.06, 1, 0.7, 0.16, '#f4f6f8', 0.05, 9)
-    box(x - 0.01, y - 0.01, 0.12, 1.02, 0.72, 0.03, '#4fb4ff', 0, 9)
-    for a in (0.2, 0.8):
-        for b in (0.08, 0.62):
-            roue(x + a, y + b, 0.08, 0.06)
-    box(x + 0.1, y + 0.08, 0.22, 0.45, 0.5, 0.36, CARTON, 0.012, 9)
-    box(x + 0.58, y + 0.12, 0.22, 0.32, 0.42, 0.28, '#7fb2e5', 0.012, 9)
-
-
 def production_campus():
     w, d = HALLE
     dalles(w, d, 2, ('#dfe4e7', '#d8dee2', '#e4e8eb'))
@@ -1157,9 +1141,7 @@ def production_campus():
     baie(10.2, 1.5, 9.2, 1.15, 8)
     logistique(BLEU)
     pose(0, 6.95, porte_service)
-    chariot_autonome(4.4, 4)
-    chariot_autonome(9, 4.9)
-    chariot_autonome(15.4, 10.6)
+    chariot(15.6, 10.6)
     bacs((BLEU, VERT, JAUNE))
 
 
@@ -1536,6 +1518,232 @@ def camion():
             roue(x, y, 0.46, 0.32)
 
 
+# --- Éléments achetés (lot 59) : places dans `equipment.ts` ----------------------------------------------
+
+TRAIT, ALERTE = '#f4f6f8', '#e8a51e'
+
+
+def feux(x, y, z):
+    """Colonne lumineuse rouge, jaune, verte."""
+    for i, color in enumerate(('#3aa676', JAUNE, '#c8443a')):
+        cylinder(x, y, z + i * 0.07, 0.035, 0.065, color, seg=10)
+
+
+def poste_manuel():
+    """Établi de montage, devant la chaîne : lampe, bacs de pièces, carte en cours et tabouret."""
+    box(0, 0, 0.5, 1.1, 0.42, 0.05, OAK, 0.012, 0.25)
+    for x in (0.02, 1.01):
+        for y in (0.02, 0.33):
+            box(x, y, 0, 0.07, 0.07, 0.5, ACIER, 0, 9)
+    for i, color in enumerate((BLEU_MACHINE, '#c8443a', JAUNE)):
+        box(0.05 + i * 0.17, 0.03, 0.55, 0.14, 0.14, 0.09, color, 0.01, 9)
+    box(0.42, 0.21, 0.55, 0.3, 0.18, 0.015, '#3aa676', 0, 9)
+    for x, y in ((0.47, 0.25), (0.6, 0.3), (0.55, 0.23)):
+        box(x, y, 0.565, 0.06, 0.05, 0.025, DARK, 0, 9)
+    limb((0.98, 0.1, 0.55), (0.94, 0.1, 0.95), 0.015, ACIER, seg=6)
+    limb((0.94, 0.1, 0.95), (0.7, 0.24, 0.98), 0.015, ACIER, seg=6)
+    cylinder(0.68, 0.25, 0.9, 0.09, 0.08, JAUNE, 0.04, seg=12)
+    limb((0.84, 0.3, 0.57), (0.95, 0.34, 0.57), 0.016, '#c8443a', seg=6)
+    cylinder(0.55, 0.56, 0.3, 0.13, 0.05, DARK, seg=14)
+    cylinder(0.55, 0.56, 0.03, 0.02, 0.28, METAL, seg=8)
+    cylinder(0.55, 0.56, 0, 0.12, 0.03, SLATE, seg=14)
+
+
+def machine_pose():
+    """Pose de composants : le tapis la traverse, ouverte de chaque côté."""
+    w, d = 1.25, 1.7
+    box(0, 0, 0, w, 0.17, 1.2, TRAIT, 0.03, 0.4)  # flanc arrière
+    box(0, 1.03, 0, w, d - 1.03, 0.72, TRAIT, 0.03, 0.4)  # pupitre avant
+    box(0, 0, 0.7, w, 1.5, 0.52, TRAIT, 0.05, 0.4)  # capot au-dessus du tapis
+    box(0.12, 1.49, 0.8, 0.72, 0.025, 0.32, '#3d5a6c', 0, 9)  # vitre
+    box(0.16, 1.505, 0.84, 0.64, 0.02, 0.05, '#9bd0ff', 0, 9)
+    box(-0.004, 0.2, 0.7, w + 0.008, 1.31, 0.05, BLEU_MACHINE, 0, 0.4)
+    box(0.9, 1.48, 0.84, 0.28, 0.05, 0.24, SLATE, 0.015, 9)
+    box(0.93, 1.53, 0.88, 0.22, 0.012, 0.16, '#3ddc84', 0, 9)
+    for i in range(6):  # bobines de composants
+        cylinder(0.14 + i * 0.19, 1.6, 0.44, 0.1, 0.05, ('#e8eaed', '#7fb2e5')[i % 2], seg=16, turn=UP_X)
+        cylinder(0.135 + i * 0.19, 1.6, 0.44, 0.035, 0.065, DARK, seg=10, turn=UP_X)
+    box(0.04, 1.42, 0.72, 1.17, 0.26, 0.04, SLATE, 0, 9)
+    feux(1.1, 0.25, 1.22)
+
+
+def cabine_mesure():
+    """Contrôle qualité : deux parois vitrées, marbre, instrument de mesure et carte de contrôle."""
+    w, d, h = 2.6, 2, 1.6
+    box(0, 0, 0, w, d, 0.02, '#e4e8eb', 0, 0.4)
+    for x, y in ((0, 0), (w - 0.06, 0), (0, d - 0.06)):
+        box(x, y, 0, 0.06, 0.06, h, BLEU_MACHINE, 0, 9)
+    for z in (0.02, 0.72, h - 0.06):
+        box(0, 0, z, w, 0.06, 0.06, BLEU_MACHINE, 0, 0.6)
+        box(0, 0, z, 0.06, d, 0.06, BLEU_MACHINE, 0, 0.6)
+    for z, k, color in ((0.08, 0.64, TRAIT), (0.78, 0.76, '#cfeaf6')):
+        box(0.06, 0.02, z, w - 0.12, 0.02, k, color, 0, 0.4)
+        box(0.02, 0.06, z, 0.02, d - 0.12, k, color, 0, 0.4)
+    for x in (0.9, 1.72):
+        box(x, 0.01, 0.78, 0.04, 0.04, 0.76, BLEU_MACHINE, 0, 9)
+    # Carte de contrôle : limites en rouge, mesures en bleu.
+    box(1.02, 0.045, 0.84, 0.64, 0.02, 0.56, IVORY, 0, 9)
+    for z, color in ((0.95, '#c8443a'), (1.11, '#9aa1a9'), (1.27, '#c8443a')):
+        box(1.06, 0.066, z, 0.56, 0.006, 0.012, color, 0, 9)
+    for i, z in enumerate((1.08, 1.16, 1.03, 1.12, 1.2, 1.09)):
+        box(1.09 + i * 0.09, 0.066, z, 0.035, 0.012, 0.035, BLEU, 0, 9)
+    # Machine à mesurer : marbre, portique et palpeur.
+    box(0.35, 0.45, 0.02, 1, 0.75, 0.38, SLATE, 0.02, 0.4)
+    box(0.3, 0.4, 0.4, 1.1, 0.85, 0.1, '#5d626b', 0.015, 0.3)
+    for y in (0.44, 1.11):
+        box(0.72, y, 0.5, 0.12, 0.1, 0.5, TRAIT, 0.015, 9)
+    box(0.7, 0.42, 1, 0.16, 0.81, 0.12, TRAIT, 0.02, 0.4)
+    box(0.74, 0.74, 0.76, 0.08, 0.1, 0.4, BLEU_MACHINE, 0.01, 9)
+    limb((0.78, 0.79, 0.76), (0.78, 0.79, 0.62), 0.012, METAL, seg=6)
+    ball(0.78, 0.79, 0.62, 0.022, '#c8443a', seg=8)
+    box(0.62, 0.65, 0.5, 0.32, 0.26, 0.1, CREAM, 0.015, 9)  # pièce mesurée
+    # Bureau du contrôleur.
+    box(1.75, 0.95, 0.5, 0.7, 0.5, 0.05, OAK, 0.01, 0.3)
+    for x in (1.77, 2.37):
+        box(x, 0.98, 0.02, 0.06, 0.44, 0.48, ACIER, 0, 9)
+    box(1.9, 1, 0.55, 0.36, 0.24, 0.28, CREAM, 0.02, 9)
+    box(1.94, 1.235, 0.59, 0.28, 0.012, 0.2, '#9be3b4', 0, 9)
+    box(2.3, 1.15, 0.55, 0.12, 0.2, 0.02, IVORY, 0, 9)
+    tabouret(2.08, 1.7, BLEU, 0.17)
+
+
+def rayon_bacs():
+    """Juste-à-temps : bacs sur trois niveaux inclinés, et tableau d'étiquettes."""
+    for i in range(5):
+        for y, h in ((0, 1.25), (0.52, 1.05)):
+            box(i * 1.06, y, 0, 0.05, 0.05, h, ACIER, 0, 9)
+    tones = (BLEU, '#c8443a', JAUNE, '#3aa676')
+    for k in range(3):
+        z = 0.18 + k * 0.36
+        box(0, 0.02, z, 4.29, 0.54, 0.03, METAL, 0, 0.6)
+        for i in range(12):
+            a = 0.08 + i * 0.35 + (i // 3) * 0.01
+            tone = tones[(i // 3 + k) % 4]
+            box(a, 0.06, z + 0.03, 0.29, 0.46, 0.17, tone, 0, 9)
+            box(a + 0.03, 0.09, z + 0.2, 0.23, 0.4, 0.005, DARK if (i * 5 + k) % 4 else '#dcb680', 0, 9)
+            box(a + 0.09, 0.52, z + 0.09, 0.11, 0.006, 0.07, IVORY, 0, 9)
+    for x in (4.52, 5.5):
+        box(x, 0.24, 0, 0.05, 0.05, 1.3, ACIER, 0, 9)
+        box(x - 0.02, 0.06, 0, 0.09, 0.42, 0.03, ACIER, 0, 9)
+    box(4.5, 0.28, 0.55, 1.08, 0.03, 0.8, IVORY, 0, 0.4)
+    box(4.5, 0.312, 1.23, 1.08, 0.008, 0.12, BLEU, 0, 9)
+    for i in range(5):
+        for k in range(4):
+            if (i * 3 + k) % 5:
+                box(4.57 + i * 0.2, 0.312, 0.61 + k * 0.15, 0.14, 0.01, 0.1, (JAUNE, '#3aa676', '#e07b39')[(i + k) % 3], 0, 9)
+
+
+def petit_train():
+    """Tracteur et trois wagons, vers +x."""
+    for i in range(3):
+        x = 0.02 + i * 1.44
+        box(x, 0.04, 0.16, 1.26, 0.5, 0.06, SLATE, 0.012, 9)
+        for a in (0.2, 1.04):
+            for b in (0.07, 0.51):
+                roue(x + a, b, 0.09, 0.06)
+        box(x + 1.26, 0.27, 0.17, 0.2, 0.04, 0.03, DARK, 0, 9)
+        for a in (0.02, 1.2):
+            for b in (0.06, 0.48):
+                box(x + a, b, 0.22, 0.04, 0.04, 0.62, ACIER, 0, 9)
+        for z in (0.22, 0.54):
+            box(x + 0.02, 0.06, z, 1.22, 0.46, 0.02, METAL, 0, 9)
+            for k in range(3):
+                if z < 0.5 or (i + k) % 3:
+                    box(x + 0.09 + k * 0.37, 0.09, z + 0.02, 0.32, 0.4, 0.17, (BLEU, '#c8443a', JAUNE, '#3aa676')[(i + k) % 4], 0.01, 9)
+    x = 4.4
+    box(x, 0.04, 0.12, 1.12, 0.52, 0.24, ALERTE, 0.05, 9)
+    box(x + 0.72, 0.08, 0.34, 0.36, 0.44, 0.24, ALERTE, 0.05, 9)
+    box(x + 0.02, 0.06, 0.34, 0.1, 0.48, 0.5, DARK, 0.03, 9)
+    box(x + 0.12, 0.12, 0.36, 0.3, 0.36, 0.08, DARK, 0.02, 9)
+    limb((x + 0.76, 0.3, 0.56), (x + 0.6, 0.3, 0.74), 0.015, DARK, seg=6)
+    ring(x + 0.59, 0.3, 0.75, 0.08, 0.013, DARK, 12, True, 5)
+    for y in (0.14, 0.4):
+        cylinder(x + 1.075, y + 0.03, 0.42, 0.04, 0.03, IVORY, seg=10, turn=UP_X)
+    for a in (0.22, 0.88):
+        for b in (0.08, 0.52):
+            roue(x + a, b, 0.12, 0.08)
+
+
+def portique_lecture():
+    """Suivi des colis : le carton passe entre les montants, sous les lecteurs."""
+    w, d = 0.7, 2
+    box(0.05, 0.22, 0, 0.6, d - 0.44, 0.012, '#3a3d42', 0, 0.4)
+    for y in (0, d - 0.16):
+        box(0.2, y, 0, 0.3, 0.16, 1.4, SLATE, 0.02, 0.5)
+        box(0.12, y, 0, 0.46, 0.16, 0.05, JAUNE, 0, 9)
+        for z in (0.35, 0.65, 0.95):
+            box(0.31, 0.16 if not y else y - 0.02, z, 0.08, 0.02, 0.12, '#c8443a', 0, 9)
+    box(0.2, 0, 1.4, 0.3, d, 0.16, SLATE, 0.02, 0.5)
+    box(0.27, 0.3, 1.36, 0.16, d - 0.6, 0.04, '#c8443a', 0, 0.5)
+    box(0.5, 0.45, 1.44, 0.012, 1.1, 0.05, '#4fb4ff', 0, 9)
+    # Écran : colis et trajet.
+    box(0.44, 0.62, 1.52, 0.05, 0.76, 0.4, DARK, 0.012, 9)
+    box(0.49, 0.66, 1.56, 0.012, 0.68, 0.32, '#cfeaf6', 0, 9)
+    for i, (y, z) in enumerate(((0.72, 1.62), (0.9, 1.74), (1.08, 1.66), (1.24, 1.78))):
+        box(0.5, y, z, 0.01, 0.06, 0.06, ('#3aa676', '#3aa676', JAUNE, '#9aa1a9')[i], 0, 9)
+    box(w - 0.1, 0.04, 0, 0.1, 0.1, 0.02, JAUNE, 0, 9)
+
+
+def cellule():
+    """Tests automatisés : table sous le bras, console à droite, barrière jaune ; ouverte vers le joueur."""
+    w, d = 2.4, 1.8
+    box(0, 0, 0, w, d, 0.012, '#565b66', 0, 0.4)
+    box(0.06, 0.06, 0.012, w - 0.12, d - 0.12, 0.004, '#c9ccd2', 0, 0.4)
+    for x in (0, 0.78, 1.57, w - 0.05):
+        box(x, 0, 0, 0.05, 0.05, 1.5, JAUNE, 0, 9)
+    for i in range(3):  # panneaux du fond
+        a = 0.05 + i * 0.785
+        box(a, 0.015, 0.1, 0.735, 0.02, 1.36, '#dfe4e7', 0, 0.4)
+        box(a + 0.08, 0.034, 0.75, 0.57, 0.01, 0.55, '#9ccbe0', 0, 9)
+    box(0, 0, 1.46, w, 0.05, 0.05, JAUNE, 0, 0.6)
+    for y in (0.6, 1.2, d - 0.05):
+        box(0, y, 0, 0.05, 0.05, 0.75, JAUNE, 0, 9)
+    for z in (0.35, 0.7):
+        box(0, 0.05, z, 0.05, d - 0.05, 0.05, JAUNE, 0, 0.6)
+    # Table de test sous la pince.
+    box(0.72, 0.72, 0.42, 0.96, 0.5, 0.05, SLATE, 0.012, 0.3)
+    for x in (0.76, 1.57):
+        for y in (0.76, 1.11):
+            box(x, y, 0.012, 0.07, 0.07, 0.41, ACIER, 0, 9)
+    box(1.03, 0.8, 0.47, 0.34, 0.3, 0.08, CREAM, 0.012, 9)
+    for i in range(4):
+        box(1.08 + i * 0.065, 0.98, 0.55, 0.045, 0.05, 0.012, DARK, 0, 9)
+    for x, color in ((0.76, '#3aa676'), (1.44, '#c8443a')):  # bons, à revoir
+        box(x, 0.8, 0.47, 0.2, 0.32, 0.1, color, 0.01, 9)
+    # Console et résultats.
+    box(1.95, 0.3, 0.012, 0.34, 0.5, 0.72, TRAIT, 0.02, 9)
+    box(2, 0.34, 0.73, 0.06, 0.42, 0.36, DARK, 0.012, 9)
+    box(2.06, 0.37, 0.76, 0.012, 0.36, 0.3, '#9be3b4', 0, 9)
+    for i, k in enumerate((0.1, 0.2, 0.15, 0.24)):
+        box(2.07, 0.41 + i * 0.08, 0.78, 0.01, 0.045, k, '#1f7a4d', 0, 9)
+    feux(2.14, 0.42, 0.73 + 0.36)
+
+
+def robot_mobile():
+    """Robot de transport, vers +x, autour de son centre : 0,73 × 0,53 case."""
+    box(-0.365, -0.265, 0.04, 0.73, 0.53, 0.2, TRAIT, 0.05, 9)
+    box(-0.37, -0.2, 0.11, 0.74, 0.4, 0.03, '#4fb4ff', 0, 9)
+    box(-0.3, -0.27, 0.11, 0.6, 0.54, 0.03, '#4fb4ff', 0, 9)
+    box(-0.33, -0.235, 0.24, 0.66, 0.47, 0.02, SLATE, 0, 9)
+    for a in (-0.2, 0.2):
+        for b in (-0.21, 0.21):
+            roue(a, b, 0.07, 0.05)
+    box(0.355, -0.1, 0.16, 0.012, 0.2, 0.04, DARK, 0, 9)
+    box(-0.27, -0.19, 0.26, 0.32, 0.38, 0.3, CARTON, 0.012, 9)
+    box(0.08, -0.17, 0.26, 0.2, 0.34, 0.2, '#7fb2e5', 0.012, 9)
+
+
+def borne():
+    """Borne de recharge d'un robot mobile."""
+    box(0, 0, 0, 0.8, 0.5, 0.012, JAUNE, 0, 9)
+    box(0.04, 0.04, 0.012, 0.72, 0.42, 0.004, '#4a4d55', 0, 9)
+    box(0.2, 0.28, 0.012, 0.4, 0.2, 0.62, TRAIT, 0.03, 9)
+    box(0.24, 0.27, 0.12, 0.32, 0.02, 0.1, DARK, 0, 9)
+    box(0.24, 0.476, 0.42, 0.32, 0.012, 0.12, '#3ddc84', 0, 9)
+    box(0.36, 0.478, 0.16, 0.08, 0.012, 0.18, '#4fb4ff', 0, 9)
+    box(0.24, 0.31, 0.632, 0.32, 0.14, 0.012, '#4fb4ff', 0, 9)
+
+
 def tracteur(x, w, d, z, bas, haut, color):
     """Cabine de camion : caisse, vitres, toit, phares et pare-chocs."""
     box(x, 0.06, z, w, d - 0.12, bas, color, 0.09, 0.6)
@@ -1727,6 +1935,9 @@ FICHIERS = {
         asset('tapis', tapis_roulant), asset('tapis-bout', tapis_bout, None), asset('robot-socle', robot_socle), asset('robot-bras', robot_bras, None),
         asset('carton', carton), asset('palettes', palettes), asset('banc-test', banc_test), asset('voyant', voyant, None, 0),
         asset('emballage', emballage), asset('quai', quai), asset('camion', camion),
+        asset('rayonnage', lambda: rayonnages(0, 3.4, 0), pas=0.8), asset('poste-manuel', poste_manuel), asset('machine-pose', machine_pose), asset('cabine', cabine_mesure),
+        asset('rayon-bacs', rayon_bacs), asset('petit-train', petit_train), asset('portique-lecture', portique_lecture), asset('cellule', cellule),
+        asset('robot-mobile', robot_mobile), asset('borne', borne),
     ],
     'transports': lambda: [
         asset('semi', semi), asset('conteneur', conteneur), asset('conteneur-long', lambda: conteneur(turned=True)),

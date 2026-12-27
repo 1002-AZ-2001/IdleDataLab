@@ -1,18 +1,15 @@
-/** Machines de l'usine et du campus (lot 56) : chaîne, robots, banc de test, emballage, quai et camion. */
+/** Machines de l'usine et du campus (lots 56 et 59) : chaîne, quai, camion, et un élément par achat. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, Matrix4, type BufferGeometry, type InstancedMesh } from 'three';
-import type { FlowLayout, SceneFlow } from '../sceneModel';
+import type { SceneFlow } from '../sceneModel';
 import { LogoFace } from './LogoFace';
 import { glow, machineModels, solid } from './models';
-import { BELT, production, spotAt, type MachineBatch } from './production';
+import { BELT, production, spotAt, turnAt, type MachineBatch } from './production';
 import { useParts } from './useParts';
 
 interface MachinesProps {
-  layout: FlowLayout;
-  cartons: SceneFlow['cartons'];
-  shipping: boolean;
-  robots: boolean;
+  flow: SceneFlow;
   /** Dessin SVG du logo de l'entreprise, sur le flanc du camion. */
   logo: string;
   /** La chaîne tourne : l'équipe travaille. */
@@ -21,7 +18,7 @@ interface MachinesProps {
   running: boolean;
 }
 
-export function Machines({ layout, cartons, shipping, robots, logo, working, running }: MachinesProps) {
+export function Machines({ flow, logo, working, running }: MachinesProps) {
   const models = useParts(machineModels);
   // Temps de la chaîne et du quai, gardés ici : une vente de plus recrée les cartons sans les faire reculer.
   const clocks = useRef<Clocks>({ line: 0, dock: 0 });
@@ -31,9 +28,9 @@ export function Machines({ layout, cartons, shipping, robots, logo, working, run
     if (working) clocks.current.line += step;
     clocks.current.dock += step;
   });
-  const batches = useMemo(() => production(layout, { cartons, shipping, robots }), [layout, cartons, shipping, robots]);
+  const batches = useMemo(() => production(flow), [flow]);
   if (!models) return null;
-  const { truck } = layout;
+  const { truck, shipping } = flow;
   return (
     <group>
       {batches.map((b) => (
@@ -59,7 +56,7 @@ function Machine({ part, spots, geometry, clocks, running }: MachineBatch & { ge
     const { line, dock } = clocks.current;
     spots.forEach((s, i) => {
       if (part === 'robot-bras') matrix.makeRotationY(Math.sin(line * 2 + i) * 0.35);
-      else matrix.identity();
+      else matrix.makeRotationY(turnAt(s, dock));
       const [x, y] = spotAt(s, s.z === BELT ? line : dock);
       mesh.setMatrixAt(i, matrix.setPosition(x, s.z, y));
     });
@@ -83,7 +80,7 @@ function Machine({ part, spots, geometry, clocks, running }: MachineBatch & { ge
     };
   }, []);
 
-  const moves = part === 'robot-bras' || part === 'carton';
+  const moves = part === 'robot-bras' || part === 'carton' || part === 'robot-mobile';
   useFrame(() => {
     if (moves && running) pose();
   });
