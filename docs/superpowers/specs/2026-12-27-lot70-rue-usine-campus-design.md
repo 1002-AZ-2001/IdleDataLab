@@ -1,6 +1,6 @@
 # Lot 70 : rue vivante à l'usine et au campus (0.76.0)
 
-Statut : validé, en cours. Suite du lot 67, qui a animé la rue du garage et de l'atelier.
+Statut : validé et réalisé. Suite du lot 67, qui a animé la rue du garage et de l'atelier.
 
 ## But
 
@@ -79,21 +79,42 @@ Camions qui manœuvrent dans la cour, bus et abribus, avion ou péniche qui boug
 
 ### Tâche 1 : qui est là
 
-- [ ] Tests, en échec d'abord (`tests/street.test.ts`) : tableau des personnes, paliers, places stables, collisions, visages, mur de la halle, description. Le test « usine et campus : rien ne change » laisse sa place à ceux-ci.
-- [ ] `street.ts` : `streetOf` accepte les quatre lieux ; places de l'usine et du campus ; paliers de fans prolongés ; `streetText` complété ; commit.
+- [x] Tests, en échec d'abord (`tests/street.test.ts`) : tableau des personnes, paliers, places stables, collisions, visages, mur de la halle, description. Le test « usine et campus : rien ne change » laisse sa place à ceux-ci.
+- [x] `street.ts` : `streetOf` accepte les quatre lieux ; places de l'usine et du campus ; paliers de fans prolongés ; `streetText` complété ; commit.
 
 ### Tâche 2 : les véhicules
 
-- [ ] Tests, en échec d'abord : ordre de la série, sens, voies, bords, aucun contact, trois au plus à la fois ; garage et atelier identiques à avant.
-- [ ] `street.ts` : `traffic(rue, t)` donne tous les véhicules présents, avec leur sorte ; le rythme et la série font partie de la rue ; commit.
+- [x] Tests, en échec d'abord : ordre de la série, sens, voies, bords, aucun contact, trois au plus à la fois ; garage et atelier identiques à avant.
+- [x] `street.ts` : `traffic(rue, t)` donne tous les véhicules présents, avec leur sorte ; le rythme et la série font partie de la rue ; commit.
 
 ### Tâche 3 : le rendu
 
-- [ ] `parts/Street.tsx` : un groupe par véhicule possible, camion et semi-remorque pris dans les fichiers déjà chargés, logo sur les deux flancs ; `Scene3D.tsx` ; captures relues ; commit.
+- [x] `parts/Street.tsx` : un groupe par véhicule possible, camion et semi-remorque pris dans les fichiers déjà chargés, logo sur les deux flancs ; `Scene3D.tsx` ; captures relues ; commit.
 
 ### Tâche 4 : mesures et livraison
 
-- [ ] Appels de dessin, triangles et temps par image, avant et après, comparés aux limites.
-- [ ] Navigateur : lieux, tailles et vues des critères ; garage et atelier comparés à avant.
-- [ ] Version 0.76.0, CHANGELOG (avec le lot 69), feuille de route, README, relecture complète.
+- [x] Appels de dessin, triangles et temps par image, avant et après, comparés aux limites.
+- [x] Navigateur : lieux, tailles et vues des critères ; garage et atelier comparés à avant.
+- [x] Version 0.76.0, CHANGELOG (avec le lot 69), feuille de route, README, relecture complète.
 - [ ] Résultat montré à l'utilisateur, puis PR.
+
+## Résultats
+
+Vue « Ensemble », parties très avancées avec un contrat en plus, ombres comprises, pendant que le jeu tourne.
+
+| | Usine avant | Usine après | Campus avant | Campus après |
+| --- | --- | --- | --- | --- |
+| Appels de dessin | 194 | 208 | 164 | 176 |
+| Triangles | 430 762 | 484 666 | 606 562 | 652 658 |
+
+- Pire cas calculé à partir des modèles, avec tout le monde et le plus de véhicules possible : 22 appels et 63 612 triangles de plus. Les limites étaient 32 et 70 000.
+- Calcul par image, médiane : 1,9 ms au lieu de 1,8 à l'usine, 1,8 au lieu de 1,5 au campus (partie sans contrat). Mesures faites sans carte graphique : elles comparent les versions, elles ne prédisent pas la fluidité sur un vrai ordinateur.
+- Garage et atelier : images identiques au pixel près ; mêmes personnes, voitures et descriptions sur 60 parties, avec 85 740 comparaisons de la rue au fil du temps.
+- Fichiers de modèles inchangés.
+- Navigateur à 375 et 1 280 px : aucune erreur.
+
+## Écarts avec le plan
+
+- **Trottoir d'en face.** Les quatre passants marchent sur deux lignes, de part et d'autre des lampadaires. Sur une seule, chacun n'aurait eu que deux cases pour marcher à l'usine.
+- **Un véhicule ne change pas en route.** Une vente qui commence aurait transformé une voiture en camion au milieu de la rue. Chaque véhicule garde sa sorte jusqu'au bout ; un test le vérifie.
+- **Personne n'en cache une autre.** Au premier essai, un employé en pause en cachait un autre. Un test le vérifie maintenant pour toutes les personnes immobiles.

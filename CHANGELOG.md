@@ -2,6 +2,15 @@
 
 Chaque section `## [X.Y.Z]` est reprise telle quelle dans les notes de la release GitHub correspondante. Le jeu affiche ces nouveautés quand une mise à jour est disponible.
 
+## [0.76.0]
+
+- **La rue vit aussi à l'usine et au campus** : des passants marchent sur les deux trottoirs, et des employés font une pause dans le passage entre les deux bâtiments. Ils sont moins nombreux pendant un développement.
+- **On voit où en est ton entreprise** : deux visiteurs viennent pendant un contrat, et des curieux s'arrêtent quand un produit se vend. Ils sont plus nombreux à 5, 20 et 50 millions de fans.
+- **Des camions sur la route** : un camion à ton logo passe quand un produit se vend, et une semi-remorque quand la route d'export par camion est ouverte. Entre eux, des voitures.
+- Tout s'arrête en pause. Avec « Réduire les animations » ou en **3D allégée**, les personnes restent immobiles et aucun véhicule ne passe.
+- C'est un décor : ventes, prix et sauvegardes ne changent pas.
+- Sous le capot : code du jeu mieux rangé et outils de construction à jour.
+
 ## [0.75.0]
 
 - **Un nouveau produit : l'imprimante** (1984, à l'atelier, 200 000 fans et 90 points de recherche). Cinq formes, dont la multifonction en 1994 et les réservoirs en 2010. Deux concurrents arrivent avec elle : Hache-Pé et Epsonne.
