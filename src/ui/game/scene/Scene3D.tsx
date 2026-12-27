@@ -15,7 +15,9 @@ import { PreviewArt } from '../Preview';
 import { shouldAnimate } from './animate';
 import { PX, toWorld } from './iso3d';
 import type { Bubble, GarageTarget } from './types';
+import { crowdText, peopleOf } from './people';
 import { Outside } from './parts/Outside';
+import { People } from './parts/People';
 import { DecadePoster } from './parts/DecadePoster';
 import { Machines } from './parts/Machines';
 import { Desks } from './parts/Desk';
@@ -206,11 +208,14 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
   const founder = useMemo(() => m.desks.filter(d => d.founder), [m.desks]);
   const employees = useMemo(() => m.desks.filter(d => !d.founder), [m.desks]);
   const screens = new Map(m.desks.map((d) => [d.seat, toWorld(d.x + 0.25, d.y + 0.8, 66)] as const));
+  const people = useMemo(() => peopleOf(world, m.outside, level), [world, m.outside, level]);
+  // « 3D allégée » : les personnes sont là, immobiles.
+  const strolling = !calm && !lightweight;
   const lively = m.shipment || m.posters.some((p) => p && (p.fresh || p.selling)) || m.promo;
   // Rendu continu seulement quand quelque chose bouge ; sinon une image par changement d'état.
-  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow });
+  const animate = !calm && shouldAnimate({ working, running, lively, calm, bubbles: bubbles.length, office: inOffice, hall: !!m.flow, people: strolling && people.length > 0 });
   return (
-    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={tower ? `${m.desc} Étage ouvert : ${levelName(levels, level)}.` : m.desc}>
+    <div className={`g-scene3d g-loc-${world.location}`} role="group" aria-label={tower ? `${m.desc} Étage ouvert : ${levelName(levels, level)}.${crowdText(people.length)}` : m.desc}>
       <Canvas
         orthographic
         shadows={lightweight ? false : 'percentage'}
@@ -241,6 +246,11 @@ export default function Scene3D({ world, bubbles, working, running = working, sp
         <ContextWatch onLost={onLost} onRestored={onRestored} />
         <Rig L={L} V={m.outside.frames} ground={m.outside.ground} focus={focus} level={level} shot={shot} controls={controls} />
         <Outside o={m.outside} levels={levels} level={level} logo={logo} />
+        {people.length > 0 && (
+          <group position={[0, level * LEVEL_H * PX + 0.012, 0]}>
+            <People people={people} moving={strolling} running={running} />
+          </group>
+        )}
         <Sign L={L} sign={m.sign} on={inOffice ? undefined : { x: tower.x + tower.w / 2, y: tower.y, h: level * LEVEL_H + WALL, w: tower.w }} />
         {m.factory && m.flow && (
           // Lot 24 : l'usine, bâtiment séparé à droite des bureaux (flux en coordonnées locales).

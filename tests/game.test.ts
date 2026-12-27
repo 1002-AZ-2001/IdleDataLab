@@ -2065,7 +2065,7 @@ describe('lot 15 : corrections après relecture', () => {
   });
 
   it('la scène s’anime pendant les bulles des chercheurs, même sans produit', () => {
-    const base = { working: false, running: true, lively: false, calm: false, bubbles: 0, office: true, hall: false };
+    const base = { working: false, running: true, lively: false, calm: false, bubbles: 0, office: true, hall: false, people: false };
     expect(shouldAnimate(base)).toBe(false);
     expect(shouldAnimate({ ...base, bubbles: 2 })).toBe(true);
     expect(shouldAnimate({ ...base, bubbles: 2, running: false })).toBe(false);
@@ -2078,6 +2078,10 @@ describe('lot 15 : corrections après relecture', () => {
     expect(shouldAnimate({ ...upstairs, hall: true, lively: true })).toBe(true);
     expect(shouldAnimate({ ...upstairs, hall: true, working: true })).toBe(true);
     expect(shouldAnimate({ ...upstairs, hall: true, bubbles: 2 })).toBe(false);
+    // Lot 64 : les personnes de l'étage bougent tant que le temps avance.
+    expect(shouldAnimate({ ...upstairs, people: true })).toBe(true);
+    expect(shouldAnimate({ ...upstairs, people: true, running: false })).toBe(false);
+    expect(shouldAnimate({ ...upstairs, people: true, calm: true })).toBe(false);
   });
 });
 

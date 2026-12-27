@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, ROOM_PARTS, STATION_PARTS, TRANSPORT_PARTS } from '../src/ui/game/scene/parts/modelNames';
+import { ANNEX_PARTS, CAMPUS_PARTS, COMMON_PARTS, FACTORY_PARTS, MACHINE_PARTS, PEOPLE_PARTS, ROOM_PARTS, STATION_PARTS, TRANSPORT_PARTS } from '../src/ui/game/scene/parts/modelNames';
 import { posterSpot } from '../src/ui/game/scene/parts/PosterWall';
 import { BELT, TABLE, production } from '../src/ui/game/scene/parts/production';
 import { EQUIPMENT, PLACE, flowOf, type Equipment } from '../src/ui/game/scene/equipment';
@@ -47,7 +47,7 @@ describe('modèles 3D', () => {
   });
 
   it.each([
-    ['postes.glb', [...STATION_PARTS, ...COMMON_PARTS]],
+    ['postes.glb', [...STATION_PARTS, ...COMMON_PARTS, ...PEOPLE_PARTS]],
     ['atelier.glb', ROOM_PARTS],
     ['garage.glb', ROOM_PARTS],
     ['usine.glb', FACTORY_PARTS],
@@ -91,6 +91,28 @@ describe('modèles 3D', () => {
     const screen = Math.max(...(['vert', 'couleur', 'plat'] as const).map((e) => t(`ecran-${e}`, `dalle-${e}`)));
     const tool = Math.max(t('dessin') + screen, t('soudure', 'dalle-scope') + screen, t('labo'));
     expect(17 * (person + t('plateau', 'pieds', 'caisson') + tool)).toBeLessThanOrEqual(250_000);
+  });
+
+  it('personnages des étages : pieds au sol, jambe et bras centrés sur leur axe, 2 300 triangles au plus par personne', () => {
+    const g = read('postes.glb');
+    const box = (name: string) => part(g, name).box;
+    for (const name of ['jambes', 'jambe']) expect(Math.abs(box(name).min![1]), name).toBeLessThan(0.01);
+    // Une seule jambe et un seul bras, posés deux fois : ils pivotent à la hanche et à l'épaule.
+    for (const [name, half] of [['jambe', 0.09], ['bras-long', 0.06], ['main', 0.06]] as const) {
+      expect(box(name).max![2], name).toBeLessThan(half);
+      expect(box(name).min![2], name).toBeCloseTo(-box(name).max![2], 1);
+    }
+    expect(box('jambe').max![1]).toBeGreaterThan(0.85);
+    expect(box('jambe').max![1]).toBeLessThan(1);
+    // La main prolonge le bras.
+    expect(box('main').max![1]).toBeGreaterThan(box('bras-long').min![1]);
+    // Assis, mêmes jambes qu'à un poste, sans le siège.
+    expect(box('jambes').max![1]).toBeLessThan(0.6);
+    expect(box('jambes').min![0]).toBeCloseTo(box('assise').min![0], 1);
+    const t = (...names: string[]) => names.reduce((n, x) => n + part(g, x).triangles, 0);
+    const top = t('buste', 'tete') + Math.max(t('coiffure-0'), t('coiffure-1'), t('coiffure-2'));
+    expect(top + t('jambes', 'bras', 'mains')).toBeLessThanOrEqual(2_300);
+    expect(top + 2 * t('jambe', 'bras-long', 'main')).toBeLessThanOrEqual(2_300);
   });
 
   it('les mains atteignent le clavier à toutes les époques', () => {

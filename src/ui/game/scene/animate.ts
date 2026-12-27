@@ -1,8 +1,10 @@
 /**
  * Rendu continu de la scène 3D seulement quand quelque chose de visible bouge (sinon une image par changement d'état).
- * `office` : les bureaux sont visibles (rez-de-chaussée) ; `hall` : il y a une halle, visible à tous les étages.
+ * `office` : les bureaux sont visibles (rez-de-chaussée) ; `hall` : il y a une halle, visible à tous les étages ;
+ * `people` : du monde bouge à l'étage ouvert (lot 64).
  */
-export function shouldAnimate(o: { working: boolean; running: boolean; lively: boolean; calm: boolean; bubbles: number; office: boolean; hall: boolean }): boolean {
+export function shouldAnimate(o: { working: boolean; running: boolean; lively: boolean; calm: boolean; bubbles: number; office: boolean; hall: boolean; people: boolean }): boolean {
+  if (o.people && o.running && !o.calm) return true;
   if (!o.office && !o.hall) return false;
   if (o.working) return true;
   if (!o.running) return false;
