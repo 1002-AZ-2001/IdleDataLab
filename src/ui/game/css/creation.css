@@ -7,12 +7,6 @@
   --research: #7a4fc4;
   --research-bg: #ece3f8;
 }
-.g-tech {
-  color: var(--tech);
-}
-.g-design {
-  color: var(--design);
-}
 
 /* Barre de développement découpée en trois phases. */
 .g-devbar {
@@ -150,7 +144,6 @@
   color: var(--muted);
   cursor: not-allowed;
 }
-.g-arch-cost,
 .g-arch-share {
   font-size: 0.8rem;
   color: var(--muted);
@@ -222,15 +215,6 @@
   border-style: dashed;
   color: var(--muted);
   cursor: not-allowed;
-}
-.g-effort {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
-}
-.g-effort .g-pips {
-  flex-direction: row;
 }
 
 /* Fenêtre « Esthétique ». */

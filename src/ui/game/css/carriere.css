@@ -76,9 +76,6 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
 }
-.g-pbar-extra .g-points {
-  margin: 0;
-}
 @media (max-width: 480px) {
   .g-dialog-bar {
     padding-block: 0.4rem 0.5rem;
@@ -90,14 +87,6 @@
   }
   .g-gauge-unit {
     display: none;
-  }
-  .g-pbar-extra .g-points {
-    gap: 0.2rem;
-    font-size: 0.8rem;
-  }
-  .g-pbar-extra .g-points i {
-    width: 0.55rem;
-    height: 0.55rem;
   }
 }
 

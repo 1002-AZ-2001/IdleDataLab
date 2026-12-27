@@ -10,11 +10,6 @@
 .nowrap {
   white-space: nowrap;
 }
-.g-h3-sub {
-  display: block;
-  font-weight: 400;
-  margin-top: 0.15rem;
-}
 .g-list.is-dense {
   gap: 0.3rem;
   font-size: 0.9rem;

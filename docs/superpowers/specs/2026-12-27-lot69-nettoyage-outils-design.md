@@ -2,7 +2,7 @@
 
 Demande : « Nettoyage et outils ». Rien ne doit changer pour le joueur : ni l'écran, ni l'équilibre, ni les sauvegardes (v23).
 
-Statut : en attente de validation.
+Statut : validé et réalisé.
 
 ## Constat
 
@@ -89,24 +89,45 @@ Pas de nouvelle version, comme au lot 49 : le joueur ne verrait aucune différen
 
 ## Tâche 1 — Outils
 
-- [ ] Enregistrer les références sur le code actuel : parties du robot, temps par semaine, taille des fichiers, images des quatre lieux et des onglets.
-- [ ] Mettre à jour les neuf outils. Vérifier que `three` n'a pas bougé et qu'`oxlint` garde une version fixe.
-- [ ] Tests, lint, construction, images : aucune différence. Commit.
+- [x] Enregistrer les références sur le code actuel : parties du robot, temps par semaine, taille des fichiers, images des quatre lieux et des onglets.
+- [x] Mettre à jour les neuf outils. Vérifier que `three` n'a pas bougé et qu'`oxlint` garde une version fixe.
+- [x] Tests, lint, construction, images : aucune différence. Commit.
 
 ## Tâche 2 — Moteur
 
-- [ ] `tests/engine-files.test.ts` (nouveau), écrit d'abord et vu en échec : `engine.ts` ne contient que des réexports, aucun fichier de `engine/` n'importe `engine.ts`, aucun ne dépasse 400 lignes.
-- [ ] Créer les 27 fichiers par un script qui déplace le code sans le réécrire, puis la liste publique de `engine.ts`.
-- [ ] Ajouter `import/no-cycle`. Vérifier qu'un cycle ajouté exprès fait échouer le lint, puis le retirer.
-- [ ] Preuves 1 à 4. Tests, lint, construction. Commit.
+- [x] `tests/engine-files.test.ts` (nouveau), écrit d'abord et vu en échec : `engine.ts` ne contient que des réexports, aucun fichier de `engine/` n'importe `engine.ts`, aucun ne dépasse 400 lignes.
+- [x] Créer les 27 fichiers par un script qui déplace le code sans le réécrire, puis la liste publique de `engine.ts`.
+- [x] Ajouter `import/no-cycle`. Vérifier qu'un cycle ajouté exprès fait échouer le lint, puis le retirer.
+- [x] Preuves 1 à 4. Tests, lint, construction. Commit.
 
 ## Tâche 3 — Styles
 
-- [ ] Créer les 18 fichiers dans l'ordre actuel. Comparer le CSS construit : identique. Adapter les deux fichiers de test qui lisent `game.css`, sans changer ce qu'ils vérifient. Commit.
-- [ ] Retirer les dix classes mortes. Ajouter un test, vu en échec avant le retrait : chaque classe des styles du jeu est écrite dans le code, ou figure dans la courte liste des classes composées.
-- [ ] Images des quatre lieux et des onglets, à 375 et 1 280 px : identiques. Commit.
+- [x] Créer les 18 fichiers dans l'ordre actuel. Comparer le CSS construit : identique. Adapter les deux fichiers de test qui lisent `game.css`, sans changer ce qu'ils vérifient. Commit.
+- [x] Retirer les dix classes mortes. Ajouter un test, vu en échec avant le retrait : chaque classe des styles du jeu est écrite dans le code, ou figure dans la courte liste des classes composées.
+- [x] Images des quatre lieux et des onglets, à 375 et 1 280 px : identiques. Commit.
 
 ## Tâche 4 — Livraison
 
-- [ ] Feuille de route, résultats et écarts dans ce document, relecture complète.
+- [x] Feuille de route, résultats et écarts dans ce document, relecture complète.
 - [ ] Bilan montré à l'utilisateur, puis PR.
+
+## Résultats
+
+| Preuve | Résultat |
+| --- | --- |
+| Lignes du moteur, hors imports, titres de section et `export` | 2 807 avant, 2 807 après, les mêmes |
+| Noms publics | 231, la même liste |
+| Actions au hasard sur les deux moteurs, quatre parties de départ | 3 370 semaines, environ 13 000 actions et 190 000 lectures : aucun écart |
+| Calcul d'une semaine (2019, 2060, 2090) | de 0,1 à 0,2 % de plus : dans le bruit |
+| Fichier principal livré | 369 Ko au lieu de 377, grâce aux outils |
+| CSS construit après le découpage | identique octet pour octet |
+| CSS construit après le retrait des règles mortes | 56,1 Ko au lieu de 57,4 |
+| Écran : huit onglets, quatre fenêtres, 375 et 1 280 px | 96 fichiers (images et HTML), aucune différence |
+| Scène 3D : garage, atelier, usine, campus | aucun pixel différent |
+| Tests | 866, sans avertissement ; lint et construction aussi |
+
+## Écarts avec le plan
+
+- **Bruit d'image.** Quatre fenêtres ont une barre animée derrière elles : l'ancienne version ne donne pas toujours la même image d'un passage à l'autre. Jusqu'à 40 pixels d'écart y sont acceptés ; leur HTML, lui, est identique.
+- **Actions couvertes.** Le comparateur a fait réussir 35 des 36 actions du jeu. La levée de fonds en bourse ne l'est que par les tests.
+- **Comparateur.** Il remplit la caisse pour essayer plus d'actions. Les parties finales ne sont donc pas valides au sens du grand livre, des deux côtés de la même façon.

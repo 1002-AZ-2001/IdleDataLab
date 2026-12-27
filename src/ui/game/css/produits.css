@@ -108,59 +108,6 @@
   }
 }
 /* Fenêtres du labo. */
-.g-points {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin: 0 0 0.75rem;
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-.g-points i {
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 50%;
-  border: 2px solid var(--accent);
-}
-.g-points i.on {
-  background: var(--accent);
-}
-.g-points span {
-  margin-left: 0.4rem;
-}
-.g-pips {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.g-pip {
-  appearance: none;
-  width: 2.75rem;
-  height: 1.25rem;
-  min-height: 0;
-  border-radius: 5px;
-  border: 1px solid var(--line-2);
-  background: #fff;
-  cursor: pointer;
-  padding: 0;
-}
-.g-pip.on {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.g-pip.target {
-  outline: 2px dashed var(--warn);
-  outline-offset: 1px;
-}
-.g-pip:focus-visible {
-  outline: 3px solid var(--text);
-  outline-offset: 2px;
-}
-.g-axis-val {
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .g-note {
   flex: none;
   display: grid;
@@ -299,9 +246,6 @@
 @media (max-width: 520px) {
   .g-products {
     display: none;
-  }
-  .g-pip {
-    width: 2.25rem;
   }
 }
 /* Barre du haut : le nom de l'entreprise cède la place avant que l'horloge ne manque de largeur. */
