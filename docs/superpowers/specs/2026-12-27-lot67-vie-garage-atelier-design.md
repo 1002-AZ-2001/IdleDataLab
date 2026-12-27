@@ -91,7 +91,7 @@ Rue animée à l'usine et au campus, dont la carte est différente (cour des cam
 
 - [x] Appels de dessin, triangles et temps par image avant et après, comparés aux limites.
 - [x] Navigateur : tailles, lieux et parties des critères, plus une vérification que l'usine et le campus n'ont pas changé.
-- [ ] Résultat montré à l'utilisateur avant la PR.
+- [x] Résultat montré à l'utilisateur avant la PR.
 - [x] Version 0.74.0, CHANGELOG, feuille de route, README, relecture complète, PR.
 
 ## Résultats
